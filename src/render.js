@@ -1,5 +1,5 @@
 // 오버레이 캔버스 렌더링 — 영상 위에 얇은 잉크 선(종이색 헤일로)과 알약 라벨, 포인트 레드
-import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, F8_HOLD_R, F8_HOLD_SEC, QUICK_SETS } from './game.js';
+import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, F8_HOLD_R, F8_HOLD_SEC } from './game.js';
 import { C, F, rgba, inkStroke, text, pill, sparks, alphaLayer } from './theme.js';
 
 /** 퍽 피하기의 평면 경기장 사각형 (캔버스 px). topInset: 상단 HUD가 가리는 높이 비율 */
@@ -471,9 +471,7 @@ export class Renderer {
     const { f, hair, fs } = K;
     const unit = Math.min(W, H);
     const pulse = 0.5 + 0.5 * Math.sin(now / 250);
-    // 세트 번호 (3시 → 6시 → 9시): 바닥 영역 왼쪽 위 (위쪽 점수판에 가리지 않게)
-    const set = game.running ? game.quickSet : 0;
-    text(ctx, `SET ${set + 1}/${QUICK_SETS.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
+    // 세트 번호(SET 1/3)는 그리지 않는다 (2026-11-29: 플레이 화면을 단순하게 — 지금 세트는 박스 자리로 보인다)
     for (const z of game.zones) {
       K.rect(z); // 실제 바닥 위의 박스 (원근대로)
       if (game.running && z.warn) { ctx.fillStyle = rgba(C.red, 0.24); ctx.fill(); ctx.setLineDash([unit * 0.012, unit * 0.01]); ctx.lineWidth = hair * 2; ctx.strokeStyle = C.red; ctx.stroke(); ctx.setLineDash([]); }

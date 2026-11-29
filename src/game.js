@@ -34,7 +34,7 @@ export const modeLevel = (modeId, level) => (MODES.find((x) => x.id === modeId)?
 /**
  * 랭킹 키: 시간제 모드는 시간별로, 투명 모드는 일반과 따로, 난이도는 쉬움·어려움만 따로 집계
  * (예: arcade@60, arcade@60-inv, arcade@60-hard, arcade@60-inv-easy). 보통은 예전 키 그대로라 기존 기록이 이어진다.
- * community.js 의 bragKey 는 보통 난이도 기록만 쓴다
+ * community.js 의 bragKey 도 같은 규칙 (2026-11-29 부터 기록 자랑도 난이도별)
  */
 export const rankKey = (modeId, seconds, invisible = false, level = 'normal') => {
   const m = MODES.find((x) => x.id === modeId);
@@ -118,8 +118,12 @@ export const GATE_DRAW_R = 0.01875; // 8자 게이트 원 반지름 (예전의 �
 export const F8_HOLD_R = 0.055;     // 8자 시작 대기 원 반지름 (가운데). 판정은 1.25배
 export const F8_HOLD_SEC = 3;       // 가운데 원에 퍽을 둔 채로 3초(3·2·1을 세며 원이 차오름) -> 시작. 그동안 게임 시계는 멈춤
 const F8_CONES = [0.3, 0.7];       // 두 콘의 가로 위치 (세로는 가운데)
-/** 퀵 핸즈 박스 (경기장 가로·세로 대비). 예전 가운데 박스(0.272 × 0.4)의 2/3 — 세 방향으로 옮겨 다니도록 작게 */
-export const QUICK_BOX = { w: 0.272 * (2 / 3), h: 0.4 * (2 / 3) };
+/**
+ * 퀵 핸즈 박스 (경기장 가로·세로 대비). 예전 가운데 박스(0.272 × 0.4)의 2/3 — 세 방향으로 옮겨 다니도록 작게 —
+ * 를 가로·세로 1.3배 (2026-11-29: 작아서 박스 안에 머물기 어려웠음). 세 자리 모두 판 안에 들어간다
+ */
+export const QUICK_SCALE = 1.3;
+export const QUICK_BOX = { w: 0.272 * (2 / 3) * QUICK_SCALE, h: 0.4 * (2 / 3) * QUICK_SCALE };
 /**
  * 퀵 핸즈 3세트: 고른 시간(1·3·5분)씩 3시 → 6시 → 9시 방향 박스에서 (= 한 사이클). x = 경기장 가로, y = 세로(A배) 비율.
  * 6시 = 화면 아래쪽 (카메라 쪽으로 밀면 위로 가므로 몸쪽), 3시 = 오른쪽, 9시 = 왼쪽
@@ -320,14 +324,15 @@ export class Game {
     return { id: 'C', x: s.x, y: s.y * A, w: QUICK_BOX.w, h: QUICK_BOX.h * A, active: true, warn: false };
   }
 
-  /** 퀵 핸즈: i번째 세트 시작 (고른 시간이 지나면 다음 방향 박스로). 처음 세트는 알림 없이 */
+  /**
+   * 퀵 핸즈: i번째 세트 시작 (고른 시간이 지나면 다음 방향 박스로). 처음 세트는 알림 없이.
+   * 바뀔 때는 소리만 — '6시 방향' 같은 글자는 플레이를 가려서 띄우지 않는다 (박스가 옮겨 가는 것으로 충분)
+   */
   _quickStage(i) {
     const first = this.quickSet === i;
     this.quickSet = i;
     this.zones = [this._quickZone(i)];
     if (first) return;
-    const s = QUICK_SETS[i];
-    this._pop(s.x, s.y * this.plane.A, s.label, C.red, 'script');
     this.sfx?.target();
   }
 

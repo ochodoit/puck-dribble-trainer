@@ -43,6 +43,9 @@ const HOLE_ROUND = 0.25;
 // 얇게 나와 테두리에 걸치지 않은 후보에는 쓰지 않는다
 const PUCK_EDGE = 1.5;
 export const EDGE_THIN = 0.8;
+// 길쭉한 덩어리라도 안에 퍽만 한 원(깊이 비 이 이상)이 온전히 들어가면 퍽 + 붙은 샤프트 토막 (2026-11-29 녹화: 홀로 있는 퍽 0.8~0.97,
+// 토막이 붙은 퍽도 같음. 샤프트만은 0.5 아래). EDGE_THIN 과 같은 '퍽이 온전히 들어감' 기준
+export const CORE_FULL = 0.8;
 const EDGE_K = 0.5;
 // 스틱은 게임 영역 가장자리 띠(처리 px)를 읽지 않는다: 영역 테두리에 걸친 바깥 바닥·벽·판 끝 선이 테이프 색으로 잡혀
 // 블레이드 대신 '테두리 줄'이 스틱으로 잡히고, 블레이드로 잇는 퍽이 그 줄(판 위쪽 끝)로 튀던 문제. 블레이드는 띠보다 커서 걸쳐도 잡힌다
@@ -442,9 +445,12 @@ export class Vision {
       // 영역 테두리에서 안쪽으로 뻗은 얇은 덩어리(영역 밖에서 들어온 샤프트 윗부분·발): 점수를 깎고 애매한 조각으로.
       // 테두리에 반쯤 걸쳐 잘린 퍽은 얇아도 테두리를 따라 누워 있어(긴 축이 변과 나란) 그대로 둔다
       c.edgeThin = false;
-      if (c.edge && depthOK && c.depth > 0) {
-        const hy = Math.min(H - 1, Math.max(0, Math.round((cy - lift.ay) * roi.sy)));
+      // 두께: 덩어리 안에 들어가는 가장 큰 원의 반지름 / 그 자리 퍽 반지름 (1 가까우면 퍽만 한 원이 온전히 들어감)
+      if (depthOK && c.depth > 0) {
+        const hy = Math.min(H - 1, Math.max(0, Math.round(((Number.isFinite(c.dcy) ? c.dcy : cy) - lift.ay) * roi.sy))); // 가장 깊은 곳 줄의 퍽 크기로
         c.depthRatio = c.depth / 3 / roi.sx / (rP * (rsc[hy] || 1));
+      }
+      if (c.edge && c.depthRatio > 0) {
         if (c.depthRatio < EDGE_THIN) {
           const sh = blobShape(c);
           c.edgeThin = !!sh && sh.elong < 0.8 && Math.abs(Math.cos(sh.angle - nearestEdgeAngle(quad, cx, cy))) < 0.5;
@@ -481,15 +487,19 @@ export class Vision {
       // 블레이드 + 간격 자리에서 먼 애매한 조각은 퍽으로 보지 않는다 (퍽과 같은 색 샤프트를 퍽으로 따라가는 일 방지).
       // 빠르게 움직여 번진 퍽은 길쭉한 방향이 움직이는 방향과 같으므로 가늘어도 애매하다고 하지 않는다
       const shape = split ? null : blobShape(best);
-      let thin = false;
+      let thin = false, stub = false;
       if (shape && shape.elong < THIN_ELONG) {
         const blur = !!last && Math.hypot(last.vx, last.vy) > 0.02 * PW && Math.abs(Math.cos(shape.angle - Math.atan2(last.vy, last.vx))) > 0.9;
-        thin = !blur;
+        // 퍽에 샤프트 토막(가는 줄로 지우기엔 짧은 것)이 붙어 길쭉해진 덩어리: 안에 퍽만 한 원이 온전히 들어가면 퍽은 다 보이는 것.
+        // 가운데가 토막 쪽으로 끌려가므로(녹화: 퍽 반지름의 2배) 가장 깊은 곳의 가운데를 퍽 자리로 쓰고 애매하다고 하지 않는다
+        stub = !blur && best.depthRatio >= CORE_FULL && best.dn > 0 && Number.isFinite(best.dcx);
+        thin = !blur && !stub;
       }
-      result.puck = { x: best.cx, y: best.cy, area: best.area, w: best.maxx - best.minx + 1, h: best.maxy - best.miny + 1, score: bestScore, split,
+      if (stub) { best.cx = best.dcx; best.cy = best.dcy; }
+      result.puck = { x: best.cx, y: best.cy, area: best.area, w: best.maxx - best.minx + 1, h: best.maxy - best.miny + 1, score: bestScore, split, stub,
         elong: shape ? shape.elong : 1, edgeThin: !!best.edgeThin, doubtful: split || best.area < minA || thin || !!best.edgeThin };
-      // 가려져 작아진 조각·떼어 낸 부분은 퍽 크기 기억을 바꾸지 않는다 (다시 다 보일 때 '크기가 다르다'고 거부하지 않게)
-      const partial = best.area < minA || split;
+      // 가려져 작아진 조각·떼어 낸 부분·토막이 붙은 덩어리는 퍽 크기 기억을 바꾸지 않는다 (다시 다 보일 때 '크기가 다르다'고 거부하지 않게)
+      const partial = best.area < minA || split || stub;
       if (last && last.missed === 0) {
         const vx = best.cx - last.x, vy = best.cy - last.y;
         this.lastPuck = { x: best.cx, y: best.cy, area: partial ? last.area : last.area + (best.area - last.area) * 0.3, vx: last.vx + (vx - last.vx) * 0.6, vy: last.vy + (vy - last.vy) * 0.6, missed: 0 };
@@ -603,12 +613,13 @@ export class Vision {
         let sp = 0;
         stack[sp++] = start;
         mask[start] = 2;
-        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false };
+        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false, dsx: 0, dsy: 0, dn: 0 };
         while (sp > 0) {
           const i = stack[--sp];
           const px = i % PW, py = (i - px) / PW;
           c.area++; c.sx += px; c.sy += py; c.sxx += px * px; c.syy += py * py; c.sxy += px * py;
-          if (depth !== null && depth[i] > c.depth) c.depth = depth[i];
+          // 가장 깊은 곳(안쪽 거리가 가장 큰 픽셀들)의 가운데 = 덩어리 안에 들어가는 가장 큰 원의 가운데 (퍽에 샤프트 토막이 붙어도 퍽 가운데)
+          if (depth !== null) { const dv = depth[i]; if (dv > c.depth) { c.depth = dv; c.dsx = px; c.dsy = py; c.dn = 1; } else if (dv === c.depth && dv > 0) { c.dsx += px; c.dsy += py; c.dn++; } }
           if (scan !== null && !c.edge) { const a = scan[py * 2]; if (a < 0 || px < a || px > scan[py * 2 + 1]) c.edge = true; }
           if (px < c.minx) c.minx = px; if (px > c.maxx) c.maxx = px;
           if (py < c.miny) c.miny = py;
@@ -1552,6 +1563,7 @@ export function liftComp(c, f) {
     c.sxx = exx * area; c.syy = eyy * area; c.sxy = exy * area;
   }
   if (c.bxn) c.bxsum = c.bxn * f.ax + c.bxsum * f.ix;
+  if (c.dn) { c.dcx = f.ax + (c.dsx / c.dn) * f.ix; c.dcy = f.ay + (c.dsy / c.dn) * f.iy; } // 가장 깊은 곳의 가운데 (처리 좌표)
   c.sx = lx * area; c.sy = ly * area; c.cx = lx; c.cy = ly;
   c.maxx = f.ex + (c.maxx + 1) * f.ix - 1; c.minx = f.ex + c.minx * f.ix;
   c.maxy = f.ey + (c.maxy + 1) * f.iy - 1; c.miny = f.ey + c.miny * f.iy;
@@ -1571,7 +1583,7 @@ export function mergeClose(comps, gap) {
         if (a.minx > c.maxx + gap || c.minx > a.maxx + gap || a.miny > c.maxy + gap || c.miny > a.maxy + gap) continue;
         a.area += c.area; a.sx += c.sx; a.sy += c.sy;
         if (a.sxx !== undefined && c.sxx !== undefined) { a.sxx += c.sxx; a.syy += c.syy; a.sxy += c.sxy; }
-        if (c.depth > (a.depth || 0)) a.depth = c.depth;
+        if (c.depth > (a.depth || 0)) { a.depth = c.depth; a.dcx = c.dcx; a.dcy = c.dcy; a.dn = c.dn; }
         if (c.edge) a.edge = true;
         // 합친 조각들의 시작 픽셀 (스틱 마스크에 고른 덩어리만 남길 때 이 자리들에서 다시 이어 칠한다)
         if (a.seed !== undefined || c.seed !== undefined) a.seeds = (a.seeds || (a.seed !== undefined ? [a.seed] : [])).concat(c.seeds || (c.seed !== undefined ? [c.seed] : []));

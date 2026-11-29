@@ -7,7 +7,7 @@
 <canvas id="arcade" width="1280" height="720"></canvas>
 <script type="module">
   import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, stickSizeUnknown, stickArea } from '../src/vision.js';
-  import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate } from '../src/autotune.js';
+  import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX } from '../src/autotune.js';
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
   import { placementCheck } from '../src/placement.js';
@@ -1022,10 +1022,10 @@
       const idx = g.wpIndex; g.plane = { A: 1.2, flip: true }; at(0.5, 0.5);
       check('PL2 figure 8 course follows a new field aspect (phone rotated) and keeps its progress', g.wpIndex === idx && near(g.waypoints[1].y, 0.22 * 1.2) && near(g.cones[0].y, 0.6), { idx, now: g.wpIndex, y: g.waypoints[1].y });
 
-      // 퀵 핸즈: 박스도 평면 좌표 (예전 가운데 박스 0.272 × 0.4 의 2/3). 3세트 = 고른 시간씩 3시 -> 6시 -> 9시 자리.
+      // 퀵 핸즈: 박스도 평면 좌표 (예전 가운데 박스 0.272 × 0.4 의 2/3 를 가로·세로 1.3배). 3세트 = 고른 시간씩 3시 -> 6시 -> 9시 자리.
       // 퍽 원이 박스에 30% 이상 걸치면 안 (가운데가 살짝 밖이어도)
       const q = new Game(null); q.plane = { A: 0.5, flip: false }; q.setMode('quick');
-      const preview = q.zones.length === 1 && !q.zones[0].active && near(q.zones[0].h, 0.4 * (2 / 3) * 0.5) && near(q.zones[0].w, 0.272 * (2 / 3)) && near(q.zones[0].x, 0.75);
+      const preview = q.zones.length === 1 && !q.zones[0].active && near(q.zones[0].h, 0.4 * (2 / 3) * 1.3 * 0.5) && near(q.zones[0].w, 0.272 * (2 / 3) * 1.3) && near(q.zones[0].x, 0.75);
       const qp = { pos: { x: 0.75, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 };
       q.start(qp);
       const z = q.zones[0];
@@ -1035,9 +1035,11 @@
       // 고른 시간(기본 60초)이 지나면 6시(아래 가운데) -> 9시(왼쪽) 박스로 (세로는 경기장 비율 A 대비)
       const spots = [];
       for (const sec of [61, 121]) { q.elapsed = sec - 0.05; q.update(0.1, qp, (t += 100)); spots.push([q.quickSet, +q.zones[0].x.toFixed(2), +(q.zones[0].y / 0.5).toFixed(2)]); }
-      check("PL3 quick hands: 3 sets at 3, 6 and 9 o'clock (2/3 box); the puck circle counts as inside while 30% of it is in the box",
-        preview && near(z.y, 0.25) && inEdge && !outFar && q.stats.touches === 1 && q.stats.sets[0] === 1 && q.limit === 180 && q.running
-        && JSON.stringify(spots) === JSON.stringify([[1, 0.5, 0.75], [2, 0.25, 0.5]]), { preview, inEdge, outFar, touches: q.stats.touches, sets: q.stats.sets, z, spots });
+      const popText = q.effects.filter((e) => e.type === 'pop').map((e) => e.text); // 세트가 바뀌어도 '6시 방향' 같은 글자는 띄우지 않음
+      const boxesIn = [0, 1, 2].every((i) => { const b = q._quickZone(i); return b.x - b.w / 2 > 0 && b.x + b.w / 2 < 1 && b.y - b.h / 2 > 0 && b.y + b.h / 2 < 0.5; });
+      check("PL3 quick hands: 3 sets at 3, 6 and 9 o'clock (2/3 box x1.3, all inside the field); the puck circle counts as inside while 30% of it is in the box; no set-name text on change",
+        preview && near(z.y, 0.25) && inEdge && !outFar && q.stats.touches === 1 && q.stats.sets[0] === 1 && q.limit === 180 && q.running && boxesIn && popText.length === 0
+        && JSON.stringify(spots) === JSON.stringify([[1, 0.5, 0.75], [2, 0.25, 0.5]]), { preview, inEdge, outFar, touches: q.stats.touches, sets: q.stats.sets, z, spots, popText, boxesIn });
 
       // 반응 타겟: 평면 경기장 안(세로 0~A)에 나타나고, 30% 겹치면 통과
       const r = new Game(null); r.plane = { A: 0.5, flip: false }; r.setMode('reaction');
@@ -1799,6 +1801,14 @@
       }
       check('AT1 match distance agrees with the color matcher (gray and saturated models)', agree === tot, { agree, tot });
 
+      // AT1b 2026-11-29 녹화: 탭으로 지정해 need 를 모르는 스틱(need 0)을 자동 맞춤할 때마다 '지금 값 ÷ 1.2' 를 need 로 써서
+      //      1.35 / 1.2 배씩 커져 180(끝)까지 올라갔다. 이제는 처음 값(70)으로 어림해 몇 번을 맞춰도 그대로
+      const safeMap = { D: new Float32Array(400).fill(1e9), w: 20, h: 20, n: 400 }; // 영역에 스틱 색이 하나도 없음 -> 넓혀도 안전
+      const ratchet = (needOf) => { let tol = 70; for (let i = 0; i < 12; i++) tol = chooseTolerance({ need: needOf(tol), map: safeMap, area: 4, kind: 'stick' }).tol; return tol; };
+      const oldWay = ratchet((tol) => tol / 1.2), newWay = ratchet(() => needOrGuess(0, 70));
+      check('AT1b stick with unknown need: repeated auto-tune stays put (was creeping up to the 180 limit)',
+        oldWay >= TOL_MAX && newWay === ratchet(() => needOrGuess(0, 70)) && newWay < 90 && needOrGuess(64, 70) === 64, { oldWay, newWay });
+
       // AT2 그림자·얼룩: 퍽만 한 회색 점(퍽 색에서 약 115 떨어짐, 바닥 밝기의 42%)은 색만 보면 예전 기준(바닥과 차이의 절반, 최대 120)으로 퍽 색이다.
       // 이제는 바닥이 어두워진 색(그림자 규칙: 그 자리 바닥 대비 밝기)이라 허용 오차와 상관없이 퍽으로 칠하지 않는다 -> 자동 맞춤도 그 점 때문에 좁히지 않고
       // 퍽 안의 색 퍼짐(need)은 다 잡는다
@@ -1978,6 +1988,25 @@
       const r7 = run(mkS({ P: Pt, logo: true }));
       check('SH7 a ring-shaped puck (light logo) touching the shaft is still found: the logo hole is filled before thin-line removal',
         r7.at !== null && r7.at < 1.5 && frac(r7.c.puck) > 0.85 && frac(r7.c.shaft) < 0.05 && r7.v.holesFilled > 0, { at: r7.at, puck: frac(r7.c.puck), shaft: frac(r7.c.shaft), holes: r7.v.holesFilled, thin: r7.v.thinRemoved });
+      // SH12 2026-11-29 녹화: 샤프트가 퍽 위에 걸쳐 짧은 토막(가는 줄로 지우기엔 짧음)이 퍽에 붙으면 덩어리가 길쭉해져 '가늘다'고 애매했고
+      //      가운데가 토막 쪽으로 끌려갔다 (녹화: 퍽 반지름의 2배). 안에 퍽만 한 원이 온전히 들어가면 퍽 — 가장 깊은 곳의 가운데가 퍽 자리.
+      //      토막만 있으면(퍽만 한 원이 안 들어감) 그대로 애매한 조각
+      const mkStub = (len, noPuck = false) => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
+        const P = { x: 640, y: 360, r: 30 };
+        if (!noPuck) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(P.x, P.y, P.r, P.r * 0.8, 0, 0, Math.PI * 2); c.fill(); }
+        if (len) { c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 16; c.lineCap = 'butt'; c.beginPath(); c.moveTo(P.x + 18, P.y + 4); c.lineTo(P.x + 18 + len, P.y + 4 + len * 0.25); c.stroke(); }
+        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        return { cv: out, P };
+      };
+      const r12 = run(mkStub(72)), r12a = run(mkStub(0)), r12b = run(mkStub(72, true));
+      const p12 = r12.r.puck, c12 = p12 && r12.r.puckCandidates.find((c) => Math.abs(c.cx - p12.x) < 1e-9 && Math.abs(c.cy - p12.y) < 1e-9);
+      const oldAt = c12 ? +Math.hypot(c12.sx / c12.area - 640 * k, c12.sy / c12.area - 360 * k).toFixed(2) : null; // 예전 자리 (덩어리 가운데)
+      const p12b = r12b.r.puck;
+      check('SH12 a short shaft piece stuck to the puck (too short to drop): the puck is found at its own center (the deepest point), not doubtful; a shaft piece alone stays doubtful',
+        !!p12 && p12.stub && !p12.doubtful && p12.elong < 0.4 && r12.at < 1.5 && oldAt > 2.5 && !!r12a.r.puck && !r12a.r.puck.stub && !r12a.r.puck.doubtful && r12a.at < 1.5
+        && (!p12b || (p12b.doubtful && !p12b.stub)), { at: r12.at, oldAt, stub: p12?.stub, doubtful: p12?.doubtful, elong: p12?.elong, lone: r12a.at, alone: p12b && { d: p12b.doubtful, stub: p12b.stub } });
       // 영역 테두리 장면 (영역 = 화면 전체 모드의 사각형, 위쪽 변이 y≈14): 테이프 색 띠·샤프트 끝 토막·반쯤 걸친 퍽
       const mkE = (o = {}) => {
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -2040,6 +2069,41 @@
       const afterJump = tk.confident;
       check('CF1 tracker: sure only after 150 ms of the puck seen directly (not bridged, not a doubtful piece, not right after a jump or reappearing)',
         first.every((c) => !c) && steady && !br && brFlag && !db && !back && again && !jumpFrame && jumpedTo && afterJump, { first, steady, br, brFlag, db, back, again, jumpFrame, jumpedTo, afterJump });
+
+      // TK) 2026-11-29 녹화: 빠르게 움직이기 시작한 퍽·짐작한 자리에서 다시 보인 퍽을 세 프레임씩 버리고 '튐'으로 옮기던 것
+      {
+        const T = (fps = 50) => { const k = new Tracker(); let t = 0; const dt = 1000 / fps; return { k, f: (m) => { k.update(m, t); t += dt; return k; } }; };
+        // TK1 와이드 드리블: 가만히 있다가 한 프레임 0.08 -> 0.12 씩 왼쪽으로 (50fps). 두 번째 측정에서 바로 따라가고, 튐이 아니며 확실한 자리 그대로
+        const a = T(); for (let i = 0; i < 15; i++) a.f({ u: 0.5, v: 0.5 });
+        const sure0 = a.k.confident;
+        a.f({ u: 0.42, v: 0.5 }); const lag1 = Math.abs(a.k.pos.x - 0.42);
+        a.f({ u: 0.30, v: 0.5 }); const on2 = Math.abs(a.k.pos.x - 0.30) < 1e-9, sure2 = a.k.confident;
+        a.f({ u: 0.18, v: 0.5 }); a.f({ u: 0.08, v: 0.5 });
+        check('TK1 fast real move (0.08 then 0.12 of the board per frame): followed on its 2nd frame, not a jump, still sure',
+          sure0 && lag1 > 0.05 && on2 && sure2 && Math.abs(a.k.pos.x - 0.08) < 0.02 && a.k.jumps === 0 && a.k.fastMoves === 1 && a.k.confident, { lag1, on2, sure2, x: a.k.pos.x, jumps: a.k.jumps });
+        // TK2 블레이드로 이은 자리(짐작)에 있다가 퍽이 0.13 옆에서 다시 보임: 바로 그 자리로 (튐 아님), 확실한 자리는 150ms 뒤부터
+        const b = T(); for (let i = 0; i < 15; i++) b.f({ u: 0.5, v: 0.5 });
+        for (let i = 0; i < 5; i++) b.f({ u: 0.55, v: 0.5, bridged: true });
+        b.f({ u: 0.42, v: 0.5 }); const snap = Math.abs(b.k.pos.x - 0.42) < 1e-9, sureAt = b.k.confident;
+        for (let i = 0; i < 8; i++) b.f({ u: 0.42, v: 0.5 });
+        // 애매한 조각(크게 붙은 덩어리)을 따라가다 깨끗한 퍽이 0.08 옆에 보여도 바로
+        const c = T(); for (let i = 0; i < 15; i++) c.f({ u: 0.5, v: 0.43 });
+        for (let i = 0; i < 4; i++) c.f({ u: 0.5, v: 0.43, doubtful: true });
+        c.f({ u: 0.5, v: 0.51 }); const snapD = Math.abs(c.k.pos.y - 0.51) < 1e-9;
+        check('TK2 puck seen again 0.13 from the blade estimate (or 0.08 from a doubtful blob): moved there at once, no jump; sure again after 150 ms',
+          snap && !sureAt && b.k.confident && b.k.jumps === 0 && b.k.resights === 1 && snapD && c.k.jumps === 0, { snap, sureAt, sure: b.k.confident, jumps: b.k.jumps, snapD });
+        // TK3 그대로인 다른 물체(0.15 옆, 계속 같은 자리)·한 프레임 튄 값은 예전처럼: 튄 값은 버리고(확실한 자리 그대로), 계속 그 자리면 3프레임 뒤 '튐'
+        const d = T(); for (let i = 0; i < 15; i++) d.f({ u: 0.5, v: 0.5 });
+        d.f({ u: 0.62, v: 0.5 }); const spikeHeld = Math.abs(d.k.pos.x - 0.5) < 0.02;
+        d.f({ u: 0.5, v: 0.5 }); const sureAfterSpike = d.k.confident;
+        const e = T(); for (let i = 0; i < 15; i++) e.f({ u: 0.5, v: 0.5 });
+        const pos3 = [0, 1, 2].map(() => +e.f({ u: 0.65, v: 0.5 }).pos.x.toFixed(2)); e.f({ u: 0.65, v: 0.5 });
+        // 짐작한 자리에서 먼 곳(0.35)에 보인 것도 바로 옮기지 않는다
+        const g = T(); for (let i = 0; i < 15; i++) g.f({ u: 0.5, v: 0.5 }); for (let i = 0; i < 4; i++) g.f({ u: 0.5, v: 0.5, bridged: true });
+        g.f({ u: 0.85, v: 0.5 }); const farHeld = Math.abs(g.k.pos.x - 0.5) < 0.05;
+        check('TK3 a one-frame spike is ignored and the puck stays sure; a still object 0.15 away needs 3 frames (counted as a jump); nothing 0.35 from an estimate is taken at once',
+          spikeHeld && sureAfterSpike && pos3.every((x) => x < 0.55) && Math.abs(e.k.pos.x - 0.65) < 1e-9 && e.k.jumps === 1 && !e.k.confident && farHeld, { spikeHeld, sureAfterSpike, pos3, x: e.k.pos.x, jumps: e.k.jumps, farHeld });
+      }
 
       // CF2 8자 콘: 확실한 자리가 같은 콘에 2프레임 연속 닿아야 감점 (한 프레임 튄 값·확실하지 않은 자리는 감점 없음)
       const gc = new Game(null); gc.setMode('figure8');

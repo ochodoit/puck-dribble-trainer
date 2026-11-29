@@ -62,6 +62,12 @@ export function chooseTolerance({ need, map = null, area = 0, bgDist = 0, kind =
   return { tol: fit(WIDEN[2]), need, status: 'same', worst: falseBlobs(map, fit(WIDEN[2]), area, kind).worst };
 }
 
+/**
+ * 맞출 때 쓸 need: 잰 값이 없으면(탭으로 지정해 색 퍼짐을 못 잰 스틱 등) 처음 허용 오차(defaultTol)로 어림한다.
+ * 지금 허용 오차로 어림하면 맞출 때마다 WIDEN[0] / 1.2 배씩 커져 끝(TOL_MAX)까지 올라간다 (2026-11-29 녹화: 스틱 180)
+ */
+export const needOrGuess = (need, defaultTol) => (need > 0 ? need : defaultTol / 1.2);
+
 /** 색 거리 히스토그램(Uint32Array(257), 256 = 못 잡는 색)의 분위수 */
 export function histQuantile(hist, q) {
   let total = 0;

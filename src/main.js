@@ -5,7 +5,7 @@ import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './visi
 import { Tracker } from './tracker.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
-import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate } from './autotune.js';
+import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
 import { Game, MODES, PLAY_MINUTES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore } from './game.js';
 import { C, rgba } from './theme.js';
 import { Renderer, dodgeField, FLOOR_MODES, FLOOR_FLIP_MODES } from './render.js';
@@ -2248,7 +2248,8 @@ function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
     const other = otherModel?.area > 0 ? { model: otherModel, tol: target === 'puck' ? settings.stickTol : settings.puckTol } : null;
     const map = vision.distanceMap(self, { exclude: zones, other });
     const key = target === 'puck' ? 'puckTol' : 'stickTol';
-    const r = chooseTolerance({ need: self.need || settings[key] / 1.2, map, area: self.area, bgDist: self.bgDist || 0, kind: target });
+    // 물체가 다 잡히는 값(need)을 모르면 처음 값으로 어림 (지금 값으로 어림하면 맞출 때마다 커져 180까지 올라갔다 — autotune.needOrGuess)
+    const r = chooseTolerance({ need: needOrGuess(self.need, DEFAULT_SETTINGS[key]), map, area: self.area, bgDist: self.bgDist || 0, kind: target });
     settings[key] = r.tol;
     out[target] = r;
     if (map) out.luma = map.luma;
@@ -2411,7 +2412,8 @@ function updateHud(force) {
   }
   els.hudScore.textContent = String(game.shownScore); // 보이는 점수 (원점수 × 게임별 배율 — game.js scoreScale)
   els.hudLives.textContent = game.running && game.mode.timed && game.hits > 0 ? `충돌 ${game.hits}` : '';
-  if (game.mode.stages) els.hudLives.textContent = game.mode.id === 'quick' ? `세트 ${(game.running ? game.quickSet : 0) + 1}/${game.mode.stages}` : `훈련 ${game.stage + 1}/${game.mode.stages}`;
+  // 와이드: 훈련 n/3. 퀵 핸즈는 세트 번호를 보이지 않는다 (2026-11-29: 지금 세트는 박스 자리로 보인다)
+  if (game.mode.stages) els.hudLives.textContent = game.mode.id === 'quick' ? '' : `훈련 ${game.stage + 1}/${game.mode.stages}`;
   // 자유 연습 코스: 사이클 진행(완료/목표)과 평균·가장 빠른 사이클 시간
   const courseOn = game.mode.id === 'free' && game.course.points.length > 0;
   $('.hud-right .hud-label').textContent = courseOn ? '사이클' : '점수';

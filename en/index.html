@@ -298,7 +298,7 @@
               <button type="button" data-min="3">3<span>M</span></button>
               <button type="button" data-min="5">5<span>M</span></button>
             </div>
-            <div id="level-seg" class="seg" role="group" aria-label="Difficulty (Arcade, Puck Dodge)">
+            <div id="level-seg" class="seg" role="group" aria-label="Difficulty (all but Wide Dribble and Quick Hands)">
               <button type="button" data-level="easy">Easy</button>
               <button type="button" data-level="normal">Normal</button>
               <button type="button" data-level="hard">Hard</button>
@@ -309,7 +309,7 @@
             <button type="button" id="btn-mode-settings" class="btn btn-ghost">Settings</button>
             <button class="btn btn-ghost btn-close" data-close="panel-mode">Close</button>
           </div></header>
-        <p class="muted pick-hint"><span id="mode-pick-hint">Hold the puck in the middle of a card for 2 s to pick it</span> <span>Separate rankings per time and difficulty (difficulty: Arcade, Puck Dodge)</span></p>
+        <p class="muted pick-hint"><span id="mode-pick-hint">Hold the puck in the middle of a card for 2 s to pick it</span> <span>Separate rankings per time and difficulty (Figure 8, Reaction Target, Free Practice: easier = bigger targets)</span></p>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
         <div class="versus-row">
@@ -611,8 +611,16 @@
         <section class="adm-sec" id="adm-vision">
           <h3>Recognition log and recording</h3>
           <p class="muted">Each camera game leaves numbers about how well the puck was recognized (no video). The last 30 games on this device are in the table below; everyone's numbers go to Google Analytics as the vision_quality event.</p>
-          <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Nothing is sent to a server; download a clip file and open it in the clip viewer to step through frames.</p>
+          <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Nothing is sent to a server. Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.</p>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> Record recognition during games (this device only)</label>
+          <div id="adm-save" class="adm-save">
+            <span id="adm-save-msg" class="adm-save-msg"></span>
+            <div class="row">
+              <button type="button" id="adm-save-pick" class="btn">Pick save folder</button>
+              <button type="button" id="adm-save-ask" class="btn btn-primary hidden">Allow</button>
+              <button type="button" id="adm-save-off" class="btn btn-ghost hidden">Turn off auto-save</button>
+            </div>
+          </div>
           <div id="adm-rec-clips" class="adm-rec-clips"></div>
           <div class="row">
             <button type="button" id="adm-rec-clear" class="btn btn-ghost">Delete all clips</button>

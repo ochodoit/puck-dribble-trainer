@@ -300,7 +300,7 @@
               <button type="button" data-min="3">3<span>분</span></button>
               <button type="button" data-min="5">5<span>분</span></button>
             </div>
-            <div id="level-seg" class="seg" role="group" aria-label="난이도 (아케이드·퍽 피하기)">
+            <div id="level-seg" class="seg" role="group" aria-label="난이도 (와이드·퀵 핸즈 빼고)">
               <button type="button" data-level="easy">쉬움</button>
               <button type="button" data-level="normal">보통</button>
               <button type="button" data-level="hard">어려움</button>
@@ -311,7 +311,7 @@
             <button type="button" id="btn-mode-settings" class="btn btn-ghost">설정</button>
             <button class="btn btn-ghost btn-close" data-close="panel-mode">닫기</button>
           </div></header>
-        <p class="muted pick-hint"><span id="mode-pick-hint">퍽을 카드 가운데에 2초 두면 선택</span> <span>랭킹은 시간·난이도별로 따로 (난이도: 아케이드·퍽 피하기)</span></p>
+        <p class="muted pick-hint"><span id="mode-pick-hint">퍽을 카드 가운데에 2초 두면 선택</span> <span>랭킹은 시간·난이도별로 따로 (8자·반응 타겟·자유 연습은 쉬울수록 목표가 큼)</span></p>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
         <div class="versus-row">
@@ -613,8 +613,16 @@
         <section class="adm-sec" id="adm-vision">
           <h3>인식 기록과 녹화</h3>
           <p class="muted">카메라로 한 판을 하면 퍽 인식 상태를 숫자로 남깁니다(영상은 없음). 이 기기의 최근 30판은 아래 표에, 모든 사용자의 숫자는 Google 애널리틱스의 vision_quality 이벤트로 모입니다.</p>
-          <p class="muted">녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 서버로 보내지 않으며, 장면 파일을 내려받아 장면 보기 도구에서 프레임마다 봅니다.</p>
+          <p class="muted">녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 서버로 보내지 않습니다. 저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome·Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.</p>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> 게임 중 인식 녹화 (이 기기에만)</label>
+          <div id="adm-save" class="adm-save">
+            <span id="adm-save-msg" class="adm-save-msg"></span>
+            <div class="row">
+              <button type="button" id="adm-save-pick" class="btn">저장 폴더 고르기</button>
+              <button type="button" id="adm-save-ask" class="btn btn-primary hidden">허용하기</button>
+              <button type="button" id="adm-save-off" class="btn btn-ghost hidden">자동 저장 끄기</button>
+            </div>
+          </div>
           <div id="adm-rec-clips" class="adm-rec-clips"></div>
           <div class="row">
             <button type="button" id="adm-rec-clear" class="btn btn-ghost">장면 모두 지우기</button>

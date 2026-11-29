@@ -717,6 +717,13 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .adm-table td { vertical-align: middle; }
 /* 운영자: 인식 기록과 녹화 */
 .adm-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 14px; font-weight: 600; }
+.adm-save { margin: 2px 0 8px; }
+.adm-save .row { margin-top: 6px; }
+.adm-save-msg { display: block; font-size: 13px; color: var(--ink-soft); }
+.adm-save-msg.ok { color: var(--ink); font-weight: 600; }
+.adm-save-msg.warn { color: var(--red); font-weight: 600; }
+.adm-save-st { font-weight: 700; }
+.adm-save-st.error, .adm-save-st.skip { color: var(--red); }
 .adm-rec-clips { display: grid; gap: 6px; margin: 6px 0 10px; }
 .adm-rec-clip { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
 .adm-table tr.dim td { color: var(--mute); }

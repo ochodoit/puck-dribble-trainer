@@ -11,19 +11,22 @@ export const MODES = [
     desc: '네 변에서 날아오는 빨간 퍽을 피하세요.' },
   { id: 'wide', name: '와이드 드리블', en: 'Wide Dribble', duration: 0, timed: true, stages: 3,
     desc: '좌우 끝까지 넓게, 3가지 훈련을 이어서.' },
-  { id: 'figure8', name: '8자 드리블', en: 'Figure 8', duration: 45,
+  { id: 'figure8', name: '8자 드리블', en: 'Figure 8', duration: 45, levels: true,
     desc: '두 콘 사이를 8자로 돌며 게이트 통과.' },
   { id: 'quick', name: '퀵 핸즈', en: 'Quick Hands', duration: 0, timed: true, stages: 3,
     desc: '3시·6시·9시 방향 박스에서 차례로 빠르게 좌우로.' },
-  { id: 'reaction', name: '반응 타겟', en: 'Reaction Target', duration: 30,
+  { id: 'reaction', name: '반응 타겟', en: 'Reaction Target', duration: 30, levels: true,
     desc: '나타나는 타겟으로 최대한 빨리 이동.' },
-  { id: 'free', name: '자유 연습', en: 'Free Practice', duration: 0,
+  { id: 'free', name: '자유 연습', en: 'Free Practice', duration: 0, levels: true,
     desc: '번호를 놓아 나만의 코스로 연습.' },
 ];
 
 export const PLAY_MINUTES = [1, 3, 5];
 export const DODGE_HIT_PENALTY = 50;
-/** 난이도 (levels: true 인 모드 = 아케이드·퍽 피하기만 난이도가 있다) */
+/**
+ * 난이도 (levels: true 인 모드 = 아케이드·퍽 피하기·8자 드리블·반응 타겟·자유 연습. 와이드·퀵 핸즈는 없음).
+ * 아케이드·퍽 피하기는 퍽 수·속도가, 8자·반응 타겟·자유 연습은 목표 크기(ZONE_SCALE)가 바뀐다
+ */
 export const LEVELS = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
 export const levelLabel = (lv) => (LEVELS.find(([k]) => k === lv) || LEVELS[1])[1];
 /** 이 모드의 난이도 ('normal' | 'easy' | 'hard'). 난이도가 없는 모드는 항상 'normal' */
@@ -49,7 +52,7 @@ export const rankKey = (modeId, seconds, invisible = false, level = 'normal') =>
  */
 export const SCORE_TIME = { 60: 1, 180: 2.1, 300: 2.9 };
 export const SCORE_LEVEL = { easy: 1, normal: 1.15, hard: 1.3 };
-// 게임별 기본 배율: 1분(시간이 정해진 게임은 한 판)·쉬움(난이도 없는 게임은 보통) 원점수 1점 -> 보이는 점수
+// 게임별 기본 배율: 1분(시간이 정해진 게임은 한 판)·쉬움(난이도 없는 게임과 8자·반응 타겟은 보통) 원점수 1점 -> 보이는 점수
 export const SCORE_BASE = { arcade: 0.7, obstacle: 0.15, wide: 0.713, quick: 0.437, figure8: 6, reaction: 4 };
 const LEGACY_QUICK_SCALE = 4; // 예전 퀵 핸즈(20초 한 판, 시간 없는 키 'quick') 기록
 
@@ -65,8 +68,19 @@ export function scoreScale(key) {
   const min = sec / 60 || 1, time = (SCORE_TIME[sec] ?? min) / min;
   if (id === 'arcade') return (base * time * SCORE_LEVEL[lv]) / (SCORE_MULT[lv] || 1); // 아케이드 원점수에는 난이도 배율이 이미 들어 있다
   if (id === 'obstacle') return base * time * SCORE_LEVEL[lv];
-  return base * time; // 와이드·퀵 핸즈(난이도 없음)·8자·반응 타겟
+  // 8자·반응 타겟: 기본 배율은 보통 기준 (난이도가 생기기 전 기록 = 보통 키 그대로). 쉬움·어려움은 같은 1 : 1.15 : 1.3 비율로
+  if (id === 'figure8' || id === 'reaction') return (base * time * SCORE_LEVEL[lv]) / SCORE_LEVEL.normal;
+  return base * time; // 와이드·퀵 핸즈 (난이도 없음)
 }
+
+/**
+ * 목표 크기 난이도 (8자 드리블 게이트 · 반응 타겟 · 자유 연습 포인트): 지름 기준 쉬움 2배 · 보통 1.5배 · 어려움 1배(예전 크기).
+ * 그린 원이 곧 판정 범위다 — 커진 원에 퍽 원이 30% 걸치면 통과 (= 예전 작은 원 근처만 가도 닿은 것)
+ */
+export const ZONE_SCALE = { easy: 2, normal: 1.5, hard: 1 };
+export const ZONE_MODES = new Set(['figure8', 'reaction', 'free']);
+/** 이 모드·난이도의 목표 크기 배율 (목표 크기 난이도가 없는 모드는 1) */
+export const zoneScale = (modeId, level) => (ZONE_MODES.has(modeId) ? ZONE_SCALE[modeLevel(modeId, level)] : 1);
 
 /** 보이는 점수 = 원점수 × 배율 (반올림, 0 아래 없음). key: 랭킹 키 */
 export const shownScore = (key, raw) => Math.max(0, Math.round((Number(raw) || 0) * scoreScale(key)));
@@ -97,7 +111,7 @@ export const PUCK_R = 0.0125; // 내 퍽(잉크 정원) 반지름 = 목표 판�
 const CONE_R = 0.045;
 // 8자 콘 충돌: 확실한 자리(추적기 confident)가 같은 콘에 이만큼 연속 프레임 닿아야 감점 (한 프레임 튄 값으로 감점하지 않게)
 export const CONE_CONFIRM = 2;
-// 목표 지점 크기 (경기장 가로 대비): 예전의 절반
+// 목표 지점 크기 (경기장 가로 대비): 예전의 절반 = 어려움 크기. 쉬움·보통은 ZONE_SCALE 배 (game.zoneK)
 export const TARGET_DRAW_R = 0.02125; // 반응 타겟 원 반지름 (예전의 절반)
 const REACT_APPROACH = 0.4;       // 타겟 쪽으로 이만큼(폭/초) 빠르게 다가가기 시작하면 '반응'
 export const GATE_DRAW_R = 0.01875; // 8자 게이트 원 반지름 (예전의 절반)
@@ -182,8 +196,8 @@ export function wideHitBox(z) {
   return [z.edge === 'L' ? -1 : z.x - z.w / 2, z.edge === 'R' ? 2 : z.x + z.w / 2, z.y - z.h / 2, z.y + z.h / 2];
 }
 
-/** 반응 타겟 하나 (평면 좌표: 세로는 A배. 무작위 자리) */
-const newTarget = (A = 1) => ({ x: rand(0.12, 0.88), y: rand(0.15, 0.85) * A, r: TARGET_DRAW_R, born: clockNow(), lastD: null, lastAt: 0, approachN: 0, approachAt: 0 });
+/** 반응 타겟 하나 (평면 좌표: 세로는 A배. 무작위 자리. r: 난이도에 맞춘 반지름) */
+const newTarget = (A = 1, r = TARGET_DRAW_R) => ({ x: rand(0.12, 0.88), y: rand(0.15, 0.85) * A, r, born: clockNow(), lastD: null, lastAt: 0, approachN: 0, approachAt: 0 });
 
 /** 8자 방향: 가운데에서 어느 콘으로 먼저 가는지(L/R) × 콘을 위·아래 어느 쪽부터 도는지(up/down) */
 export const FIGURE8_DIRS = ['L-up', 'L-down', 'R-up', 'R-down'];
@@ -253,6 +267,12 @@ export class Game {
   get scoreK() { return scoreScale(rankKey(this.mode.id, this.playSeconds, this.invisible, this.difficulty)); }
   /** 화면에 보이는 점수 = 원점수(this.score) × 배율 */
   get shownScore() { return Math.max(0, Math.round((Number(this.score) || 0) * this.scoreK)); }
+  /** 목표 크기 배율 (8자·반응 타겟·자유 연습: 쉬움 2 · 보통 1.5 · 어려움 1, 다른 모드 1) */
+  get zoneK() { return zoneScale(this.mode.id, this.difficulty); }
+  /** 8자 게이트 원 반지름 (그린 원 = 판정 범위) */
+  get gateR() { return GATE_DRAW_R * this.zoneK; }
+  /** 자유 연습 포인트의 도착 원 반지름 (화면 최소 크기 course.reach × 난이도 배율) */
+  get courseReach() { return this.course.reach * this.zoneK; }
   /** 지금 훈련의 남은 시간(초) */
   get stageLeft() { return this.mode.stages ? Math.max(0, Math.min(this.timeLeft, this.playSeconds * (this.stage + 1) - this.elapsed)) : this.timeLeft; }
 
@@ -564,10 +584,10 @@ export class Game {
           const wp = this.waypoints[this.wpIndex];
           const prev = this._f8Prev && dist(this._f8Prev, me) < 0.15 ? this._f8Prev : me; // 추적이 튄 큰 점프는 선분으로 보지 않음
           this._f8Prev = { x: me.x, y: me.y };
-          // 퍽 원이 게이트 원에 30% 이상 겹치면 통과 (빠르게 지나가 프레임 사이에 건너뛰어도 선분으로)
-          if (segDist(prev, me, wp) < overlapReach(PUCK_R, GATE_DRAW_R)) {
+          // 퍽 원이 게이트 원(난이도 크기)에 30% 이상 겹치면 통과 (빠르게 지나가 프레임 사이에 건너뛰어도 선분으로)
+          if (segDist(prev, me, wp) < overlapReach(PUCK_R, this.gateR)) {
             this.stats.gates++; this.score += 1;
-            this._ring(wp.x, wp.y, GATE_DRAW_R, now); // 숫자 대신 지나간 자리에 퍼지는 고리
+            this._ring(wp.x, wp.y, this.gateR, now); // 숫자 대신 지나간 자리에 퍼지는 고리
             this.sfx?.rep();
             this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
             if (this.wpIndex === 0) { this.stats.laps++; this.score += 4; this._pop(this.center.x, this.center.y, `${this.stats.laps}바퀴!`, C.red, 'script'); this.sfx?.target(); }
@@ -628,12 +648,12 @@ export class Game {
       }
       default: { // free: 평면에서 번호 순서대로 포인트에 퍽을 가져다 놓기
         const A = this.plane.A;
-        const pts = this.course.points;
+        const pts = this.course.points, reach = this.courseReach; // 도착 원 = 난이도 크기
         if (pts.length && me && tracked) {
           const tg = pts[this.courseIdx % pts.length];
           const dd = Math.hypot(me.x - tg.x, me.y - tg.y * A);
-          if (dd > this.course.reach * 1.6) this.courseLeft = true; // 같은 포인트를 다시 찍으려면 한 번 벗어나야 함
-          if (dd < overlapReach(PUCK_R, this.course.reach) && this.courseLeft) { // 퍽 원이 목표 원에 30% 이상 걸치면
+          if (dd > reach * 1.6) this.courseLeft = true; // 같은 포인트를 다시 찍으려면 한 번 벗어나야 함
+          if (dd < overlapReach(PUCK_R, reach) && this.courseLeft) { // 퍽 원이 목표 원에 30% 이상 걸치면
             this.stats.reached++;
             this.sfx?.rep();
             this.courseIdx++;
@@ -689,9 +709,9 @@ export class Game {
 
   /** 반응 타겟을 평면 경기장의 무작위 자리에 (avoid: 지금 내 퍽 자리, 평면 좌표. 그 자리에서 min~max 거리) */
   _spawnTarget(avoid, minDist = 0.25, maxDist = Infinity) {
-    const A = this.plane.A;
+    const A = this.plane.A, r = TARGET_DRAW_R * this.zoneK; // 타겟 크기는 난이도대로
     for (let tries = 0; tries < 80; tries++) {
-      const t = newTarget(A);
+      const t = newTarget(A, r);
       const dd = dist(t, avoid);
       if (dd < minDist || dd > maxDist) continue;
       if (this.cones.some((c) => coneDist(t, c) < c.r + t.r + 0.04)) continue;
@@ -701,7 +721,7 @@ export class Game {
     // 빈자리를 못 찾으면(경기장이 납작해 거리 범위를 못 맞춤 등) 범위에 가장 가까운 후보를 사용
     let bestT = null, bestD = Infinity;
     for (let i = 0; i < 60; i++) {
-      const t = newTarget(A);
+      const t = newTarget(A, r);
       const dd = dist(t, avoid), off = dd < minDist ? minDist - dd : dd > maxDist ? dd - maxDist : 0;
       if (off < bestD) { bestD = off; bestT = t; }
     }

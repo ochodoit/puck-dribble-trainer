@@ -27,6 +27,7 @@ import { initAnalytics, track } from './analytics.js';
 import { initInstall } from './install.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
 import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS } from './vision-rec.js';
+import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -56,6 +57,7 @@ const tracker = new Tracker();
 const stickBridge = new StickBridge(); // 스틱이 퍽을 가린 동안 블레이드로 퍽 자리를 잇는다 (스틱 지정 시)
 const visionLog = new VisionLog();     // 인식 품질 기록 (한 판마다 숫자만 — vision-log.js)
 const rec = new VisionRecorder();      // 운영자용 인식 녹화 (이상한 순간의 앞뒤 장면 — vision-rec.js)
+const clipSaver = new ClipSaver(canPickFolder() ? idbStore() : null); // 녹화 장면을 고른 폴더에 바로 저장 (clip-save.js)
 const recCanvas = document.createElement('canvas'), recCtx = recCanvas.getContext('2d'); // 녹화: 판 부분을 잘라 담는 캔버스
 const sfx = new Sfx();
 const game = new Game(sfx);
@@ -95,7 +97,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -629,6 +631,9 @@ function startVisionLog() {
 function trackVisionQuality(result) {
   app.lastQuality = null;
   rec.flush();
+  // 녹화 장면: 마지막 장면까지 폴더에 다 쓴 뒤 이번 판에 저장한 장면 수를 한 번에 알린다
+  app.clipNoteLater = true;
+  Promise.resolve(clipSaver.flush()).finally(() => { app.clipNoteLater = false; noteClipsSaved(); });
   if (app.mouseMode || !(result.elapsed >= LOG_MIN_SEC) || !visionLog.frames) return;
   const sum = qualitySummary(visionLog, {
     mode: result.mode.id, seconds: result.seconds, level: result.level, elapsed: result.elapsed, fps: app.fps, procWidth: vision.PW,
@@ -649,19 +654,78 @@ function reportVision() {
   const { at, ...sum } = q;
   track('vision_report', sum);
   const clip = recOn() ? rec.report() : null;
-  toast(clip ? '알려 주셔서 고마워요 · 마지막 10초를 장면으로 남겼어요 (운영자 화면)' : '알려 주셔서 고마워요 · 인식을 고치는 데 쓸게요', 3500);
+  // 폴더에 바로 저장하는 중이면, 저장을 마치고 '폴더에 저장했어요'를 따로 알린다
+  toast(clip ? (clip.save === 'wait' ? '알려 주셔서 고마워요 · 마지막 10초를 장면으로 저장해요' : '알려 주셔서 고마워요 · 마지막 10초를 장면으로 남겼어요 (운영자 화면)') : '알려 주셔서 고마워요 · 인식을 고치는 데 쓸게요', 3500);
 }
 
-/** 운영자 화면 '인식 기록 · 녹화': 녹화 켜기, 남긴 장면 내려받기, 이 기기의 최근 인식 기록 */
+/**
+ * 저장한 장면을 알린다. 게임 중에 저장한 것은 게임이 끝난 뒤 한 번에 (게임 화면을 가리지 않게).
+ * 저장하지 못하고 쓰기 허용을 기다리는 장면이 있으면, 다음에 화면을 누를 때 다시 묻게 하고 알린다
+ */
+function noteClipsSaved() {
+  const n = app.clipsSaved || 0, wait = clipSaver.queue.length;
+  app.clipsSaved = 0;
+  if (n) toast(n === 1 ? `장면을 '${clipSaver.folder}' 폴더에 저장했어요` : `장면 ${n}개를 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
+  else if (wait && clipSaver.state !== 'ready' && recOn()) {
+    app.saveAsked = false; armSaveAsk();
+    toast(`장면 ${wait}개가 저장을 기다려요 · 화면을 누르면 폴더 쓰기 허용을 물어요`, 4500);
+  }
+}
+
+/**
+ * 기억해 둔 저장 폴더에 쓰기 허용이 필요하면, 운영자가 화면을 처음 누를 때 브라우저가 묻게 한다
+ * (브라우저는 사용자가 누른 순간에만 물을 수 있다). 녹화가 켜진 운영자에게만, 한 번 (허용을 기다리는 장면이 생기면 다시 한 번)
+ */
+function armSaveAsk() {
+  if (app.saveAskOff || app.saveAsked || clipSaver.state !== 'ask') return;
+  const onClick = (e) => {
+    if (clipSaver.state !== 'ask') { off(); return; }
+    if (!recOn() || e.target?.closest?.('#adm-save')) return; // 녹화를 안 하면 묻지 않음 · 폴더 버튼은 그 버튼이 직접 묻는다
+    off();
+    app.saveAsked = true;
+    clipSaver.ask().then((s) => { if (s === 'ready') toast(`장면을 '${clipSaver.folder}' 폴더에 바로 저장해요`); });
+  };
+  const off = () => { document.removeEventListener('click', onClick, true); app.saveAskOff = null; };
+  document.addEventListener('click', onClick, true);
+  app.saveAskOff = off;
+}
+
+/** 장면을 바로 저장할 폴더 고르기 (예: 바탕 화면의 '퍽드리블 오류모음'). 누른 순간에만 폴더 창을 열 수 있다 */
+async function pickClipFolder() {
+  try {
+    const before = clipSaver.dir, s = await clipSaver.pick();
+    if (s === 'ready') toast(`장면이 생기면 '${clipSaver.folder}' 폴더에 바로 저장해요`, 3500);
+    else if (clipSaver.dir === before) toast(clipSaver.dir ? '폴더를 그대로 둬요' : '폴더를 고르지 않았어요 · 장면은 이 기기 메모리에만 담아요');
+    else toast(`'${clipSaver.folder}' 폴더에 쓰기를 허용해야 저장돼요`, 3500);
+  } catch (err) {
+    toast(`폴더를 열지 못했어요 · ${err?.message || err}`, 4000);
+  }
+}
+
+/** 운영자 화면 '인식 기록 · 녹화': 녹화 켜기, 장면을 바로 저장할 폴더, 남긴 장면 내려받기, 이 기기의 최근 인식 기록 */
 function setupVisionAdmin() {
   try { rec.enabled = localStorage.getItem(REC_KEY) === '1'; } catch { rec.enabled = false; }
-  rec.onClip = () => { if (!$('#panel-admin').classList.contains('hidden')) renderVisionAdmin(); };
+  const refresh = () => { if (!$('#panel-admin').classList.contains('hidden')) renderVisionAdmin(); };
+  rec.onClip = (clip) => { clipSaver.add(clip); refresh(); };
+  clipSaver.onChange = () => { refresh(); armSaveAsk(); };
+  clipSaver.onSaved = () => { app.clipsSaved = (app.clipsSaved || 0) + 1; if (!game.running && !app.clipNoteLater) noteClipsSaved(); };
+  if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
   $('#adm-rec').addEventListener('change', (e) => {
     rec.enabled = e.target.checked;
     try { localStorage.setItem(REC_KEY, rec.enabled ? '1' : '0'); } catch { /* 무시 */ }
-    toast(rec.enabled ? '인식 녹화를 켰어요 · 이 기기 메모리에만 담아요' : '인식 녹화를 껐어요');
+    // 녹화를 켤 때 저장 폴더가 없으면 바로 고르게 한다 (누른 순간이라 폴더 창을 열 수 있다)
+    if (rec.enabled && canPickFolder() && clipSaver.state === 'none') { pickClipFolder(); return; }
+    toast(!rec.enabled ? '인식 녹화를 껐어요'
+      : clipSaver.state === 'ready' ? `인식 녹화를 켰어요 · 장면은 '${clipSaver.folder}' 폴더에 바로 저장해요`
+        : '인식 녹화를 켰어요 · 이 기기 메모리에만 담아요');
   });
+  $('#adm-save-pick').addEventListener('click', pickClipFolder);
+  $('#adm-save-ask').addEventListener('click', async () => {
+    const s = await clipSaver.ask();
+    toast(s === 'ready' ? `장면을 '${clipSaver.folder}' 폴더에 바로 저장해요` : '허용하지 않아 저장하지 못해요 · 폴더를 다시 골라도 돼요', 3500);
+  });
+  $('#adm-save-off').addEventListener('click', async () => { await clipSaver.forget(); toast('자동 저장을 껐어요 · 장면은 아래에서 내려받아 주세요'); });
   $('#adm-rec-clear').addEventListener('click', () => { rec.clear(); renderVisionAdmin(); });
   $('#adm-rec-clips').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-clip]');
@@ -677,11 +741,33 @@ function setupVisionAdmin() {
   });
 }
 
+/** 운영자 화면의 저장 폴더 줄: 지금 상태(바로 저장 · 허용 필요 · 폴더 없음 · 이 브라우저는 못 함)와 버튼 */
+function renderSaveUI() {
+  const s = clipSaver.state, f = clipSaver.folder, can = canPickFolder();
+  const msg = !can ? '이 브라우저는 폴더에 바로 저장하지 못해요 (컴퓨터의 Chrome·Edge에서 돼요) · 장면은 아래에서 내려받아 주세요'
+    : s === 'ready' ? `장면이 생기면 '${f}' 폴더에 바로 저장해요`
+      : s === 'ask' ? `'${f}' 폴더에 저장하려면 쓰기 허용이 필요해요 · 허용하기를 누르세요`
+        : s === 'denied' ? `'${f}' 폴더에 쓰기가 막혀 있어요 · 허용하기를 누르거나 폴더를 다시 고르세요`
+          : '저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 바로 저장해요';
+  const el = $('#adm-save-msg');
+  el.textContent = msg;
+  el.classList.toggle('ok', can && s === 'ready');
+  el.classList.toggle('warn', can && (s === 'ask' || s === 'denied'));
+  $('#adm-save-pick').classList.toggle('hidden', !can);
+  $('#adm-save-pick').textContent = s === 'none' ? '저장 폴더 고르기' : '폴더 바꾸기';
+  $('#adm-save-ask').classList.toggle('hidden', !(can && (s === 'ask' || s === 'denied')));
+  $('#adm-save-off').classList.toggle('hidden', !can || s === 'none');
+}
+
 function renderVisionAdmin() {
   $('#adm-rec').checked = rec.enabled;
+  renderSaveUI();
   const gameName = (id) => MODES.find((m) => m.id === id)?.name || id || '';
   const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  $('#adm-rec-clips').innerHTML = rec.clips.length ? rec.clips.slice().reverse().map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))} · ${esc(gameName(c.meta?.mode))} · ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))} · ${c.frames.length}프레임</span><button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button></div>`).join('')
+  // 장면마다 폴더 저장 상태 (자동 저장을 켰을 때만)
+  const SAVE_LABEL = { wait: '저장 대기', saved: '폴더에 저장됨', error: '저장 실패', skip: '저장 못 함' };
+  const saveTag = (c) => (SAVE_LABEL[c.save] ? ` · <b class="adm-save-st ${esc(c.save)}" title="${esc(c.savedAs || c.saveError || '')}">${SAVE_LABEL[c.save]}</b>` : '');
+  $('#adm-rec-clips').innerHTML = rec.clips.length ? rec.clips.slice().reverse().map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))} · ${esc(gameName(c.meta?.mode))} · ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))} · ${c.frames.length}프레임${saveTag(c)}</span><button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button></div>`).join('')
     : '<p class="muted">아직 남긴 장면이 없습니다</p>';
   const rows = loadLog();
   $('#adm-vlog').innerHTML = rows.length ? rows.map((x) => `<tr><td>${esc(hm(x.at))}</td><td>${esc(gameName(x.mode))}</td><td>${num(x.track_pct)}%</td><td>${num(x.sure_pct)}%</td><td>${num(x.bridged_pct)}%</td><td>${num(x.lost_count)}</td><td>${num(x.jump_count)}</td><td>${num(x.hits)} / ${num(x.unsure_touch)}</td><td>${x.reported ? '이상했어요' : ''}</td></tr>`).join('')
@@ -1010,11 +1096,13 @@ function bindUI() {
     game.playSeconds = settings.playMinutes * 60; game.resetState();
     renderModeList(); updateHud(); syncScoreChallenge();
   }));
-  // 난이도 (아케이드·퍽 피하기): 모드 창에서 시간과 함께 고른다. 랭킹은 난이도별로 따로
+  // 난이도 (와이드·퀵 핸즈 빼고): 모드 창에서 시간과 함께 고른다. 랭킹은 난이도별로 따로.
+  // 아케이드·퍽 피하기는 퍽 수·속도, 8자·반응 타겟·자유 연습은 목표 크기(쉬움 2배 · 보통 1.5배 · 어려움 1배)
   $$('#level-seg button').forEach((b) => b.addEventListener('click', () => {
     if (game.running) game.stop('manual');
     settings.difficulty = b.dataset.level; game.difficulty = settings.difficulty; persist();
     renderModeList(); updateHud(); syncScoreChallenge();
+    if (game.mode.id === 'free' && app.challenge && settings.difficulty !== 'normal') toast('코스 기록은 보통 난이도로 완주한 기록만 남아요', 3500);
   }));
   // 8자 드리블 방향: 게임 화면에서 먼저 갈 콘(왼쪽·오른쪽) × 도는 방향(시계·반시계). 게임 중에도 멈추지 않고 바뀐다
   const setFigure8 = (dir) => {
@@ -2038,7 +2126,7 @@ function updateCourseIdle(dt) {
   let key = null;
   if (settings.autoStart && pts.length && tracker.state === 'tracked' && tracker.pos && !$('.course-pt.dragging')) {
     const me = game.toPlane(tracker.pos.x, tracker.pos.y);
-    if (Math.hypot(me.x - pts[0].x, me.y - pts[0].y * game.plane.A) < game.course.reach * 1.2) key = pts[0].n;
+    if (Math.hypot(me.x - pts[0].x, me.y - pts[0].y * game.plane.A) < game.courseReach * 1.2) key = pts[0].n; // 도착 원과 같은 난이도 크기
   }
   const fire = stepDwell(cd, key, dt, CHOICE_HOLD_S);
   const first = pts.length ? $(`#course-field > .course-pt[data-n="${pts[0].n}"]`) : null;
@@ -2542,6 +2630,8 @@ function practicePost(post) {
   app.scoreChallenge = null;
   app.versus = null;
   settings.course = post.course.map((p) => ({ n: p.n, x: p.x, y: p.y }));
+  // 코스 기록은 보통 난이도끼리 겨룬다 (난이도에 따라 도착 원 크기가 달라서)
+  settings.difficulty = 'normal'; game.difficulty = 'normal'; persist();
   game.setMode('free');
   setCycles(post.cycles);
   syncCourse();
@@ -2613,6 +2703,8 @@ async function renderShare(result) {
   }
   const c = result.cycles;
   if (result.reason !== 'done' || !c || c.avg == null || game.course.points.length < 2) return;
+  // 코스 기록(내 최고·도전 기록 게시판)은 보통 난이도만: 쉬움·어려움은 도착 원 크기가 달라 같은 코스라도 비교할 수 없다
+  if ((result.level || 'normal') !== 'normal') { show('<span>코스 기록은 보통 난이도로 완주한 기록만 남아요</span>', '코스 공유하기', () => community.compose({ type: 'course' })); return; }
   const rec = { avg: c.avg, best: c.best };
   const sig = courseSig(game.course.points, c.target);
   const prev = settings.courseRecord && settings.courseRecord.sig === sig ? settings.courseRecord : null;

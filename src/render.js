@@ -1,5 +1,5 @@
 // 오버레이 캔버스 렌더링 — 영상 위에 얇은 잉크 선(종이색 헤일로)과 알약 라벨, 포인트 레드
-import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, GATE_DRAW_R, F8_HOLD_R, F8_HOLD_SEC, QUICK_SETS } from './game.js';
+import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, F8_HOLD_R, F8_HOLD_SEC, QUICK_SETS } from './game.js';
 import { C, F, rgba, inkStroke, text, pill, sparks, alphaLayer } from './theme.js';
 
 /** 퍽 피하기의 평면 경기장 사각형 (캔버스 px). topInset: 상단 HUD가 가리는 높이 비율 */
@@ -239,7 +239,7 @@ export class Renderer {
     if (game.running && pts.length) {
       const tg = pts[game.courseIdx % pts.length];
       const [tx, ty] = P(tg.x, tg.y * A);
-      const rr = game.course.reach * S * (1.05 + 0.12 * Math.sin(now / 160));
+      const rr = game.courseReach * S * (1.05 + 0.12 * Math.sin(now / 160)); // 도착 원 (난이도 크기)
       ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = C.red; ctx.stroke();
     }
     // 내 퍽에서 목표까지의 선 + 궤적 + 내 퍽
@@ -439,7 +439,7 @@ export class Renderer {
     if (wps.length) {
       const pulse = 0.5 + 0.5 * Math.sin(now / 180);
       const i1 = game.wpIndex % wps.length, i2 = (game.wpIndex + 1) % wps.length;
-      const rg = GATE_DRAW_R * S;
+      const rg = game.gateR * S; // 난이도 크기 (그린 원 = 판정 범위)
       wps.forEach((wp, i) => {
         if (i === i1 || i === i2) return;
         const [cx, cy] = P(wp.x, wp.y);

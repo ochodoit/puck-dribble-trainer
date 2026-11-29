@@ -429,10 +429,10 @@ service cloud.firestore {
             && request.time > old.data.get('t', timestamp.date(2000, 1, 1)) + duration.value(2, 's')));
     }
     // 쓸 수 있는 랭킹 컬렉션 = 게임에 있는 모드 키만 (game.js rankKey): 시간제 모드(아케이드·퍽 피하기·와이드·퀵 핸즈)는 @60·@180·@300,
-    // 투명 모드 -inv, 난이도(아케이드·퍽 피하기만) -easy·-hard. 퀵 핸즈는 예전(20초, 시간 없는) 키 scores_quick 도 그대로 받는다.
+    // 투명 모드 -inv, 난이도(아케이드·퍽 피하기·8자·반응 타겟, 와이드·퀵 핸즈는 없음) -easy·-hard. 퀵 핸즈는 예전(20초, 시간 없는) 키 scores_quick 도 그대로 받는다.
     // 읽기·지우기는 예전 키도 되게 넓은 모양 그대로
     function scoreCol(col) {
-      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?)');
+      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?(-(easy|hard))?)');
     }
     match /{col}/{uid} {
       allow read: if col.matches('scores_[A-Za-z0-9@_-]{1,40}');

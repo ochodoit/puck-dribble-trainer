@@ -18,10 +18,11 @@
   import { Arcade, PUCK_R, HIT_PENALTY, TOUCH_POINTS, COIN_POINTS, SCORE_MULT, FIELD_MARGIN, PUCK_COLORS, FALL_R, COIN_R } from '../src/arcade.js';
   import { C } from '../src/theme.js';
   import { alphaLayer } from '../src/theme.js';
-  import { rankKey, FLYER_R, WIDE_DRILLS, WIDE_HOLD_R, laneX, figure8Waypoints, FIGURE8_DIRS, GATE_DRAW_R, TARGET_DRAW_R, PUCK_R as ME_R, HIT_OVERLAP, circleOverlap, overlapReach, discRectOverlap, scoreScale, shownScore } from '../src/game.js';
+  import { rankKey, FLYER_R, WIDE_DRILLS, WIDE_HOLD_R, laneX, figure8Waypoints, FIGURE8_DIRS, GATE_DRAW_R, TARGET_DRAW_R, PUCK_R as ME_R, HIT_OVERLAP, circleOverlap, overlapReach, discRectOverlap, scoreScale, shownScore, ZONE_SCALE, zoneScale, MODES as GAME_MODES, SCORE_LEVEL } from '../src/game.js';
   import { FLOOR_MODES, FLOOR_FLIP_MODES } from '../src/render.js';
   import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_KEEP } from '../src/vision-log.js';
-  import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_PRE_MS, REC_POST_MS, REC_MAX_CLIPS } from '../src/vision-rec.js';
+  import { VisionRecorder, clipToJson, clipJsonParts, clipFileName, frameSummary, REC_PRE_MS, REC_POST_MS, REC_MAX_CLIPS } from '../src/vision-rec.js';
+  import { ClipSaver, writeClip, canPickFolder, idbStore, SAVE_KEY } from '../src/clip-save.js';
   import { makeFloorMapping, insetQuad } from '../src/geometry.js';
   import { memberStats, lastDays } from '../src/stats.js';
   import { analyticsAllowed, initAnalytics, track, GA_ID } from '../src/analytics.js';
@@ -288,8 +289,8 @@
     for (let i = 0; i < 3; i++) { drawScene({ puck: { x: 300, y: 320 }, glare: true }); r = vision.process(scene, settings); }
     check('R6 glare-split puck merged', r.puck && r.puck.area > 35 && Math.abs(r.puck.x - 300 * 0.375) < 2, r.puck && [r.puck.x, r.puck.area]);
 
-    // R7) 반응 모드: 반응 시간(새 타겟 쪽으로 움직이기 시작)과 이동 시간 분리, 타겟은 일정 거리 범위
-    const g2 = new Game(null); g2.setMode('reaction');
+    // R7) 반응 모드: 반응 시간(새 타겟 쪽으로 움직이기 시작)과 이동 시간 분리, 타겟은 일정 거리 범위 (어려움 = 예전 크기 타겟)
+    const g2 = new Game(null); g2.difficulty = 'hard'; g2.setMode('reaction');
     const tr2 = new Tracker(); tr2.pos = { x: 0.5, y: 0.5 }; tr2.state = 'tracked'; tr2.speed = 0; tr2.frames = 10; tr2.trackedFrames = 9;
     let t2 = 5000; g2.start(tr2);
     const tg = g2.targets[0];
@@ -476,9 +477,10 @@
       while (!ended && guard++ < 3000) { g.update(0.033, tp, tg); tg += 33; }
       check('G1 arcade ends on time (not on hits) at ~60s', ended && ended.reason === 'time' && Math.abs(ended.elapsed - 60) < 0.2, ended && { reason: ended.reason, elapsed: ended.elapsed, hits: g.hits });
       check('G1 rank key separates durations', ended.rankKey === 'arcade@60' && rankKey('arcade', 300) === 'arcade@300' && rankKey('wide', 300) === 'wide@300' && rankKey('quick', 300) === 'quick@300' && rankKey('reaction', 300) === 'reaction', ended.rankKey);
-      // 난이도별 랭킹: 아케이드·퍽 피하기만 (보통은 예전 키 그대로), 다른 모드는 난이도를 무시
-      check('G1b rank key separates difficulty for arcade/dodge only', rankKey('arcade', 60, false, 'hard') === 'arcade@60-hard' && rankKey('arcade', 60, true, 'easy') === 'arcade@60-inv-easy'
-        && rankKey('arcade', 60, false, 'normal') === 'arcade@60' && rankKey('wide', 60, false, 'hard') === 'wide@60' && rankKey('figure8', 45, false, 'hard') === 'figure8'
+      // 난이도별 랭킹: 아케이드·퍽 피하기·8자·반응 타겟 (보통은 예전 키 그대로), 와이드·퀵 핸즈는 난이도를 무시
+      check('G1b rank key separates difficulty for arcade, dodge, figure 8 and reaction (not wide / quick hands)', rankKey('arcade', 60, false, 'hard') === 'arcade@60-hard' && rankKey('arcade', 60, true, 'easy') === 'arcade@60-inv-easy'
+        && rankKey('arcade', 60, false, 'normal') === 'arcade@60' && rankKey('wide', 60, false, 'hard') === 'wide@60' && rankKey('quick', 60, false, 'easy') === 'quick@60'
+        && rankKey('figure8', 45, false, 'hard') === 'figure8-hard' && rankKey('figure8', 45, false, 'normal') === 'figure8' && rankKey('reaction', 30, true, 'easy') === 'reaction-inv-easy'
         && rankKey('arcade', 60, false, 'bogus') === 'arcade@60' && /^scores_[A-Za-z0-9@_-]{1,40}$/.test('scores_' + rankKey('obstacle', 300, true, 'hard')));
       check('G1 result lists hits and game time', ended.items.some(([k]) => k === '충돌') && ended.items.some(([k, v]) => k === '게임 시간' && v === '1분'), ended.items.map(([k]) => k));
       // 와이드 드리블: 3가지 훈련을 고른 시간만큼 이어서. 판 왼쪽 끝 = 1번 칸, 오른쪽 끝 = 10번 칸
@@ -960,7 +962,7 @@
       check('F8 directions: left/right cone first x around the top/bottom; default = old course', JSON.stringify(f('L-up')) === JSON.stringify(old) && mirror
         && shape === 'L-up:Lup/Rup L-down:Ldown/Rdown R-up:Rup/Lup R-down:Rdown/Ldown' && JSON.stringify(f('bogus')) === JSON.stringify(old), shape);
       check('F8 gate circles are half the old size', Math.abs(GATE_DRAW_R - 0.01875) < 1e-9);
-      const g8 = new Game(null); g8.figure8Dir = 'R-down'; g8.setMode('figure8');
+      const g8 = new Game(null); g8.figure8Dir = 'R-down'; g8.difficulty = 'hard'; g8.setMode('figure8'); // 어려움 = 예전 크기 게이트
       const preview = g8.waypoints.length === 8 && g8.cones.length === 2 && g8.waypoints[1].x === 0.7 && g8.waypoints[1].y === 0.78 && !g8.running;
       const fp8 = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 };
       let t8 = 500000;
@@ -1002,8 +1004,8 @@
       check('PL1 overlap areas (circle-circle, circle-rectangle); my puck (half size) counts once 30% of it covers the target', near(full, Math.PI * 0.0004) && none === 0 && Math.abs(half - 0.5) < 0.01
         && Math.abs(reachAt - HIT_OVERLAP) < 1e-4 && HIT_OVERLAP === 0.3 && ME_R === 0.0125 && reach > GATE_DRAW_R && reach < ME_R + GATE_DRAW_R, { full, half, reach, reachAt });
 
-      // 8자: 경기장 세로 비율 A=0.5, 카메라 쪽으로 밀면 위(flip). 게이트·콘·가운데 원 모두 평면 좌표
-      const g = new Game(null); g.plane = { A: 0.5, flip: true }; g.figure8Dir = 'L-up'; g.setMode('figure8');
+      // 8자: 경기장 세로 비율 A=0.5, 카메라 쪽으로 밀면 위(flip). 게이트·콘·가운데 원 모두 평면 좌표 (어려움 = 예전 크기 게이트)
+      const g = new Game(null); g.plane = { A: 0.5, flip: true }; g.figure8Dir = 'L-up'; g.difficulty = 'hard'; g.setMode('figure8');
       const wp1 = g.waypoints[1], cone = g.cones[0];
       const shapeOk = near(wp1.x, 0.3) && near(wp1.y, 0.22 * 0.5) && near(cone.y, 0.25) && g.waypoints.every((p) => p.y >= 0 && p.y <= 0.5);
       const fp = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 };
@@ -2104,6 +2106,71 @@
       // RX 반응 타겟은 흰 판 (배경이 비치면 헷갈려서): 바닥 위 그리기·위아래 반전 목록에서 빠짐
       check('RX reaction target plays on the white board (not drawn on the camera floor)', !FLOOR_MODES.has('reaction') && !FLOOR_FLIP_MODES.has('reaction') && FLOOR_MODES.has('quick') && FLOOR_MODES.has('wide'));
     }
+    // ZN) 목표 크기 난이도 (8자 게이트 · 반응 타겟 · 자유 연습 포인트): 지름 기준 쉬움 2배 · 보통 1.5배 · 어려움 1배(예전 크기).
+    //     그린 원이 곧 판정 범위 — 커진 원에 퍽 원이 30% 걸치면 통과 (= 예전 원 근처만 가도 닿음). 랭킹·보이는 점수는 난이도별로
+    {
+      const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
+      const LV = ['easy', 'normal', 'hard'];
+      const withLv = GAME_MODES.filter((m) => m.levels).map((m) => m.id).join(',');
+      check('ZN1 target-size difficulty: easy 2x, normal 1.5x, hard 1x (diameter) for figure 8, reaction target and free practice only',
+        JSON.stringify(ZONE_SCALE) === JSON.stringify({ easy: 2, normal: 1.5, hard: 1 }) && withLv === 'arcade,obstacle,figure8,reaction,free'
+        && LV.every((l) => ['figure8', 'reaction', 'free'].every((id) => zoneScale(id, l) === ZONE_SCALE[l]))
+        && LV.every((l) => ['arcade', 'obstacle', 'wide', 'quick'].every((id) => zoneScale(id, l) === 1)) && zoneScale('figure8', 'bogus') === 1.5, withLv);
+
+      // ZN2 8자 게이트: 난이도 크기로 그리고 판정. 어려움 원 바로 바깥(퍽의 30% 미만 걸침) = 어려움 통과 아님 · 보통·쉬움 통과. 크기마다 30% 규칙은 같음
+      const f8 = LV.map((l) => {
+        const g = new Game(null); g.plane = { A: 0.5, flip: false }; g.difficulty = l; g.setMode('figure8');
+        const fp = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', confident: true, trail: [], touches: 0, speed: 0, distance: 0 };
+        let t = 700000; g.start(fp, { handsFree: true });
+        const step = (x, y) => { fp.pos = { x, y: y / 0.5 }; g.update(0.033, fp, t); t += 33; return g.stats.gates; };
+        const s0 = step(0.5, 0.25), wp = g.waypoints[1];
+        const nearHard = step(wp.x + GATE_DRAW_R + ME_R * 0.6, wp.y) - s0;
+        const g2 = new Game(null); g2.plane = { A: 0.5, flip: false }; g2.difficulty = l; g2.setMode('figure8');
+        const fp2 = { ...fp, pos: { x: 0.5, y: 0.5 } }; let t2 = 710000; g2.start(fp2, { handsFree: true });
+        const step2 = (x, y) => { fp2.pos = { x, y: y / 0.5 }; g2.update(0.033, fp2, t2); t2 += 33; return g2.stats.gates; };
+        step2(0.5, 0.25); const w2 = g2.waypoints[1];
+        const edge = step2(w2.x + g2.gateR + ME_R * 0.6, w2.y), over = step2(w2.x + g2.gateR + ME_R * 0.1, w2.y);
+        return { r: g.gateR, nearHard, rule: edge === 1 && over === 2 };
+      });
+      check('ZN2 figure 8 gates scale with difficulty; just outside the hard gate counts on normal and easy; the 30% rule holds at every size',
+        LV.every((l, i) => near(f8[i].r, GATE_DRAW_R * ZONE_SCALE[l]) && f8[i].rule) && f8.map((x) => x.nearHard).join() === '1,1,0', f8);
+
+      // ZN3 반응 타겟: 나타나는 타겟 크기가 난이도대로, 어려움 원 바로 바깥 = 어려움만 통과 아님
+      const rt = LV.map((l) => {
+        const g = new Game(null); g.plane = { A: 0.5, flip: false }; g.difficulty = l; g.setMode('reaction');
+        const rp = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 };
+        g.start(rp);
+        const tg = g.targets[0], dir = tg.x < 0.5 ? 1 : -1;
+        rp.pos = { x: tg.x + dir * (TARGET_DRAW_R + ME_R * 0.6), y: tg.y / 0.5 }; g.update(0.033, rp, 720000);
+        return { r: tg.r, hits: g.stats.hits };
+      });
+      check('ZN3 reaction targets appear at the difficulty size; just outside the hard target counts on normal and easy',
+        LV.every((l, i) => near(rt[i].r, TARGET_DRAW_R * ZONE_SCALE[l])) && rt.map((x) => x.hits).join() === '1,1,0', rt);
+
+      // ZN4 자유 연습: 도착 원 = 화면 최소 크기(reach) × 난이도. 포인트에서 0.05 = 보통·쉬움 도착, 0.07 = 쉬움만
+      const fr = LV.map((l) => {
+        const reached = (d) => {
+          const g = new Game(null); g.setMode('free'); g.difficulty = l; g.plane = { A: 0.5, flip: false };
+          g.course = { points: [{ n: 1, x: 0.5, y: 0.5 }], reach: 0.04, cycles: 10 };
+          const tp = { pos: { x: 0.1, y: 0.9 }, state: 'tracked', touches: 0, distance: 0, speed: 0 };
+          g.start(tp); tp.pos = { x: 0.5 + d, y: 0.5 }; g.update(0.033, tp, 730000);
+          return [g.stats.reached, g.courseReach];
+        };
+        const [a, k] = reached(0.05), [b] = reached(0.07);
+        return { reach: k, at05: a, at07: b };
+      });
+      check('ZN4 free practice: the arrival circle is the on-screen minimum x difficulty; 0.05 from a point arrives on normal/easy, 0.07 on easy only',
+        LV.every((l, i) => near(fr[i].reach, 0.04 * ZONE_SCALE[l])) && fr.map((x) => `${x.at05}${x.at07}`).join() === '11,10,00', fr);
+
+      // ZN5 랭킹 키·보이는 점수: 난이도마다 따로, 보통은 예전 키·예전 점수 그대로 (쉬움·보통·어려움 = 1 : 1.15 : 1.3 비율)
+      const sc = LV.map((l) => shownScore(rankKey('figure8', 45, false, l), 20));
+      const ge = new Game(null); ge.difficulty = 'easy'; ge.setMode('figure8'); ge.start({ pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 }, { handsFree: true });
+      const re = ge.stop('time');
+      check('ZN5 figure 8 / reaction rank and show scores per difficulty; normal keeps the old key and shown score',
+        sc[0] < sc[1] && sc[1] < sc[2] && near(scoreScale('figure8'), 6) && near(scoreScale('reaction'), 4) && shownScore('figure8', 28) === 168
+        && near(scoreScale('figure8-hard') / scoreScale('figure8'), SCORE_LEVEL.hard / SCORE_LEVEL.normal) && near(scoreScale('reaction-inv-easy') / scoreScale('reaction'), SCORE_LEVEL.easy / SCORE_LEVEL.normal)
+        && re.rankKey === 'figure8-easy' && re.level === 'easy', { sc, key: re.rankKey });
+    }
     // VL·VR) 데이터 쌓기: 인식 기록(1단계, 한 판마다 숫자만)과 운영자 인식 녹화(2단계, 이상한 순간의 앞뒤 장면)
     {
       // VL1 한 판 동안 프레임마다 세기 -> 요약 (GA4 매개변수 25개 이하, 숫자·짧은 글자만)
@@ -2154,6 +2221,83 @@
         js.kind === 'puck-trainer-clip' && js.frames[0].t === 0 && js.frames[1].t === 33 && js.marks[0].t === 500 && /^data:image\/jpeg;base64,/.test(js.frames[0].img) && js.frames[1].img === null
         && JSON.stringify(js.frames[0].r) === JSON.stringify({ p: [10.12, 20.46, 30.79, 1], s: null, m: [0.5, 0.25, 1, 0], k: [0.5, 0.25, 't', 0, 1], g: [12, 1, 2] }) && /^puck-clip-\d{8}-\d{6}-jump\.json$/.test(clipFileName(small)),
         { r: js.frames[0].r, name: clipFileName(small) });
+    }
+    // SV) 녹화 장면을 고른 폴더에 바로 저장 (clip-save.js): 내려받기와 같은 파일, 허용 전에는 기다렸다가 허용되면, 실패해도 다음 장면은 계속
+    {
+      const fakeDir = (perm = 'granted') => {
+        const files = new Map();
+        const d = { name: '퍽드리블 오류모음', kind: 'directory', files, perm, grant: 'granted', asked: 0, failCreate: null,
+          async queryPermission() { return d.perm; },
+          async requestPermission() { d.asked++; d.perm = d.grant; return d.perm; },
+          async getFileHandle(n, o = {}) {
+            if (d.perm !== 'granted') throw new DOMException('no permission', 'NotAllowedError');
+            if (o.create && d.failCreate) throw new DOMException('gone', d.failCreate);
+            if (!files.has(n) && !o.create) throw new DOMException('not found', 'NotFoundError');
+            return { async createWritable() { const buf = []; return { async write(b) { buf.push(typeof b === 'string' ? b : await b.text()); }, async close() { files.set(n, buf.join('')); }, async abort() {} }; } };
+          } };
+        return d;
+      };
+      const kvMem = () => { const m = new Map(); return { m, get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, del: async (k) => { m.delete(k); } }; };
+      const jpg = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
+      const mkClip = (sec, reason = 'jump') => ({ at: Date.UTC(2026, 10, 29, 3, 0, sec), reasons: [reason], marks: [{ t: 100, reason }], meta: { mode: 'figure8' },
+        frames: [{ t: 0, img: null, c: null, r: null }, { t: 33, img: Promise.resolve(jpg), c: [1, 2, 3, 4], r: null }] });
+      const settle = async (sv) => { for (let i = 0; i < 5; i++) { await (sv.busy || Promise.resolve()); await new Promise((r) => setTimeout(r, 0)); } };
+
+      // SV1 조각으로 만든 장면 파일 = 예전처럼 한 번에 만든 글자 (장면 보기 도구가 그대로 읽음)
+      const c0 = mkClip(1);
+      let joined = ''; for await (const p of clipJsonParts(c0)) joined += p;
+      const js0 = JSON.parse(joined);
+      const oldWay = JSON.stringify({ v: 1, kind: 'puck-trainer-clip', at: new Date(c0.at).toISOString(), reasons: c0.reasons, marks: [{ t: 100, reason: 'jump' }], meta: c0.meta,
+        frames: [{ t: 0, img: null, c: null, r: null }, { t: 33, img: js0.frames[1].img, c: [1, 2, 3, 4], r: null }] });
+      const empty = JSON.parse(await clipToJson({ ...c0, frames: [] }));
+      check('SV1 clip file built in parts is the same text as before (one big string); an empty clip still parses',
+        joined === oldWay && (await clipToJson(c0)) === oldWay && /^data:image\/jpeg;base64,/.test(js0.frames[1].img) && Array.isArray(empty.frames) && empty.frames.length === 0, { len: joined.length });
+
+      // SV2 폴더를 고르면 장면마다 바로 파일로: 내려받기와 같은 이름·내용, 같은 이름이면 -2. 고른 폴더는 기억
+      const d1 = fakeDir(), kv1 = kvMem(), sv1 = new ClipSaver(kv1); let saved = 0; sv1.onSaved = () => saved++;
+      const win = { showDirectoryPicker: async (o) => { win.opts = o; return d1; } };
+      const st1 = await sv1.pick(win);
+      const a1 = mkClip(2), a2 = mkClip(2);
+      sv1.add(a1); sv1.add(a2); await settle(sv1);
+      const name1 = clipFileName(a1), names = [...d1.files.keys()];
+      check('SV2 picked folder: each new clip is written as the same file a download gives (same name gets -2); the folder is remembered on this device',
+        st1 === 'ready' && kv1.m.get(SAVE_KEY) === d1 && win.opts?.mode === 'readwrite' && win.opts?.startIn === 'desktop' && sv1.folder === '퍽드리블 오류모음'
+        && names.join() === `${name1},${name1.replace('.json', '-2.json')}` && d1.files.get(name1) === (await clipToJson(a1)) && a1.save === 'saved' && a1.savedAs === name1 && a2.save === 'saved' && saved === 2,
+        { st1, names, saved });
+
+      // SV3 사이트를 다시 열면: 기억한 폴더는 쓰기 허용부터. 그동안 장면은 기다렸다가 허용되면 저장
+      const d2 = fakeDir('prompt'), kv2 = kvMem(); kv2.m.set(SAVE_KEY, d2);
+      const sv2 = new ClipSaver(kv2), st2 = await sv2.restore();
+      const b1 = mkClip(3); sv2.add(b1); await settle(sv2);
+      const waiting = b1.save === 'wait' && d2.files.size === 0 && d2.asked === 0;
+      const st2b = await sv2.ask(); await settle(sv2);
+      const none = await new ClipSaver(kvMem()).restore();
+      check('SV3 reopened site: the remembered folder needs permission first; clips wait, then are written once allowed',
+        st2 === 'ask' && waiting && st2b === 'ready' && d2.asked === 1 && b1.save === 'saved' && d2.files.size === 1 && none === 'none', { st2, st2b, save: b1.save, asked: d2.asked, none });
+
+      // SV4 기다리는 동안은 최근 6개만, 폴더가 사라지면 그 장면만 실패, 쓰는 중에 허용이 풀리면 장면을 줄에 두고 다시 '허용 필요'
+      const sv3 = new ClipSaver(kvMem()); sv3.dir = fakeDir('prompt'); sv3.state = 'ask';
+      const many = Array.from({ length: 8 }, (_, i) => mkClip(10 + i)); many.forEach((c) => sv3.add(c));
+      const capped = sv3.queue.length === REC_MAX_CLIPS && many[0].save === 'skip' && many[1].save === 'skip' && many[2].save === 'wait';
+      const d4 = fakeDir(), sv4 = new ClipSaver(kvMem()); sv4.dir = d4; sv4.state = 'ready';
+      d4.failCreate = 'NotFoundError'; const e1 = mkClip(20); sv4.add(e1); await settle(sv4);
+      d4.failCreate = null; const e2 = mkClip(21); sv4.add(e2); await settle(sv4);
+      d4.perm = 'prompt'; const e3 = mkClip(22); sv4.add(e3); await settle(sv4);
+      check('SV4 while waiting only the newest 6 clips are kept; a missing folder fails that clip only; lost permission keeps the clip queued and asks again',
+        capped && e1.save === 'error' && e1.saveError === '폴더를 찾을 수 없어요' && e2.save === 'saved' && e3.save === 'wait' && sv4.state === 'ask' && sv4.queue[0] === e3,
+        { capped, e1: e1.save, e2: e2.save, e3: e3.save, state: sv4.state });
+
+      // SV5 자동 저장 끄기 = 폴더를 잊음 (다시 내려받기), 폴더 창을 닫으면 그대로, 폴더 쓰기가 있는 브라우저만
+      await sv1.forget();
+      const gone = sv1.state === 'none' && !kv1.m.has(SAVE_KEY) && sv1.add(mkClip(30)) === false;
+      const svA = new ClipSaver(kvMem()), stA = await svA.pick({ showDirectoryPicker: async () => { throw new DOMException('cancel', 'AbortError'); } });
+      check('SV5 turning auto-save off forgets the folder (clips go back to download); closing the folder picker changes nothing; only browsers with folder access offer it',
+        gone && stA === 'none' && svA.dir === null && canPickFolder({ showDirectoryPicker() {} }) && !canPickFolder({}) && !canPickFolder(null), { gone, stA });
+
+      // SV6 실제 IndexedDB: 값을 담고 꺼내고 지운다 (폴더 핸들을 담는 곳)
+      const kvReal = idbStore('puck-trainer-files-test');
+      await kvReal.set('k', { a: 1 }); const got1 = await kvReal.get('k'); await kvReal.del('k'); const got2 = await kvReal.get('k');
+      check('SV6 IndexedDB store keeps and forgets a value', got1?.a === 1 && got2 === undefined, { got1, got2 });
     }
     // K) 추적기: 영역 안쪽에서 사라진 퍽(가림)은 1.5초 동안 흐리게 그 자리에, 가장자리에서 사라지면 0.4초. 다시 보이면 바로 그 자리
     {

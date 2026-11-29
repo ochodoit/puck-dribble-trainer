@@ -1416,7 +1416,7 @@ const skipSetup = async (page, touch = false) => {
   await forceUV(0.5, 0.5); await tick(300);
   const armed = await page.evaluate(() => ({ flag: window.__puckTrainer.app.modeNeedCenter, need: document.querySelector('#mode-list .mode-wait').classList.contains('need') }));
   ok(need0.need && need0.flag && stay.open && !stay.running && stay.hold === 0 && !armed.flag && !armed.need, 'after setup the mode window waits: the puck picks no card until it visits the middle (puck) square', JSON.stringify({ need0, stay, armed }));
-  // 난이도: 모드 창 제목 줄에서 고르면 HUD·결과·랭킹 키가 난이도별로 나뉜다 (아케이드·퍽 피하기만)
+  // 난이도: 모드 창 제목 줄에서 고르면 HUD·결과·랭킹 키가 난이도별로 나뉜다 (와이드·퀵 핸즈 빼고)
   await page.tap('#level-seg [data-level="hard"]');
   const lv = await page.evaluate(() => ({ set: window.__puckTrainer.settings.difficulty, game: window.__puckTrainer.game.difficulty, active: document.querySelector('#level-seg .active')?.dataset.level, saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).difficulty }));
   await page.tap('#mode-list .mode-card:nth-child(1)'); await page.waitForSelector('#panel-mode', { state: 'hidden' });
@@ -1432,8 +1432,10 @@ const skipSetup = async (page, touch = false) => {
   await page.tap('#btn-rank'); await page.waitForSelector('#panel-rank:not(.hidden)');
   const rk1 = await page.evaluate(() => ({ shown: !document.querySelector('#rank-level').classList.contains('hidden'), value: document.querySelector('#rank-level').value }));
   await page.selectOption('#rank-mode', 'figure8'); await tick(150);
+  const rk3 = await page.evaluate(() => !document.querySelector('#rank-level').classList.contains('hidden'));
+  await page.selectOption('#rank-mode', 'wide'); await tick(150);
   const rk2 = await page.evaluate(() => !document.querySelector('#rank-level').classList.contains('hidden'));
-  ok(rk1.shown && rk1.value === 'hard' && !rk2, 'ranking filter has a difficulty choice for arcade/dodge only', JSON.stringify({ rk1, rk2 }));
+  ok(rk1.shown && rk1.value === 'hard' && rk3 && !rk2, 'ranking filter has a difficulty choice for every game but wide dribble / quick hands (figure 8 now too)', JSON.stringify({ rk1, rk3, rk2 }));
   await page.tap('[data-close="panel-rank"]');
   // 설정: 게임 영역·난이도 칸은 없고, 인식 세부 조정은 접혀 있다. 기록 초기화는 확인을 묻는다 (취소하면 그대로)
   await page.tap('#btn-settings'); await page.waitForSelector('#panel-settings:not(.hidden)');

@@ -85,17 +85,28 @@ function blobToDataUrl(blob) {
 }
 
 /**
- * 장면 -> 내려받을 JSON 글자. 사진은 data URL, 시각은 장면 첫 프레임부터의 ms.
+ * 장면 -> 파일(JSON) 글자를 조각으로: 머리, 프레임 하나씩, 꼬리. 이어 붙이면 장면 파일 하나 (내려받기·폴더 저장이 같은 글자).
+ * 프레임마다 나눠 만들어서 게임 중에 폴더로 저장해도 큰 글자 하나를 한 번에 만들지 않는다.
+ * 사진은 data URL, 시각은 장면 첫 프레임부터의 ms.
  * meta: { app, mode, rankKey, settings(인식 설정 — 등록한 퍽·스틱 색, 허용 오차, 해상도, 영역 네 모서리), src: { PW, PH }, mirror:false (사진은 인식 방향 그대로) }
  */
-export async function clipToJson(clip) {
+export async function* clipJsonParts(clip) {
   const t0 = clip.frames[0]?.t || 0;
-  const frames = [];
-  for (const f of clip.frames) frames.push({ t: Math.round(f.t - t0), img: await blobToDataUrl(await f.img), c: f.c || null, r: f.r || null });
-  return JSON.stringify({
+  const head = JSON.stringify({
     v: 1, kind: 'puck-trainer-clip', at: new Date(clip.at).toISOString(), reasons: clip.reasons,
-    marks: clip.marks.map((m) => ({ t: Math.round(m.t - t0), reason: m.reason })), meta: clip.meta || null, frames,
+    marks: clip.marks.map((m) => ({ t: Math.round(m.t - t0), reason: m.reason })), meta: clip.meta || null,
   });
+  yield `${head.slice(0, -1)},"frames":[`;
+  let n = 0;
+  for (const f of clip.frames) yield (n++ ? ',' : '') + JSON.stringify({ t: Math.round(f.t - t0), img: await blobToDataUrl(await f.img), c: f.c || null, r: f.r || null });
+  yield ']}';
+}
+
+/** 장면 -> 내려받을 JSON 글자 하나 */
+export async function clipToJson(clip) {
+  let s = '';
+  for await (const p of clipJsonParts(clip)) s += p;
+  return s;
 }
 
 /** 파일 이름: puck-clip-20261128-153012-jump.json */

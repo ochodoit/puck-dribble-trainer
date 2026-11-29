@@ -786,12 +786,16 @@
             <button type="button" data-filter="record">기록 자랑</button>
           </div>
           <select id="comm-mode" class="comm-mode" aria-label="모드별 보기"></select>
+          <select id="comm-level" class="comm-mode comm-pick" aria-label="난이도별 보기"></select>
+          <select id="comm-age" class="comm-mode comm-pick" aria-label="연령별 보기"></select>
           <div id="comm-sort" class="seg" role="group" aria-label="정렬">
             <button type="button" data-sort="recent" class="active">최신순</button>
             <button type="button" data-sort="cheers">응원순</button>
           </div>
-          <button type="button" id="comm-write" class="btn btn-primary">글쓰기</button>
-          <button type="button" id="comm-feedback" class="btn">개발자에게</button>
+          <div class="comm-acts">
+            <button type="button" id="comm-write" class="btn btn-primary">글쓰기</button>
+            <button type="button" id="comm-feedback" class="btn">개발자에게</button>
+          </div>
         </div>
         <p id="comm-note" class="muted"></p>
         <form id="comm-form" class="comm-form hidden" autocomplete="off">

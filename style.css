@@ -571,7 +571,10 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .modal-card.community { width: min(1140px, 100%); }
 .comm-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .comm-bar .comm-mode { width: auto; min-width: 150px; flex: 1 1 150px; max-width: 220px; padding: 8px 12px; font-size: 14px; }
-.comm-bar #comm-write { margin-left: auto; }
+/* 난이도·연령 거르기: 모드 고르기와 같은 모양, 조금 좁게 */
+.comm-bar .comm-pick { min-width: 120px; flex: 1 1 120px; max-width: 160px; }
+/* 글쓰기 · 개발자에게: 줄이 넘치면 둘이 함께 다음 줄 오른쪽으로 */
+.comm-acts { display: flex; gap: 10px; margin-left: auto; }
 /* 글 목록(왼쪽) + 상위 5위(오른쪽, 고정) */
 .comm-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); gap: 24px; align-items: start; }
 .comm-detail { position: sticky; top: 0; margin-top: 12px; border: var(--line) solid var(--ink); border-radius: 18px; padding: 16px 16px 18px; background: var(--paper); }

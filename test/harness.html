@@ -33,7 +33,7 @@
   import { addActivity, cleanActivity, streak, attendanceSummary, monthGrid, keyInfo, dayKey, sparkPoints, RECENT_MAX } from '../src/activity.js';
   import { siteAllowed, isDevHost, OFFICIAL_URL } from '../src/guard.js';
   import { decideIdle, stepChoice, stepDwell, choiceSide, inCardCore, CARD_INSET, CHOICE_HOLD_S } from '../src/idle-logic.js';
-  import { LocalCommunityStore, buildPost, boardOf, courseSig, betterRecord, STARTER_POSTS } from '../src/community.js';
+  import { LocalCommunityStore, buildPost, boardOf, courseSig, betterRecord, STARTER_POSTS, bragKey, postLevel, arrangePosts } from '../src/community.js';
   import { timeAgo, courseSvg } from '../src/community-ui.js';
   import { tr, setLang, getLang, detectLang, initI18n } from '../src/i18n.js';
 
@@ -2429,6 +2429,86 @@
       check('C8 record comparison: lower average wins, ties by fastest cycle', betterRecord({ avg: 2, best: 1 }, { avg: 2.1, best: 0.5 }) && betterRecord({ avg: 2, best: 1 }, { avg: 2, best: 1.5 }) && !betterRecord({ avg: 2, best: 1 }, { avg: 2, best: 1 }) && betterRecord({ avg: 2, best: 1 }, null));
       const now = 1e12;
       check('C9 time ago + course preview', timeAgo(now - 5000, now) === '방금' && timeAgo(now - 5 * 60000, now) === '5분 전' && timeAgo(now - 3 * 3600000, now) === '3시간 전' && timeAgo(now - 2 * 86400000, now) === '2일 전' && (courseSvg(pts).match(/<circle/g) || []).length === 2);
+
+      // C10) 기록 자랑은 난이도별로: 글의 비교 키(bragKey)가 게임의 랭킹 키(rankKey)와 같아 점수 배율(shownScore)도 같다.
+      //      난이도 칸이 없는 예전 글은 보통 = 예전 키 그대로, 난이도가 없는 모드(와이드·퀵 핸즈)·이상한 값은 보통
+      const { PLAY_MINUTES } = await import('../src/game.js');
+      const K = { id: 'kim', nick: 'Kim', team: 'Ice', country: 'KR', ageGroup: 'U12', age: 11 };
+      const recData = (modeId, seconds, score, level, extra = {}) => ({ type: 'record', title: `${score}점`, body: '', modeId, seconds, score, invisible: false, level, ...extra });
+      const mism = [];
+      for (const m of GAME_MODES) for (const min of PLAY_MINUTES) for (const inv of [false, true]) for (const lv of ['easy', 'normal', 'hard']) {
+        if (m.id === 'free') continue;
+        const sec = m.timed ? min * 60 : 0;
+        const bp = buildPost(K, recData(m.id, sec, 100, lv, { invisible: inv })).post;
+        const want = rankKey(m.id, sec, inv, lv);
+        if (bragKey(bp) !== want || shownScore(bragKey(bp), 321) !== shownScore(want, 321)) mism.push([m.id, sec, inv, lv, bragKey(bp), want]);
+      }
+      const oldBrag = { type: 'record', modeId: 'arcade', seconds: 60, invisible: false, score: 1 };
+      const keys = [oldBrag, { ...oldBrag, invisible: true }, { modeId: 'figure8', seconds: 0 }, { ...oldBrag, level: 'hard' }, { ...oldBrag, invisible: true, level: 'easy' },
+        { modeId: 'reaction', seconds: 0, invisible: true, level: 'easy' }, { modeId: 'wide', seconds: 60, level: 'hard' }, { ...oldBrag, level: 'nightmare' }].map(bragKey);
+      const lvs = [postLevel(oldBrag), postLevel({ ...oldBrag, level: 'easy' }), buildPost(K, recData('quick', 60, 5, 'hard')).post.level,
+        buildPost(K, recData('arcade', 60, 5, 'x')).post.level, buildPost(K, recData('arcade', 60, 5)).post.level, buildPost(K, recData('obstacle', 180, 5, 'easy')).post.level];
+      check('C10 brag key = game ranking key for every mode, time, invisible and level (scores scale the same); old posts without a level keep their key',
+        mism.length === 0 && keys.join() === 'arcade@60,arcade@60-inv,figure8,arcade@60-hard,arcade@60-inv-easy,reaction-inv-easy,wide@60,arcade@60'
+        && lvs.join() === 'normal,easy,normal,normal,normal,easy', { mism, keys, lvs });
+
+      // C11) 기록 자랑실 거르기: 난이도 = 그 난이도의 기록 자랑 글만(코스·기록 갱신 글은 빠짐) · 연령 = 글쓴이 나이대(코스 글 포함, 예시 코스는 빠짐)
+      const feed = [
+        { id: 'e1', type: 'record', modeId: 'arcade', seconds: 60, level: 'easy', ageGroup: 'U10', at: 90 },
+        { id: 'h1', type: 'record', modeId: 'arcade', seconds: 60, level: 'hard', ageGroup: 'U12', at: 80 },
+        { id: 'n1', type: 'record', modeId: 'obstacle', seconds: 60, ageGroup: 'U12', at: 70 },                // 예전 글 (난이도 칸 없음 = 보통)
+        { id: 'n2', type: 'record', modeId: 'figure8', seconds: 0, level: 'normal', ageGroup: '성인', at: 60 },
+        { id: 'w1', type: 'record', modeId: 'wide', seconds: 60, level: 'hard', ageGroup: 'U10', at: 50 },     // 난이도 없는 모드 = 보통
+        { id: 'c1', type: 'course', ageGroup: 'U12', at: 40 },
+        { id: 'b1', type: 'beat', ageGroup: 'U10', at: 30 },
+        ...structuredClone(STARTER_POSTS),
+      ];
+      const ids = (o) => arrangePosts(feed, o).map((p) => p.id).join();
+      const seen = {
+        easy: ids({ level: 'easy' }), hard: ids({ level: 'hard' }), normal: ids({ level: 'normal' }),
+        u12: ids({ age: 'U12' }), u10: ids({ age: 'U10' }), adult: ids({ age: '성인' }), u18: ids({ age: 'U18' }),
+        u10easy: ids({ age: 'U10', level: 'easy' }), courseU12: ids({ type: 'course', age: 'U12' }), courseNormal: ids({ type: 'course', level: 'normal' }),
+        recU10: ids({ type: 'record', age: 'U10' }), arcadeHardU12: ids({ mode: 'arcade', level: 'hard', age: 'U12' }), none: ids({ level: '', age: '' }),
+      };
+      check('C11 brag room filters: difficulty keeps only record brags of that level (old = normal), age group keeps the author age group on every post kind',
+        seen.easy === 'e1' && seen.hard === 'h1' && seen.normal === 'n1,n2,w1' && seen.u12 === 'h1,n1,c1' && seen.u10 === 'e1,w1,b1' && seen.adult === 'n2' && seen.u18 === ''
+        && seen.u10easy === 'e1' && seen.courseU12 === 'c1' && seen.courseNormal === '' && seen.recU10 === 'e1,w1,b1' && seen.arcadeHardU12 === 'h1'
+        && seen.none === ids({}) && seen.none.split(',').length === 7 + STARTER_POSTS.length, seen);
+
+      // C12) 한 사람이 모드·시간·투명·난이도마다 자랑 글 하나: 같은 난이도면 그 글만 바뀌고 다른 난이도 글은 그대로
+      const csL = new LocalCommunityStore(memStore());
+      const bN = await csL.create(K, recData('arcade', 60, 300, 'normal'));
+      const bH = await csL.create(K, recData('arcade', 60, 200, 'hard'));
+      const bH2 = await csL.create(K, recData('arcade', 60, 250, 'hard'));
+      const bE = await csL.create(K, recData('arcade', 60, 400, 'easy'));
+      const mineL = (await csL.list('record')).filter((p) => p.uid === K.id);
+      const byLv = Object.fromEntries(mineL.map((p) => [postLevel(p), `${p.score}:${p.title}`]));
+      const found = [await csL.myBrag(K, 'arcade@60'), await csL.myBrag(K, 'arcade@60-hard'), await csL.myBrag(K, 'arcade@60-easy'), await csL.myBrag(K, 'arcade@60-inv-hard')].map((p) => p?.id || null);
+      // 예전 앱이 쓴 (난이도 칸이 없는) 보통 글은 새 보통 기록이 바꾸고(응원·도전 기록 유지), 어려움 기록은 새 글이 된다
+      const memOld = memStore();
+      memOld.setItem('puck-trainer.community.v1', JSON.stringify([{ id: 'old1', type: 'record', uid: K.id, nick: 'Kim', title: '예전', body: '', modeId: 'arcade', seconds: 60, score: 100, invisible: false, at: 1, records: [{ uid: 'x', nick: 'X', score: 50, at: 1 }], cheers: ['x'] }]));
+      const csO = new LocalCommunityStore(memOld);
+      const rN = await csO.create(K, recData('arcade', 60, 500, 'normal'));
+      const rH = await csO.create(K, recData('arcade', 60, 450, 'hard'));
+      const oldNow = await csO.get('old1');
+      check('C12 one brag per mode, time, invisible and level: posting the same level replaces only that brag; an old level-less brag counts as normal',
+        !bN.replaced && !bH.replaced && bH2.replaced && bH2.id === bH.id && !bE.replaced && mineL.length === 3
+        && byLv.normal === '300:300점' && byLv.hard === '250:250점' && byLv.easy === '400:400점'
+        && found.join() === [bN.id, bH.id, bE.id, null].join()
+        && rN.replaced && rN.id === 'old1' && !rH.replaced && oldNow.score === 500 && oldNow.level === 'normal' && oldNow.cheers.join() === 'x' && oldNow.records.length === 1
+        && (await csO.list('record')).length === 2, { byLv, found, rN: rN.id, oldNow });
+
+      // C13) 규칙 파일(firestore.rules): 글에 난이도(level) 칸을 둘 수 있고 쉬움·보통·어려움만. 기록 자랑·코스 글이 저장하는 칸은 모두 허용 목록에 있다
+      const rulesSrc = await (await fetch('../firestore.rules')).text();
+      const ruleKeys = [...(/function postKeys\(\) \{\s*return \[([^\]]*)\]/.exec(rulesSrc)?.[1] || '').matchAll(/'([^']+)'/g)].map((x) => x[1]);
+      const fieldsOf = (p) => Object.keys(p).filter((k) => k !== 'records' && k !== 'cheers'); // 도전 기록·응원은 하위 컬렉션
+      const recFields = fieldsOf(buildPost(K, recData('arcade', 60, 5, 'hard')).post);
+      const courseFields = fieldsOf(buildPost(K, { type: 'course', title: 't', body: 'b', course: pts, cycles: 10, record: { avg: 2, best: 1 } }).post);
+      const validPostBody = /function validPost\(d\) \{([\s\S]*?)\r?\n    \}/.exec(rulesSrc)?.[1] || '';
+      const levelRule = validPostBody.includes("d.get('level', 'normal') in ['easy', 'normal', 'hard']");
+      check('C13 rules allow the optional post level (easy/normal/hard only) and every field a brag or course post stores',
+        ruleKeys.includes('level') && recFields.includes('level') && recFields.every((k) => ruleKeys.includes(k)) && courseFields.every((k) => ruleKeys.includes(k)) && levelRule,
+        { ruleKeys, recFields, courseFields, levelRule });
     }
     // L) 언어 전환 (한국어 원문 -> 영어)
     {

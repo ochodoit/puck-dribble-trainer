@@ -3,17 +3,27 @@
 //
 // 글 종류
 //  - course : 자유 연습에서 만든 코스 + 무엇이 좋아지는지 설명 + 글쓴이의 사이클 기록. 다른 사람이 같은 코스로 도전해 기록 게시판에 오른다.
-//  - record : 게임(아케이드 등) 점수 자랑. 한 사람이 모드(모드·시간·투명)마다 하나만 — 다시 올리면 그 글이 새 기록으로 바뀐다.
-//             다른 사람이 '나도 연습하기'로 같은 모드를 플레이하면, 글쓴이와 나이가 같거나 어린 선수의 점수만 도전 기록에 오른다.
+//  - record : 게임(아케이드 등) 점수 자랑. 한 사람이 모드(모드·시간·투명·난이도)마다 하나만 — 다시 올리면 그 글이 새 기록으로 바뀐다.
+//             다른 사람이 '나도 연습하기'로 같은 모드·난이도를 플레이하면, 글쓴이와 나이가 같거나 어린 선수의 점수만 도전 기록에 오른다.
 //  - beat   : 다른 사람의 코스 기록을 갈아치웠다는 글 (원본 코스로 이어진다).
+import { modeLevel } from './game.js';
 
 export const TITLE_MAX = 30;
 export const BODY_MAX = 200;
 export const POST_TYPES = ['course', 'record', 'beat'];
 export const BOARD_TOP = 5;     // 글을 눌렀을 때 보여주는 상위 기록 수
 
-/** 기록 자랑의 비교 키: 모드 + 시간 + 투명 모드 (game.js 의 rankKey 와 같은 규칙: arcade@60, arcade@60-inv, wide) */
-export const bragKey = (p) => `${p.modeId}${p.seconds ? `@${p.seconds}` : ''}${p.invisible ? '-inv' : ''}`;
+/** 기록 자랑 글의 난이도 ('easy' | 'normal' | 'hard'). 난이도 칸이 없는 예전 글과 난이도가 없는 모드(와이드·퀵 핸즈)는 보통 */
+export const postLevel = (p) => modeLevel(p?.modeId, p?.level);
+
+/**
+ * 기록 자랑의 비교 키: 모드 + 시간 + 투명 모드 + 난이도. game.js 의 rankKey 와 같은 규칙이라 점수 배율(shownScore)도 같다
+ * (arcade@60, arcade@60-inv, arcade@60-hard, arcade@60-inv-easy, figure8-easy, wide@60). 보통은 꼬리가 없어 예전 글의 키가 그대로다
+ */
+export const bragKey = (p) => {
+  const lv = postLevel(p);
+  return `${p.modeId}${p.seconds ? `@${p.seconds}` : ''}${p.invisible ? '-inv' : ''}${lv === 'normal' ? '' : `-${lv}`}`;
+};
 
 /** 글이 속한 게임 모드: 코스·기록 갱신 글은 자유 연습 */
 export const postMode = (p) => (p.type === 'record' ? p.modeId : 'free');
@@ -34,13 +44,18 @@ export function canRecordOn(user, post) {
 
 /**
  * 글 목록 거르기·정렬 (두 저장소 공통).
- * opts: { type: 'all'|'course'|'record', mode: ''|모드 id, sort: 'recent'|'cheers' } (예전처럼 문자열이면 type)
+ * opts: { type: 'all'|'course'|'record', mode: ''|모드 id, level: ''|'easy'|'normal'|'hard', age: ''|나이대, sort: 'recent'|'cheers' }
+ * (예전처럼 문자열이면 type)
+ *  - level: 그 난이도의 기록 자랑 글만 (코스·기록 갱신 글은 난이도로 고르는 글이 아니라 빠진다. 난이도 칸이 없는 예전 글 = 보통)
+ *  - age  : 글쓴이 나이대가 같은 글만 (코스 글 포함. 나이대가 없는 예시 코스는 빠진다)
  */
 export function arrangePosts(posts, opts = {}) {
   const o = typeof opts === 'string' ? { type: opts } : opts;
-  const type = o.type || 'all', mode = o.mode || '', sort = o.sort || 'recent';
+  const type = o.type || 'all', mode = o.mode || '', level = o.level || '', age = o.age || '', sort = o.sort || 'recent';
   const out = posts.filter((p) => (type === 'all' || (type === 'course' ? p.type === 'course' : p.type !== 'course'))
-    && (!mode || postMode(p) === mode));
+    && (!mode || postMode(p) === mode)
+    && (!level || (p.type === 'record' && postLevel(p) === level))
+    && (!age || p.ageGroup === age));
   const cheers = (p) => (p.cheers || []).length;
   return out.sort(sort === 'cheers' ? (a, b) => cheers(b) - cheers(a) || b.at - a.at : (a, b) => b.at - a.at);
 }
@@ -87,6 +102,7 @@ export function buildPost(user, data) {
     if (!data.modeId || !Number.isFinite(data.score)) return { error: '자랑할 기록이 없습니다' };
     post.modeId = String(data.modeId); post.seconds = Number(data.seconds) || 0; post.score = Math.round(data.score);
     post.invisible = data.invisible === true;
+    post.level = modeLevel(post.modeId, data.level); // 쉬움·보통·어려움 (예전 글에는 이 칸이 없음 = 보통)
     return { post };
   }
   const course = cleanPoints(data.course);
@@ -184,20 +200,20 @@ export class LocalCommunityStore {
   _save(posts) { try { this.storage.setItem(this.KEY, JSON.stringify(posts)); } catch { /* ignore */ } }
 
   /**
-   * 글 목록. opts: { type: 'all'|'course'|'record'(기록 자랑 + 기록 갱신), mode: 모드 id, sort: 'recent'|'cheers' }
-   * (예전처럼 문자열 하나면 type)
+   * 글 목록. opts: { type: 'all'|'course'|'record'(기록 자랑 + 기록 갱신), mode: 모드 id, level: 난이도, age: 나이대, sort: 'recent'|'cheers' }
+   * (예전처럼 문자열 하나면 type. 거르는 규칙은 arrangePosts)
    */
   async list(opts = 'all') { return arrangePosts(this._load(), opts); }
 
   async get(id) { return this._load().find((p) => p.id === id) || null; }
 
-  /** 내가 이 모드(모드·시간·투명)로 올린 기록 자랑 글 (모드마다 하나) */
+  /** 내가 이 모드(모드·시간·투명·난이도 = bragKey)로 올린 기록 자랑 글 (모드마다 하나) */
   async myBrag(user, key) {
     if (!user) return null;
     return this._load().filter((p) => p.type === 'record' && p.uid === user.id && bragKey(p) === key).sort((a, b) => b.at - a.at)[0] || null;
   }
 
-  /** 글 올리기. 기록 자랑은 모드마다 하나: 이미 있으면 그 글을 새 기록으로 바꾼다 (응원·도전 기록은 유지) -> { ...post, replaced: true } */
+  /** 글 올리기. 기록 자랑은 모드(모드·시간·투명·난이도)마다 하나: 이미 있으면 그 글을 새 기록으로 바꾼다 (응원·도전 기록은 유지) -> { ...post, replaced: true } */
   async create(user, data) {
     const { error, post } = buildPost(user, data);
     if (error) throw new Error(error);

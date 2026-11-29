@@ -20,7 +20,7 @@ import { initMembers } from './members-ui.js';
 import { dayKey } from './activity.js';
 import { decideIdle, stepChoice, stepDwell, inCardCore, choiceSide, CHOICE_HOLD_S } from './idle-logic.js';
 import { initI18n, bindLangButtons, onLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang } from './i18n.js';
-import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, canRecordOn, TITLE_MAX } from './community.js';
+import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
 import { memberStats } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
@@ -2617,11 +2617,11 @@ function shareDraft() {
   const sig = courseSig(settings.course, settings.courseCycles);
   const cr = settings.courseRecord && settings.courseRecord.sig === sig ? { avg: settings.courseRecord.avg, best: settings.courseRecord.best } : null;
   const r = app.lastResult;
-  // 기록 자랑은 보통 난이도 기록만 (글의 비교 키 bragKey 에 난이도가 없음)
-  const ranked = r && r.mode.id !== 'free' && (r.reason === 'time' || r.reason === 'done') && !r.versus && (r.level || 'normal') === 'normal';
+  // 기록 자랑은 모든 난이도: 글의 비교 키(bragKey)에 난이도가 들어가 랭킹 키(rankKey)와 같다 — 모드·시간·투명·난이도마다 한 글
+  const ranked = r && r.mode.id !== 'free' && (r.reason === 'time' || r.reason === 'done') && !r.versus;
   return {
     course: settings.course.length >= 2 ? { points: settings.course.map((p) => ({ n: p.n, x: p.x, y: p.y })), cycles: settings.courseCycles, record: cr } : null,
-    result: ranked ? { modeId: r.mode.id, seconds: r.mode.timed ? r.seconds || r.limit : 0, score: r.score, invisible: !!r.invisible } : null,
+    result: ranked ? { modeId: r.mode.id, seconds: r.mode.timed ? r.seconds || r.limit : 0, score: r.score, invisible: !!r.invisible, level: r.level || 'normal' } : null,
   };
 }
 
@@ -2645,7 +2645,7 @@ function practicePost(post) {
 }
 
 /**
- * 기록 자랑 글의 '나도 연습하기': 같은 모드·같은 시간·같은 투명 여부로 맞춘다.
+ * 기록 자랑 글의 '나도 연습하기': 같은 모드·같은 시간·같은 투명 여부·같은 난이도로 맞춘다.
  * 끝까지 플레이하면 글쓴이와 나이가 같거나 어린 선수의 점수만 그 글의 도전 기록에 오른다 (나이가 많아도 플레이는 가능)
  */
 function challengeMode(post) {
@@ -2654,7 +2654,8 @@ function challengeMode(post) {
   if (game.running) game.stop('manual');
   if (m.timed && PLAY_MINUTES.includes(post.seconds / 60)) { settings.playMinutes = post.seconds / 60; game.playSeconds = post.seconds; }
   settings.invisible = post.invisible === true; game.invisible = settings.invisible; applyWash();
-  settings.difficulty = 'normal'; game.difficulty = 'normal'; // 기록 자랑 글은 보통 난이도 기록
+  const lv = postLevel(post); // 글의 난이도 (난이도 칸이 없는 예전 글 = 보통). 난이도가 없는 모드(와이드·퀵 핸즈)는 설정을 그대로 둔다
+  if (m.levels) { settings.difficulty = lv; game.difficulty = lv; }
   persist();
   app.versus = null;
   app.challenge = null;
@@ -2665,7 +2666,7 @@ function challengeMode(post) {
   closeAllPanels();
   renderModeList();
   updateHud();
-  const label = `${m.name}${m.timed ? ` · ${timeLabel(m, game.playSeconds)}` : ''}${settings.invisible ? ' · 투명' : ''}`;
+  const label = `${m.name}${m.timed ? ` · ${timeLabel(m, game.playSeconds)}` : ''}${lv !== 'normal' ? ` · ${levelLabel(lv)}` : ''}${settings.invisible ? ' · 투명' : ''}`;
   const rule = u && u.id === post.uid ? '내 글이라 도전 기록에는 오르지 않습니다'
     : u && !canRecordOn(u, post) ? `기록 등록은 ${postAge(post)}세 이하만 (연습만 가능)`
       : !u ? '로그인하면 도전 기록에 오릅니다' : '';
@@ -2673,7 +2674,7 @@ function challengeMode(post) {
   toast(rule ? `${head} · ${rule}` : head, 4500);
 }
 
-/** 모드·시간·투명 여부를 바꿔서 도전 중인 기록 자랑 글과 달라지면 도전을 해제한다 */
+/** 모드·시간·투명 여부·난이도를 바꿔서 도전 중인 기록 자랑 글과 달라지면 도전을 해제한다 (bragKey = rankKey) */
 function syncScoreChallenge() {
   const sc = app.scoreChallenge;
   if (!sc) return;
@@ -2699,7 +2700,6 @@ async function renderShare(result) {
   if (result.mode.id !== 'free') {
     const sc = app.scoreChallenge && app.scoreChallenge.key === result.rankKey ? app.scoreChallenge : null;
     if (sc) { await renderScoreChallenge(result, sc, show); return; }
-    if ((result.level || 'normal') !== 'normal') { show('<span>기록 자랑은 보통 난이도 기록만 올릴 수 있어요</span>'); return; }
     show('<span>이 기록을 커뮤니티에 자랑해 보세요</span>', '기록 자랑하기', () => community.compose({ type: 'record' }));
     return;
   }

@@ -297,9 +297,10 @@ service cloud.firestore {
         && r.id is string && r.id.size() <= 40 && r.title is string && r.title.size() <= 30
         && r.nick is string && r.nick.size() <= 12 && r.avg is number;
     }
+    // level: 기록 자랑의 난이도 (쉬움·보통·어려움). 예전 글에는 없다 (= 보통)
     function postKeys() {
       return ['type', 'title', 'body', 'at', 'uid', 'nick', 'number', 'team', 'country', 'ageGroup', 'age',
-        'modeId', 'seconds', 'score', 'invisible', 'course', 'cycles', 'record', 'ref'];
+        'modeId', 'seconds', 'score', 'invisible', 'level', 'course', 'cycles', 'record', 'ref'];
     }
     // 글 내용: 종류별로 칸과 값의 범위를 확인
     function validPost(d) {
@@ -307,6 +308,7 @@ service cloud.firestore {
         && d.title is string && d.title.size() > 0 && d.title.size() <= 30
         && d.body is string && d.body.size() <= 200
         && notFuture(d.at)
+        && d.get('level', 'normal') in ['easy', 'normal', 'hard']
         && (d.type == 'record'
           ? (d.modeId is string && d.modeId.size() <= 40 && d.seconds is number && d.seconds >= 0 && d.seconds <= 3600
             && d.score is int && d.score >= 0 && d.score <= 1000000 && d.invisible is bool)

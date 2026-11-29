@@ -67,7 +67,10 @@ export class FirebaseCommunityStore {
     }));
   }
 
-  /** opts: { type, mode, sort } — community.js 의 arrangePosts 참고 */
+  /**
+   * opts: { type, mode, level, age, sort } — community.js 의 arrangePosts 참고.
+   * 난이도·연령은 가져온 글(최신 LIST_LIMIT 개, 모드를 고르면 그 모드 글)을 화면에서 거른다 (복합 인덱스 없이)
+   */
   async list(opts = 'all') {
     const o = typeof opts === 'string' ? { type: opts } : opts;
     const { collection, query, orderBy, limit, where, getDocs } = this.F;
@@ -78,7 +81,9 @@ export class FirebaseCommunityStore {
       : query(col, orderBy('at', 'desc'), limit(LIST_LIMIT));
     const snap = await getDocs(q);
     const posts = await Promise.all(snap.docs.map((d) => this._hydrate(d)));
-    const withStarters = !o.mode || o.mode === 'free' ? [...posts, ...await this._starters()] : posts;
+    // 예시 코스는 난이도·나이대가 없어 그 거르기에는 어차피 빠지므로 읽지 않는다
+    const starters = (!o.mode || o.mode === 'free') && !o.level && !o.age;
+    const withStarters = starters ? [...posts, ...await this._starters()] : posts;
     return arrangePosts(withStarters, o);
   }
 
@@ -95,13 +100,13 @@ export class FirebaseCommunityStore {
       .filter((p) => p.type === 'record' && bragKey(p) === key).sort((a, b) => b.at - a.at);
   }
 
-  /** 내가 이 모드(모드·시간·투명)로 올린 기록 자랑 글 (모드마다 하나) */
+  /** 내가 이 모드(모드·시간·투명·난이도 = bragKey)로 올린 기록 자랑 글 (모드마다 하나) */
   async myBrag(user, key) {
     if (!user) return null;
     return (await this._myBrags(user, key))[0] || null;
   }
 
-  /** 기록 자랑은 모드마다 하나: 이미 있으면 그 글을 새 기록으로 바꾼다 (응원·도전 기록은 유지) */
+  /** 기록 자랑은 모드(모드·시간·투명·난이도)마다 하나: 이미 있으면 그 글을 새 기록으로 바꾼다 (응원·도전 기록은 유지) */
   async create(user, data) {
     const { error, post } = buildPost(user, data);
     if (error) throw new Error(error);

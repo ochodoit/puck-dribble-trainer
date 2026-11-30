@@ -159,6 +159,9 @@ async function setupAuth() {
   const clipGuardianRow = () => $('#auth-clip-guardian-row')?.classList.toggle('hidden', !($('#auth-clip')?.checked && needsGuardian($('#auth-age').value)));
   $('#auth-clip')?.addEventListener('change', clipGuardianRow);
   $('#auth-age').addEventListener('input', clipGuardianRow);
+  // 만 14세 미만 가입: 나이를 13 이하로 적으면 보호자 동의 칸을 보인다 (체크해야 가입됨 — account.js validateProfile)
+  const guardianRow = () => { const a = String($('#auth-age').value).trim(); $('#auth-guardian-row')?.classList.toggle('hidden', !(a && needsGuardian(a))); };
+  $('#auth-age').addEventListener('input', guardianRow);
   els.authForm.addEventListener('submit', onAuthSubmit);
   $('#auth-forgot').addEventListener('click', () => showForgot($('#auth-forgot-box').classList.contains('hidden')));
   $('#auth-guest').addEventListener('click', () => {
@@ -325,12 +328,12 @@ async function onAuthSubmit(e) {
     if (tab === 'register') {
       const clipWant = !!$('#auth-clip')?.checked; // 인식 오류 장면 보내기 (선택). 만 14세 미만은 보호자 동의 칸까지 있어야 켜짐
       await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick,
-        clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
+        guardian: !!$('#auth-guardian')?.checked, clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
       forgetInvite();
       $('#auth-code').value = '';
       const clipDropped = clipWant && !app.account.current().clipOk;
-      ['#auth-clip', '#auth-clip-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
-      $('#auth-clip-guardian-row')?.classList.add('hidden');
+      ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
+      ['#auth-clip-guardian-row', '#auth-guardian-row'].forEach((s) => $(s)?.classList.add('hidden'));
       toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? ' · 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
       track('sign_up', { method: ['beta', 'invite'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
     } else if (tab === 'upgrade' && app.account.needsUpgrade?.()?.kind === 'password') {

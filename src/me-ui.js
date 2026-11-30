@@ -91,13 +91,17 @@ export function initMe(deps) {
     } finally { btn.disabled = false; }
   });
   $('#me-edit-cancel').addEventListener('click', () => $('#me-edit').classList.add('hidden'));
+  // 만 14세 미만 보호자 동의 칸: 적힌 나이가 13 이하이고 아직 동의가 없을 때만 (나이를 13 이하로 바꾸려면 꼭 체크 — account.js guardianEdit)
+  const guardianRow = (age) => { const u = app.account?.current(); $('#me-guardian-row')?.classList.toggle('hidden', !(u && String(age).trim() && needsGuardian(age) && u.guardianOk !== true)); };
+  $('#me-age').addEventListener('input', (e) => guardianRow(e.target.value));
   $('#me-edit').addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = $('#me-edit-msg'), btn = $('#me-edit-save');
     msg.classList.add('hidden');
     btn.disabled = true;
     try {
-      await app.account.updateProfile({ country: sel.value, team: $('#me-team').value, age: $('#me-age').value, number: $('#me-number').value, stick: view.editStick || undefined });
+      await app.account.updateProfile({ country: sel.value, team: $('#me-team').value, age: $('#me-age').value, number: $('#me-number').value, stick: view.editStick || undefined,
+        guardian: !!$('#me-guardian')?.checked });
       $('#me-edit').classList.add('hidden');
       deps.refreshAuthUI();
       renderProfile();
@@ -152,6 +156,8 @@ export function initMe(deps) {
     const u = app.account.current();
     sel.value = u.country || ''; $('#me-team').value = u.team || ''; $('#me-age').value = u.age ?? ''; $('#me-number').value = u.number ?? '';
     setStick(u.stick || null);
+    if ($('#me-guardian')) $('#me-guardian').checked = false;
+    guardianRow(u.age ?? '');
     $('#me-edit-msg').classList.add('hidden');
   }
 
@@ -168,7 +174,8 @@ export function initMe(deps) {
     $('#me-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
       <p class="me-facts"><span data-ugc>${esc(u.team)}</span> · ${facts}</p>
       <p class="me-facts muted">${[joined, esc(state)].filter(Boolean).join(' · ')}</p>
-      ${u.loginId ? `<p class="me-facts muted">로그인 아이디 <b data-ugc>${esc(u.loginId)}</b> (나만 보여요)</p>` : ''}`;
+      ${u.loginId ? `<p class="me-facts muted">로그인 아이디 <b data-ugc>${esc(u.loginId)}</b> (나만 보여요)</p>` : ''}
+      ${needsGuardian(u.age) && u.guardianOk !== true ? '<p class="me-facts me-guardian-note">만 14세 미만은 보호자 동의가 필요해요 · 프로필 수정에서 보호자와 함께 체크해 주세요</p>' : ''}`;
   }
 
   function renderAttendance() {

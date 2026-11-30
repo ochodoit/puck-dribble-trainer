@@ -16,12 +16,12 @@ import {
   betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS,
   SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, writePublic,
   LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG,
-  PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX,
+  PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit,
 } from './account.js';
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP, TOP_SHARE } from './ability.js';
 import {
-  clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, CLIP_SLOTS, CLIP_MAX_PARTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG,
+  clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, needsGuardian, CLIP_SLOTS, CLIP_MAX_PARTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG,
 } from './clip-report.js';
 /** 운영자가 한 묶음에 지우는 장면 수: 장면 하나 = 문서 5개(머리 + 조각 4), 지우기마다 규칙이 운영자 문서를 한 번 본다 — 묶음당 20번 아래로 */
 const CLIP_DEL_BATCH = 4;
@@ -106,7 +106,7 @@ export class FirebaseAccountStore {
     try { admin = (await this.F.getDoc(this._doc('admins', uid))).exists(); } catch { admin = false; }
     try { const fb = await this.F.getDoc(this._doc('feedback', uid)); feedbackAt = fb.exists() ? toMs(fb.data().at) : null; } catch { feedbackAt = null; }
     const d = snap.data();
-    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin, clipOk: d.clipOk === true }; // clipOk: 예전 프로필은 없음 = 동의 안 함
+    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin, clipOk: d.clipOk === true, guardianOk: d.guardianOk === true }; // clipOk·guardianOk: 예전 프로필은 없음 = 동의 안 함
     return this.user;
   }
 
@@ -152,10 +152,11 @@ export class FirebaseAccountStore {
   /**
    * 가입 = 정회원. 쓸 수 있는 코드가 있어야 하며, 코드 사용·회원 번호·프로필·별명·아이디를 한 트랜잭션으로 쓴다 (규칙이 함께 검사).
    * 로그인 계정은 아이디 주소(id.<아이디>@…)로 만든다 — 같은 아이디는 Firebase Auth 와 ids/{아이디} 가 둘 다 막는다.
+   * guardian: 만 14세 미만 가입의 보호자 동의 (없으면 가입 안 됨, 있으면 guardianOk — 규칙도 검사).
    * clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian 이 없으면 false 로 저장
    */
-  async register({ loginId, password, nick, country, team, age, number, code, stick, clipOk = false, clipGuardian = false }) {
-    const err = validateProfile({ loginId, password, nick, country, team, age, number, stick });
+  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
+    const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
     const ckey = normCode(code);
     if (!ckey) throw new Error(codeError('none'));
@@ -187,6 +188,7 @@ export class FirebaseAccountStore {
         };
         // 장면 보내기 동의는 켰을 때만 칸을 쓴다 (칸이 없으면 꺼짐 — 예전 프로필과 같음. 동의하지 않은 가입은 예전 규칙에서도 그대로 된다)
         if (clipConsent({ on: clipOk, age, guardian: clipGuardian })) p.clipOk = true;
+        if (needsGuardian(age)) p.guardianOk = true; // 만 14세 미만: 보호자 동의 (validateProfile 이 확인함. 규칙: 13세 이하면 꼭 있어야 함)
         tx.set(this._doc('users', uid), p);
         tx.set(nickRef, { uid });
         tx.set(idRef, { uid, email: cred.user.email });
@@ -195,7 +197,7 @@ export class FirebaseAccountStore {
         return p;
       });
       this.upgrade = null;
-      this.user = { id: uid, ...profile, feedbackAt: null, admin: false, clipOk: profile.clipOk === true };
+      this.user = { id: uid, ...profile, feedbackAt: null, admin: false, clipOk: profile.clipOk === true, guardianOk: profile.guardianOk === true };
       return this.user;
     } catch (e) {
       // 프로필을 못 만들었으면 방금 만든 로그인 계정도 지운다 (같은 아이디·별명으로 다시 가입할 수 있게)
@@ -315,11 +317,15 @@ export class FirebaseAccountStore {
     return true;
   }
 
-  async updateProfile({ country, team, age, number, stick }) {
+  /** guardian: 만 14세 미만의 보호자 동의 칸 (account.js guardianEdit. 규칙: 나이를 13세 이하로 바꾸면 guardianOk 가 있어야 함) */
+  async updateProfile({ country, team, age, number, stick, guardian = false }) {
     if (!this.user) throw new Error('로그인이 필요합니다');
     const err = validateEdit({ team, age, number, stick });
     if (err) throw new Error(err);
+    const g = guardianEdit(this.user, age, guardian);
+    if (g.error) throw new Error(g.error);
     const patch = {};
+    if (g.record) patch.guardianOk = true;
     if (stick !== undefined) patch.stick = stick;
     if (number !== undefined) patch.number = jerseyOf(number);
     if (country) patch.country = country;

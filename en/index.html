@@ -131,6 +131,13 @@
                 </div>
               </div>
             </div>
+            <!-- 만 14세 미만 가입: 보호자가 함께 읽고 동의해야 가입된다 (나이를 13 이하로 적으면 보임. 프로필 guardianOk, firestore.rules 15) -->
+            <div class="guardian-consent reg-only hidden">
+              <div id="auth-guardian-row" class="hidden">
+                <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>A parent or guardian read this with me and agreed to sign up</span><small>Required for players under 14</small></label>
+                <p class="auth-hint"><a href="/en/privacy/" target="_blank" rel="noopener">See the privacy policy for details</a></p>
+              </div>
+            </div>
             <p class="reg-only hidden auth-hint">ID: 4–20 characters, starts with a lowercase letter, never shown · Nickname: shown on leaderboards, so not your real name · Password: 8+ characters, letters and numbers</p>
             <p class="reg-only hidden auth-hint">Members join with a sign-up code. No code? Finish one game as a guest. The result screen shows how to join.</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
@@ -552,6 +559,8 @@
                 <label>Age<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
                 <label>Jersey number (optional)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
               </div>
+              <!-- 만 14세 미만인데 보호자 동의가 아직 없을 때만 (나이를 13 이하로 바꾸려면 꼭 필요, 예전에 가입한 어린이는 여기서 남긴다) -->
+              <label id="me-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-guardian" /><span>A parent or guardian read this with me and agreed</span><small>Required for players under 14</small></label>
               <div class="me-edit-stick"><span id="me-stick-label">Stick</span>
                 <div id="me-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="me-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">Left (L)</button>

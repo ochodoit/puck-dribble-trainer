@@ -347,7 +347,7 @@ export const PAGES = [
         ['TV를 가리지 않게 카메라를 TV 옆에 두어도 되나요?', '네. 네 모서리만 바닥에 맞추면 옆에서 찍어도 정면과 정확도가 거의 같습니다(옆 30°·높이 1.2m에서 오차 약 3.6cm). 옆으로 45°는 넘기지 말고, 영역의 ‘앞’ 두 모서리를 TV 쪽 바닥 끝에 맞추세요.'],
         ['어떤 퍽이나 공을 써야 잘 인식되나요?', '바닥과 확실히 다른 **단색** 퍽·공이 가장 좋습니다. 흰 바닥엔 검정·주황·빨강, 어두운 매트엔 흰색·형광이 좋아요. 무지개 공처럼 여러 색이 섞인 공은 아직 잘 안 잡힙니다.'],
         ['스틱이나 스케이트가 퍽을 가리면 어떻게 되나요?', '잠깐 가려지면 화면의 퍽이 최대 1.5초 그 자리에 흐리게 남고, 그동안은 판정하지 않습니다. 보정에서 스틱 색을 등록하면 블레이드 옆에 가려진 퍽도 이어서 따라가요.'],
-        ['몇 살부터 할 수 있나요?', '나이 제한은 없습니다. 랭킹은 U8~U18·성인·시니어 연령대별로 나뉘고, 어린 선수는 보호자와 함께 시작하세요.'],
+        ['몇 살부터 할 수 있나요?', '나이 제한은 없습니다. 랭킹은 U8~U18·성인·시니어 연령대별로 나뉘고, 어린 선수는 보호자와 함께 시작하세요. 만 14세 미만은 가입할 때 보호자가 함께 읽고 동의해야 해요.'],
         ['인라인하키·롤러하키 연습에도 쓸 수 있나요?', '네. 퍽이나 공을 스틱으로 다루는 연습이라 인라인하키·롤러하키에도 좋습니다.'],
         ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체·국가·팀·연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
         ['가입 코드는 어떻게 받나요?', '정회원 친구의 초대 링크로 바로 가입할 수 있어요(한 사람이 3명까지). 링크가 없으면 게스트로 한 판을 끝내 보세요. 결과 화면에 가입 방법이 나오고, SNS에 영상을 올릴 필요는 없습니다.'],
@@ -379,7 +379,7 @@ export const PAGES = [
         ['Can I put the camera beside the TV so it does not block the screen?', 'Yes. Once the four corners are fitted, a side view is almost as accurate as straight on (30° to the side at 1.2 m: about 3.6 cm off). Stay within 45°, and put the area’s two “front” corners on the floor edge nearest the TV.'],
         ['Which puck or ball is tracked best?', 'A **single-color** puck or ball that clearly differs from the floor: black, orange or red on a white floor, white or neon on a dark mat. Multi-colored balls such as rainbow balls are not tracked well yet.'],
         ['What happens when the stick or a skate covers the puck?', 'For a moment the puck stays on screen, faded, for up to 1.5 seconds, and nothing is scored. Register the stick color in Calibrate and a puck hidden next to the blade is followed too.'],
-        ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent.'],
+        ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
         ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
         ['How do I get an invite code?', 'Get an invite link from a member friend (each member can invite 3 people). No link? Finish one game as a guest: the result screen shows how to join. You never need to post a video on social media.'],
@@ -519,7 +519,7 @@ export const PAGES = [
           ['table', {
             head: ['구분', '받는 정보', '쓰는 곳', '보관 기간'],
             rows: [
-              ['회원 가입·로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드·가입 경로·회원 번호·가입 시각', '회원 확인, 랭킹·커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'],
+              ['회원 가입·로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드·가입 경로·회원 번호·가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹·커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'],
               ['랭킹·커뮤니티 (모두에게 보임)', '별명, 팀, 국가, 연령대, 등번호, 모드별 최고 기록·플레이 수, 쓴 글·도전 기록·응원', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
               ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력·기록)', '탈퇴할 때까지'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
@@ -532,7 +532,8 @@ export const PAGES = [
           '휴대폰 카메라 영상은 두 기기 사이에 직접 전달되고 서버에 저장되지 않습니다. 연결할 때 Google의 STUN 서버로 네트워크 주소를 확인합니다.',
           '설정(퍽·스틱 색, 영역), 최고 기록, 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
         ['만 14세 미만 아동',
-          '만 14세 미만 아동은 보호자와 함께 가입해 주세요. 보호자는 아이의 정보를 보거나, 고치거나, 지우도록(탈퇴) 요청할 수 있습니다. 인식 오류 장면 보내기는 만 14세 미만이면 보호자가 함께 읽고 동의해야 켜집니다.'],
+          '만 14세 미만 아동은 보호자가 함께 읽고 동의해야 가입할 수 있습니다 (가입 화면의 보호자 동의 칸). 나이를 만 14세 미만으로 고칠 때도 같습니다. 이 절차가 생기기 전에 가입한 어린이 회원은 **내 정보 › 프로필 수정**에서 보호자와 함께 동의를 남겨 주세요.',
+          '보호자는 아이의 정보를 보거나, 고치거나, 지우도록(탈퇴) 요청할 수 있습니다. 인식 오류 장면 보내기는 따로, 만 14세 미만이면 보호자가 함께 읽고 동의해야 켜집니다.'],
         ['다른 곳에 주거나 맡기는 경우',
           '서비스는 개인정보를 다른 사람이나 회사에 제공하지 않습니다. 법령에 따라 수사기관 등이 요구하는 경우만 예외입니다. 서비스를 운영하려고 아래 회사의 서비스를 씁니다 (개인정보 처리 위탁).',
           ['table', {
@@ -610,7 +611,7 @@ export const PAGES = [
           ['table', {
             head: ['Area', 'What we collect', 'Why', 'How long we keep it'],
             rows: [
-              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'],
+              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'],
               ['Leaderboards and community (public)', 'Nickname, team, country, age group, jersey number, best score and play count per mode, posts, challenge records and cheers', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
               ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
@@ -623,7 +624,8 @@ export const PAGES = [
           'Phone camera video goes directly between the two devices and is never stored on a server. While connecting, the devices look up their network addresses with Google STUN servers.',
           'Settings (puck and stick colors, area), best scores, recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. Clearing the site data in your browser removes them.'],
         ['Children under 14',
-          'Children under 14 should join together with a parent or guardian. A parent or guardian can ask to see, correct or delete (close) the child’s account. Sending recognition error clips can only be turned on for a child under 14 when a parent or guardian has read and agreed to it with them.'],
+          'Children under 14 can join only after a parent or guardian reads this with them and agrees (the guardian box on the sign-up screen). The same applies when an age is changed to under 14. Child members who joined before this step existed should record consent with a parent or guardian in **My info › Edit profile**.',
+          'A parent or guardian can ask to see, correct or delete (close) the child’s account. Sending recognition error clips is a separate choice: for a child under 14 it can only be turned on when a parent or guardian has read and agreed to it with them.'],
         ['Sharing and processors',
           'The service does not give personal data to anyone else, except when the law requires it (for example, a request from investigators). To run the service we use the following companies (processors).',
           ['table', {

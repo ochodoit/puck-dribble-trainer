@@ -653,7 +653,7 @@
     const st = mem();
     let acc = new LocalAccountStore(st);
     check('C1 age groups', ageGroupOf(7) === 'U8' && ageGroupOf(9) === 'U10' && ageGroupOf(11) === 'U12' && ageGroupOf(13) === 'U14' && ageGroupOf(15) === 'U16' && ageGroupOf(17) === 'U18' && ageGroupOf(25) === '성인' && ageGroupOf(45) === '시니어');
-    const V = { country: 'KR', team: 'A', age: 11, stick: 'L' };
+    const V = { country: 'KR', team: 'A', age: 11, stick: 'L', guardian: true };
     check('C1 validation: ID 4-20 lowercase letters/digits/_ and not the nickname', !!validateProfile({ ...V, loginId: 'ab1', password: 'puck2026', nick: '번개손' })
       && !!validateProfile({ ...V, loginId: '1puck', password: 'puck2026', nick: '번개손' }) && !!validateProfile({ ...V, loginId: '번개손아이디', password: 'puck2026', nick: '번개손' })
       && !!validateProfile({ ...V, loginId: 'Lightning', password: 'puck2026', nick: 'lightning' }) && !validateProfile({ ...V, loginId: 'Bungae_11', password: 'puck2026', nick: '번개손' }));
@@ -661,11 +661,11 @@
       && !!validateProfile({ ...V, loginId: 'bungae11', password: '12345678', nick: '번개손' }) && !!validateProfile({ ...V, loginId: 'bungae11', password: 'abcdefgh', nick: '번개손' })
       && !!validateProfile({ ...V, loginId: 'bungae11', password: 'bungae11!9', nick: '번개손' }) && !validateProfile({ ...V, loginId: 'bungae11', password: 'puck2026', nick: '번개손' }));
     check('C1 validation: nick length/age range', !!validateProfile({ loginId: 'okid1', nick: 'a', password: 'puck2026', country: 'KR', team: 'A', age: 11 }) && !!validateProfile({ loginId: 'okid1', nick: 'ok', password: 'puck2026', country: 'KR', team: 'A', age: 150 }));
-    const base = { loginId: 'bungae11', nick: '번개손', password: 'puck2026', country: 'KR', team: 'A', age: 11, stick: 'L' };
+    const base = { loginId: 'bungae11', nick: '번개손', password: 'puck2026', country: 'KR', team: 'A', age: 11, stick: 'L', guardian: true };
     check('C1 stick (left/right) is required at sign-up', !!validateProfile({ ...base, stick: undefined }) && !!validateProfile({ ...base, stick: 'X' }) && !validateProfile({ ...base, stick: 'R' }));
     check('C1 jersey number optional, 0..99 integer', !validateProfile(base) && !validateProfile({ ...base, number: '' }) && !validateProfile({ ...base, number: '0' }) && !validateProfile({ ...base, number: 99 }) && !!validateProfile({ ...base, number: '100' }) && !!validateProfile({ ...base, number: '-1' }) && !!validateProfile({ ...base, number: '8.5' }) && jerseyOf('') === null && jerseyOf(' 07 ') === 7);
     acc._putCode('TESTBETA', { type: 'beta', maxUses: 0 }); // 테스트용 베타 코드 (여러 명)
-    const u1 = await acc.register({ loginId: ID('번개손'), nick: '번개손', password: PW('123456'), country: 'KR', team: '서울 유스', age: 11, number: '87', code: 'test-beta', stick: 'L' });
+    const u1 = await acc.register({ loginId: ID('번개손'), nick: '번개손', password: PW('123456'), country: 'KR', team: '서울 유스', age: 11, number: '87', code: 'test-beta', stick: 'L', guardian: true });
     check('C2 register logs in with age group and jersey number', u1.nick === '번개손' && u1.ageGroup === 'U12' && u1.number === 87 && acc.current()?.id === '번개손');
     let dup = null; try { await acc.register({ loginId: 'otherid1', nick: ' 번개손 ', password: 'other2026', country: 'US', team: 'X', age: 30, code: 'TESTBETA', stick: 'R' }); } catch (e) { dup = e.message; }
     check('C2 duplicate nick rejected (case/space-insensitive)', /사용 중/.test(dup || ''), dup);
@@ -681,7 +681,7 @@
     check('C3 best score kept, plays counted', r1.improved && !r2.improved && r2.best === 500 && r3.improved && r3.best === 900 && r3.entry.plays === 3 && r3.entry.number === 87, { r1, r2, r3 });
     // 다른 선수들 등록 (연령대/국가/팀 다양)
     const others = [['민준', 'KR', '서울 유스', 10, 1200], ['Ava', 'US', 'Boston Jr', 11, 700], ['Hana', 'KR', '부산 키즈', 14, 1500], ['Coach', 'KR', '서울 유스', 35, 2000], ['Liam', 'CA', 'Toronto', 9, 400]];
-    for (const [nick, country, team, age, score] of others) { acc.logout(); await acc.register({ loginId: ID(nick), nick, password: PW('111111'), country, team, age, code: 'TESTBETA', stick: 'L' }); await acc.submitScore('arcade', score); await acc.submitScore('wide', score / 100); }
+    for (const [nick, country, team, age, score] of others) { acc.logout(); await acc.register({ loginId: ID(nick), nick, password: PW('111111'), country, team, age, code: 'TESTBETA', stick: 'L', guardian: true }); await acc.submitScore('arcade', score); await acc.submitScore('wide', score / 100); }
     acc.logout(); await acc.login(ID('번개손'), PW('123456'));
     const all = await acc.leaderboard('arcade');
     check('C4 leaderboard sorted desc with ranks', all.length === 6 && all[0].nick === 'Coach' && all[0].rank === 1 && all[5].rank === 6 && all.every((r, i) => i === 0 || all[i - 1].score >= r.score), all.map((r) => [r.nick, r.score]));
@@ -707,7 +707,7 @@
         && codeStatus({ expiresAt: now - 1, maxUses: 0 }) === 'expired' && codeStatus({ maxUses: 1, uses: 1 }) === 'full'
         && codeStatus({ maxUses: 0, uses: 99, expiresAt: now + 1e6 }) === 'ok' && codeStatus({ expiresAt: { toMillis: () => now - 1 }, maxUses: 0 }) === 'expired');
       const ms = new LocalAccountStore(mem());
-      const reg = async (nick, code) => { try { return await ms.register({ loginId: ID(nick), nick, password: PW('123456'), country: 'KR', team: 'T', age: 12, code, stick: 'L' }); } catch (e) { return e.message; } };
+      const reg = async (nick, code) => { try { return await ms.register({ loginId: ID(nick), nick, password: PW('123456'), country: 'KR', team: 'T', age: 12, code, stick: 'L', guardian: true }); } catch (e) { return e.message; } };
       ms._putCode('BETA0001', { type: 'beta', maxUses: 2 });
       ms._putCode('ONE00001', { type: 'one' });
       ms._putCode('OLD00001', { type: 'one', expiresAt: now - 1000 });
@@ -807,7 +807,7 @@
       st5._putCode('BETA5000', { type: 'beta', maxUses: 0 });
       st5._putCode('ADMIN500', { type: 'one' });
       st5._putCode('ONE50000', { type: 'one' });
-      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'L' };
+      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'L', guardian: true };
       await st5.register({ loginId: ID('test123'), nick: 'test123', ...P, code: 'ADMIN500' });
       const soon = Date.now() + 60000; // 지금은 종료 1분 전
       await st5.setSiteConfig({ betaEndsAt: soon });
@@ -869,7 +869,7 @@
     {
       const ls = mem();
       const s6 = new LocalAccountStore(ls);
-      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'R' };
+      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'R', guardian: true };
       s6._putCode('BETA6000', { type: 'beta', maxUses: 0 });
       s6._putCode('ADMIN600', { type: 'one' });
       const guestInv = await s6.myInvite();
@@ -908,7 +908,7 @@
 
     // ===== 보안: 운영자처럼 보이는 별명 금지, 운영자 비밀번호(12자 이상) 바꾸기, 공식 주소에서만 실행 =====
     {
-      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'L' };
+      const P = { password: PW('123456'), country: 'KR', team: 'T', age: 12, stick: 'L', guardian: true };
       const bad = ['운영자', 'Admin7', 'puck trainer', '퍽트레이너', 'official_1'].map((nick) => validateProfile({ loginId: ID(nick), nick, ...P }));
       check('S1 nicknames that look like the operator are refused', bad.every((e) => e && e.includes('운영자')) && validateProfile({ loginId: 'bungae11', nick: '번개손', ...P }) === null && RESERVED_NICK_RE.test('ADMIN'), bad);
       const pw = ['123456', 'aaaaaaaaaaaa', '1234567890123', 'x'.repeat(65), '483920175562', 'Puck-Trainer-2026!'].map((p) => (validateStrongPassword(p) === null ? 1 : 0)).join('');
@@ -1165,7 +1165,7 @@
       const ms = (() => { const mem = {}; return { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } }; })();
       const st = new LocalAccountStore(ms);
       st._putCode('MEMB1234', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 864e5 });
-      await st.register({ loginId: ID('mine'), nick: 'mine', password: PW('123456'), country: 'KR', team: 'T', age: 12, code: 'MEMB1234', stick: 'L' });
+      await st.register({ loginId: ID('mine'), nick: 'mine', password: PW('123456'), country: 'KR', team: 'T', age: 12, code: 'MEMB1234', stick: 'L', guardian: true });
       await st.recordActivity(null); await st.recordActivity({ key: 'quick', score: 33, sec: 20, dist: 1, touches: 33 });
       await st.submitScore('quick', 33);
       await st.updateProfile({ team: 'New', age: 13, number: 9, stick: 'R', country: 'US' });
@@ -2614,7 +2614,7 @@
       const CR = await import('../src/clip-report.js');
       const VR = await import('../src/vision-rec.js');
       const memS = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; };
-      const P = { password: PW('123456'), country: 'KR', team: 'T', stick: 'L' };
+      const P = { password: PW('123456'), country: 'KR', team: 'T', stick: 'L', guardian: true };
       const ls = memS(), cs = new LocalAccountStore(ls);
       cs._putCode('CLIPBETA', { type: 'beta', maxUses: 0 });
       cs._putCode('CLIPADMN', { type: 'one' });
@@ -2868,6 +2868,63 @@
         && off.clipOk === false && off.deleted === 3 && offOps[0] === 'update:users/U1:{"clipOk":false}' && offOps.length === 1 + 3 * 5 && leftAfterOff === 0 && fBlocked === CR.CLIP_OFF_MSG
         && fPurged === 9 && purgeSizes.join() === '20,20,5' && fdocs.has('clipReports/Y_0') && delSizes.join() === '5,15',
         { fslots, b0, flist, off, offOps: offOps.length, leftAfterOff, fBlocked, fPurged, purgeSizes, delSizes });
+    }
+
+    // GD) 만 14세 미만 가입의 보호자 동의 (개인정보 보호법 제22조의2, 2026-11-30): 가입할 때와 나이를 13세 이하로 바꿀 때 보호자 동의 칸이 있어야 하고
+    //     프로필에 guardianOk 로 남는다. 예전에 가입한 어린이는 나이를 그대로 두면 다른 칸은 고칠 수 있다. 규칙(firestore.rules 15)도 같은 조건
+    {
+      const AC = await import('../src/account.js');
+      const memS = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; };
+      const G = { password: PW('123456'), country: 'KR', team: 'T', stick: 'L' };
+      // GD1 가입 값 확인: 13세 이하는 보호자 동의 칸이 있어야 (14세부터는 없어도 됨)
+      const vp = (age, guardian) => validateProfile({ loginId: 'kidplayer', nick: '꼬마', ...G, age, guardian });
+      check('GD1 sign-up validation: 13 and under need the guardian box; 14 and over do not',
+        vp(12, false) === AC.GUARDIAN_MSG && vp(13, false) === AC.GUARDIAN_MSG && vp(3, false) === AC.GUARDIAN_MSG && vp(12, true) === null && vp(14, false) === null && vp(40, false) === null,
+        { v12: vp(12, false), v14: vp(14, false) });
+      // GD2 기기 내 저장소: 동의 없이 가입 안 됨, 동의하면 guardianOk, 14세 이상은 칸 없음
+      const ls = memS(), gs = new LocalAccountStore(ls);
+      gs._putCode('GUARDBETA', { type: 'beta', maxUses: 0 });
+      const reg = async (nick, age, guardian) => { gs.logout(); try { return await gs.register({ loginId: ID(nick), nick, ...G, age, code: 'GUARDBETA', guardian }); } catch (e) { return e.message; } };
+      const noG = await reg('kidnog', 12, false), withG = await reg('kidg', 12, true), adult = await reg('grownup', 20, false);
+      const rawU = JSON.parse(ls.getItem(gs.USERS));
+      check('GD2 sign-up: a child under 14 without the guardian box is refused; with it the profile keeps guardianOk; adults have no such field',
+        noG === AC.GUARDIAN_MSG && withG?.guardianOk === true && rawU.kidg.guardianOk === true && adult?.guardianOk === false && !('guardianOk' in rawU.grownup) && !rawU.kidnog,
+        { noG, withG: withG?.guardianOk, adult: adult?.guardianOk });
+      // GD3 내 정보 수정: 어른이 나이를 13세 이하로 바꾸려면 동의 칸, 예전 어린이(동의 기록 없음)는 나이를 그대로 두면 다른 칸을 고칠 수 있고 체크하면 남는다
+      const as = async (nick) => { gs.logout(); await gs.login(ID(nick), PW('123456')); return gs.current(); };
+      await as('grownup');
+      let toKid = null; try { await gs.updateProfile({ age: 12 }); } catch (e) { toKid = e.message; }
+      const toKidOk = await gs.updateProfile({ age: 12, guardian: true });
+      const raw2 = JSON.parse(ls.getItem(gs.USERS)); delete raw2.kidg.guardianOk; ls.setItem(gs.USERS, JSON.stringify(raw2)); // 이 기능 전에 가입한 어린이
+      const legacy = await as('kidg');
+      const teamOnly = await gs.updateProfile({ team: 'New', age: 12 });
+      let legacyAge = null; try { await gs.updateProfile({ age: 11 }); } catch (e) { legacyAge = e.message; }
+      const recorded = await gs.updateProfile({ age: 12, guardian: true });
+      check('GD3 profile edit: changing age to under 14 needs the guardian box (then guardianOk); an older child account without it can still edit other fields, is refused an age change, and can record consent',
+        toKid === AC.GUARDIAN_EDIT_MSG && toKidOk.age === 12 && toKidOk.guardianOk === true && legacy.guardianOk === false
+        && teamOnly.team === 'New' && teamOnly.guardianOk === false && legacyAge === AC.GUARDIAN_EDIT_MSG && recorded.guardianOk === true,
+        { toKid, toKidOk: toKidOk.guardianOk, teamOnly: teamOnly.guardianOk, legacyAge, recorded: recorded.guardianOk });
+      // GD4 온라인 저장소(account-firebase.js)의 프로필 수정: 같은 판단으로 guardianOk 를 같은 수정에 넣는다 (가짜 Firestore)
+      const { FirebaseAccountStore } = await import('../src/account-firebase.js');
+      const fs = Object.create(FirebaseAccountStore.prototype), patches = [];
+      fs.user = { id: 'K1', age: 15, guardianOk: false }; fs._doc = (...p) => p.join('/'); fs.F = { updateDoc: async (ref, patch) => { patches.push([ref, patch]); } };
+      let fRefused = null; try { await fs.updateProfile({ age: 12 }); } catch (e) { fRefused = e.message; }
+      await fs.updateProfile({ age: 12, guardian: true });
+      check('GD4 online store: an age change to under 14 is refused without the box, and sent with guardianOk in the same update with it',
+        fRefused === AC.GUARDIAN_EDIT_MSG && patches.length === 1 && patches[0][0] === 'users/K1' && patches[0][1].guardianOk === true && patches[0][1].age === 12 && patches[0][1].ageGroup === 'U14' && fs.user.guardianOk === true,
+        { fRefused, patches });
+      // GD5 규칙 파일: 가입 칸·본인 수정 칸에 guardianOk, 형식 확인, 13세 이하면 동의가 있어야 (가입·나이 바꿀 때). 앱 기준(13세 이하)과 같음
+      const rules = (await (await fetch('../firestore.rules')).text()).replace(/\r\n/g, '\n');
+      const listIn = (re) => [...((re.exec(rules) || [])[1] || '').matchAll(/'([^']+)'/g)].map((x) => x[1]);
+      const createKeys = listIn(/allow create: if request\.auth != null && request\.auth\.uid == uid\n\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const selfKeys = listIn(/\/\/ 본인: 등번호[^\n]*\n\s*allow update: [^\n]*\n\s*&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      check('GD5 rules: guardianOk allowed at sign-up and in self edits, must be a bool, and required for 13 and under at sign-up and on age changes (same age line as the app)',
+        createKeys.includes('guardianOk') && selfKeys.includes('guardianOk') && rules.includes("(!('guardianOk' in d) || d.guardianOk is bool)")
+        && /function guardianOk\(d\) \{\s*return d\.age > 13 \|\| d\.get\('guardianOk', false\) == true;/.test(rules)
+        && /validProfile\(request\.resource\.data\) && guardianOk\(request\.resource\.data\)/.test(rules)
+        && /ageGroupFor\(request\.resource\.data\.age\) && guardianOk\(request\.resource\.data\)/.test(rules)
+        && CR_needs13(), { createKeys, selfKeys });
+      function CR_needs13() { return validateProfile({ loginId: 'kidplayer', nick: '꼬마', ...G, age: 13 }) === AC.GUARDIAN_MSG && validateProfile({ loginId: 'kidplayer', nick: '꼬마', ...G, age: 14 }) === null; }
     }
 
     // 9) 성능: 240x180 프레임 처리 시간

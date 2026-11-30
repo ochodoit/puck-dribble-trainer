@@ -3,7 +3,25 @@
 
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP } from './ability.js';
-import { clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, CLIP_SLOTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG } from './clip-report.js';
+import { clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, needsGuardian, CLIP_SLOTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG } from './clip-report.js';
+
+/**
+ * 만 14세 미만(13세 이하) 회원: 가입할 때, 그리고 나이를 13세 이하로 바꿀 때 보호자가 함께 읽고 동의해야 한다
+ * (개인정보 보호법 제22조의2). 프로필의 guardianOk = true 로 남기고 firestore.rules 가 같은 조건을 검사한다.
+ * 나이 기준은 장면 보내기와 같은 clip-report.js needsGuardian
+ */
+export const GUARDIAN_MSG = '만 14세 미만은 보호자가 함께 읽고 동의해야 가입할 수 있어요 (보호자 동의 칸에 체크)';
+export const GUARDIAN_EDIT_MSG = '만 14세 미만으로 바꾸려면 보호자가 함께 읽고 동의해야 해요 (보호자 동의 칸에 체크)';
+/**
+ * 프로필 수정에서 보호자 동의: { record: guardianOk 를 남길지, error: 막을 때 글 } — 13세 이하인데 아직 동의가 없을 때만 본다.
+ * 동의 칸에 체크하면 남기고, 체크 없이 나이를 13세 이하로 바꾸면 막는다. 예전에 가입한 어린이는 나이를 그대로 두면 다른 칸은 고칠 수 있다
+ */
+export function guardianEdit(user, age, guardian) {
+  const next = age !== undefined ? Number(age) : user.age;
+  if (!needsGuardian(next) || user.guardianOk === true) return { record: false, error: null };
+  if (guardian) return { record: true, error: null };
+  return { record: false, error: age !== undefined && Number(age) !== user.age ? GUARDIAN_EDIT_MSG : null };
+}
 
 export const COUNTRIES = [
   ['KR', '🇰🇷 대한민국'], ['US', '🇺🇸 미국'], ['CA', '🇨🇦 캐나다'], ['JP', '🇯🇵 일본'], ['CN', '🇨🇳 중국'],
@@ -322,8 +340,8 @@ export function rankSummaryOf(rows, u) {
   return world ? { world, country: u.country ? pos({ country: u.country }) : null, team: u.team ? pos({ team: u.team }) : null } : null;
 }
 
-/** 가입 값 확인: 아이디·비밀번호(로그인용)와 별명(랭킹에 공개)은 따로 */
-export function validateProfile({ loginId, password, nick, country, team, age, number, stick }) {
+/** 가입 값 확인: 아이디·비밀번호(로그인용)와 별명(랭킹에 공개)은 따로. guardian: 만 14세 미만의 보호자 동의 칸 */
+export function validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian = false }) {
   const idErr = validateLoginId(loginId);
   if (idErr) return idErr;
   if (!NICK_RE.test(String(nick || '').trim())) return '별명은 2~12자 (한글·영문·숫자·_-.)';
@@ -338,6 +356,7 @@ export function validateProfile({ loginId, password, nick, country, team, age, n
   if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자';
   if (Number.isNaN(jerseyOf(number))) return '등번호는 0~99 사이 숫자';
   if (!STICKS.includes(stick)) return '스틱(레프트·라이트)을 선택하세요';
+  if (needsGuardian(a) && !guardian) return GUARDIAN_MSG;
   return null;
 }
 
@@ -403,6 +422,7 @@ export class LocalAccountStore {
       kept: !!u.kept, tempPw: !!u.tempPw, feedbackAt: this._get(this.FEEDBACK, {})[u.id]?.at ?? null,
       invite: u.invite || null, until: toMs(u.until), coupon: u.coupon || null,
       clipOk: u.clipOk === true, // 인식 오류 장면 보내기 동의 (예전 프로필은 없음 = 동의 안 함)
+      guardianOk: u.guardianOk === true, // 만 14세 미만 가입의 보호자 동의 (14세 이상·예전 프로필은 없음)
       admin: ADMIN_NICKS.includes(normNick(u.nick)),
     };
   }
@@ -449,9 +469,12 @@ export class LocalAccountStore {
 
   _byLoginId(users, lid) { return Object.values(users).find((u) => u.loginId === lid) || null; }
 
-  /** clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian(보호자가 함께 읽고 동의함)이 없으면 false 로 저장 */
-  async register({ loginId, password, nick, country, team, age, number, code, stick, clipOk = false, clipGuardian = false }) {
-    const err = validateProfile({ loginId, password, nick, country, team, age, number, stick });
+  /**
+   * guardian: 만 14세 미만 가입의 보호자 동의 (없으면 가입 안 됨, 있으면 guardianOk 로 남김).
+   * clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian(보호자가 함께 읽고 동의함)이 없으면 false 로 저장
+   */
+  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
+    const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
     const ckey = normCode(code);
     if (!ckey) throw new Error(codeError('none'));
@@ -473,6 +496,7 @@ export class LocalAccountStore {
       id: key, loginId: lid, nick: String(nick).trim(), number: jerseyOf(number), pinHash: await hashPin(nick, password), country, team: String(team).trim(), age: Number(age), ageGroup: ageGroupOf(age), stick, createdAt: now,
       code: ckey, via: c.type, beta: c.type === 'beta', memberNo: meta.count, joinedAt: now,
       clipOk: clipConsent({ on: clipOk, age, guardian: clipGuardian }),
+      ...(needsGuardian(age) ? { guardianOk: true } : {}),
     };
     users[key] = u;
     this._set(this.CODES, codes);
@@ -772,11 +796,15 @@ export class LocalAccountStore {
     return true;
   }
 
-  async updateProfile({ country, team, age, number, stick }) {
+  /** guardian: 만 14세 미만의 보호자 동의 칸 (guardianEdit) */
+  async updateProfile({ country, team, age, number, stick, guardian = false }) {
     if (!this.user) throw new Error('로그인이 필요합니다');
     const err = validateEdit({ team, age, number, stick });
     if (err) throw new Error(err);
+    const g = guardianEdit(this.user, age, guardian);
+    if (g.error) throw new Error(g.error);
     const users = this._users(); const u = users[this.user.id];
+    if (g.record) u.guardianOk = true;
     if (stick !== undefined) u.stick = stick;
     if (number !== undefined) u.number = jerseyOf(number);
     if (country) u.country = country;

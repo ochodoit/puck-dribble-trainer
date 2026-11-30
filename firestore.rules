@@ -22,6 +22,7 @@ rules_version = '2';
 //  12) 휴대폰 카메라 연결(rtc): 연결 문서는 로그인한 회원(프로필 있음)·운영자만 만들고, 만든 사람만 고치거나 지운다.
 //      휴대폰(로그인 없음)은 코드를 알 때 그 문서 하나만 읽고,
 //      시간이 남아 있고 아직 답이 없을 때 답(answer) 칸만 한 번 쓸 수 있다. 목록 읽기는 막는다
+//  13) 노출 정보(visibility): 검색·AI 노출 점검 기록은 운영자만 읽고 쓴다
 service cloud.firestore {
   match /databases/{database}/documents {
     // 운영자: admins/{uid} 문서가 있는 계정 (콘솔에서 직접 만든다)
@@ -400,6 +401,14 @@ service cloud.firestore {
           && request.resource.data.answer.gen == resource.data.gen
           && request.resource.data.answer.sdp is string && request.resource.data.answer.sdp.size() <= 30000);
       allow delete: if isAdmin() || (request.auth != null && resource.data.host == request.auth.uid);
+    }
+
+    // ---- 운영자 > 노출 정보 (src/visibility.js): visibility/{YYYY-MM-DD} 검색·AI 노출 점검 기록 ----
+    // 운영자만 읽고 쓴다. 문서 이름은 점검 날짜이고 date 칸과 같아야 한다
+    match /visibility/{date} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && date.matches('20[0-9]{2}-[01][0-9]-[0-3][0-9]')
+        && request.resource.data.date == date && request.resource.data.v == 1;
     }
 
     // ---- 랭킹: scores_{모드키}/{uid} 모드별 최고 기록 (모드키 예: arcade@60, arcade@60-inv, wide) ----

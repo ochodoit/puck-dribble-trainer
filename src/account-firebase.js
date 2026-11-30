@@ -8,7 +8,7 @@
 //   users/{uid}.tempPw = true 를 적는다. 그 계정은 로그인한 뒤 새 비밀번호를 정할 때까지 로그인 전으로 둔다 (resetTempPassword).
 // 컬렉션: users/{uid} 프로필(= 정회원), nicks/{nickLower} 별명 고유성, ids/{아이디} 아이디 고유성·로그인 주소, scores_{mode}/{uid} 모드별 최고 기록,
 //         codes/{CODE} 가입 코드(오픈베타·1회용·회원의 초대 코드), meta/members 회원 수(정회원 번호), config/site 게스트 안내·베타 종료일,
-//         config/lottery 의견 추첨 결과, admins/{uid} 운영자(콘솔에서 만듦),
+//         config/lottery 의견 추첨 결과, visibility/{날짜} 노출 점검 기록(운영자만), admins/{uid} 운영자(콘솔에서 만듦),
 //         feedback/{uid} 개발자에게 (베타 종료일 전에 보내면 3개월 이용권 추첨 대상)
 import {
   validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, codeError, makeCode, toMs, NOT_READY,
@@ -750,5 +750,21 @@ export class FirebaseAccountStore {
     this._needAdmin();
     await this.F.setDoc(this._doc('config', 'lottery'), data);
     return data;
+  }
+
+  /** 운영자 > 노출 정보: visibility/{YYYY-MM-DD} 검색·AI 노출 점검 기록 (운영자만, 새것부터 60개) */
+  async listVisibility() {
+    this._needAdmin();
+    const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'visibility'), this.F.orderBy('date', 'desc'), this.F.limit(60)));
+    return snap.docs.map((d) => d.data());
+  }
+  async saveVisibility(snap) {
+    this._needAdmin();
+    await this.F.setDoc(this._doc('visibility', snap.date), snap);
+    return snap;
+  }
+  async deleteVisibility(date) {
+    this._needAdmin();
+    await this.F.deleteDoc(this._doc('visibility', date));
   }
 }

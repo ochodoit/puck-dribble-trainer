@@ -92,6 +92,10 @@
   - **네이버**: 서치어드바이저에 사이트맵(`/sitemap.xml`)과 RSS(`/rss.xml`)를 둘 다 제출합니다. 새 사이트는 수집·노출까지 몇 주 걸릴 수 있습니다. 수집 주기는 '빠르게'로 설정해 두었습니다(설정 메뉴).
   - **IndexNow**: main 에 푸시해 배포가 끝나면 GitHub Actions 의 `indexnow` 작업이 이번에 바뀐 페이지 주소를 네이버(`searchadvisor.naver.com/indexnow`)와 IndexNow 공용 주소(Bing 등에 전달)로 바로 알립니다(`tools/indexnow.mjs`). 키는 `site-content.mjs` 의 `VERIFY.indexnow`, 키 파일 `/<키>.txt` 는 `build-site.mjs` 가 만듭니다. 손으로 모든 페이지를 알리려면 `node tools/indexnow.mjs --all` (`--dry` 는 목록만).
 
+- **검색·AI 노출 점검 (운영자 화면 › 노출 정보 탭, `src/visibility.js`)**: 구글·Bing·네이버·다음 검색 순위, 콘솔 숫자(구글 서치 콘솔 색인·클릭·노출·검색어, Bing 색인), Google 애널리틱스 방문자, AI(ChatGPT·Gemini·Perplexity·Copilot·구글 AI 모드)가 같은 질문에 이 사이트를 추천하는지를 **날짜별 기록**으로 쌓고, 지난 점검과의 변화(▲▼, 새로·빠짐)를 보여 줍니다. 기록은 Firestore `visibility/{YYYY-MM-DD}` (운영자만 읽고 씀).
+  - **점검하는 법**: 운영자 PC 에서 Claude 에게 "노출 점검해줘"라고 하면 ego-browser 로 검색 결과·콘솔·AI 답변(임시 채팅)을 확인해 JSON 을 만듭니다 → 운영자 화면 › 노출 정보 › **점검 결과 넣기**에 붙여 넣고 저장. 같은 날짜는 새것으로 바뀌고, 여러 날짜는 `[ ]` 로 묶어 한 번에 넣습니다. 형식은 `src/visibility.js` 맨 위 주석.
+  - **규칙**: 확인한 것만 적습니다. 순위 칸은 숫자 = 몇 번째, `null` = 안 나옴, 칸 없음 = 확인 안 함. AI 답은 할 때마다 바뀌므로 한 번의 결과로 판단하지 말고 여러 번의 흐름을 봅니다. 점검 기록(JSON)은 저장소에 넣지 않습니다(공개 저장소).
+
 ## 아케이드 (메인 게임)
 
 웹캠으로 추적한 퍽의 X·Y를 **좌우 테두리 안쪽 × 하단 30% 플레이 존**에 매핑합니다. 화면은 종이색 레인이고, 선은 모두 1px 헤어라인, 퍽은 모두 정원입니다.
@@ -474,6 +478,7 @@ src/stats.js          운영자 통계 계산 (회원·출석·판 수)
 src/analytics.js      방문·플레이 통계 (Google 애널리틱스 4, 공식 주소에서만)
 src/vision-log.js     인식 기록 (한 판마다 인식 상태 숫자 — vision_quality, 이 기기 최근 30판)
 src/vision-rec.js     운영자 인식 녹화 (이상한 순간 앞 10초·뒤 2초 장면, 기기 메모리에만)
+src/visibility.js     운영자 › 노출 정보 탭 (검색·AI 노출 점검 기록, 지난 점검과 비교)
 src/clip-save.js      녹화 장면을 고른 폴더에 바로 저장 (컴퓨터의 Chrome·Edge, 폴더는 IndexedDB 에 기억)
 clip/                 장면 보기 도구 (녹화 장면을 프레임마다, 지금 인식으로 다시 보기)
 src/page.js           안내 페이지용 (통계만)

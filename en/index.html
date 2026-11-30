@@ -592,6 +592,12 @@
       <div class="modal-card admin">
         <header><h2>Operator</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">Close</button></header>
         <p id="adm-error" class="error hidden"></p>
+        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
+        <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="Operator screen">
+          <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">Operations</button>
+          <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">Visibility</button>
+        </div>
+        <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
         <section class="adm-sec">
           <h3>Members</h3>
           <p class="muted">Filter members by team, age group, country, status and activity. Click a member to see their attendance, training time and game records at a glance.</p>
@@ -624,7 +630,7 @@
           <div id="adm-rec-clips" class="adm-rec-clips"></div>
           <div class="row">
             <button type="button" id="adm-rec-clear" class="btn btn-ghost">Delete all clips</button>
-            <a class="btn btn-ghost" href="../clip/" target="_blank" rel="noopener">Clip viewer</a>
+            <a class="btn btn-ghost" href="clip/" target="_blank" rel="noopener">Clip viewer</a>
           </div>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>When</th><th>Game</th><th>Tracked</th><th>Sure</th><th>Bridged</th><th>Lost</th><th>Jumps</th><th>Hits / skipped</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
         </section>
@@ -703,6 +709,37 @@
           <h3>Codes</h3>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>Code</th><th>Type</th><th>Used</th><th>Closes</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
         </section>
+        </div>
+        <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
+          <section class="adm-sec">
+            <h3>Search &amp; AI visibility</h3>
+            <p class="muted">A record of how visible this site is in search engines (Google, Bing, Naver, Daum) and AI assistants (ChatGPT, Gemini and others). Ask Claude to run the check on the operator PC (for example "check visibility"), then paste the result into 'Add check results' below; checks build up by date.</p>
+            <div class="adm-row vis-pick">
+              <label>Check date<select id="vis-date"></select></label>
+              <button type="button" id="vis-refresh" class="btn">Refresh</button>
+            </div>
+            <p id="vis-msg" class="muted" role="status"></p>
+          </section>
+          <div id="vis-body"></div>
+          <section class="adm-sec">
+            <h3>Console links</h3>
+            <div class="row vis-links">
+              <a class="btn btn-ghost" href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fpuck-trainer.com%2F" target="_blank" rel="noopener">Google Search Console</a>
+              <a class="btn btn-ghost" href="https://www.bing.com/webmasters/home?siteUrl=https://puck-trainer.com/" target="_blank" rel="noopener">Bing Webmaster Tools</a>
+              <a class="btn btn-ghost" href="https://searchadvisor.naver.com/console/board" target="_blank" rel="noopener">Naver Search Advisor</a>
+              <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Open Google Analytics</a>
+            </div>
+          </section>
+          <section class="adm-sec">
+            <h3>Add check results</h3>
+            <p class="muted">Paste the check results (JSON) and save. An existing date is replaced. Wrap several dates in [ ] to add them at once.</p>
+            <textarea id="vis-json" class="vis-json" rows="6" spellcheck="false" autocomplete="off" aria-label="Check results JSON"></textarea>
+            <div class="row">
+              <button type="button" id="vis-save" class="btn btn-primary">Save</button>
+              <button type="button" id="vis-del" class="btn btn-ghost btn-del">Delete this date</button>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
 

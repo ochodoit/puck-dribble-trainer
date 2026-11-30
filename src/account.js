@@ -368,6 +368,7 @@ export class LocalAccountStore {
     this.FEEDBACK = 'puck-trainer.feedback.v1'; // { uid: { uid, nick, memberNo, good, fix, at, updatedAt } } 개발자에게
     this.ACTIVITY = 'puck-trainer.activity.v1'; // { uid: 활동 기록 } 출석·최근 기록·누적 (activity.js)
     this.LOTTERY = 'puck-trainer.lottery.v1';   // { at, until, winners: [{ id, nick, memberNo }] } 의견 추첨
+    this.VISIBILITY = 'puck-trainer.visibility.v1'; // { 'YYYY-MM-DD': 점검 결과 } 운영자 > 노출 정보 (visibility.js)
     this.user = null;
     // 로그인했지만 아직 못 들어온 계정: { id, nick, admin, kind, loginId }
     //   kind 'id' = 예전 계정(별명 + 숫자 6자리)이라 아이디·새 비밀번호를 만들어야 함, 'password' = 운영자가 준 임시 비밀번호라 새 비밀번호를 정해야 함
@@ -625,6 +626,10 @@ export class LocalAccountStore {
   /** 의견 추첨 결과 (없으면 null) */
   async getLottery() { return this._get(this.LOTTERY, null); }
   async saveLottery(data) { this._needAdmin(); this._set(this.LOTTERY, data); return data; }
+  /** 운영자 > 노출 정보: 검색·AI 노출 점검 기록 (날짜별, 새것부터) */
+  async listVisibility() { this._needAdmin(); return Object.values(this._get(this.VISIBILITY, {})).sort((x, y) => (x.date < y.date ? 1 : -1)); }
+  async saveVisibility(snap) { this._needAdmin(); const all = this._get(this.VISIBILITY, {}); all[snap.date] = snap; this._set(this.VISIBILITY, all); return snap; }
+  async deleteVisibility(date) { this._needAdmin(); const all = this._get(this.VISIBILITY, {}); delete all[date]; this._set(this.VISIBILITY, all); }
 
   /**
    * 로그인: 아이디 + 비밀번호. 아이디가 없는 예전 계정은 별명 + 숫자 6자리로 들어온 뒤 아이디·새 비밀번호를 만든다

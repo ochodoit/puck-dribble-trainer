@@ -1578,6 +1578,78 @@ const skipSetup = async (page, touch = false) => {
   await context.close();
 }
 
+// ---- 9) 운영자 화면 탭: 운영 · 노출 정보 (src/visibility.js) ----
+{
+  const context = await newCtx({ viewport: { width: 1180, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.evaluate(async () => {
+    const a = window.__puckTrainer.account;
+    a._putCode('VISCODE1', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 });
+    await a.register({ loginId: 'visadmin', password: 'vis12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'VISCODE1', stick: 'L' });
+  });
+  await page.click('#btn-camera');
+  await skipSetup(page);
+  await page.click('#btn-settings');
+  await page.click('#btn-settings-admin');
+  await page.waitForSelector('#panel-admin:not(.hidden)');
+  const vis = (sel) => page.evaluate((s) => !document.querySelector(s).classList.contains('hidden'), sel);
+  const start = { ops: await vis('#adm-tab-ops'), seo: await vis('#adm-tab-seo') };
+  await page.click('#adm-tabbtn-seo');
+  await page.waitForFunction(() => /아직 점검 기록이 없습니다/.test(document.querySelector('#vis-body').textContent));
+  const switched = { ops: await vis('#adm-tab-ops'), seo: await vis('#adm-tab-seo'), sel: await page.getAttribute('#adm-tabbtn-seo', 'aria-selected') };
+  const snaps = [
+    { v: 1, date: '2026-11-26', consoles: { google: { indexed: 6, clicks: 3 }, naver: { indexed: 0 } },
+      searches: [{ q: '퍽 드리블 트레이너', google: 3, naver: null }], ai: [{ ai: 'gemini', q: '한국어 추천', result: 'absent' }] },
+    { v: 1, date: '2026-11-30', summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
+      queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
+      traffic: { users7d: 38, realtime30m: 0 },
+      searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }],
+      ai: [{ ai: 'gemini', q: '한국어 추천', result: 'recommended', rank: 1 }, { ai: 'chatgpt', q: '한국어 추천', result: 'weird' }],
+      mentions: [{ where: 'Threads', title: '<img src=x onerror="window.__xss=1">들어가 봤습니다', url: 'https://www.threads.com/@a/post/1' },
+        { where: 'X', title: '나쁜 주소', url: 'javascript:alert(1)' }],
+      todo: ['네이버 블로그 글 발행'] },
+  ];
+  await page.fill('#vis-json', JSON.stringify(snaps));
+  await page.click('#vis-save');
+  await page.waitForFunction(() => document.querySelectorAll('#vis-date option').length === 2 && document.querySelector('#vis-body .me-stat'));
+  const shown = await page.evaluate(() => {
+    const body = document.querySelector('#vis-body');
+    const tiles = [...body.querySelectorAll('.me-stat')].map((t) => t.textContent.replace(/\s+/g, ' ').trim());
+    const rankRow = [...body.querySelectorAll('.vis-table tbody tr')][0]?.textContent.replace(/\s+/g, ' ').trim();
+    const ai = [...body.querySelectorAll('.vis-ai')].map((x) => x.textContent.replace(/\s+/g, ' ').trim());
+    const links = [...body.querySelectorAll('.vis-list a')].map((a) => [a.getAttribute('href'), a.rel]);
+    return { first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
+      xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent };
+  });
+  await page.selectOption('#vis-date', '1');
+  const older = await page.evaluate(() => document.querySelector('#vis-body').textContent);
+  await page.fill('#vis-json', '{ 이건 JSON 이 아님');
+  await page.click('#vis-save');
+  const bad = await page.evaluate(() => ({ t: document.querySelector('#vis-msg').textContent, err: document.querySelector('#vis-msg').classList.contains('error') }));
+  await page.click('#vis-del');
+  await page.waitForFunction(() => document.querySelectorAll('#vis-date option').length === 1);
+  const left = await page.evaluate(() => [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent));
+  await page.click('#adm-tabbtn-ops');
+  const back = { ops: await vis('#adm-tab-ops'), seo: await vis('#adm-tab-seo') };
+  const t = shown.tiles.join(' | ');
+  const ok = start.ops && !start.seo && !switched.ops && switched.seo && switched.sel === 'true'
+    && shown.first === '0' && shown.dates.join() === '2026-11-30,2026-11-26'
+    && /8쪽\s*\+2/.test(t) && t.includes('사이트맵 10쪽 중') && /1\/1 \+1/.test(t) && t.includes('지금(30분) 0명')
+    && /1위\s*▲2/.test(shown.rankRow) && shown.rankRow.includes('7위') && shown.ai.some((x) => /추천에 나옴 \(1번째\)\s*전: 안 나옴/.test(x)) && shown.ai.includes('확인 못 함')
+    && shown.links.length === 1 && shown.links[0][0] === 'https://www.threads.com/@a/post/1' && /noopener/.test(shown.links[0][1])
+    && !shown.xss && !shown.img && shown.text.includes('<img src=x') && shown.text.includes('콘솔 로그인 필요') && /점검 2건을 저장했습니다/.test(shown.msg)
+    && older.includes('처음 점검이라 비교할 기록이 없습니다') && /JSON을 읽지 못했습니다/.test(bad.t) && bad.err
+    && left.join() === '2026-11-30' && back.ops && !back.seo && !errors.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility tab, pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted ${JSON.stringify({ start, switched, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
+  if (!ok) failed = true;
+  await context.close();
+}
+
 await browser.close();
 server.close();
 console.log(failed ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');

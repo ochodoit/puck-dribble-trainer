@@ -25,6 +25,7 @@ import { initCommunity } from './community-ui.js';
 import { memberStats } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
 import { initInstall } from './install.js';
+import { createVisibility } from './visibility.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
 import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS } from './vision-rec.js';
 import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
@@ -776,7 +777,19 @@ function renderVisionAdmin() {
 
 // =============== 운영자 화면 ===============
 function setupAdmin() {
-  const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); };
+  // 탭: 운영(지금까지의 운영자 화면) · 노출 정보(검색·AI 노출 점검 기록, visibility.js)
+  const vis = createVisibility($('#adm-tab-seo'), () => (isAdmin(app.account?.current()) ? app.account : null));
+  let admTab = 'ops';
+  const tabBtns = [...document.querySelectorAll('#adm-tabs [data-adm-tab]')];
+  const showAdmTab = (tab) => {
+    admTab = tab;
+    tabBtns.forEach((b) => { const on = b.dataset.admTab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+    $('#adm-tab-ops').classList.toggle('hidden', tab !== 'ops');
+    $('#adm-tab-seo').classList.toggle('hidden', tab !== 'seo');
+    if (tab === 'seo') vis.refresh();
+  };
+  tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
+  const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); if (admTab === 'seo') vis.refresh(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => { app.adminActs = null; renderAdmin(); });
   $('#btn-admin').addEventListener('click', openAdmin);

@@ -1,8 +1,10 @@
-// 내 정보 화면: 프로필(수정)·회원 등급, 친구 초대(내 초대 코드 3명), 출석 달력, 누적 훈련, 게임별 기록(최고·플레이 수·순위·최근 10판), 커뮤니티 활동.
-// 데이터는 계정 저장소(account.js / account-firebase.js)의 getActivity·myScores·rankSummary 와 커뮤니티 저장소에서.
+// 내 정보 화면: 프로필(수정)·회원 등급, 인식 오류 장면 보내기(동의 켜기·끄기), 친구 초대(내 초대 코드 3명), 출석 달력, 누적 훈련,
+// 게임별 기록(최고·플레이 수·순위·최근 10판), 커뮤니티 활동.
+// 데이터는 계정 저장소(account.js / account-firebase.js)의 getActivity·myScores·rankSummary·setClipConsent 와 커뮤니티 저장소에서.
 import { attendanceSummary, monthGrid, dayKey, keyInfo, sparkPoints, hoursMinutes } from './activity.js';
 import { renderAbility } from './ability-ui.js';
 import { passName } from './account.js';
+import { needsGuardian } from './clip-report.js';
 import { postTag } from './community-ui.js';
 import { shownScore } from './game.js';
 
@@ -104,6 +106,39 @@ export function initMe(deps) {
       msg.textContent = err.message || String(err); msg.classList.remove('hidden');
     } finally { btn.disabled = false; }
   });
+  // 인식 오류 장면 보내기 (opt-in, clip-report.js): 켜면 문제가 생긴 판의 결과 화면에 '개발자에게 보내기'가 나온다 (직접 눌러야 보냄).
+  // 만 14세 미만은 '보호자가 함께 읽고 동의했어요'에 먼저 체크해야 켜진다. 끄면 보낸 장면도 지운다. (예전 HTML(캐시)이면 칸이 없음)
+  const clipBox = $('#me-clip'), clipG = $('#me-clip-guardian');
+  const clipMsg = (t) => { const m = $('#me-clip-msg'); if (m) { m.textContent = t || ''; m.classList.toggle('hidden', !t); } };
+  clipBox?.addEventListener('change', async () => {
+    const u = app.account?.current();
+    if (!u) return;
+    const on = clipBox.checked;
+    if (on && needsGuardian(u.age) && !clipG?.checked) {
+      clipBox.checked = false;
+      $('#me-clip-guardian-row')?.classList.remove('hidden');
+      clipMsg('만 14세 미만은 보호자가 함께 읽고 아래 칸에 체크해야 켤 수 있어요');
+      return;
+    }
+    clipBox.disabled = true;
+    try {
+      const r = await app.account.setClipConsent(on, { guardian: !!clipG?.checked });
+      toast(r.clipOk ? '장면 보내기를 켰어요 · 결과 화면에서 직접 눌러야 보내요' : r.deleted ? `장면 보내기를 껐어요 · 보낸 장면 ${r.deleted}개를 지웠어요` : '장면 보내기를 껐어요', 4000);
+      clipMsg('');
+    } catch (err) {
+      clipMsg(err.message || String(err));
+    } finally { clipBox.disabled = false; renderClip(); }
+  });
+
+  function renderClip() {
+    const u = app.account?.current();
+    if (!clipBox || !u) return;
+    clipBox.checked = u.clipOk === true;
+    // 보호자 동의 칸: 만 14세 미만이고 아직 꺼져 있을 때만 (켠 뒤에는 끄기만 하면 된다)
+    $('#me-clip-guardian-row')?.classList.toggle('hidden', !needsGuardian(u.age) || u.clipOk === true);
+    if (clipG) clipG.checked = false;
+  }
+
   $('#me-login').addEventListener('click', () => { close(panel); deps.openLogin(); });
   $('#me-prev').addEventListener('click', () => { if (--view.m < 1) { view.m = 12; view.y--; } renderCalendar(); });
   $('#me-next').addEventListener('click', () => {
@@ -265,6 +300,7 @@ export function initMe(deps) {
     $('#me-edit').classList.add('hidden');
     clearPw(); pwForm.classList.add('hidden');
     renderProfile();
+    renderClip(); clipMsg('');
     renderInvite();
     view.act = null;
     renderAttendance(); renderTotals();
@@ -275,7 +311,11 @@ export function initMe(deps) {
   }
 
   return {
-    open() { const t = new Date(); view.y = t.getFullYear(); view.m = t.getMonth() + 1; open(panel); render(); },
+    /** focus: 'clip' = 장면 보내기 칸으로 (결과 화면의 안내 한 줄에서) */
+    open({ focus } = {}) {
+      const t = new Date(); view.y = t.getFullYear(); view.m = t.getMonth() + 1; open(panel); render();
+      if (focus === 'clip') requestAnimationFrame(() => $('#me-clip-sec')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    },
     render,
   };
 }

@@ -7,7 +7,7 @@
 ## Key facts
 - Price: free to play. Members (joined with an invite code) also get leaderboards and community posting.
 - Devices: iPad and tablets, iPhone and Android phones, laptops with a webcam. Runs in a modern browser; can be added to the home screen.
-- Privacy: the camera video is processed on the device only. It is never saved or uploaded. Visits and plays are counted with Google Analytics without personal details.
+- Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
 - Languages: Korean (https://puck-trainer.com/) and English (https://puck-trainer.com/en/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).

@@ -9,7 +9,8 @@
 // 컬렉션: users/{uid} 프로필(= 정회원), nicks/{nickLower} 별명 고유성, ids/{아이디} 아이디 고유성·로그인 주소, scores_{mode}/{uid} 모드별 최고 기록,
 //         codes/{CODE} 가입 코드(오픈베타·1회용·회원의 초대 코드), meta/members 회원 수(정회원 번호), config/site 게스트 안내·베타 종료일,
 //         config/lottery 의견 추첨 결과, visibility/{날짜} 노출 점검 기록(운영자만), admins/{uid} 운영자(콘솔에서 만듦),
-//         feedback/{uid} 개발자에게 (베타 종료일 전에 보내면 3개월 이용권 추첨 대상)
+//         feedback/{uid} 개발자에게 (베타 종료일 전에 보내면 3개월 이용권 추첨 대상),
+//         clipReports/{uid}_{0~2} (+ parts/{0~3}) 플레이어가 보낸 인식 장면 (장면 보내기에 동의한 회원만, clip-report.js)
 import {
   validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, codeError, makeCode, toMs, NOT_READY,
   betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS,
@@ -19,6 +20,11 @@ import {
 } from './account.js';
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP, TOP_SHARE } from './ability.js';
+import {
+  clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, CLIP_SLOTS, CLIP_MAX_PARTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG,
+} from './clip-report.js';
+/** 운영자가 한 묶음에 지우는 장면 수: 장면 하나 = 문서 5개(머리 + 조각 4), 지우기마다 규칙이 운영자 문서를 한 번 본다 — 묶음당 20번 아래로 */
+const CLIP_DEL_BATCH = 4;
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const normNick = (n) => String(n).trim().toLowerCase();
@@ -100,7 +106,7 @@ export class FirebaseAccountStore {
     try { admin = (await this.F.getDoc(this._doc('admins', uid))).exists(); } catch { admin = false; }
     try { const fb = await this.F.getDoc(this._doc('feedback', uid)); feedbackAt = fb.exists() ? toMs(fb.data().at) : null; } catch { feedbackAt = null; }
     const d = snap.data();
-    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin };
+    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin, clipOk: d.clipOk === true }; // clipOk: 예전 프로필은 없음 = 동의 안 함
     return this.user;
   }
 
@@ -145,9 +151,10 @@ export class FirebaseAccountStore {
   /** 가입 = 정회원. 쓸 수 있는 코드가 있어야 하며, 코드 사용·회원 번호·프로필·별명을 한 트랜잭션으로 쓴다 (규칙이 함께 검사) */
   /**
    * 가입 = 정회원. 쓸 수 있는 코드가 있어야 하며, 코드 사용·회원 번호·프로필·별명·아이디를 한 트랜잭션으로 쓴다 (규칙이 함께 검사).
-   * 로그인 계정은 아이디 주소(id.<아이디>@…)로 만든다 — 같은 아이디는 Firebase Auth 와 ids/{아이디} 가 둘 다 막는다
+   * 로그인 계정은 아이디 주소(id.<아이디>@…)로 만든다 — 같은 아이디는 Firebase Auth 와 ids/{아이디} 가 둘 다 막는다.
+   * clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian 이 없으면 false 로 저장
    */
-  async register({ loginId, password, nick, country, team, age, number, code, stick }) {
+  async register({ loginId, password, nick, country, team, age, number, code, stick, clipOk = false, clipGuardian = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick });
     if (err) throw new Error(err);
     const ckey = normCode(code);
@@ -178,6 +185,8 @@ export class FirebaseAccountStore {
           loginId: lid, nick: String(nick).trim(), nickLower: key, number: jerseyOf(number), country, team: String(team).trim(), age: Number(age), ageGroup: ageGroupOf(age), stick, createdAt: now,
           code: ckey, via: cd.type, beta: cd.type === 'beta', memberNo: no, joinedAt: now,
         };
+        // 장면 보내기 동의는 켰을 때만 칸을 쓴다 (칸이 없으면 꺼짐 — 예전 프로필과 같음. 동의하지 않은 가입은 예전 규칙에서도 그대로 된다)
+        if (clipConsent({ on: clipOk, age, guardian: clipGuardian })) p.clipOk = true;
         tx.set(this._doc('users', uid), p);
         tx.set(nickRef, { uid });
         tx.set(idRef, { uid, email: cred.user.email });
@@ -186,7 +195,7 @@ export class FirebaseAccountStore {
         return p;
       });
       this.upgrade = null;
-      this.user = { id: uid, ...profile, feedbackAt: null, admin: false };
+      this.user = { id: uid, ...profile, feedbackAt: null, admin: false, clipOk: profile.clipOk === true };
       return this.user;
     } catch (e) {
       // 프로필을 못 만들었으면 방금 만든 로그인 계정도 지운다 (같은 아이디·별명으로 다시 가입할 수 있게)
@@ -717,6 +726,10 @@ export class FirebaseAccountStore {
     if (loginId) b.delete(this._doc('ids', loginId));
     b.delete(this._doc('activity', uid));
     await b.commit();
+    // 그 회원이 보낸 인식 장면도 (따로 한 묶음: 지우기마다 규칙이 운영자 문서를 보므로 위 묶음과 합치면 한도에 가깝다)
+    const c = this.F.writeBatch(this.db);
+    for (let s = 0; s < CLIP_SLOTS; s++) this._dropClipInto(c, `${uid}_${s}`);
+    await c.commit();
   }
 
   /** 운영자: 베타가 끝나도 정회원으로 유지 (기한 없음) */
@@ -766,5 +779,106 @@ export class FirebaseAccountStore {
   async deleteVisibility(date) {
     this._needAdmin();
     await this.F.deleteDoc(this._doc('visibility', date));
+  }
+
+  // ---- 인식 오류 장면 보내기 (opt-in, clip-report.js): clipReports/{uid}_{0~2} 머리 문서 + parts/{0~3} 조각 (firestore.rules 14) ----
+  _clipDoc(id, part = null) { return part == null ? this._doc('clipReports', id) : this._doc('clipReports', id, 'parts', String(part)); }
+  /** 장면 하나(머리 문서 + 조각 0~3) 지우기를 묶음에 더한다 (없는 문서를 지워도 된다) */
+  _dropClipInto(b, id) {
+    b.delete(this._clipDoc(id));
+    for (let i = 0; i < CLIP_MAX_PARTS; i++) b.delete(this._clipDoc(id, i));
+  }
+
+  /**
+   * 장면 보내기 켜기·끄기 (내 정보). 만 14세 미만은 guardian(보호자가 함께 읽고 동의함)이 있어야 켜진다.
+   * 끄면 내가 보낸 장면도 지운다 (프로필 수정과 한 묶음). 반환: { clipOk, deleted (지운 장면 수) }
+   */
+  async setClipConsent(on, { guardian = false } = {}) {
+    if (!this.user) throw new Error('로그인이 필요합니다');
+    const uid = this.user.id, clipOk = clipConsent({ on, age: this.user.age, guardian });
+    const used = clipOk ? [] : (await this.clipSlots()).filter((s) => s.at != null);
+    const b = this.F.writeBatch(this.db);
+    b.update(this._doc('users', uid), { clipOk });
+    for (const s of used) this._dropClipInto(b, `${uid}_${s.slot}`);
+    await b.commit();
+    this.user.clipOk = clipOk;
+    return { clipOk, deleted: used.length };
+  }
+
+  /** 내 장면 칸 [{ slot, at }] (at 이 null 이면 빈 칸). 규칙: 본인은 자기 칸 머리 문서만 읽는다 */
+  async clipSlots() {
+    if (!this.user) return [];
+    const uid = this.user.id;
+    const snaps = await Promise.all(Array.from({ length: CLIP_SLOTS }, (_, s) => this.F.getDoc(this._clipDoc(`${uid}_${s}`))));
+    return snaps.map((s, slot) => ({ slot, at: s.exists() ? toMs(s.data().at) ?? 0 : null }));
+  }
+
+  /**
+   * 장면 하나 보내기 (rep = clip-report.js packClip + { mode, reason, q }): 빈 칸, 없으면 가장 오래된 칸에.
+   * 머리 문서와 조각을 한 묶음으로 쓰고, 그 칸에 예전 장면의 남는 조각이 있으면 함께 지운다. 반환: { id, slot }
+   */
+  async sendClipReport(rep) {
+    if (!this.user) throw new Error('로그인이 필요합니다');
+    if (this.user.clipOk !== true) throw new Error(CLIP_OFF_MSG);
+    const err = validClipReport(rep);
+    if (err) throw new Error(err);
+    const uid = this.user.id, slot = chooseSlot(await this.clipSlots()), id = `${uid}_${slot}`, rev = makeRev();
+    const b = this.F.writeBatch(this.db);
+    b.set(this._clipDoc(id), { ...clipHead(this.user, rep, rev), at: this.F.serverTimestamp() });
+    rep.parts.forEach((p, i) => b.set(this._clipDoc(id, i), { rev, i, b: this.F.Bytes.fromUint8Array(p) }));
+    for (let i = rep.parts.length; i < CLIP_MAX_PARTS; i++) b.delete(this._clipDoc(id, i));
+    await b.commit();
+    return { id, slot };
+  }
+
+  /** 내가 보낸 장면 모두 지우기. 반환: 지운 장면 수 */
+  async deleteMyClipReports() {
+    if (!this.user) return 0;
+    const uid = this.user.id, used = (await this.clipSlots()).filter((s) => s.at != null);
+    if (!used.length) return 0;
+    const b = this.F.writeBatch(this.db);
+    for (const s of used) this._dropClipInto(b, `${uid}_${s.slot}`);
+    await b.commit();
+    return used.length;
+  }
+
+  /** 운영자: 플레이어가 보낸 장면 목록 (새것부터 n개) */
+  async listClipReports(n = CLIP_LIST_MAX) {
+    this._needAdmin();
+    const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'clipReports'), this.F.orderBy('at', 'desc'), this.F.limit(n)));
+    return snap.docs.map((d) => ({ ...d.data(), id: d.id, at: toMs(d.data().at) }));
+  }
+
+  /** 운영자: 장면 하나 받기 — 조각을 차례로 읽어 rev 를 확인하고 이어 붙여 푼다. 반환: { head, text (장면 파일 JSON) } */
+  async readClipReport(id) {
+    this._needAdmin();
+    const h = await this.F.getDoc(this._clipDoc(id));
+    if (!h.exists()) throw new Error('없는 장면입니다');
+    const head = { ...h.data(), id, at: toMs(h.data().at) };
+    const n = Math.max(1, Math.min(CLIP_MAX_PARTS, Number(head.parts) || 1));
+    const snaps = await Promise.all(Array.from({ length: n }, (_, i) => this.F.getDoc(this._clipDoc(id, i))));
+    const parts = snaps.map((s) => (s.exists() && s.data().b?.toUint8Array ? { rev: s.data().rev, i: s.data().i, b: s.data().b.toUint8Array() } : null));
+    return { head, text: await clipTextOf(head, parts) };
+  }
+
+  /** 운영자: 장면 하나 지우기 (머리 문서 + 조각) */
+  async deleteClipReport(id) {
+    this._needAdmin();
+    const b = this.F.writeBatch(this.db);
+    this._dropClipInto(b, id);
+    await b.commit();
+  }
+
+  /** 운영자: days 일 지난 장면 지우기 (운영자 목록을 열 때). 반환: 지운 수 */
+  async purgeClipReports(days = CLIP_KEEP_DAYS) {
+    this._needAdmin();
+    const cutoff = this.F.Timestamp.fromMillis(Date.now() - days * 86400000);
+    const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'clipReports'), this.F.where('at', '<', cutoff), this.F.limit(100)));
+    for (let i = 0; i < snap.docs.length; i += CLIP_DEL_BATCH) {
+      const b = this.F.writeBatch(this.db);
+      for (const d of snap.docs.slice(i, i + CLIP_DEL_BATCH)) this._dropClipInto(b, d.id);
+      await b.commit();
+    }
+    return snap.docs.length;
   }
 }

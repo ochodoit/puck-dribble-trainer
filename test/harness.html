@@ -2587,6 +2587,268 @@
       box.remove();
     }
 
+    // CR) 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의 저장·끄기(끄면 보낸 장면도 지움), 플레이어 녹화는 동의한 회원만(운영자 녹화는 그대로),
+    //     장면 -> 바이트 조각 -> 장면 (gzip 있고 없고), 너무 크면 프레임을 하나 걸러 빼기, 빈 칸 먼저·없으면 가장 오래된 칸, 결과 화면 줄, 규칙 파일과 앱이 같은 약속
+    {
+      const CR = await import('../src/clip-report.js');
+      const VR = await import('../src/vision-rec.js');
+      const memS = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; };
+      const P = { password: PW('123456'), country: 'KR', team: 'T', stick: 'L' };
+      const ls = memS(), cs = new LocalAccountStore(ls);
+      cs._putCode('CLIPBETA', { type: 'beta', maxUses: 0 });
+      cs._putCode('CLIPADMN', { type: 'one' });
+      const reg = (nick, age, more = {}) => { cs.logout(); return cs.register({ loginId: ID(nick), nick, ...P, age, code: 'CLIPBETA', ...more }); };
+      const as = async (nick) => { cs.logout(); await cs.login(ID(nick), PW('123456')); return cs.current(); };
+      const rep = (more = {}) => ({ parts: [new Uint8Array([1, 2, 3])], gz: false, size: 3, frames: 1, mode: 'figure8', reason: 'jump', q: { track: 90 }, ...more });
+
+      // CR1 동의: 처음은 꺼짐, 가입 때 고르면 켜짐, 만 14세 미만은 보호자 동의 칸이 없으면 꺼짐으로 저장, 예전 프로필(칸 없음)은 꺼짐.
+      //     내 정보에서 끄면 보낸 장면도 지우고 더 보낼 수 없다. 켠 값은 기기에 남는다 (다시 열어도 켜짐)
+      const uOff = await reg('clipoff', 30), uAdult = await reg('clipadult', 30, { clipOk: true });
+      const uKidNo = await reg('clipkid', 12, { clipOk: true }), uKidOk = await reg('clipkid2', 13, { clipOk: true, clipGuardian: true });
+      const raw = JSON.parse(ls.getItem(cs.USERS)); delete raw.clipoff.clipOk; ls.setItem(cs.USERS, JSON.stringify(raw));
+      const legacy = (await as('clipoff')).clipOk;
+      await as('clipadult');
+      const s1 = await cs.sendClipReport(rep(), 1000), s2 = await cs.sendClipReport(rep({ reason: 'lost,jump' }), 2000);
+      const used = (await cs.clipSlots()).filter((s) => s.at != null).length;
+      const off1 = await cs.setClipConsent(false);
+      const usedAfter = (await cs.clipSlots()).filter((s) => s.at != null).length;
+      let blocked = null; try { await cs.sendClipReport(rep()); } catch (e) { blocked = e.message; }
+      await as('clipkid');
+      const kidNo = await cs.setClipConsent(true), kidYes = await cs.setClipConsent(true, { guardian: true });
+      const reopened = new LocalAccountStore(ls).current();
+      check('CR1 clip consent: off by default, saved at sign-up, under 14 needs the guardian box (else saved off), old profiles count as off; turning it off deletes the sent clips and blocks sending',
+        uOff.clipOk === false && uAdult.clipOk === true && uKidNo.clipOk === false && uKidOk.clipOk === true && legacy === false
+        && s1.slot === 0 && s2.slot === 1 && used === 2 && off1.clipOk === false && off1.deleted === 2 && usedAfter === 0 && blocked === CR.CLIP_OFF_MSG
+        && kidNo.clipOk === false && kidYes.clipOk === true && reopened?.nick === 'clipkid' && reopened.clipOk === true
+        && CR.needsGuardian(13) && !CR.needsGuardian(14) && CR.needsGuardian('') && CR.clipConsent({ on: true, age: 30 }) && !CR.clipConsent({ on: false, age: 30, guardian: true }),
+        { uOff: uOff.clipOk, uAdult: uAdult.clipOk, uKidNo: uKidNo.clipOk, uKidOk: uKidOk.clipOk, legacy, used, off1, usedAfter, blocked, kidNo, kidYes });
+
+      // CR2 플레이어 녹화: 동의한 회원만 판 사진을 2프레임에 1장 담고(앞 6초 + 뒤 2초), 퍽 튐·놓침만 (게임 처음 3초의 놓침은 뺌),
+      //     한 판에 3개까지 튐을 먼저 남기고 '인식이 이상했어요'가 가장 먼저. 동의하지 않은 회원은 이상한 순간 수만 센다. 운영자 녹화는 그대로
+      const modes = [VR.recMode(null, true), VR.recMode({ clipOk: false }, false), VR.recMode({ clipOk: true }, false), VR.recMode({ admin: true, clipOk: true }, true),
+        VR.recMode({ admin: true, clipOk: true }, false), VR.recMode({ admin: true }, true), VR.recMode({ clipOk: 'yes' }, false)].map((m) => m || '-').join();
+      const op = new VR.VisionRecorder();
+      const opSame = op.preMs === 10000 && op.postMs === 2000 && op.maxClips === VR.REC_MAX_CLIPS && op.keep === null && VR.REC_PRE_MS === 10000 && VR.REC_POST_MS === 2000;
+      const runPlayer = (on) => {
+        const pr = new VR.VisionRecorder({ preMs: VR.PLAYER_REC.preMs, postMs: VR.PLAYER_REC.postMs, maxClips: VR.PLAYER_REC.maxClips, keep: VR.keepPlayerClips });
+        const st = VR.newPlayerRecState(0), tk = { jumps: 0, state: 'tracked' };
+        let t = 0, calls = 0, caps = 0, ringMax = 0;
+        const run = (ms) => {
+          for (const e = t + ms; t < e; t += 20) { // 카메라 50fps
+            calls++;
+            VR.playerRecFrame(pr, st, { t, on, tracker: tk, capture: () => { caps++; return { img: null, c: [0, 0, 10, 10] }; }, summary: () => ({ k: [0.5, 0.5, 't', 1, 0] }) });
+            if (pr.ring.length) ringMax = Math.max(ringMax, pr.ring[pr.ring.length - 1].t - pr.ring[0].t);
+          }
+        };
+        run(1000); tk.state = 'lost'; run(100); tk.state = 'tracked'; run(3000);           // 1초에 놓침 (처음 3초: 빼기)
+        tk.jumps++; run(9000); tk.state = 'lost'; run(100); tk.state = 'tracked'; run(9000); // 4.1초 튐, 13.1초 놓침
+        for (let i = 0; i < 3; i++) { tk.jumps++; run(9000); }                               // 22.2·31.2·40.2초 튐
+        pr.flush();
+        const before = pr.clips.map((c) => c.reasons.join('+')).join();
+        const marksBefore = pr.clips.map((c) => c.marks[0].t);
+        const repClip = pr.report();
+        return { pr, st, calls, caps, ringMax, before, marksBefore, repClip };
+      };
+      const pOff = runPlayer(false), pOn = runPlayer(true);
+      const after = pOn.pr.clips.map((c) => c.reasons.join('+')).join();
+      const cC = pOn.pr.clips[1], mC = cC?.marks[0].t;
+      const spanOk = !!cC && mC === 22200 && cC.frames[0].t - mC >= -VR.PLAYER_REC.preMs && cC.frames[0].t - mC < -VR.PLAYER_REC.preMs + 40
+        && cC.frames[cC.frames.length - 1].t - mC <= VR.PLAYER_REC.postMs && cC.frames[cC.frames.length - 1].t - mC > VR.PLAYER_REC.postMs - 40
+        && cC.frames.every((f, i) => !i || f.t - cC.frames[i - 1].t === 40);
+      const rep4 = pOn.repClip, repSpan = rep4 ? rep4.frames[rep4.frames.length - 1].t - rep4.frames[0].t : -1;
+      const L = (id) => ({ id, reasons: ['lost'] }), J = (id) => ({ id, reasons: ['jump'] }), R = (id) => ({ id, reasons: ['report'] });
+      const kept = VR.keepPlayerClips([L(1), J(2), L(3), J(4)]).map((c) => c.id).join() + '|' + VR.keepPlayerClips([J(1), J(2), J(3), R(4)]).map((c) => c.id).join()
+        + '|' + VR.keepPlayerClips([L(1), { id: 2, reasons: ['lost', 'jump'] }, L(3), L(4)]).map((c) => c.id).join();
+      check('CR2 player recorder: only with consent (every 2nd frame, 6 s before + 2 s after); jumps and lost only, no lost in the first 3 s; 3 clips a game preferring jumps, the report clip first; members without consent only count problem moments; operator recorder unchanged',
+        modes === '-,count,player,operator,player,operator,count' && opSame
+        && pOff.caps === 0 && pOff.pr.ring.length === 0 && pOff.pr.clips.length === 0 && pOff.st.problems === 5 && pOff.repClip === null
+        && pOn.caps === Math.ceil(pOn.calls / 2) && pOn.st.problems === 5 && pOn.before === 'jump,jump,jump' && pOn.marksBefore.join() === '4100,22200,31200'
+        && after === 'jump,jump,report' && spanOk && pOn.ringMax <= VR.PLAYER_REC.preMs + VR.PLAYER_REC.postMs + 540
+        && !!rep4 && repSpan <= VR.PLAYER_REC.preMs && repSpan > VR.PLAYER_REC.preMs - 80
+        && kept === '1,2,4|1,2,4|1,2,3',
+        { modes, caps: pOn.caps, calls: pOn.calls, problems: [pOff.st.problems, pOn.st.problems], before: pOn.before, marks: pOn.marksBefore, after, spanOk, ringMax: pOn.ringMax, repSpan, kept });
+
+      // CR3 장면 -> UTF-8 -> (gzip) -> 조각 -> 이어 붙여 풀기 = 같은 JSON (gzip 있고 없고). 저장소로 보내고 운영자가 받으면 같은 글, rev 가 다르면 거절
+      const jpg = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
+      const clip = { at: Date.UTC(2026, 10, 30, 11, 0, 0), reasons: ['jump'], marks: [{ t: 1500, reason: 'jump' }], meta: { app: 'puck-trainer', mode: 'figure8', rankKey: 'figure8', note: '한글 ✓' },
+        frames: Array.from({ length: 30 }, (_, i) => ({ t: 1000 + i * 40, img: Promise.resolve(jpg), c: [1, 2, 3, 4], r: { k: [0.5, 0.5, 't', 1, 0] } })) };
+      const json = await clipToJson(clip);
+      const trips = [];
+      for (const gzip of CR.canGzip() ? [true, false] : [false]) {
+        const { bytes, gz } = await CR.encodeClipText(json, { gzip });
+        const size = Math.ceil(bytes.length / 3); // 조각 3개로 (마지막 조각은 짧을 수 있음)
+        const parts = CR.chunkBytes(bytes, size);
+        trips.push({ gzip, gz, n: parts.length, same: (await CR.decodeClipParts(parts, gz)) === json, fit: parts.every((p) => p.length <= size) && parts.reduce((s, p) => s + p.length, 0) === bytes.length });
+      }
+      await as('clipadult'); await cs.setClipConsent(true);
+      const pk = await CR.packClip(clip);
+      const sent = await cs.sendClipReport({ ...pk, mode: 'figure8', reason: 'jump', q: CR.clipQ({ track_pct: 91.6, sure_pct: -0.2, bridged_pct: 'x', lost_count: 2, jump_count: 1, fps: 29.7, proc_width: 240 }) }, 5000);
+      cs.logout(); await cs.register({ loginId: ID('test123'), nick: 'test123', ...P, age: 40, code: 'CLIPADMN' });
+      const listed = await cs.listClipReports();
+      const got = await cs.readClipReport(sent.id);
+      const raw3 = cs.clipReports.get(sent.id);
+      let badRev = null; try { await CR.clipTextOf(raw3.head, raw3.parts.map((p) => ({ ...p, rev: 'xxxxxxxx' }))); } catch (e) { badRev = e.message; }
+      const jsBack = JSON.parse(got.text);
+      check('CR3 clip -> UTF-8 -> gzip (when available) -> parts -> joined and unzipped = the same JSON, with and without gzip; sent through the store the operator gets the same text (no nick/uid inside); a part from another send is refused',
+        trips.length >= 1 && trips.every((x) => x.same && x.fit && x.gz === x.gzip && x.n === 3) && (!CR.canGzip() || trips.length === 2)
+        && got.text === json && jsBack.kind === 'puck-trainer-clip' && jsBack.meta.note === '한글 ✓' && !/clipadult|"uid"|"nick"/.test(got.text)
+        && listed.length === 1 && listed[0].id === 'clipadult_0' && listed[0].nick === 'clipadult' && Number.isInteger(listed[0].memberNo) && listed[0].frames === 30 && listed[0].gz === pk.gz
+        && JSON.stringify(listed[0].q) === JSON.stringify({ track: 92, sure: 0, lost: 2, jumps: 1, fps: 30, w: 240 }) && Object.is(listed[0].q.sure, 0)
+        && /^[0-9a-f]{12}$/.test(listed[0].rev) && /^puck-clip-\d{8}-\d{6}-jump-p\d+\.json$/.test(CR.playerClipFileName(listed[0], got.text))
+        && !!badRev && CR.validClipReport(rep({ reason: 'hit' })) === CR.CLIP_BAD_MSG && CR.validClipReport(rep()) === null,
+        { trips, listed: listed[0] && { id: listed[0].id, q: listed[0].q, frames: listed[0].frames }, badRev, name: listed[0] && CR.playerClipFileName(listed[0], got.text) });
+
+      // CR4 너무 큰 장면: 조각 4개에 안 들어가면 프레임을 하나 걸러 하나씩 뺀다 (첫 프레임·표시 시각은 그대로). 한 프레임도 안 들어가면 보내지 않음
+      const noise = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return new Blob([a], { type: 'image/jpeg' }); };
+      const bigClip = { ...clip, frames: Array.from({ length: 40 }, (_, i) => ({ t: 1000 + i * 40, img: Promise.resolve(noise(3000)), c: null, r: null })) };
+      const fit = await CR.packClip(bigClip, { gzip: false, partMax: 25000, maxParts: 4 });
+      const fitJs = JSON.parse(await CR.decodeClipParts(fit.parts, fit.gz));
+      let tooBig = null; try { await CR.packClip(bigClip, { gzip: false, partMax: 1000, maxParts: 1 }); } catch (e) { tooBig = e.message; }
+      check('CR4 a clip too big for 4 parts drops every other frame until it fits (first frame and mark times kept); one that never fits is not sent',
+        fit.frames === 20 && fit.dropped === 20 && fit.parts.length === 4 && fit.parts.every((p) => p.length <= 25000) && fit.size <= 100000
+        && fitJs.frames.length === 20 && fitJs.frames[0].t === 0 && fitJs.frames[1].t === 80 && fitJs.frames[19].t === 1520 && fitJs.marks[0].t === 500 && bigClip.frames.length === 40
+        && tooBig === '장면이 너무 커서 보내지 못했어요',
+        { frames: fit.frames, dropped: fit.dropped, parts: fit.parts.map((p) => p.length), tooBig });
+
+      // CR5 칸: 빈 칸 먼저, 다 차면 가장 오래된 칸을 덮어쓴다 (한 사람당 3칸). 운영자 목록은 새것부터, 30일 지난 것은 지운다
+      const pick = [CR.chooseSlot([{ slot: 0, at: 5 }, { slot: 1, at: null }, { slot: 2, at: null }]), CR.chooseSlot([{ slot: 0, at: 500 }, { slot: 1, at: 100 }, { slot: 2, at: 300 }]),
+        CR.chooseSlot([{ slot: 0, at: null }, { slot: 1, at: null }, { slot: 2, at: null }]), CR.chooseSlot([])].join();
+      await as('clipkid');
+      const slots = [];
+      for (const at of [100, 200, 300, 400, 500]) slots.push((await cs.sendClipReport(rep({ frames: at / 100 }), at)).slot);
+      const kidSlots = (await cs.clipSlots()).map((s) => s.at).join();
+      await as('test123');
+      const order = (await cs.listClipReports()).map((r) => r.id).join();
+      const purged = await cs.purgeClipReports(30, 350 + 30 * 86400000); // 30일 전 = 350 -> 300 에 보낸 것만
+      const left = (await cs.listClipReports()).map((r) => r.id).join();
+      await cs.deleteClipReport('clipkid_0');
+      check('CR5 slots: an empty slot first, then the oldest is overwritten (3 per member); the operator list is newest first; reports older than 30 days are purged; the operator can delete one',
+        pick === '1,1,0,0' && slots.join() === '0,1,2,0,1' && kidSlots === '400,500,300' && order === 'clipadult_0,clipkid_1,clipkid_0,clipkid_2'
+        && purged === 1 && left === 'clipadult_0,clipkid_1,clipkid_0' && (await cs.listClipReports()).map((r) => r.id).join() === 'clipadult_0,clipkid_1',
+        { pick, slots, kidSlots, order, purged, left });
+
+      // CR6 결과 화면 줄: 동의한 회원 + 장면 = [개발자에게 보내기 (장면 N개)] (보낸 것은 빼고, 다 보내면 '보냈어요'),
+      //     동의하지 않은 회원 + 이상한 순간 = 안내 한 줄 (방문마다 한 번), 게스트 = 없음. 미리 보기는 처음 이상한 순간의 사진
+      const A = { reasons: ['jump'] }, B = { reasons: ['lost'] };
+      const offers = [
+        CR.clipOffer({ user: null, clips: [A], problems: 3 }), CR.clipOffer({ user: { clipOk: true }, clips: [] }),
+        CR.clipOffer({ user: { clipOk: true }, clips: [A, B] }), CR.clipOffer({ user: { clipOk: true }, clips: [A, B], sent: new Set([A]) }),
+        CR.clipOffer({ user: { clipOk: true }, clips: [A, B], sent: new Set([A, B]) }), CR.clipOffer({ user: { clipOk: false }, problems: 2 }),
+        CR.clipOffer({ user: { clipOk: false }, problems: 2, hinted: true }), CR.clipOffer({ user: { clipOk: false }, problems: 0 }), CR.clipOffer({ user: {}, problems: 1 }),
+      ].map((o) => (o ? `${o.kind}${o.n ?? ''}` : '-')).join();
+      const pv = CR.previewFrame({ marks: [{ t: 1130 }], frames: [{ t: 1000, img: 1 }, { t: 1100, img: null }, { t: 1150, img: 2 }, { t: 1300, img: 3 }] });
+      check('CR6 result screen: members with consent get "send (N clips)" for unsent clips, then "sent"; members without consent get the hint once per visit; guests nothing; the preview is the photo at the first odd moment',
+        offers === '-,-,send2,send1,sent2,hint,-,-,hint' && pv?.img === 2 && CR.previewFrame({ frames: [{ t: 1, img: null }] }) === null, { offers, pv });
+
+      // CR7 판 사진의 영역 밖 지우기: 네 모서리를 d 만큼 넓힌 다각형 (도는 방향과 상관없이 바깥으로)
+      const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
+      const g1 = VR.growQuad(sq, 1).map((p) => p.map((v) => Math.round(v * 1000) / 1000).join(':')).join(' ');
+      const g2 = VR.growQuad([...sq].reverse(), 1).map((p) => p.map((v) => Math.round(v * 1000) / 1000).join(':')).join(' ');
+      const trap = VR.growQuad([[30, 10], [70, 10], [90, 50], [10, 50]], 4);
+      check('CR7 the photo mask grows the area by d on every side, whichever way the corners go round; a trapezoid stays outside the original',
+        g1 === '-1:-1 11:-1 11:11 -1:11' && g2 === '-1:11 11:11 11:-1 -1:-1' && trap[0][1] < 10 && trap[3][1] > 50 && trap[0][0] < 30 && trap[2][0] > 90, { g1, g2, trap });
+
+      // CR8 규칙 파일(firestore.rules)과 앱이 같은 약속: 프로필 clipOk (가입·본인 수정·형식), 장면 머리 문서·조각 칸, 크기·개수·이유·q 칸, 3칸, 괄호 짝
+      const rules = (await (await fetch('../firestore.rules')).text()).replace(/\r\n/g, '\n');
+      const listIn = (re) => [...((re.exec(rules) || [])[1] || '').matchAll(/'([^']+)'/g)].map((x) => x[1]);
+      const createKeys = listIn(/allow create: if request\.auth != null && request\.auth\.uid == uid\n\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const selfKeys = listIn(/\/\/ 본인: 등번호[^\n]*\n\s*allow update: [^\n]*\n\s*&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const headKeys = listIn(/function validClipHead\(d\) \{[\s\S]*?d\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const partKeys = listIn(/function validClipPart\(rid, n, d\) \{[\s\S]*?d\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const qKeys = listIn(/function smallQ\(q\) \{[\s\S]*?q\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+      const slotsRule = listIn(/function myClipSlots\(\) \{\s*return \[([^\]]*)\]/);
+      const reasonRe = /d\.reason\.matches\('([^']+)'\)/.exec(rules)?.[1];
+      const headWritten = [...Object.keys(CR.clipHead({ id: 'u', nick: 'n', memberNo: 1 }, rep(), 'r')), 'at'].sort().join();
+      const code = rules.replace(/\/\/[^\n]*/g, ''); // 주석 빼고 (주석의 '1)' 같은 번호)
+      const balanced = [['(', ')'], ['[', ']'], ['{', '}']].every(([a, b]) => code.split(a).length === code.split(b).length);
+      check('CR8 rules and app agree: profile clipOk (sign-up keys, self update, bool), clip header and part fields, part size, 4 parts, reasons, q fields, 3 slots per member; brackets balance',
+        createKeys.includes('clipOk') && selfKeys.includes('clipOk') && rules.includes("(!('clipOk' in d) || d.clipOk is bool)")
+        && headKeys.slice().sort().join() === headWritten && partKeys.join() === 'rev,i,b' && qKeys.join() === CR.CLIP_Q_KEYS.join()
+        && slotsRule.join() === '_0,_1,_2' && /request\.auth\.uid \+ '_0', request\.auth\.uid \+ '_1', request\.auth\.uid \+ '_2'/.test(rules) && CR.CLIP_SLOTS === 3
+        && reasonRe && new RegExp(`^${reasonRe}$`).source === CR.CLIP_REASON_RE.source
+        && rules.includes(`d.b.size() <= ${CR.CLIP_PART_MAX}`) && rules.includes(`d.parts <= ${CR.CLIP_MAX_PARTS}`) && rules.includes(`<= ${CR.CLIP_PART_MAX * CR.CLIP_MAX_PARTS}`)
+        && rules.includes(`d.frames <= ${CR.CLIP_FRAMES_MAX}`) && rules.includes("n in ['0', '1', '2', '3']") && /match \/clipReports\/\{rid\} \{[\s\S]*?match \/parts\/\{n\} \{/.test(rules) && balanced,
+        { createKeys, selfKeys, headKeys, headWritten, partKeys, qKeys, reasonRe, balanced });
+
+      // CR9 온라인 저장소(account-firebase.js)를 가짜 Firestore 로: 머리 문서 + 조각을 한 묶음으로, 남는 예전 조각은 지움, 칸은 서버 시각으로 고름,
+      //     운영자가 받으면 같은 JSON, 동의를 끄면 프로필 수정과 내 장면 지우기가 한 묶음, 운영자 지우기 묶음은 규칙의 문서 읽기 한도(20) 아래
+      const { FirebaseAccountStore } = await import('../src/account-firebase.js');
+      const fdocs = new Map(), batches = [];
+      let nowMs = 1000;
+      const TS = { __serverTs: true };
+      const ts = (ms) => ({ toMillis: () => ms });
+      const msOf = (v) => (v?.toMillis ? v.toMillis() : v);
+      const F = {
+        doc: (db, ...p) => ({ path: p.join('/') }),
+        getDoc: async (ref) => ({ exists: () => fdocs.has(ref.path), data: () => fdocs.get(ref.path) }),
+        serverTimestamp: () => TS,
+        Bytes: { fromUint8Array: (u8) => { const c = u8.slice(); return { toUint8Array: () => c.slice(), n: c.length }; } },
+        Timestamp: { fromMillis: ts },
+        collection: (db, name) => ({ name }), query: (col, ...cons) => ({ col, cons }),
+        orderBy: (f, dir) => ({ orderBy: f, dir }), where: (f, op, v) => ({ where: f, op, v }), limit: (n) => ({ limit: n }),
+        getDocs: async (q) => {
+          let rows = [...fdocs].filter(([p]) => p.split('/').length === 2 && p.split('/')[0] === q.col.name).map(([p, d]) => ({ id: p.split('/')[1], d }));
+          for (const c of q.cons) {
+            if (c.where) rows = rows.filter((r) => (c.op === '<' ? msOf(r.d[c.where]) < msOf(c.v) : true));
+            if (c.orderBy) rows.sort((a, b) => (msOf(a.d[c.orderBy]) - msOf(b.d[c.orderBy])) * (c.dir === 'desc' ? -1 : 1));
+            if (c.limit) rows = rows.slice(0, c.limit);
+          }
+          return { docs: rows.map((r) => ({ id: r.id, data: () => r.d })) };
+        },
+        writeBatch: () => {
+          const ops = [];
+          return {
+            set: (ref, d) => ops.push(['set', ref.path, d]), update: (ref, d) => ops.push(['update', ref.path, d]), delete: (ref) => ops.push(['delete', ref.path]),
+            commit: async () => {
+              batches.push(ops);
+              const fix = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === TS ? ts(nowMs) : v]));
+              for (const [op, p, d] of ops) { if (op === 'delete') fdocs.delete(p); else if (op === 'set') fdocs.set(p, fix(d)); else fdocs.set(p, { ...fdocs.get(p), ...fix(d) }); }
+            },
+          };
+        },
+      };
+      const fs = new FirebaseAccountStore({});
+      fs.F = F; fs.db = {};
+      fs.user = { id: 'U1', nick: 'kim', memberNo: 7, age: 30, clipOk: true };
+      fdocs.set('users/U1', { nick: 'kim', age: 30, clipOk: true });
+      const pack1 = await CR.packClip(clip);
+      const send = async (at, more = {}) => { nowMs = at; return (await fs.sendClipReport({ ...pack1, mode: 'figure8', reason: 'jump', q: { track: 90 }, ...more })).slot; };
+      const fslots = [await send(1000), await send(2000), await send(3000), await send(4000), await send(5000)];
+      const b0 = batches[0].map(([op, p]) => `${op}:${p}`).join();
+      const head0 = fdocs.get('clipReports/U1_0');
+      const part0 = fdocs.get('clipReports/U1_0/parts/0');
+      fs.user.admin = true;
+      const back = await fs.readClipReport('U1_0');
+      const flist = (await fs.listClipReports()).map((r) => `${r.id}@${r.at}`).join();
+      fdocs.set('clipReports/U1_0/parts/0', { ...part0, rev: 'otherrev1' }); // 다른 보내기의 조각
+      let fBad = null; try { await fs.readClipReport('U1_0'); } catch (e) { fBad = e.message; }
+      fs.user.admin = false;
+      const nBefore = batches.length;
+      const off = await fs.setClipConsent(false);
+      const offOps = batches[nBefore].map(([op, p, d]) => (op === 'update' ? `update:${p}:${JSON.stringify(d)}` : `${op}:${p}`));
+      const leftAfterOff = [...fdocs.keys()].filter((p) => p.startsWith('clipReports/')).length;
+      let fBlocked = null; try { await send(6000); } catch (e) { fBlocked = e.message; }
+      // 운영자: 30일 지난 장면 지우기 (한 묶음에 장면 4개 = 지우기 20번까지), 회원 지우기는 장면을 따로 한 묶음으로
+      fs.user = { id: 'ADMIN', nick: 'op', admin: true, age: 40 };
+      for (let i = 0; i < 9; i++) fdocs.set(`clipReports/X${i}_0`, { uid: `X${i}`, at: ts(1000 + i), parts: 1, rev: 'r' });
+      fdocs.set('clipReports/Y_0', { uid: 'Y', at: ts(Date.now() - 86400000), parts: 1, rev: 'r' }); // 어제 보낸 것: 남는다
+      const nPurge = batches.length;
+      const fPurged = await fs.purgeClipReports(30); // 지금(Date.now()) 기준 30일 전보다 오래된 X0..X8
+      const purgeSizes = batches.slice(nPurge).map((b) => b.length);
+      fdocs.set('users/M1', { nickLower: 'm1', loginId: 'mone' });
+      const nDel = batches.length;
+      await fs.deleteMember('M1');
+      const delSizes = batches.slice(nDel).map((b) => b.length);
+      check('CR9 online store with a fake Firestore: header + parts in one batch (leftover parts deleted), slots chosen by server time, the operator gets the same JSON and refuses a part from another send; consent off = profile update + my clips in one batch; operator delete batches stay under 20 writes',
+        fslots.join() === '0,1,2,0,1' && b0 === 'set:clipReports/U1_0,set:clipReports/U1_0/parts/0,delete:clipReports/U1_0/parts/1,delete:clipReports/U1_0/parts/2,delete:clipReports/U1_0/parts/3'
+        && head0.uid === 'U1' && head0.nick === 'kim' && head0.memberNo === 7 && head0.parts === 1 && head0.at.toMillis() === 4000 && Object.keys(head0).sort().join() === headWritten
+        && part0.i === 0 && part0.rev === head0.rev && part0.b.n === pack1.parts[0].length
+        && back.text === json && back.head.at === 4000 && flist === 'U1_1@5000,U1_0@4000,U1_2@3000' && !!fBad
+        && off.clipOk === false && off.deleted === 3 && offOps[0] === 'update:users/U1:{"clipOk":false}' && offOps.length === 1 + 3 * 5 && leftAfterOff === 0 && fBlocked === CR.CLIP_OFF_MSG
+        && fPurged === 9 && purgeSizes.join() === '20,20,5' && fdocs.has('clipReports/Y_0') && delSizes.join() === '5,15',
+        { fslots, b0, flist, off, offOps: offOps.length, leftAfterOff, fBlocked, fPurged, purgeSizes, delSizes });
+    }
+
     // 9) 성능: 240x180 프레임 처리 시간
     settings.debug = true;
     const t0 = performance.now();

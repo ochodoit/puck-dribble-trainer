@@ -3,6 +3,7 @@
 
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP } from './ability.js';
+import { clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, CLIP_SLOTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG } from './clip-report.js';
 
 export const COUNTRIES = [
   ['KR', '🇰🇷 대한민국'], ['US', '🇺🇸 미국'], ['CA', '🇨🇦 캐나다'], ['JP', '🇯🇵 일본'], ['CN', '🇨🇳 중국'],
@@ -369,6 +370,8 @@ export class LocalAccountStore {
     this.ACTIVITY = 'puck-trainer.activity.v1'; // { uid: 활동 기록 } 출석·최근 기록·누적 (activity.js)
     this.LOTTERY = 'puck-trainer.lottery.v1';   // { at, until, winners: [{ id, nick, memberNo }] } 의견 추첨
     this.VISIBILITY = 'puck-trainer.visibility.v1'; // { 'YYYY-MM-DD': 점검 결과 } 운영자 > 노출 정보 (visibility.js)
+    // 플레이어가 보낸 인식 장면 (clip-report.js): { '{uid}_{칸}': { head, parts: [{ rev, i, b }] } }. 장면 하나가 수백 KB 라 메모리에만 (테스트용)
+    this.clipReports = new Map();
     this.user = null;
     // 로그인했지만 아직 못 들어온 계정: { id, nick, admin, kind, loginId }
     //   kind 'id' = 예전 계정(별명 + 숫자 6자리)이라 아이디·새 비밀번호를 만들어야 함, 'password' = 운영자가 준 임시 비밀번호라 새 비밀번호를 정해야 함
@@ -399,6 +402,7 @@ export class LocalAccountStore {
       memberNo: Number.isInteger(u.memberNo) ? u.memberNo : null, beta: !!u.beta, code: u.code || null, via: u.via || null,
       kept: !!u.kept, tempPw: !!u.tempPw, feedbackAt: this._get(this.FEEDBACK, {})[u.id]?.at ?? null,
       invite: u.invite || null, until: toMs(u.until), coupon: u.coupon || null,
+      clipOk: u.clipOk === true, // 인식 오류 장면 보내기 동의 (예전 프로필은 없음 = 동의 안 함)
       admin: ADMIN_NICKS.includes(normNick(u.nick)),
     };
   }
@@ -445,7 +449,8 @@ export class LocalAccountStore {
 
   _byLoginId(users, lid) { return Object.values(users).find((u) => u.loginId === lid) || null; }
 
-  async register({ loginId, password, nick, country, team, age, number, code, stick }) {
+  /** clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian(보호자가 함께 읽고 동의함)이 없으면 false 로 저장 */
+  async register({ loginId, password, nick, country, team, age, number, code, stick, clipOk = false, clipGuardian = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick });
     if (err) throw new Error(err);
     const ckey = normCode(code);
@@ -467,6 +472,7 @@ export class LocalAccountStore {
     const u = {
       id: key, loginId: lid, nick: String(nick).trim(), number: jerseyOf(number), pinHash: await hashPin(nick, password), country, team: String(team).trim(), age: Number(age), ageGroup: ageGroupOf(age), stick, createdAt: now,
       code: ckey, via: c.type, beta: c.type === 'beta', memberNo: meta.count, joinedAt: now,
+      clipOk: clipConsent({ on: clipOk, age, guardian: clipGuardian }),
     };
     users[key] = u;
     this._set(this.CODES, codes);
@@ -599,6 +605,7 @@ export class LocalAccountStore {
     this._set(this.USERS, users);
     const act = this._get(this.ACTIVITY, {}); delete act[uid]; this._set(this.ACTIVITY, act);
     await this.deleteFeedback(uid);
+    for (let s = 0; s < CLIP_SLOTS; s++) this.clipReports.delete(`${uid}_${s}`); // 그 회원이 보낸 인식 장면도
   }
 
   /** 운영자: 베타가 끝나도 정회원으로 유지 (기한 없음) */
@@ -630,6 +637,63 @@ export class LocalAccountStore {
   async listVisibility() { this._needAdmin(); return Object.values(this._get(this.VISIBILITY, {})).sort((x, y) => (x.date < y.date ? 1 : -1)); }
   async saveVisibility(snap) { this._needAdmin(); const all = this._get(this.VISIBILITY, {}); all[snap.date] = snap; this._set(this.VISIBILITY, all); return snap; }
   async deleteVisibility(date) { this._needAdmin(); const all = this._get(this.VISIBILITY, {}); delete all[date]; this._set(this.VISIBILITY, all); }
+
+  // ---- 인식 오류 장면 보내기 (opt-in, clip-report.js · 온라인 저장소와 같은 함수) ----
+  /**
+   * 장면 보내기 켜기·끄기 (내 정보). 만 14세 미만은 guardian(보호자가 함께 읽고 동의함)이 있어야 켜진다.
+   * 끄면 내가 보낸 장면도 지운다. 반환: { clipOk, deleted (지운 장면 수) }
+   */
+  async setClipConsent(on, { guardian = false } = {}) {
+    if (!this.user) throw new Error('로그인이 필요합니다');
+    const users = this._users(), u = users[this.user.id];
+    u.clipOk = clipConsent({ on, age: u.age, guardian });
+    const deleted = u.clipOk ? 0 : await this.deleteMyClipReports();
+    this._set(this.USERS, users);
+    this.user = this._public(u);
+    return { clipOk: u.clipOk, deleted };
+  }
+  /** 내 장면 칸 [{ slot, at }] (at 이 null 이면 빈 칸) */
+  async clipSlots() {
+    if (!this.user) return [];
+    return Array.from({ length: CLIP_SLOTS }, (_, slot) => ({ slot, at: this.clipReports.get(`${this.user.id}_${slot}`)?.head.at ?? null }));
+  }
+  /** 장면 하나 보내기 (rep = clip-report.js packClip + { mode, reason, q }): 빈 칸, 없으면 가장 오래된 칸에. 반환: { id, slot } */
+  async sendClipReport(rep, now = Date.now()) {
+    if (!this.user) throw new Error('로그인이 필요합니다');
+    if (this.user.clipOk !== true) throw new Error(CLIP_OFF_MSG);
+    const err = validClipReport(rep);
+    if (err) throw new Error(err);
+    const slot = chooseSlot(await this.clipSlots()), id = `${this.user.id}_${slot}`, rev = makeRev();
+    this.clipReports.set(id, { head: { ...clipHead(this.user, rep, rev), at: now }, parts: rep.parts.map((b, i) => ({ rev, i, b: b.slice() })) });
+    return { id, slot };
+  }
+  /** 내가 보낸 장면 모두 지우기. 반환: 지운 장면 수 */
+  async deleteMyClipReports() {
+    if (!this.user) return 0;
+    let n = 0;
+    for (let s = 0; s < CLIP_SLOTS; s++) if (this.clipReports.delete(`${this.user.id}_${s}`)) n++;
+    return n;
+  }
+  /** 운영자: 플레이어가 보낸 장면 목록 (새것부터) */
+  async listClipReports(n = CLIP_LIST_MAX) {
+    this._needAdmin();
+    return [...this.clipReports].map(([id, r]) => ({ id, ...r.head })).sort((a, b) => b.at - a.at).slice(0, n);
+  }
+  /** 운영자: 장면 하나 받기 -> { head, text (장면 파일 JSON) } */
+  async readClipReport(id) {
+    this._needAdmin();
+    const r = this.clipReports.get(id);
+    if (!r) throw new Error('없는 장면입니다');
+    return { head: { id, ...r.head }, text: await clipTextOf(r.head, r.parts) };
+  }
+  async deleteClipReport(id) { this._needAdmin(); this.clipReports.delete(id); }
+  /** 운영자: days 일 지난 장면 지우기. 반환: 지운 수 */
+  async purgeClipReports(days = CLIP_KEEP_DAYS, now = Date.now()) {
+    this._needAdmin();
+    let n = 0;
+    for (const [id, r] of [...this.clipReports]) if (r.head.at < now - days * 86400000) { this.clipReports.delete(id); n++; }
+    return n;
+  }
 
   /**
    * 로그인: 아이디 + 비밀번호. 아이디가 없는 예전 계정은 별명 + 숫자 6자리로 들어온 뒤 아이디·새 비밀번호를 만든다

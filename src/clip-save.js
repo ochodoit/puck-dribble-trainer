@@ -2,7 +2,8 @@
 // 컴퓨터의 Chrome·Edge 가 가진 폴더 쓰기(File System Access API)로, 운영자가 한 번 고른 폴더(예: 바탕 화면의 '퍽드리블 오류모음')에
 // 장면이 생길 때마다 장면 파일(내려받기와 같은 JSON)을 쓴다. 고른 폴더는 이 기기(IndexedDB)에 기억해 두고,
 // 사이트를 다시 열면 화면을 처음 누를 때 브라우저가 '파일 수정 허용'을 한 번 묻는다 ('방문할 때마다 허용'을 고르면 다시 묻지 않음).
-// 장면은 이 컴퓨터의 그 폴더에만 쓰고 서버로 보내지 않는다. 폴더 쓰기가 없는 브라우저(휴대폰·사파리 등)는 예전처럼 내려받기.
+// 운영자 장면은 이 컴퓨터의 그 폴더에만 쓰고 서버로 보내지 않는다. 폴더 쓰기가 없는 브라우저(휴대폰·사파리 등)는 예전처럼 내려받기.
+// 플레이어가 보낸 장면(동의한 회원이 직접 보낸 것, clip-report.js)도 운영자 화면에서 받으면 같은 폴더에 같은 모양의 파일로 쓴다 (saveText).
 import { clipJsonParts, clipFileName, REC_MAX_CLIPS, releaseClip } from './vision-rec.js';
 
 export const SAVE_DB = 'puck-trainer-files'; // IndexedDB 이름 (Firebase 가 쓰는 것과 따로)
@@ -41,6 +42,13 @@ export function idbStore(name = SAVE_DB, idb = globalThis.indexedDB) {
 export async function writeClip(dir, clip, name = clipFileName(clip)) {
   const parts = [];
   for await (const p of clipJsonParts(clip)) parts.push(p); // 사진을 글자로 바꾸는 동안에는 파일을 만들지 않는다 (빈 파일이 남지 않게)
+  return writeParts(dir, name, parts);
+}
+
+/** 이미 만든 장면 글(JSON)을 폴더에 파일로 (플레이어가 보낸 장면). 같은 이름이면 -2 … 반환: 쓴 파일 이름 */
+export const writeText = (dir, name, text) => writeParts(dir, name, [text]);
+
+async function writeParts(dir, name, parts) {
   const file = await freeName(dir, name);
   const w = await (await dir.getFileHandle(file, { create: true })).createWritable();
   try {
@@ -128,6 +136,18 @@ export class ClipSaver {
     this.flush();
     this.onChange?.();
     return true;
+  }
+
+  /**
+   * 플레이어가 보낸 장면(받은 JSON 글)을 고른 폴더에 바로 쓴다 (운영자 화면에서 받을 때).
+   * 쓸 수 없으면(고른 폴더 없음·쓰기 허용 전) null — 그때는 내려받기. 반환: 쓴 파일 이름
+   */
+  async saveText(name, text) {
+    if (!this.dir || this.state !== 'ready') return null;
+    try { return await writeText(this.dir, name, text); } catch (e) {
+      if (NO_PERM.has(e?.name)) { this._set('ask'); return null; } // 허용이 풀림: 이번에는 내려받기, 다음에 다시 묻는다
+      throw e;
+    }
   }
 
   /** 기다리는 장면을 하나씩 쓴다. 반환: 다 쓸 때 끝나는 Promise (쓸 것이 없거나 허용 전이면 쓰는 중인 것 또는 null) */

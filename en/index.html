@@ -65,8 +65,9 @@
         <!-- 한국어 화면의 약속: 영문 로고보다 먼저 읽히게 크게(어디서든) → 필기체 한 줄(학부모 후크) → 작은 방법 설명 -->
         <p class="lead"><b class="lead-main">Any floor can be your training rink.</b><span class="lead-hook">The kid who begged for video games grabs the stick first.</span><span class="lead-sub">Your camera follows the puck · Free · Nothing to install</span></p>
         <button id="btn-camera" class="btn btn-primary btn-big">Start camera</button>
-        <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음) -->
-        <p class="camera-note">The camera video is only used on this device to find the puck. It is never saved or uploaded</p>
+        <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+             예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js) -->
+        <p class="camera-note">The camera video is only used on this device to find the puck. It is never saved or uploaded (one exception: error clips that a member who turned on clip sending sends from the result screen)</p>
         <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
         <div id="trial-start" class="trial-start">
           <button id="btn-mouse" class="btn btn-trial">Try it without a camera</button>
@@ -132,6 +133,18 @@
             </div>
             <p class="reg-only hidden auth-hint">ID: 4–20 characters, starts with a lowercase letter, never shown · Nickname: shown on leaderboards, so not your real name · Password: 8+ characters, letters and numbers</p>
             <p class="reg-only hidden auth-hint">Members join with a sign-up code. No code? Finish one game as a guest. The result screen shows how to join.</p>
+            <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
+            <div class="clip-consent reg-only hidden">
+              <label class="switch"><input type="checkbox" id="auth-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>
+              <ul class="clip-explain">
+                <li>Only the play-area part of the camera picture is sent. The area is cut out, so your room and background are not included, but feet or a stick inside the area can show.</li>
+                <li>It is low resolution and covers only a few seconds around the problem.</li>
+                <li>It is sent only when you press 'Send to the developer' on the result screen. Nothing is sent automatically.</li>
+                <li>Only the developer sees it, and only to improve recognition. It is deleted after review.</li>
+                <li>You can turn it off anytime in My info, and turning it off deletes what you sent.</li>
+              </ul>
+              <label id="auth-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="auth-clip-guardian" /><span>A parent or guardian read this with me and agreed</span><small>Required for players under 14</small></label>
+            </div>
             <p class="login-only auth-hint muted">Joined earlier with a nickname and a 6-digit password? Log in with those once and you will create an ID.</p>
             <div class="login-only auth-forgot">
               <button type="button" id="auth-forgot" class="link-btn" aria-expanded="false" aria-controls="auth-forgot-box">Forgot your password?</button>
@@ -167,6 +180,8 @@
         </details>
         <p class="about">Puck Dribble Trainer is a free web game that uses the camera on your phone, iPad or laptop to track your puck and stick, so you can train ice hockey stickhandling at home. There is no app to install: it runs in the browser.</p>
         <nav class="site-links" aria-label="Guide pages"><a href="/en/guide/">Guide</a><a href="/en/games/">The 7 games</a><a href="/en/faq/">FAQ</a><a href="/en/compare/">Compare apps</a></nav>
+        <!-- 문의: 메일 앱을 연다 (주소는 누를 때 src/main.js openContact 가 이어 붙인다 — 페이지에 주소를 그대로 두지 않음) -->
+        <p class="contact-row"><button type="button" id="btn-contact" class="btn-contact">Contact the developer</button></p>
         <p class="analytics-note">We use Google Analytics to count visits and plays. No personal details such as nicknames or ages are sent.</p>
         <p class="copyright">© 2026 ochodoit · Puck Dribble Trainer · <span>All rights reserved · no copying or redistribution</span></p>
       </div>
@@ -492,6 +507,15 @@
         <header><h2 id="result-title">Result</h2><button class="btn btn-ghost btn-close" data-close="panel-result">Close</button></header>
         <div id="result-body" class="result-body"></div>
         <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">Recognition felt off</button></p>
+        <!-- 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의한 회원 = 보내기 버튼 + 보낼 장면 한 프레임 미리 보기, 동의하지 않은 회원 = 안내 한 줄 (방문마다 한 번) -->
+        <div id="result-clip" class="result-clip hidden">
+          <img id="result-clip-img" class="result-clip-img hidden" alt="Preview of the clip to send" />
+          <div class="result-clip-side">
+            <button type="button" id="btn-result-clip" class="btn btn-primary">Send to the developer</button>
+            <p class="result-clip-note">Only the play-area part of the camera picture is sent, at low quality</p>
+          </div>
+        </div>
+        <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">Sending recognition error clips helps us fix them a lot · you can turn it on in My info</button></p>
         <p id="result-rank" class="result-rank hidden"></p>
         <div id="result-guest" class="result-guest hidden"></div>
         <div id="result-share" class="result-share hidden"></div>
@@ -547,6 +571,20 @@
               <p id="me-pw-msg" class="error hidden"></p>
               <div class="row"><button type="submit" id="me-pw-save" class="btn btn-primary">Change</button><button type="button" id="me-pw-cancel" class="btn btn-ghost">Cancel</button></div>
             </form>
+          </section>
+          <!-- 인식 오류 장면 보내기 (opt-in, src/me-ui.js · src/clip-report.js): 켜기·끄기. 끄면 보낸 장면도 지운다 -->
+          <section class="me-sec" id="me-clip-sec">
+            <h3>Send recognition error clips</h3>
+            <label class="switch"><input type="checkbox" id="me-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>
+            <ul class="clip-explain">
+              <li>Only the play-area part of the camera picture is sent. The area is cut out, so your room and background are not included, but feet or a stick inside the area can show.</li>
+              <li>It is low resolution and covers only a few seconds around the problem.</li>
+              <li>It is sent only when you press 'Send to the developer' on the result screen. Nothing is sent automatically.</li>
+              <li>Only the developer sees it, and only to improve recognition. It is deleted after review.</li>
+              <li>You can turn it off anytime in My info, and turning it off deletes what you sent.</li>
+            </ul>
+            <label id="me-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-clip-guardian" /><span>A parent or guardian read this with me and agreed</span><small>Required for players under 14</small></label>
+            <p id="me-clip-msg" class="error hidden"></p>
           </section>
           <section class="me-sec">
             <h3>Stats</h3>
@@ -617,7 +655,7 @@
         <section class="adm-sec" id="adm-vision">
           <h3>Recognition log and recording</h3>
           <p class="muted">Each camera game leaves numbers about how well the puck was recognized (no video). The last 30 games on this device are in the table below; everyone's numbers go to Google Analytics as the vision_quality event.</p>
-          <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Nothing is sent to a server. Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.</p>
+          <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Operator recordings are never sent to a server (only clips that members agreed to and sent themselves arrive, under 'Clips sent by players' below). Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.</p>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> Record recognition during games (this device only)</label>
           <div id="adm-save" class="adm-save">
             <span id="adm-save-msg" class="adm-save-msg"></span>
@@ -632,6 +670,11 @@
             <button type="button" id="adm-rec-clear" class="btn btn-ghost">Delete all clips</button>
             <a class="btn btn-ghost" href="clip/" target="_blank" rel="noopener">Clip viewer</a>
           </div>
+          <!-- 플레이어가 보낸 장면 (opt-in, src/clip-report.js): Firestore clipReports, 새것부터 50개. 목록을 열 때 30일 지난 것은 지운다 -->
+          <h4 class="adm-sub">Clips sent by players</h4>
+          <p class="muted">Clips that members who agreed to clip sending sent themselves from the result screen (play area only, low quality, the latest 3 per person). Use them only to improve recognition, and delete them after review. Clips older than 30 days are deleted automatically when this list opens. Downloaded files have the same format as operator clips, so open them in the clip viewer.</p>
+          <div id="adm-pclips" class="adm-rec-clips"></div>
+          <div class="row"><button type="button" id="adm-pclips-refresh" class="btn btn-ghost">Refresh</button></div>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>When</th><th>Game</th><th>Tracked</th><th>Sure</th><th>Bridged</th><th>Lost</th><th>Jumps</th><th>Hits / skipped</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
         </section>
         <section class="adm-sec">

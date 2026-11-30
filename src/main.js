@@ -27,8 +27,9 @@ import { initAnalytics, track } from './analytics.js';
 import { initInstall } from './install.js';
 import { createVisibility } from './visibility.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
-import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS, REC_LIST_MAX } from './vision-rec.js';
+import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS, REC_LIST_MAX, PLAYER_REC, keepPlayerClips, recMode, playerRecFrame, newPlayerRecState, growQuad } from './vision-rec.js';
 import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
+import { packClip, clipQ, clipOffer, previewFrame, playerClipFileName, needsGuardian } from './clip-report.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -58,6 +59,8 @@ const tracker = new Tracker();
 const stickBridge = new StickBridge(); // 스틱이 퍽을 가린 동안 블레이드로 퍽 자리를 잇는다 (스틱 지정 시)
 const visionLog = new VisionLog();     // 인식 품질 기록 (한 판마다 숫자만 — vision-log.js)
 const rec = new VisionRecorder();      // 운영자용 인식 녹화 (이상한 순간의 앞뒤 장면 — vision-rec.js)
+// 플레이어 녹화: 장면 보내기에 동의한 회원만, 운영자 녹화가 꺼져 있을 때 (메모리에만 — 결과 화면에서 직접 보낼 때만 보냄, clip-report.js)
+const pRec = new VisionRecorder({ preMs: PLAYER_REC.preMs, postMs: PLAYER_REC.postMs, maxClips: PLAYER_REC.maxClips, keep: keepPlayerClips });
 const clipSaver = new ClipSaver(canPickFolder() ? idbStore() : null); // 녹화 장면을 고른 폴더에 바로 저장 (clip-save.js)
 const recCanvas = document.createElement('canvas'), recCtx = recCanvas.getContext('2d'); // 녹화: 판 부분을 잘라 담는 캔버스
 const sfx = new Sfx();
@@ -88,6 +91,13 @@ const app = {
   scoreChallenge: null, // 기록 자랑 글의 '나도 연습하기' 중: { id, title, key, score, nick, author, limit }
   communityStore: null, // Promise<커뮤니티 저장소>
   invite: null,         // 초대 링크(?c=코드)로 받은 가입 코드
+  pclip: newPlayerRecState(), // 플레이어 녹화의 이번 판 상태 (이상한 순간 수 등 — vision-rec.js)
+  pclipSent: new Set(), // 이번 판에 보낸 플레이어 장면
+  pclipHinted: false,   // 장면 보내기 안내 한 줄을 이번 방문에 보였는가 (한 번만)
+  pclipHintFor: null,   // 그 안내를 보인 결과 (같은 결과 화면을 다시 그릴 때는 그대로 둔다)
+  pclipBusy: false,     // 보내는 중
+  pclipUrl: null,       // 미리 보기 사진 (blob 주소)
+  pclipRows: [],        // 운영자 화면: 플레이어가 보낸 장면 목록
 };
 let community = null;   // 커뮤니티 화면 (initCommunity 반환값)
 const autoCal = new AutoCalibrator(3);
@@ -98,7 +108,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -145,6 +155,10 @@ async function setupAuth() {
     app.authStick = b.dataset.stick;
     $$('#auth-stick button').forEach((x) => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
   }));
+  // 회원가입의 '인식 오류 장면 보내기'(선택): 켜고 나이가 만 14세 미만(또는 아직 안 적음)이면 보호자 동의 칸을 보인다
+  const clipGuardianRow = () => $('#auth-clip-guardian-row')?.classList.toggle('hidden', !($('#auth-clip')?.checked && needsGuardian($('#auth-age').value)));
+  $('#auth-clip')?.addEventListener('change', clipGuardianRow);
+  $('#auth-age').addEventListener('input', clipGuardianRow);
   els.authForm.addEventListener('submit', onAuthSubmit);
   $('#auth-forgot').addEventListener('click', () => showForgot($('#auth-forgot-box').classList.contains('hidden')));
   $('#auth-guest').addEventListener('click', () => {
@@ -212,6 +226,15 @@ function showLangHint() {
   if (!hint) return;
   const nav = /^ko\b/i.test(navigator.language || '') ? 'ko' : 'en';
   hint.classList.toggle('hidden', !!savedLang() || nav === getLang());
+}
+
+/**
+ * 첫 화면 '문의 · 개발자에게 연락하기': 메일 앱을 연다 (받는 사람 = 사이트 주인이 공개하기로 한 주소, 제목은 화면 언어로).
+ * 주소는 누를 때 이어 붙인다 — 페이지와 코드에 주소가 한 덩어리로 없어 긁어 가기 어렵게
+ */
+function openContact() {
+  const to = ['ochodoit', 'gmail.com'].join('@');
+  location.href = `mailto:${to}?subject=${encodeURIComponent(tr('[퍽 트레이너] 문의'))}`;
 }
 
 function forgetInvite() {
@@ -300,10 +323,15 @@ async function onAuthSubmit(e) {
   els.authSubmit.disabled = true;
   try {
     if (tab === 'register') {
-      await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick });
+      const clipWant = !!$('#auth-clip')?.checked; // 인식 오류 장면 보내기 (선택). 만 14세 미만은 보호자 동의 칸까지 있어야 켜짐
+      await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick,
+        clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
       forgetInvite();
       $('#auth-code').value = '';
-      toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}`, 4000);
+      const clipDropped = clipWant && !app.account.current().clipOk;
+      ['#auth-clip', '#auth-clip-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
+      $('#auth-clip-guardian-row')?.classList.add('hidden');
+      toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? ' · 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
       track('sign_up', { method: ['beta', 'invite'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
     } else if (tab === 'upgrade' && app.account.needsUpgrade?.()?.kind === 'password') {
       await app.account.resetTempPassword(password);
@@ -581,10 +609,12 @@ function unsureCount() { return game.mode.id === 'arcade' ? game.arcade.unsure |
 function recOn() { return rec.enabled && isAdmin(app.account?.current()); }
 
 /**
- * 판(영역) 부분만 낮은 해상도로 잘라 JPEG 로 (인식이 읽는 방향 그대로 — 거울 모드면 좌우를 바꿔서).
+ * 판(영역) 부분만 낮은 해상도로 잘라 JPEG 로 (인식이 읽는 방향 그대로 — 거울 모드면 좌우를 바꿔서). 네 모서리를 감싼 사각형 + 4px 만 자른다.
+ * maxW·quality: 운영자 녹화 360px·0.6, 플레이어 녹화 240px·0.5. mask (플레이어 녹화): 그 사각형 안에서도 영역(+4px) 밖
+ * 귀퉁이는 회색으로 지운다 — 원근으로 사다리꼴인 영역의 위쪽 귀퉁이에 방·배경이 보이지 않게
  * 반환: { img: Promise<Blob>, c: [x0, y0, x1, y1] (처리 좌표의 자른 자리) } — 영역이 없으면 둘 다 null
  */
-function captureBoard(video, result) {
+function captureBoard(video, result, maxW = REC_MAX_W, quality = 0.6, mask = false) {
   const q = result?.floor?.quad, vw = video.videoWidth, vh = video.videoHeight;
   if (!q || !vw || !vh) return { img: null, c: null };
   const PW = vision.PW, PH = vision.PH, m = 4, xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
@@ -592,19 +622,35 @@ function captureBoard(video, result) {
   const y0 = Math.max(0, Math.floor(Math.min(...ys) - m)), y1 = Math.min(PH, Math.ceil(Math.max(...ys) + m));
   const kx = vw / PW, ky = vh / PH, sw = (x1 - x0) * kx, sh = (y1 - y0) * ky;
   if (!(sw > 4 && sh > 4)) return { img: null, c: null };
-  const W = Math.min(REC_MAX_W, Math.round(sw)), H = Math.max(2, Math.round((W * sh) / sw));
+  const W = Math.min(maxW, Math.round(sw)), H = Math.max(2, Math.round((W * sh) / sw));
   if (recCanvas.width !== W || recCanvas.height !== H) { recCanvas.width = W; recCanvas.height = H; }
   recCtx.setTransform(vision.mirror ? -1 : 1, 0, 0, 1, vision.mirror ? W : 0, 0);
   recCtx.drawImage(video, (vision.mirror ? PW - x1 : x0) * kx, y0 * ky, sw, sh, 0, 0, W, H);
   recCtx.setTransform(1, 0, 0, 1, 0, 0);
-  const img = new Promise((res) => { try { recCanvas.toBlob((b) => res(b), 'image/jpeg', 0.6); } catch { res(null); } });
+  if (mask) {
+    // 영역을 4px 넓힌 다각형 안만 남기고(destination-in), 지워진 바깥은 뒤에 회색을 깐다(destination-over)
+    const sx = W / (x1 - x0), sy = H / (y1 - y0);
+    recCtx.globalCompositeOperation = 'destination-in';
+    recCtx.beginPath();
+    growQuad(q, m).forEach(([x, y], i) => (i ? recCtx.lineTo((x - x0) * sx, (y - y0) * sy) : recCtx.moveTo((x - x0) * sx, (y - y0) * sy)));
+    recCtx.closePath();
+    recCtx.fill();
+    recCtx.globalCompositeOperation = 'destination-over';
+    recCtx.fillStyle = '#808080';
+    recCtx.fillRect(0, 0, W, H);
+    recCtx.globalCompositeOperation = 'source-over';
+  }
+  const img = new Promise((res) => { try { recCanvas.toBlob((b) => res(b), 'image/jpeg', quality); } catch { res(null); } });
   return { img, c: [x0, y0, x1, y1] };
 }
 
-/** 게임 중 카메라 프레임마다: 인식 상태를 세고(1단계), 운영자 녹화가 켜져 있으면 판 부분을 담고 이상한 순간을 잡는다(2단계) */
+/**
+ * 게임 중 카메라 프레임마다: 인식 상태를 세고(1단계), 운영자 녹화가 켜져 있으면 판 부분을 담고 이상한 순간을 잡는다(2단계).
+ * 운영자 녹화가 꺼져 있으면 플레이어 녹화 (3단계: 장면 보내기에 동의한 회원만 담고, 동의하지 않은 회원은 이상한 순간 수만)
+ */
 function recordFrame(now, video, result, meas) {
   visionLog.frame(tracker, meas, vision);
-  if (!recOn()) return;
+  if (!recOn()) { recordPlayerFrame(now, video, result, meas); return; }
   const hits = penaltyCount(), unsure = unsureCount();
   rec.push({ t: now, ...captureBoard(video, result), r: frameSummary(result, meas, tracker, { score: game.score, hits, unsure }) });
   const w = app.recWatch;
@@ -617,6 +663,17 @@ function recordFrame(now, video, result, meas) {
   app.recWatch = { jumps: tracker.jumps, state: tracker.state, hits, unsure };
 }
 
+/** 플레이어 녹화 한 프레임 (vision-rec.js playerRecFrame): 동의한 회원은 판 부분을 2프레임에 1장 담고, 퍽 튐·놓침이면 장면으로 */
+function recordPlayerFrame(now, video, result, meas) {
+  const mode = recMode(app.account?.current(), false);
+  if (!mode) return; // 게스트: 아무것도 안 함
+  playerRecFrame(pRec, app.pclip, {
+    t: now, on: mode === 'player', tracker,
+    capture: () => captureBoard(video, result, PLAYER_REC.maxW, PLAYER_REC.quality, PLAYER_REC.mask),
+    summary: () => frameSummary(result, meas, tracker, { score: game.score, hits: penaltyCount(), unsure: unsureCount() }),
+  });
+}
+
 /** 새 게임: 인식 기록·녹화를 비우고, 녹화 장면 파일에 담을 인식 설정을 적어 둔다 */
 function startVisionLog() {
   visionLog.reset(); rec.reset(); app.recWatch = null; app.lastQuality = null;
@@ -626,12 +683,18 @@ function startVisionLog() {
     settings: { procWidth: vision.PW, floorMode: settings.floorMode, manualQuad: settings.manualQuad, puckModel: settings.puckModel, stickModel: settings.stickModel,
       puckTol: settings.puckTol, stickTol: settings.stickTol, controller: settings.controller, whiteV: settings.whiteV, whiteC: settings.whiteC },
   };
+  // 플레이어 녹화: 새 게임마다 장면을 비운다 (보내지 않은 장면도). 장면 파일의 meta 는 운영자 장면과 같다 (별명·uid 없음)
+  pRec.reset(); pRec.clear(); pRec.meta = rec.meta;
+  app.pclip = newPlayerRecState(clockNow());
+  app.pclipSent = new Set();
+  clearClipPreview();
 }
 
 /** 게임이 끝남 (카메라 판, LOG_MIN_SEC 초 이상): 인식 품질 요약을 GA4 vision_quality 로 보내고 이 기기에 남긴다. 녹화 중인 장면은 마무리 */
 function trackVisionQuality(result) {
   app.lastQuality = null;
   rec.flush();
+  pRec.flush(); // 플레이어 녹화: 담는 중인 장면을 지금까지로 (결과 화면의 '개발자에게 보내기'에)
   // 녹화 장면: 마지막 장면까지 폴더에 다 쓴 뒤 이번 판에 저장한 장면 수를 한 번에 알린다
   app.clipNoteLater = true;
   Promise.resolve(clipSaver.flush()).finally(() => { app.clipNoteLater = false; noteClipsSaved(); });
@@ -646,7 +709,10 @@ function trackVisionQuality(result) {
   track('vision_quality', sum);
 }
 
-/** 결과 화면 '인식이 이상했어요': 같은 숫자를 vision_report 로 보내고, 운영자 녹화가 켜져 있으면 마지막 10초를 장면으로 */
+/**
+ * 결과 화면 '인식이 이상했어요': 같은 숫자를 vision_report 로 보내고, 운영자 녹화가 켜져 있으면 마지막 10초를 장면으로.
+ * 운영자 녹화가 꺼져 있으면 플레이어 녹화: 장면 보내기에 동의한 회원은 마지막 6초를 보낼 장면에 더한다 (보내기는 직접 눌러야)
+ */
 function reportVision() {
   const q = app.lastQuality;
   if (!q) return;
@@ -655,8 +721,99 @@ function reportVision() {
   const { at, ...sum } = q;
   track('vision_report', sum);
   const clip = recOn() ? rec.report() : null;
+  const pclip = recOn() ? null : playerReport();
   // 폴더에 바로 저장하는 중이면, 저장을 마치고 '폴더에 저장했어요'를 따로 알린다
-  toast(clip ? (clip.save === 'wait' ? '알려 주셔서 고마워요 · 마지막 10초를 장면으로 저장해요' : '알려 주셔서 고마워요 · 마지막 10초를 장면으로 남겼어요 (운영자 화면)') : '알려 주셔서 고마워요 · 인식을 고치는 데 쓸게요', 3500);
+  toast(clip ? (clip.save === 'wait' ? '알려 주셔서 고마워요 · 마지막 10초를 장면으로 저장해요' : '알려 주셔서 고마워요 · 마지막 10초를 장면으로 남겼어요 (운영자 화면)')
+    : pclip ? '알려 주셔서 고마워요 · 마지막 몇 초도 보낼 장면에 넣었어요' : '알려 주셔서 고마워요 · 인식을 고치는 데 쓸게요', 3500);
+}
+
+/** 플레이어 녹화의 '인식이 이상했어요': 이상한 순간으로 세고(안내 한 줄용), 동의한 회원이면 마지막 6초를 장면으로. 반환: 장면 | null */
+function playerReport() {
+  const mode = recMode(app.account?.current(), false);
+  if (!mode) return null;
+  app.pclip.problems++;
+  const c = mode === 'player' ? pRec.report() : null;
+  renderClipOffer();
+  return c;
+}
+
+// =============== 결과 화면: 개발자에게 장면 보내기 (opt-in, clip-report.js) ===============
+/** 미리 보기 사진을 비운다 (새 게임·숨길 때) */
+function clearClipPreview() {
+  app.pclipTok = (app.pclipTok || 0) + 1;
+  app.pclipShown = null;
+  if (app.pclipUrl) { URL.revokeObjectURL(app.pclipUrl); app.pclipUrl = null; }
+  const img = $('#result-clip-img');
+  if (img) { img.removeAttribute('src'); img.classList.add('hidden'); }
+}
+
+/** 보낼 장면의 한 프레임(처음 이상한 순간)을 미리 보기로 (보내는 것과 같은 판 부분 사진, blob 주소) */
+async function showClipPreview(clip) {
+  const f = previewFrame(clip), img = $('#result-clip-img');
+  if (!img || (f && app.pclipShown === f)) return;
+  clearClipPreview();
+  if (!f) return;
+  const tok = app.pclipTok;
+  const blob = await f.img;
+  if (tok !== app.pclipTok || !blob) return;
+  app.pclipUrl = URL.createObjectURL(blob);
+  app.pclipShown = f;
+  img.src = app.pclipUrl;
+  img.classList.remove('hidden');
+}
+
+/**
+ * 결과 화면의 장면 보내기 줄 (clip-report.js clipOffer): 동의한 회원 = [개발자에게 보내기 (장면 N개)] + 미리 보기 + 한 줄 설명,
+ * 동의하지 않은 회원 = 이상한 순간이 있었던 판에 안내 한 줄 (이번 방문에 한 번), 게스트 = 아무것도 없음
+ */
+function renderClipOffer() {
+  const box = $('#result-clip'), hint = $('#result-clip-hint');
+  if (!box || !hint) return; // 예전 HTML(캐시)
+  const offer = clipOffer({
+    user: app.account?.current(), clips: pRec.clips, sent: app.pclipSent, problems: app.pclip.problems,
+    hinted: app.pclipHinted && app.pclipHintFor !== app.lastResult,
+  });
+  const send = offer?.kind === 'send' || offer?.kind === 'sent';
+  box.classList.toggle('hidden', !send);
+  hint.classList.toggle('hidden', offer?.kind !== 'hint');
+  if (offer?.kind === 'hint') { app.pclipHinted = true; app.pclipHintFor = app.lastResult; }
+  if (!send) { clearClipPreview(); return; }
+  const btn = $('#btn-result-clip');
+  btn.textContent = offer.kind === 'sent' ? '보냈어요 · 고마워요' : app.pclipBusy ? '장면 보내는 중…' : `개발자에게 보내기 (장면 ${offer.n}개)`;
+  btn.disabled = offer.kind === 'sent' || app.pclipBusy;
+  showClipPreview(pRec.clips.find((c) => !app.pclipSent.has(c)) || pRec.clips[0]);
+}
+
+/** [개발자에게 보내기]: 아직 안 보낸 장면을 하나씩 조각으로 만들어 보낸다 (회원이 누를 때만 — 저절로 보내지 않음) */
+async function sendPlayerClips() {
+  const u = app.account?.current();
+  const todo = pRec.clips.filter((c) => !app.pclipSent.has(c));
+  if (!u?.clipOk || !todo.length || app.pclipBusy) return;
+  app.pclipBusy = true;
+  renderClipOffer();
+  const q = clipQ(app.lastQuality);
+  let done = 0;
+  try {
+    for (const clip of todo) {
+      toast(todo.length > 1 ? `장면 보내는 중… ${done + 1}/${todo.length}` : '장면 보내는 중…', 60000);
+      const pack = await packClip(clip);
+      await app.account.sendClipReport({ ...pack, mode: clip.meta?.mode || game.mode.id, reason: clip.reasons.join(','), q });
+      app.pclipSent.add(clip);
+      done++;
+    }
+    toast(done > 1 ? `장면 ${done}개를 보냈어요 · 고마워요! 인식을 고치는 데 쓸게요` : '장면을 보냈어요 · 고마워요! 인식을 고치는 데 쓸게요', 4000);
+  } catch (e) {
+    toast(`장면을 보내지 못했어요 · ${e?.message || e}`, 5000);
+  } finally {
+    app.pclipBusy = false;
+    renderClipOffer();
+  }
+}
+
+/** 안내 한 줄 '내 정보에서 켤 수 있어요': 결과 창을 닫고 내 정보의 장면 보내기로 */
+function openClipSetting() {
+  close(els.panelResult);
+  meUI?.open({ focus: 'clip' });
 }
 
 /**
@@ -714,6 +871,11 @@ function setupVisionAdmin() {
   clipSaver.onSaved = () => { app.clipsSaved = (app.clipsSaved || 0) + 1; if (!game.running && !app.clipNoteLater) noteClipsSaved(); };
   if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
+  // 결과 화면: 플레이어 장면 보내기 · 안내 한 줄(내 정보로). 운영자 화면: 플레이어가 보낸 장면 받기·지우기 (예전 HTML(캐시)이면 없음)
+  $('#btn-result-clip')?.addEventListener('click', sendPlayerClips);
+  $('#btn-result-clip-hint')?.addEventListener('click', openClipSetting);
+  $('#adm-pclips')?.addEventListener('click', onPlayerClipAction);
+  $('#adm-pclips-refresh')?.addEventListener('click', loadPlayerClips);
   $('#adm-rec').addEventListener('change', (e) => {
     rec.enabled = e.target.checked;
     try { localStorage.setItem(REC_KEY, rec.enabled ? '1' : '0'); } catch { /* 무시 */ }
@@ -780,6 +942,76 @@ function renderVisionAdmin() {
     : '<tr><td colspan="9" class="muted">아직 기록이 없습니다 (카메라로 10초 넘게 한 판부터)</td></tr>';
 }
 
+// =============== 운영자: 플레이어가 보낸 장면 (opt-in, clip-report.js) ===============
+/** 목록을 연다: 30일 지난 장면을 먼저 지우고, 새것부터 50개 */
+async function loadPlayerClips() {
+  const box = $('#adm-pclips');
+  if (!box || !isAdmin(app.account?.current()) || !app.account.listClipReports) return;
+  box.innerHTML = '<p class="muted">불러오는 중…</p>';
+  try {
+    const purged = await app.account.purgeClipReports().catch(() => 0);
+    app.pclipRows = await app.account.listClipReports();
+    renderPlayerClips();
+    if (purged) toast(`30일 지난 장면 ${purged}개를 지웠어요`);
+  } catch (e) {
+    app.pclipRows = [];
+    box.innerHTML = `<p class="error">장면 목록을 불러오지 못했어요 · ${esc(e?.message || e)}</p>`;
+  }
+}
+
+/** 받은 장면 목록 한 줄: 보낸 때 · 별명 회원 번호 · 게임 · 이유 · 프레임 · 크기 + [폴더에 저장 | 내려받기] [지우기] */
+function renderPlayerClips() {
+  const box = $('#adm-pclips');
+  if (!box) return;
+  const rows = app.pclipRows || [];
+  const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const size = (n) => (num(n) >= 1e6 ? `${(num(n) / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(num(n) / 1e3))}KB`);
+  const saveLabel = clipSaver.dir ? '폴더에 저장' : '내려받기';
+  box.innerHTML = rows.length ? rows.map((r) => `<div class="adm-rec-clip" data-pclip="${esc(r.id)}"><span>${esc(r.at ? hm(r.at) : '-')} · <b data-ugc>${esc(r.nick)}</b>${Number.isInteger(r.memberNo) ? ` ${esc(memberNoLabel(r.memberNo))}` : ''}`
+    + ` · ${esc(MODES.find((m) => m.id === r.mode)?.name || r.mode || '')} · ${esc(String(r.reason || '').split(',').map((x) => REC_REASONS[x] || x).join(', '))} · ${num(r.frames)}프레임 · ${size(r.size)}</span>`
+    + `<span class="adm-acts"><button type="button" class="btn" data-act="save">${saveLabel}</button><button type="button" class="btn btn-ghost btn-del" data-act="del">지우기</button></span></div>`).join('')
+    : '<p class="muted">아직 받은 장면이 없습니다</p>';
+}
+
+/** 받은 장면 [폴더에 저장 | 내려받기]: 조각을 받아 장면 파일(JSON)로 (고른 폴더가 있으면 그 폴더에, 없으면 내려받기) · [지우기] */
+async function onPlayerClipAction(e) {
+  const b = e.target.closest('button[data-act]');
+  const id = b?.closest('[data-pclip]')?.dataset.pclip;
+  const row = id && app.pclipRows.find((r) => r.id === id);
+  if (!row) return;
+  if (b.dataset.act === 'del') {
+    if (!confirmDelete(`${row.nick}: ${tr('플레이어가 보낸 장면을 지웁니다')}`)) return;
+    b.disabled = true;
+    try {
+      await app.account.deleteClipReport(id);
+      app.pclipRows = app.pclipRows.filter((r) => r.id !== id);
+      renderPlayerClips();
+      toast('장면을 지웠어요');
+    } catch (err) { b.disabled = false; toast(`지우지 못했어요 · ${err?.message || err}`, 4000); }
+    return;
+  }
+  b.disabled = true;
+  try {
+    // 고른 폴더가 있는데 쓰기 허용이 필요하면 누른 지금 묻는다 (브라우저는 누른 순간에만 물을 수 있다)
+    if (clipSaver.dir && clipSaver.state !== 'ready') await clipSaver.ask();
+    const { head, text } = await app.account.readClipReport(id);
+    const name = playerClipFileName(head, text);
+    const saved = clipSaver.state === 'ready' ? await clipSaver.saveText(name, text) : null;
+    if (saved) toast(`장면을 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
+    else downloadText(name, text);
+  } catch (err) {
+    toast(`장면을 받지 못했어요 · ${err?.message || err}`, 5000);
+  } finally { b.disabled = false; }
+}
+
+/** 글을 파일로 내려받기 */
+function downloadText(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 // =============== 운영자 화면 ===============
 function setupAdmin() {
   // 탭: 운영(지금까지의 운영자 화면) · 노출 정보(검색·AI 노출 점검 기록, visibility.js)
@@ -794,7 +1026,7 @@ function setupAdmin() {
     if (tab === 'seo') vis.refresh();
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
-  const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); if (admTab === 'seo') vis.refresh(); };
+  const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => { app.adminActs = null; renderAdmin(); });
   $('#btn-admin').addEventListener('click', openAdmin);
@@ -1085,6 +1317,7 @@ function bindUI() {
   els.btnCamera.addEventListener('click', startCamera);
   $('#btn-mouse').addEventListener('click', startMouse);
   $('#btn-remote').addEventListener('click', openRemote);
+  $('#btn-contact')?.addEventListener('click', openContact); // 첫 화면 '문의 · 개발자에게 연락하기'
   $('[data-close="panel-remote"]').addEventListener('click', cancelRemote);
   els.btnStart.addEventListener('click', toggleRun);
   els.btnMode.addEventListener('click', () => { renderModeList(); open(els.panelMode); });
@@ -2550,6 +2783,7 @@ function showResult(result, isBest) {
   // 카메라로 10초 넘게 한 판: '인식이 이상했어요' (그 판의 인식 숫자를 보내고, 운영자 녹화가 켜져 있으면 마지막 10초를 장면으로)
   const rp = $('#btn-result-report');
   rp.classList.toggle('hidden', !app.lastQuality); rp.disabled = false;
+  renderClipOffer(); // 장면 보내기에 동의한 회원: [개발자에게 보내기 (장면 N개)] · 동의하지 않은 회원: 안내 한 줄 (방문마다 한 번)
   // 결과가 뜬 직후 1.5초는 세지 않음. blocked: 그때 퍽이 있던 쪽 (한 번 벗어나야 셈). manual: 중지로 끝남 (퍽 선택 없음)
   app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: result.reason === 'manual' };
   paintChoice(null);

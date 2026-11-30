@@ -23,6 +23,10 @@ rules_version = '2';
 //      휴대폰(로그인 없음)은 코드를 알 때 그 문서 하나만 읽고,
 //      시간이 남아 있고 아직 답이 없을 때 답(answer) 칸만 한 번 쓸 수 있다. 목록 읽기는 막는다
 //  13) 노출 정보(visibility): 검색·AI 노출 점검 기록은 운영자만 읽고 쓴다
+//  14) 플레이어가 보낸 인식 장면(clipReports, src/clip-report.js): 프로필에 장면 보내기 동의(clipOk == true)가 있는 회원만,
+//      자기 칸 {uid}_0~2 에만 머리 문서와 조각(parts/0~3)을 쓴다. 머리 문서는 칸·값의 범위를 보고, 별명·회원 번호는 내 프로필과 같아야 한다.
+//      조각은 900,000바이트 이하이고 같은 묶음에서 쓴 머리 문서의 rev·조각 수와 맞아야 한다.
+//      본인은 자기 칸 머리 문서만 하나씩 읽고(빈 칸 찾기), 목록과 조각은 운영자만 읽는다. 지우기는 본인(자기 칸)과 운영자
 service cloud.firestore {
   match /databases/{database}/documents {
     // 운영자: admins/{uid} 문서가 있는 계정 (콘솔에서 직접 만든다)
@@ -66,6 +70,7 @@ service cloud.firestore {
         && d.age is int && d.age >= 3 && d.age <= 99
         && (!('country' in d) || (d.country is string && d.country.size() <= 4))
         && (!('stick' in d) || d.stick in ['L', 'R'])
+        && (!('clipOk' in d) || d.clipOk is bool)
         && validNumber(d);
     }
     // 별명: 2~12자 (글자·숫자·_-. 와 가운데 띄어쓰기), 소문자 키가 맞고, 운영자로 보일 이름은 안 됨
@@ -188,13 +193,13 @@ service cloud.firestore {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick'])
+        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk'])
         && validProfile(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
         && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
         && request.resource.data.code is string && joinOk(request.resource.data, uid);
-      // 본인: 등번호·국가·팀·나이만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
+      // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
       allow update: if request.auth != null && request.auth.uid == uid && validProfile(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick', 'clipOk'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['age', 'ageGroup'])
           || request.resource.data.ageGroup == ageGroupFor(request.resource.data.age));
       // 본인(예전 계정): 아이디를 처음 한 번 만든다 (새로 만드는 ids/{아이디} 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
@@ -248,6 +253,63 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == uid
         && validFeedback(request.resource.data, uid) && request.resource.data.at == resource.data.at;
       allow delete: if isAdmin();
+    }
+
+    // ---- 플레이어가 보낸 인식 장면 (14번, src/clip-report.js): clipReports/{uid}_{0~2} 머리 문서 + parts/{0~3} 조각 ----
+    // 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 것만 (판 부분만 자른 낮은 화질 장면, gzip 해서 조각으로)
+    // 내 칸 이름 셋 (한 사람당 3칸)
+    function myClipSlots() {
+      return [request.auth.uid + '_0', request.auth.uid + '_1', request.auth.uid + '_2'];
+    }
+    // 0~100000 정수
+    function smallInt(v) {
+      return v is int && v >= 0 && v <= 100000;
+    }
+    // 머리 문서의 q: 그 판의 인식 품질 숫자 몇 개 (칸은 정해진 것만, 값은 작은 정수)
+    function smallQ(q) {
+      return q is map && q.keys().hasOnly(['track', 'sure', 'bridged', 'lost', 'jumps', 'fps', 'w'])
+        && smallInt(q.get('track', 0)) && smallInt(q.get('sure', 0)) && smallInt(q.get('bridged', 0))
+        && smallInt(q.get('lost', 0)) && smallInt(q.get('jumps', 0)) && smallInt(q.get('fps', 0)) && smallInt(q.get('w', 0));
+    }
+    // 머리 문서: 동의한 회원 본인, 별명·회원 번호는 내 프로필과 같고, 보낸 시각은 서버 시간, 값은 모두 범위 안
+    // (size 칸은 맵의 size() 와 헷갈리지 않게 get 으로 읽는다)
+    function validClipHead(d) {
+      let u = me();
+      return u.get('clipOk', false) == true
+        && d.keys().hasOnly(['uid', 'nick', 'memberNo', 'at', 'rev', 'parts', 'size', 'gz', 'mode', 'reason', 'frames', 'q'])
+        && d.uid == request.auth.uid && d.nick == u.nick
+        && d.get('memberNo', null) == u.get('memberNo', null)
+        && d.at == request.time
+        && d.rev is string && d.rev.size() >= 8 && d.rev.size() <= 24
+        && d.parts is int && d.parts >= 1 && d.parts <= 4
+        && d.get('size', -1) is int && d.get('size', -1) >= 0 && d.get('size', -1) <= 3600000
+        && d.gz is bool
+        && d.mode is string && d.mode.size() <= 40
+        && d.reason is string && d.reason.matches('(jump|lost|report)(,(jump|lost|report)){0,2}')
+        && d.frames is int && d.frames >= 1 && d.frames <= 2000
+        && smallQ(d.q);
+    }
+    // 조각 n: 같은 묶음에서 쓴 머리 문서(head = getAfter)와 rev 가 같고, 조각 수 안의 차례
+    function clipPartOk(n, d, head) {
+      return d.rev == head.rev && int(n) < head.parts;
+    }
+    function validClipPart(rid, n, d) {
+      return n in ['0', '1', '2', '3']
+        && d.keys().hasOnly(['rev', 'i', 'b'])
+        && d.b is bytes && d.b.size() <= 900000
+        && d.i == int(n)
+        && clipPartOk(n, d, getAfter(/databases/$(database)/documents/clipReports/$(rid)).data);
+    }
+    match /clipReports/{rid} {
+      allow get: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if request.auth != null && rid in myClipSlots() && validClipHead(request.resource.data);
+      allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      match /parts/{n} {
+        allow read: if isAdmin();
+        allow create, update: if request.auth != null && rid in myClipSlots() && validClipPart(rid, n, request.resource.data);
+        allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      }
     }
     // 별명 고유성: 가입하는 묶음에서 내 프로필의 별명(소문자)으로만 한 번 만든다. 고치거나 지울 수 없다
     match /nicks/{nick} {

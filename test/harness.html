@@ -21,7 +21,7 @@
   import { rankKey, FLYER_R, WIDE_DRILLS, WIDE_HOLD_R, laneX, figure8Waypoints, FIGURE8_DIRS, GATE_DRAW_R, TARGET_DRAW_R, PUCK_R as ME_R, HIT_OVERLAP, circleOverlap, overlapReach, discRectOverlap, scoreScale, shownScore, ZONE_SCALE, zoneScale, MODES as GAME_MODES, SCORE_LEVEL } from '../src/game.js';
   import { FLOOR_MODES, FLOOR_FLIP_MODES } from '../src/render.js';
   import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_KEEP } from '../src/vision-log.js';
-  import { VisionRecorder, clipToJson, clipJsonParts, clipFileName, frameSummary, REC_PRE_MS, REC_POST_MS, REC_MAX_CLIPS } from '../src/vision-rec.js';
+  import { VisionRecorder, clipToJson, clipJsonParts, clipFileName, frameSummary, REC_PRE_MS, REC_POST_MS, REC_MAX_CLIPS, releaseClip } from '../src/vision-rec.js';
   import { ClipSaver, writeClip, canPickFolder, idbStore, SAVE_KEY } from '../src/clip-save.js';
   import { makeFloorMapping, insetQuad } from '../src/geometry.js';
   import { memberStats, lastDays } from '../src/stats.js';
@@ -1022,7 +1022,7 @@
       const idx = g.wpIndex; g.plane = { A: 1.2, flip: true }; at(0.5, 0.5);
       check('PL2 figure 8 course follows a new field aspect (phone rotated) and keeps its progress', g.wpIndex === idx && near(g.waypoints[1].y, 0.22 * 1.2) && near(g.cones[0].y, 0.6), { idx, now: g.wpIndex, y: g.waypoints[1].y });
 
-      // 퀵 핸즈: 박스도 평면 좌표 (예전 가운데 박스 0.272 × 0.4 의 2/3 를 가로·세로 1.3배). 3세트 = 고른 시간씩 3시 -> 6시 -> 9시 자리.
+      // 퀵 핸즈: 박스도 평면 좌표 (예전 가운데 박스 0.272 × 0.4 의 2/3 를 가로·세로 1.3배). 3세트 = 고른 시간씩 플레이어 기준 3시 -> 12시 -> 9시 자리.
       // 퍽 원이 박스에 30% 이상 걸치면 안 (가운데가 살짝 밖이어도)
       const q = new Game(null); q.plane = { A: 0.5, flip: false }; q.setMode('quick');
       const preview = q.zones.length === 1 && !q.zones[0].active && near(q.zones[0].h, 0.4 * (2 / 3) * 1.3 * 0.5) && near(q.zones[0].w, 0.272 * (2 / 3) * 1.3) && near(q.zones[0].x, 0.75);
@@ -1032,14 +1032,23 @@
       const qa = (x, touches) => { qp.pos = { x, y: 0.5 }; qp.touches = touches; q.update(0.033, qp, (t += 33)); return !q.zones[0].warn; };
       const inEdge = qa(z.x + z.w / 2 + ME_R * 0.2, 1);  // 가운데가 박스 밖 0.2r: 원의 37%가 안 -> 안
       const outFar = qa(z.x + z.w / 2 + ME_R * 0.9, 2);  // 거의 다 밖 -> 경고, 터치 안 셈
-      // 고른 시간(기본 60초)이 지나면 6시(아래 가운데) -> 9시(왼쪽) 박스로 (세로는 경기장 비율 A 대비)
+      // 고른 시간(기본 60초)이 지나면 12시(위 가운데) -> 9시(왼쪽) 박스로 (세로는 경기장 비율 A 대비)
       const spots = [];
       for (const sec of [61, 121]) { q.elapsed = sec - 0.05; q.update(0.1, qp, (t += 100)); spots.push([q.quickSet, +q.zones[0].x.toFixed(2), +(q.zones[0].y / 0.5).toFixed(2)]); }
-      const popText = q.effects.filter((e) => e.type === 'pop').map((e) => e.text); // 세트가 바뀌어도 '6시 방향' 같은 글자는 띄우지 않음
+      const popText = q.effects.filter((e) => e.type === 'pop').map((e) => e.text); // 세트가 바뀌어도 '12시 방향' 같은 글자는 띄우지 않음
       const boxesIn = [0, 1, 2].every((i) => { const b = q._quickZone(i); return b.x - b.w / 2 > 0 && b.x + b.w / 2 < 1 && b.y - b.h / 2 > 0 && b.y + b.h / 2 < 0.5; });
-      check("PL3 quick hands: 3 sets at 3, 6 and 9 o'clock (2/3 box x1.3, all inside the field); the puck circle counts as inside while 30% of it is in the box; no set-name text on change",
+      check("PL3 quick hands: 3 sets at 3, 12 and 9 o'clock from the player (2/3 box x1.3, all inside the field); the puck circle counts as inside while 30% of it is in the box; no set-name text on change",
         preview && near(z.y, 0.25) && inEdge && !outFar && q.stats.touches === 1 && q.stats.sets[0] === 1 && q.limit === 180 && q.running && boxesIn && popText.length === 0
-        && JSON.stringify(spots) === JSON.stringify([[1, 0.5, 0.75], [2, 0.25, 0.5]]), { preview, inEdge, outFar, touches: q.stats.touches, sets: q.stats.sets, z, spots, popText, boxesIn });
+        && JSON.stringify(spots) === JSON.stringify([[1, 0.5, 0.25], [2, 0.25, 0.5]]), { preview, inEdge, outFar, touches: q.stats.touches, sets: q.stats.sets, z, spots, popText, boxesIn });
+      // PL3b 실제 방향 (기본: 카메라 쪽으로 밀면 내 퍽이 위로 = plane.flip): 12시 박스는 영역의 몸에서 먼 바깥쪽 앞 —
+      //      실제 퍽을 카메라 가까운 쪽(영상 아래쪽, v 0.8)으로 밀어야 들어가고, 몸 바로 앞(v 0.2)은 박스 밖 (2026-11-30: 바로 앞이 아님)
+      const q2 = new Game(null); q2.plane = { A: 0.5, flip: true }; q2.setMode('quick');
+      const qp2 = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 };
+      q2.start(qp2); q2.elapsed = 60.95; q2.update(0.1, qp2, (t += 100));
+      const at12 = (v) => { qp2.pos = { x: 0.5, y: v }; q2.update(0.033, qp2, (t += 33)); return !q2.zones[0].warn; };
+      const far = at12(0.8), feet = at12(0.2), sideR = q2._quickZone(0).x > 0.5, sideL = q2._quickZone(2).x < 0.5;
+      check('PL3b quick hands 12 o\'clock is the far front of the area (puck pushed toward the camera), not right at the player\'s feet; 3 o\'clock right, 9 o\'clock left',
+        q2.quickSet === 1 && far && !feet && sideR && sideL, { set: q2.quickSet, far, feet, sideR, sideL });
 
       // 반응 타겟: 평면 경기장 안(세로 0~A)에 나타나고, 30% 겹치면 통과
       const r = new Game(null); r.plane = { A: 0.5, flip: false }; r.setMode('reaction');
@@ -2007,6 +2016,30 @@
       check('SH12 a short shaft piece stuck to the puck (too short to drop): the puck is found at its own center (the deepest point), not doubtful; a shaft piece alone stays doubtful',
         !!p12 && p12.stub && !p12.doubtful && p12.elong < 0.4 && r12.at < 1.5 && oldAt > 2.5 && !!r12a.r.puck && !r12a.r.puck.stub && !r12a.r.puck.doubtful && r12a.at < 1.5
         && (!p12b || (p12b.doubtful && !p12b.stub)), { at: r12.at, oldAt, stub: p12?.stub, doubtful: p12?.doubtful, elong: p12?.elong, lone: r12a.at, alone: p12b && { d: p12b.doubtful, stub: p12b.stub } });
+      // SH13 2026-11-30 녹화: 스틱을 지정하지 않아 파랑 블레이드의 1px 테두리가 퍽 색 — 계단처럼 대각선으로만 이어진 줄은 4-연결로 묶으면
+      //      1px 토막들로 끊겨 하나도 지워지지 않고 퍽 옆에 남아 퍽에 붙었다 (덩어리가 커져 퍽을 놓침). 8-연결로 묶어 긴 줄은 지우고 퍽은 그대로
+      {
+        const vt = new Vision(240), Wt = 120, Ht = 80; vt._ensureCap(Wt * Ht);
+        const mk = vt.puckMask; mk.fill(0);
+        const Rt = 6, cx = 40, cy = 40;
+        for (let y = 0; y < Ht; y++) for (let x = 0; x < Wt; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= Rt * Rt) mk[y * Wt + x] = 1;
+        const line = []; for (let i = 0; i < 38; i++) { const x = cx + Rt + i, y = cy - 1 - i; line.push(y * Wt + x); mk[y * Wt + x] = 1; } // 대각선으로만 이웃한 1px 계단
+        const disk = []; for (let i = 0; i < Wt * Ht; i++) if (mk[i] && !line.includes(i)) disk.push(i);
+        const removed = vt._dropThin(Wt, Ht, { x0: 0, y0: 0, x1: Wt - 1, y1: Ht - 1 }, Rt, null, { H: Ht, x0: 0, y0: 0, sx: 1, sy: 1 }, null);
+        const lineLeft = line.filter((i) => mk[i]).length, diskLeft = disk.filter((i) => mk[i]).length;
+        check('SH13 a 1-px diagonal line (blade outline) touching the puck is grouped as one line and removed; the puck stays whole',
+          lineLeft <= 3 && diskLeft === disk.length && removed >= line.length - 3, { removed, lineLeft, diskLeft, disk: disk.length, line: line.length });
+      }
+      // SH14 2026-11-30 녹화: 살짝 초록빛인 검정 퍽 rgb(41,65,54) (채도 0.37, 채널 차이 24) 를 색도로만 비교해, 밝기를 안 봐서 베이지 매트 가장자리
+      //      (182,177,165)까지 '퍽 색' -> 영역 위쪽 끝으로 퍽이 튐. 채널 차이가 40 아래면 밝기까지 보는 RGB 거리 (그림자 거르기도 켜짐).
+      //      진짜 색 있는 테이프·퍽(파랑 블레이드, 주황)은 그대로 색도
+      {
+        const dark = { r: 41, g: 65, b: 54 }, mD = makeMatcher(dark, 59);
+        const blue = makeMatcher({ r: 34, g: 64, b: 100 }, 70), orange = makeMatcher({ r: 249, g: 115, b: 22 }, 70);
+        check('SH14 a black puck with a slight color tint is matched by brightness too (the beige mat edge is not puck); real colored tape still by hue',
+          !mD.chroma && !matchPixel(mD, 182, 177, 165) && matchPixel(mD, 45, 66, 58) && blue.chroma && orange.chroma && shadowCut(dark, mD, 230) > 0,
+          { chroma: mD.chroma, beige: matchPixel(mD, 182, 177, 165), blue: blue.chroma, cut: shadowCut(dark, mD, 230) });
+      }
       // 영역 테두리 장면 (영역 = 화면 전체 모드의 사각형, 위쪽 변이 y≈14): 테이프 색 띠·샤프트 끝 토막·반쯤 걸친 퍽
       const mkE = (o = {}) => {
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -2269,7 +2302,15 @@
         got === 1 && ringSpan <= REC_PRE_MS + REC_POST_MS + 600 && !!c1 && span[0] >= -REC_PRE_MS && span[0] < -REC_PRE_MS + 40 && span[1] <= REC_POST_MS && span[1] > REC_POST_MS - 40 && c1.reasons.join() === 'jump,hit' && c1.marks.length === 2,
         { ringSpan, span, reasons: c1?.reasons });
       for (let i = 0; i < 8; i++) { rc.trigger('lost', t); step(2100); }
-      check('VR1 at most 6 clips are kept (oldest dropped)', rc.clips.length === REC_MAX_CLIPS && got === 9, { clips: rc.clips.length, got });
+      // 2026-11-30 운영자: 개수 제한 없이 — 9개 모두 남는다. 메모리 보호는 사진을 든 장면(폴더에 아직 안 쓴 것)만 REC_MAX_CLIPS 까지
+      const all9 = rc.clips.length === 9 && got === 9;
+      const rg = new VisionRecorder(); rg.clips = Array.from({ length: REC_MAX_CLIPS + 5 }, (_, i) => ({ id: `h${i}`, frames: [{}], released: i < 5 })); // 5개는 폴더에 저장해 사진을 비운 것
+      let tg2 = 0; for (; tg2 < 3000; tg2 += 33) rg.push({ t: tg2, img: null, c: null, r: null }); rg.trigger('lost', tg2); for (const e = tg2 + 2100; tg2 < e; tg2 += 33) rg.push({ t: tg2, img: null, c: null, r: null });
+      const heldNow = rg.clips.filter((c) => !c.released).length, keptSaved = rg.clips.filter((c) => c.released).length;
+      const relC = { frames: [{ img: Promise.resolve(null) }, { img: null }] }; releaseClip(relC);
+      check('VR1 no clip count limit (all 9 kept); the memory guard counts only clips still holding photos, and a saved clip frees its photos',
+        all9 && heldNow === REC_MAX_CLIPS && keptSaved === 5 && rg.clips.length === REC_MAX_CLIPS + 5 && !rg.clips.some((c) => c.id === 'h5') && relC.released && relC.frames.length === 0 && relC.nFrames === 2,
+        { clips: rc.clips.length, got, heldNow, keptSaved, len: rg.clips.length });
       // VR2 게임이 끝난 뒤 '인식이 이상했어요': 마지막으로 담은 10초
       const rr = new VisionRecorder(); t = 0;
       for (; t < 20000; t += 33) rr.push({ t, img: null, c: null, r: null });
@@ -2321,13 +2362,14 @@
       const d1 = fakeDir(), kv1 = kvMem(), sv1 = new ClipSaver(kv1); let saved = 0; sv1.onSaved = () => saved++;
       const win = { showDirectoryPicker: async (o) => { win.opts = o; return d1; } };
       const st1 = await sv1.pick(win);
-      const a1 = mkClip(2), a2 = mkClip(2);
+      const a1 = mkClip(2), a2 = mkClip(2), exp1 = await clipToJson(mkClip(2)); // 같은 장면 (저장하면 a1 의 사진은 비우므로 미리)
       sv1.add(a1); sv1.add(a2); await settle(sv1);
       const name1 = clipFileName(a1), names = [...d1.files.keys()];
-      check('SV2 picked folder: each new clip is written as the same file a download gives (same name gets -2); the folder is remembered on this device',
+      check('SV2 picked folder: each new clip is written as the same file a download gives (same name gets -2); the folder is remembered on this device; a saved clip frees its photos',
         st1 === 'ready' && kv1.m.get(SAVE_KEY) === d1 && win.opts?.mode === 'readwrite' && win.opts?.startIn === 'desktop' && sv1.folder === '퍽드리블 오류모음'
-        && names.join() === `${name1},${name1.replace('.json', '-2.json')}` && d1.files.get(name1) === (await clipToJson(a1)) && a1.save === 'saved' && a1.savedAs === name1 && a2.save === 'saved' && saved === 2,
-        { st1, names, saved });
+        && names.join() === `${name1},${name1.replace('.json', '-2.json')}` && d1.files.get(name1) === exp1 && a1.save === 'saved' && a1.savedAs === name1 && a2.save === 'saved' && saved === 2
+        && a1.released && a1.frames.length === 0 && a1.nFrames === 2,
+        { st1, names, saved, released: a1.released });
 
       // SV3 사이트를 다시 열면: 기억한 폴더는 쓰기 허용부터. 그동안 장면은 기다렸다가 허용되면 저장
       const d2 = fakeDir('prompt'), kv2 = kvMem(); kv2.m.set(SAVE_KEY, d2);
@@ -2341,13 +2383,16 @@
 
       // SV4 기다리는 동안은 최근 6개만, 폴더가 사라지면 그 장면만 실패, 쓰는 중에 허용이 풀리면 장면을 줄에 두고 다시 '허용 필요'
       const sv3 = new ClipSaver(kvMem()); sv3.dir = fakeDir('prompt'); sv3.state = 'ask';
-      const many = Array.from({ length: 8 }, (_, i) => mkClip(10 + i)); many.forEach((c) => sv3.add(c));
-      const capped = sv3.queue.length === REC_MAX_CLIPS && many[0].save === 'skip' && many[1].save === 'skip' && many[2].save === 'wait';
+      // 허용을 기다리는 동안: 개수 제한 없이 모두 기다린다 (메모리 보호로 REC_MAX_CLIPS 넘으면 가장 오래된 것부터 밀려남)
+      const many = Array.from({ length: REC_MAX_CLIPS + 2 }, (_, i) => mkClip(10 + i)); many.slice(0, 8).forEach((c) => sv3.add(c));
+      const eightWait = sv3.queue.length === 8 && many.slice(0, 8).every((c) => c.save === 'wait');
+      many.slice(8).forEach((c) => sv3.add(c));
+      const capped = eightWait && sv3.queue.length === REC_MAX_CLIPS && many[0].save === 'skip' && many[1].save === 'skip' && many[2].save === 'wait';
       const d4 = fakeDir(), sv4 = new ClipSaver(kvMem()); sv4.dir = d4; sv4.state = 'ready';
       d4.failCreate = 'NotFoundError'; const e1 = mkClip(20); sv4.add(e1); await settle(sv4);
       d4.failCreate = null; const e2 = mkClip(21); sv4.add(e2); await settle(sv4);
       d4.perm = 'prompt'; const e3 = mkClip(22); sv4.add(e3); await settle(sv4);
-      check('SV4 while waiting only the newest 6 clips are kept; a missing folder fails that clip only; lost permission keeps the clip queued and asks again',
+      check('SV4 while waiting for permission every clip waits (memory guard only past REC_MAX_CLIPS); a missing folder fails that clip only; lost permission keeps the clip queued and asks again',
         capped && e1.save === 'error' && e1.saveError === '폴더를 찾을 수 없어요' && e2.save === 'saved' && e3.save === 'wait' && sv4.state === 'ask' && sv4.queue[0] === e3,
         { capped, e1: e1.save, e2: e2.save, e3: e3.save, state: sv4.state });
 

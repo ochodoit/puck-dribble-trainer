@@ -3,7 +3,7 @@
 // 장면이 생길 때마다 장면 파일(내려받기와 같은 JSON)을 쓴다. 고른 폴더는 이 기기(IndexedDB)에 기억해 두고,
 // 사이트를 다시 열면 화면을 처음 누를 때 브라우저가 '파일 수정 허용'을 한 번 묻는다 ('방문할 때마다 허용'을 고르면 다시 묻지 않음).
 // 장면은 이 컴퓨터의 그 폴더에만 쓰고 서버로 보내지 않는다. 폴더 쓰기가 없는 브라우저(휴대폰·사파리 등)는 예전처럼 내려받기.
-import { clipJsonParts, clipFileName, REC_MAX_CLIPS } from './vision-rec.js';
+import { clipJsonParts, clipFileName, REC_MAX_CLIPS, releaseClip } from './vision-rec.js';
 
 export const SAVE_DB = 'puck-trainer-files'; // IndexedDB 이름 (Firebase 가 쓰는 것과 따로)
 export const SAVE_KEY = 'clipDir';           // 고른 폴더(핸들)를 담는 키
@@ -64,7 +64,8 @@ async function freeName(dir, name) {
 
 /**
  * 장면 저장기. state: 'none'(고른 폴더 없음) | 'ask'(쓰기 허용이 필요 — 누른 순간에만 물을 수 있다) | 'ready'(바로 저장) | 'denied'(허용 안 함)
- * add(clip): 고른 폴더가 있으면 줄에 넣고, 허용돼 있으면 바로 쓴다. 허용 전에는 최근 REC_MAX_CLIPS 개를 들고 있다가 허용되면 쓴다.
+ * add(clip): 고른 폴더가 있으면 줄에 넣고, 허용돼 있으면 바로 쓴다. 허용 전에는 개수 제한 없이 들고 있다가(메모리 보호로 REC_MAX_CLIPS 까지) 허용되면 모두 쓴다.
+ * 폴더에 쓴 장면은 사진을 비운다 (releaseClip — 게임을 여러 판 해도 메모리가 늘지 않게)
  * clip.save: 'wait'(저장 대기) | 'saved'(저장됨, clip.savedAs = 파일 이름) | 'error'(clip.saveError) | 'skip'(기다리다 밀려남)
  */
 export class ClipSaver {
@@ -142,6 +143,7 @@ export class ClipSaver {
       try {
         clip.savedAs = await writeClip(this.dir, clip);
         clip.save = 'saved';
+        releaseClip(clip); // 폴더에 있으니 메모리의 사진은 비운다
         this.queue.shift();
         this.onSaved?.(clip);
       } catch (e) {

@@ -27,7 +27,7 @@ import { initAnalytics, track } from './analytics.js';
 import { initInstall } from './install.js';
 import { createVisibility } from './visibility.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
-import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS } from './vision-rec.js';
+import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS, REC_LIST_MAX } from './vision-rec.js';
 import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -667,7 +667,7 @@ function noteClipsSaved() {
   const n = app.clipsSaved || 0, wait = clipSaver.queue.length;
   app.clipsSaved = 0;
   if (n) toast(n === 1 ? `장면을 '${clipSaver.folder}' 폴더에 저장했어요` : `장면 ${n}개를 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
-  else if (wait && clipSaver.state !== 'ready' && recOn()) {
+  else if (wait && clipSaver.state !== 'ready' && rec.enabled) {
     app.saveAsked = false; armSaveAsk();
     toast(`장면 ${wait}개가 저장을 기다려요 · 화면을 누르면 폴더 쓰기 허용을 물어요`, 4500);
   }
@@ -675,13 +675,15 @@ function noteClipsSaved() {
 
 /**
  * 기억해 둔 저장 폴더에 쓰기 허용이 필요하면, 운영자가 화면을 처음 누를 때 브라우저가 묻게 한다
- * (브라우저는 사용자가 누른 순간에만 물을 수 있다). 녹화가 켜진 운영자에게만, 한 번 (허용을 기다리는 장면이 생기면 다시 한 번)
+ * (브라우저는 사용자가 누른 순간에만 물을 수 있다). 이 기기에서 녹화가 켜져 있으면 한 번 (허용을 기다리는 장면이 생기면 다시 한 번).
+ * 운영자 계정이 다 불러와지기를 기다리지 않는다: 저장 폴더는 운영자가 이 기기에서 고른 것이라 처음 누를 때(카메라 켜기 등) 바로 묻는다 —
+ * 기다리면 손대지 않고 시작하는 게임을 몇 판 하는 동안 장면이 쌓이기만 했다 (2026-11-30: 6개만 저장됨)
  */
 function armSaveAsk() {
   if (app.saveAskOff || app.saveAsked || clipSaver.state !== 'ask') return;
   const onClick = (e) => {
     if (clipSaver.state !== 'ask') { off(); return; }
-    if (!recOn() || e.target?.closest?.('#adm-save')) return; // 녹화를 안 하면 묻지 않음 · 폴더 버튼은 그 버튼이 직접 묻는다
+    if (!rec.enabled || e.target?.closest?.('#adm-save')) return; // 녹화를 안 하면 묻지 않음 · 폴더 버튼은 그 버튼이 직접 묻는다
     off();
     app.saveAsked = true;
     clipSaver.ask().then((s) => { if (s === 'ready') toast(`장면을 '${clipSaver.folder}' 폴더에 바로 저장해요`); });
@@ -768,7 +770,10 @@ function renderVisionAdmin() {
   // 장면마다 폴더 저장 상태 (자동 저장을 켰을 때만)
   const SAVE_LABEL = { wait: '저장 대기', saved: '폴더에 저장됨', error: '저장 실패', skip: '저장 못 함' };
   const saveTag = (c) => (SAVE_LABEL[c.save] ? ` · <b class="adm-save-st ${esc(c.save)}" title="${esc(c.savedAs || c.saveError || '')}">${SAVE_LABEL[c.save]}</b>` : '');
-  $('#adm-rec-clips').innerHTML = rec.clips.length ? rec.clips.slice().reverse().map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))} · ${esc(gameName(c.meta?.mode))} · ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))} · ${c.frames.length}프레임${saveTag(c)}</span><button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button></div>`).join('')
+  // 최근 REC_LIST_MAX 개만 보인다. 폴더에 저장한 장면은 사진을 비워 두어(파일은 폴더에) 내려받기 단추가 없다
+  const shown = rec.clips.slice(-REC_LIST_MAX).reverse(), more = rec.clips.length - shown.length;
+  $('#adm-rec-clips').innerHTML = rec.clips.length ? shown.map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))} · ${esc(gameName(c.meta?.mode))} · ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))} · ${c.nFrames ?? c.frames.length}프레임${saveTag(c)}</span>${c.released ? '' : `<button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button>`}</div>`).join('')
+    + (more > 0 ? `<p class="muted">그 전 장면 ${more}개</p>` : '')
     : '<p class="muted">아직 남긴 장면이 없습니다</p>';
   const rows = loadLog();
   $('#adm-vlog').innerHTML = rows.length ? rows.map((x) => `<tr><td>${esc(hm(x.at))}</td><td>${esc(gameName(x.mode))}</td><td>${num(x.track_pct)}%</td><td>${num(x.sure_pct)}%</td><td>${num(x.bridged_pct)}%</td><td>${num(x.lost_count)}</td><td>${num(x.jump_count)}</td><td>${num(x.hits)} / ${num(x.unsure_touch)}</td><td>${x.reported ? '이상했어요' : ''}</td></tr>`).join('')

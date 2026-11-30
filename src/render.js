@@ -464,7 +464,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** 퀵 핸즈 (바닥 위): 지금 세트의 박스(3시 → 6시 → 9시). 박스 안 = 옅은 빨강 맥박, 밖으로 나가면 빨강 점선 경고, 시작 전은 잉크 점선(첫 세트 자리) */
+  /** 퀵 핸즈 (바닥 위): 지금 세트의 박스(플레이어 기준 3시 → 12시 → 9시). 박스 안 = 옅은 빨강 맥박, 밖으로 나가면 빨강 점선 경고, 시작 전은 잉크 점선(첫 세트 자리) */
   _drawQuick(ctx, W, H, game, puck, now, uvToC) {
     ctx.save();
     const K = this._floorField(ctx, W, H, game, uvToC);

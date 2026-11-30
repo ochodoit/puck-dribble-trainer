@@ -6,7 +6,22 @@
 
 export const REC_PRE_MS = 10000;  // 이상한 순간 앞으로 남기는 시간
 export const REC_POST_MS = 2000;  // 뒤로 더 담는 시간
-export const REC_MAX_CLIPS = 6;   // 기기 메모리에 두는 장면 수 (오래된 것부터 버림)
+/**
+ * 사진을 메모리에 들고 있는 장면 수 상한 — 메모리 보호용이지 저장 개수 제한이 아니다 (2026-11-30 운영자: 개수 제한 없이 저장).
+ * 폴더에 저장한 장면은 사진을 바로 비우므로(releaseClip) 세지 않는다: 게임들을 한 바퀴 돌아도 장면은 모두 폴더에 남는다.
+ * 폴더 없이(내려받기) 또는 쓰기 허용을 기다리며 사진을 든 장면이 이만큼 넘을 때만 오래된 것부터 뺀다 (장면 하나 1~3MB)
+ */
+export const REC_MAX_CLIPS = 150;
+/** 운영자 화면 목록에 보이는 최근 장면 수 */
+export const REC_LIST_MAX = 60;
+
+/** 폴더에 저장한 장면: 사진과 프레임을 비워 메모리를 돌려준다 (목록에는 이름·이유·프레임 수만 남음) */
+export function releaseClip(clip) {
+  if (!clip || clip.released) return;
+  clip.nFrames = clip.frames.length;
+  clip.frames = [];
+  clip.released = true;
+}
 export const REC_MAX_W = 360;     // 잘라 담는 판 사진의 최대 폭 (px)
 export const REC_KEY = 'puck-trainer.rec.v1';
 /** 장면 이유 -> 화면 글 */
@@ -65,7 +80,11 @@ export class VisionRecorder {
     if (!frames.length) return null;
     const clip = { id: `${frames[0].t.toFixed(0)}-${p.reasons[0]}`, at: Date.now(), reasons: p.reasons, marks: p.marks, meta: this.meta, frames };
     this.clips.push(clip);
-    while (this.clips.length > REC_MAX_CLIPS) this.clips.shift();
+    // 사진을 든 장면(폴더에 아직 안 쓴 것)만 센다. 넘치면 그중 가장 오래된 것부터 목록에서 뺀다
+    const held = this.clips.filter((c) => !c.released);
+    for (let k = 0; k < held.length - REC_MAX_CLIPS; k++) this.clips.splice(this.clips.indexOf(held[k]), 1);
+    // 폴더에 저장한 장면(사진 없음)은 목록 길이만 줄인다
+    while (this.clips.length > REC_MAX_CLIPS * 4) { const j = this.clips.findIndex((c) => c.released); if (j < 0) break; this.clips.splice(j, 1); }
     this.onClip?.(clip);
     return clip;
   }

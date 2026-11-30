@@ -14,7 +14,7 @@ export const MODES = [
   { id: 'figure8', name: '8자 드리블', en: 'Figure 8', duration: 45, levels: true,
     desc: '두 콘 사이를 8자로 돌며 게이트 통과.' },
   { id: 'quick', name: '퀵 핸즈', en: 'Quick Hands', duration: 0, timed: true, stages: 3,
-    desc: '3시·6시·9시 방향 박스에서 차례로 빠르게 좌우로.' },
+    desc: '플레이어 기준 3시·12시·9시 방향 박스에서 차례로 빠르게 좌우로.' },
   { id: 'reaction', name: '반응 타겟', en: 'Reaction Target', duration: 30, levels: true,
     desc: '나타나는 타겟으로 최대한 빨리 이동.' },
   { id: 'free', name: '자유 연습', en: 'Free Practice', duration: 0, levels: true,
@@ -125,12 +125,14 @@ const F8_CONES = [0.3, 0.7];       // 두 콘의 가로 위치 (세로는 가운
 export const QUICK_SCALE = 1.3;
 export const QUICK_BOX = { w: 0.272 * (2 / 3) * QUICK_SCALE, h: 0.4 * (2 / 3) * QUICK_SCALE };
 /**
- * 퀵 핸즈 3세트: 고른 시간(1·3·5분)씩 3시 → 6시 → 9시 방향 박스에서 (= 한 사이클). x = 경기장 가로, y = 세로(A배) 비율.
- * 6시 = 화면 아래쪽 (카메라 쪽으로 밀면 위로 가므로 몸쪽), 3시 = 오른쪽, 9시 = 왼쪽
+ * 퀵 핸즈 3세트: 고른 시간(1·3·5분)씩 플레이어 기준 3시 → 12시 → 9시 방향 박스에서 (= 한 사이클). x = 경기장 가로, y = 세로(A배) 비율.
+ * 3시 = 오른쪽, 9시 = 왼쪽 (거울 화면이라 플레이어의 오른쪽이 화면 오른쪽).
+ * 12시 = 화면 위쪽 = 영역의 바깥쪽 앞 (카메라 쪽으로 밀면 내 퍽이 위로 가므로, 몸에서 먼 쪽 — 실제 퍽은 카메라 가까운 쪽).
+ * 바로 앞(몸쪽, 6시)이 아니다 (2026-11-30 운영자: '양쪽과 바로 앞 말고 영역 바깥쪽 앞쪽'. 11-25 에 6시로 바꾼 것을 되돌림)
  */
 export const QUICK_SETS = [
   { label: '3시 방향', x: 0.75, y: 0.5 },
-  { label: '6시 방향', x: 0.5, y: 0.75 },
+  { label: '12시 방향', x: 0.5, y: 0.25 },
   { label: '9시 방향', x: 0.25, y: 0.5 },
 ];
 
@@ -304,7 +306,7 @@ export class Game {
     this._coneTouch = null; // 8자: 지금 닿아 있는 콘과 연속 프레임 수 (CONE_CONFIRM)
     this._prevMe = null;
     this.f8Hold = null; // 8자 시작 대기 {t: 가운데 원에 퍽을 둔 시간(초)}. null 이면 진행 중
-    this.quickSet = 0;  // 퀵 핸즈: 지금 세트 (0 = 3시, 1 = 6시, 2 = 9시)
+    this.quickSet = 0;  // 퀵 핸즈: 지금 세트 (0 = 3시, 1 = 12시, 2 = 9시)
     this._A = this.plane.A; // 경기장 세로 비율이 바뀌면(화면 회전 등) 코스·목표를 다시 맞춘다
     if (this.mode?.id === 'figure8') this._figure8Course(); // 시작 전에도 코스와 첫 방향(점선)을 미리 보여 준다
     if (this.mode?.id === 'quick') this.zones = [{ ...this._quickZone(0), active: false }]; // 시작 전 첫 세트(3시) 박스 미리보기
@@ -326,7 +328,7 @@ export class Game {
 
   /**
    * 퀵 핸즈: i번째 세트 시작 (고른 시간이 지나면 다음 방향 박스로). 처음 세트는 알림 없이.
-   * 바뀔 때는 소리만 — '6시 방향' 같은 글자는 플레이를 가려서 띄우지 않는다 (박스가 옮겨 가는 것으로 충분)
+   * 바뀔 때는 소리만 — '12시 방향' 같은 글자는 플레이를 가려서 띄우지 않는다 (박스가 옮겨 가는 것으로 충분)
    */
   _quickStage(i) {
     const first = this.quickSet === i;
@@ -604,7 +606,7 @@ export class Game {
         break;
       }
       case 'quick': {
-        if (this.stage !== this.quickSet) this._quickStage(this.stage); // 고른 시간이 지나면 다음 방향 박스로 (3시 → 6시 → 9시)
+        if (this.stage !== this.quickSet) this._quickStage(this.stage); // 고른 시간이 지나면 다음 방향 박스로 (3시 → 12시 → 9시)
         const z = this.zones[0];
         if (me && tracked) {
           if (discInRect(me, PUCK_R, z)) {

@@ -46,6 +46,8 @@ export const EDGE_THIN = 0.8;
 // 길쭉한 덩어리라도 안에 퍽만 한 원(깊이 비 이 이상)이 온전히 들어가면 퍽 + 붙은 샤프트 토막 (2026-11-29 녹화: 홀로 있는 퍽 0.8~0.97,
 // 토막이 붙은 퍽도 같음. 샤프트만은 0.5 아래). EDGE_THIN 과 같은 '퍽이 온전히 들어감' 기준
 export const CORE_FULL = 0.8;
+// 색도(색 이름)로 비교하는 최소 채널 차이 (가장 밝은 채널 - 가장 어두운 채널). 테이프·색 퍽(주황 227, 파랑 66)은 넘고, 살짝 색을 띤 검정 퍽(24)은 못 넘는다
+export const CHROMA_MIN = 40;
 const EDGE_K = 0.5;
 // 스틱은 게임 영역 가장자리 띠(처리 px)를 읽지 않는다: 영역 테두리에 걸친 바깥 바닥·벽·판 끝 선이 테이프 색으로 잡혀
 // 블레이드 대신 '테두리 줄'이 스틱으로 잡히고, 블레이드로 잇는 퍽이 그 줄(판 위쪽 끝)로 튀던 문제. 블레이드는 띠보다 커서 걸쳐도 잡힌다
@@ -698,7 +700,9 @@ export class Vision {
       for (let x = x0, i = y * W + x0; x <= x1; x++, i++) { const v = (mask[i] || (br !== null && br[i] === 2)) && B[i] > t ? 1 : 0; B[i] = v; thin += v; }
     }
     if (!thin) return 0;
-    // 4) 가는 부분을 4-연결 덩어리로 묶어, 길이(테두리 대각선)가 그 자리 퍽 지름 × THIN_LONG 이상이면 지운다
+    // 4) 가는 부분을 8-연결 덩어리로 묶어, 길이(테두리 대각선)가 그 자리 퍽 지름 × THIN_LONG 이상이면 지운다.
+    //    8-연결: 비스듬한 1~2px 줄(블레이드·샤프트 테두리)은 계단처럼 대각선으로만 이어져, 4-연결로 묶으면 짧은 토막들로 끊겨 하나도 지워지지 않고
+    //    퍽 옆에 남아 퍽에 붙었다 (2026-11-30 녹화: 스틱을 지정하지 않아 파랑 블레이드 테두리가 퍽 색)
     const stack = this.stack, list = this.list;
     let removed = 0;
     for (let y = y0; y <= y1; y++) for (let x = x0, i = y * W + x0; x <= x1; x++, i++) {
@@ -709,10 +713,15 @@ export class Vision {
         const j = stack[--sp], jx = j % W, jy = (j - jx) / W;
         list[n++] = j; sy += jy;
         if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
-        if (jx > x0 && B[j - 1] === 1) { B[j - 1] = 2; stack[sp++] = j - 1; }
-        if (jx < x1 && B[j + 1] === 1) { B[j + 1] = 2; stack[sp++] = j + 1; }
-        if (jy > y0 && B[j - W] === 1) { B[j - W] = 2; stack[sp++] = j - W; }
-        if (jy < y1 && B[j + W] === 1) { B[j + W] = 2; stack[sp++] = j + W; }
+        const l = jx > x0, r = jx < x1, u = jy > y0, d = jy < y1;
+        if (l && B[j - 1] === 1) { B[j - 1] = 2; stack[sp++] = j - 1; }
+        if (r && B[j + 1] === 1) { B[j + 1] = 2; stack[sp++] = j + 1; }
+        if (u && B[j - W] === 1) { B[j - W] = 2; stack[sp++] = j - W; }
+        if (d && B[j + W] === 1) { B[j + W] = 2; stack[sp++] = j + W; }
+        if (u && l && B[j - W - 1] === 1) { B[j - W - 1] = 2; stack[sp++] = j - W - 1; }
+        if (u && r && B[j - W + 1] === 1) { B[j - W + 1] = 2; stack[sp++] = j - W + 1; }
+        if (d && l && B[j + W - 1] === 1) { B[j + W - 1] = 2; stack[sp++] = j + W - 1; }
+        if (d && r && B[j + W + 1] === 1) { B[j + W + 1] = 2; stack[sp++] = j + W + 1; }
       }
       if (Math.hypot(maxx - minx + 1, maxy - miny + 1) >= THIN_LONG * 2 * R * rs[Math.round(sy / n)]) {
         for (let k = 0; k < n; k++) mask[list[k]] = 0;
@@ -1353,7 +1362,9 @@ export function makeMatcher(model, tol) {
   const { r, g, b } = model;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
   const sat = mx > 0 ? (mx - mn) / mx : 0;
-  if (sat > 0.35 && mx > 60) {
+  // 색도 비교는 진짜 색 있는 물체만 (채널 차이 CHROMA_MIN 이상). 검정 퍽이 카메라 색 때문에 살짝 초록·파랑을 띠면
+  // (2026-11-30 녹화: rgb(41,65,54), 채도 0.37 · 차이 24) 색도로만 비교해 밝기를 보지 않아, 베이지 매트 가장자리·밝은 회색까지 '퍽 색'이 됐다
+  if (sat > 0.35 && mx > 60 && mx - mn >= CHROMA_MIN) {
     const sum = r + g + b;
     const tolC = tol * 0.6;
     return {

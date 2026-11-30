@@ -6,7 +6,7 @@
 <canvas id="scene" width="640" height="480"></canvas>
 <canvas id="arcade" width="1280" height="720"></canvas>
 <script type="module">
-  import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, stickSizeUnknown, stickArea } from '../src/vision.js';
+  import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, darkCut, stickSizeUnknown, stickArea } from '../src/vision.js';
   import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX } from '../src/autotune.js';
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
@@ -2039,6 +2039,27 @@
         check('SH14 a black puck with a slight color tint is matched by brightness too (the beige mat edge is not puck); real colored tape still by hue',
           !mD.chroma && !matchPixel(mD, 182, 177, 165) && matchPixel(mD, 45, 66, 58) && blue.chroma && orange.chroma && shadowCut(dark, mD, 230) > 0,
           { chroma: mD.chroma, beige: matchPixel(mD, 182, 177, 165), blue: blue.chroma, cut: shadowCut(dark, mD, 230) });
+      }
+      // SH15 2026-11-30 녹화: 퍽 색 허용 오차를 크게(140~180) 키우면 영역 위쪽 끝에 들어온 손(피부·손 그림자, rgb(113,91,82) 안팎)이
+      //      그림자 문턱 바로 아래 밝기라 퍽 색이 되어 퍽으로 잡혔다 (그 뒤 추적이 영역 위쪽 끝으로 흘러감).
+      //      진짜 퍽 덩어리에는 퍽 자신의 밝기 가까이 어두운 픽셀(어두운 속)이 꼭 있다 — 없으면 퍽 후보에서 뺀다
+      {
+        const mkPale = (o = {}) => {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+          c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
+          if (o.pale) { c.fillStyle = 'rgb(80,66,58)'; c.beginPath(); c.ellipse(o.pale.x, o.pale.y, 30, 24, 0, 0, Math.PI * 2); c.fill(); }
+          if (o.P) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(o.P.x, o.P.y, o.P.r, o.P.r * 0.8, 0, 0, Math.PI * 2); c.fill(); }
+          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+          return { cv: out, P: o.P };
+        };
+        const v15 = (sc) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(sc.cv, base); return { r: v.process(sc.cv, sT), v }; };
+        const a15 = v15(mkPale({ pale: { x: 640, y: 360 } }));
+        const P15 = { x: 400, y: 360, r: 30 }, b15 = v15(mkPale({ pale: { x: 900, y: 360 }, P: P15 }));
+        const at15 = b15.r.puck ? +Math.hypot(b15.r.puck.x - P15.x * k, b15.r.puck.y - P15.y * k).toFixed(2) : null;
+        const m15 = makeMatcher(puckModel, TOL), paleCol = matchPixel(m15, 80, 66, 58), dc = darkCut(puckModel, 232);
+        check('SH15 a mid-dark blob with no dark core (a hand in the area at a high puck tolerance) is not the puck; the real puck next to it is',
+          paleCol && !a15.r.puck && at15 !== null && at15 < 1.5 && !b15.r.puck.doubtful && dc > 0 && dc < shadowCut(puckModel, m15, 232),
+          { paleCol, alone: a15.r.puck && [+a15.r.puck.x.toFixed(1), +a15.r.puck.y.toFixed(1)], at: at15, dark: a15.v.darkCut, cut: a15.v.shadow });
       }
       // 영역 테두리 장면 (영역 = 화면 전체 모드의 사각형, 위쪽 변이 y≈14): 테이프 색 띠·샤프트 끝 토막·반쯤 걸친 퍽
       const mkE = (o = {}) => {

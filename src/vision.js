@@ -61,6 +61,12 @@ export const STICK_GUESS = 2;
 export const SHADOW_STEP = 0.3;
 const SHADOW_MIN_FLOOR = 110;
 const SHADOW_MIN_RATIO = 2.2;
+// 어두운 속: 무채색 퍽 덩어리에는 퍽 자신의 밝기(바닥 대비 비율 rp) 가까이 어두운 픽셀이 꼭 있다. 그림자 문턱 바로 아래의 중간 밝기
+// 픽셀만으로 된 덩어리(영역 끝에 들어온 손·피부, 손·몸의 짙은 그림자)는 퍽 색 허용 오차를 크게(100 넘게) 키웠을 때만 퍽 색이 된다.
+// 그림자 거르기가 켜져 있을 때, 덩어리 픽셀 중 rp 에서 바닥 쪽으로 DARK_STEP 안쪽인 픽셀이 DARK_MIN 보다 적으면 퍽 후보에서 뺀다.
+// 2026-11-30 녹화(흰 매트, rp 0.22, 문턱 0.34): 진짜 퍽은 덩어리의 55% 넘게가 어두운 속(1,583 프레임 모두), 영역 위쪽 끝의 손은 4% 아래
+export const DARK_STEP = 0.15;
+export const DARK_MIN = 0.1;
 const LUMA_GX = 8, LUMA_GY = 6; // 바닥 밝기를 재는 칸 (영역을 가로 8 × 세로 6)
 
 export class Vision {
@@ -102,6 +108,7 @@ export class Vision {
     n = Math.max(n, this.PW * this.PH);
     if (!reset && this.puckMask && this.puckMask.length >= n) return;
     this.puckMask = new Uint8Array(n);
+    this.darkMask = new Uint8Array(n); // 퍽 색 픽셀 중 '어두운 속' (퍽 자신의 밝기 가까이, DARK_STEP)
     this.stickMask = new Uint8Array(n);
     this.stack = new Int32Array(n);
     this.list = new Int32Array(n);   // 가는 줄 지우기: 한 덩어리의 픽셀 번호
@@ -321,6 +328,10 @@ export class Vision {
     const fl = this._floorLuma(d, W, H, scan, y0, y1);
     const pCut = fl ? shadowCut(pm, pMatch, fl.global) : 0, sCut = fl && sMatch ? shadowCut(sm, sMatch, fl.global) : 0;
     this.shadow = { puck: +pCut.toFixed(3), stick: +sCut.toFixed(3), floor: fl ? fl.global : 0 }; // 확인용 (테스트·콘솔)
+    // 어두운 속 문턱 (그림자 거르기가 켜져 있을 때만): 이 비율 이하인 퍽 색 픽셀을 darkMask 에 표시해 덩어리마다 센다
+    const pDark = pCut ? darkCut(pm, fl.global) : 0, darkMask = this.darkMask;
+    this.darkCut = +pDark.toFixed(3);
+    if (pDark) darkMask.fill(0, 0, W * H);
     // 칠해진 테두리 (가는 줄 지우기·스틱 정리를 그 안에서만)
     const pb = { x0: W, y0: H, x1: -1, y1: -1 }, sbb = { x0: W, y0: H, x1: -1, y1: -1 };
     // 스틱을 읽는 행별 x 범위: 영역을 STICK_EDGE 만큼 안쪽으로 줄인 사각형 (가장자리 띠의 테이프 색은 스틱도 퍽도 아님)
@@ -335,7 +346,7 @@ export class Vision {
         let mp = matchPixel(pMatch, r, g, b), ms = !!sMatch && matchPixel(sMatch, r, g, b);
         if ((mp && pCut) || (ms && sCut)) {
           const k = (0.299 * r + 0.587 * g + 0.114 * b) / fl.val[lrow + fl.cx[x]]; // 그 자리 바닥 대비 밝기
-          if (mp && pCut && k > pCut) mp = false;
+          if (mp && pCut) { if (k > pCut) mp = false; else if (k <= pDark) darkMask[i] = 1; }
           if (ms && sCut && k > sCut) ms = false;
         }
         if (mp && ms && exclusive) { if (colorDist2(r, g, b, pKey) <= colorDist2(r, g, b, sKey)) ms = false; else mp = false; }
@@ -404,7 +415,7 @@ export class Vision {
     if (last) { const sp = Math.hypot(last.vx, last.vy) / PW; maxA *= 1 + Math.min(1.5, sp / 0.02); }
     // 영역 테두리에 걸친 덩어리(c.edge): 영역 밖에서 들어온 것(스틱 샤프트 윗부분·발)이거나 반쯤 나간 퍽
     const scanP = quadScanlines(insetQuad(quadH, PUCK_EDGE * roi.sx), H);
-    const comps = mergeClose(components(puckMask, Math.max(2, Math.floor((last ? minNear : minA) * 0.6)), { depth: depthOK ? this.dtA : null, scan: scanP }), 2);
+    const comps = mergeClose(components(puckMask, Math.max(2, Math.floor((last ? minNear : minA) * 0.6)), { depth: depthOK ? this.dtA : null, scan: scanP, dark: pDark ? darkMask : null }), 2);
     const rP = Math.sqrt(expArea / Math.PI), rsc = this._rsc;
 
     // 추적 게이트: 예측 위치 + 탐색 반경. 스틱이 퍽 근처면(타격 직후) 반경 확대
@@ -435,6 +446,8 @@ export class Vision {
         const ratio = c.area / last.area;
         if (ratio < (near ? 0.15 : 0.4) || ratio > 2.5) continue;
       }
+      // 어두운 속이 없는 덩어리(손·피부·짙은 그림자): 퍽이 아니다 (퍽 색 허용 오차를 크게 키웠을 때 영역 끝에서 잡히던 것)
+      if (pDark && c.darkFrac !== undefined && c.darkFrac < DARK_MIN) continue;
       const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
       const fill = Math.min(1, c.area / (bw * bh));
       const aspect = Math.min(bw, bh) / Math.max(bw, bh);
@@ -601,10 +614,11 @@ export class Vision {
    * 마스크(1)를 4-연결 덩어리로 (지나간 픽셀은 2). extra (퍽만):
    *  depth — 안쪽 거리 배열(_dropThin 의 챔퍼 3-4): 덩어리마다 가장 깊은 값 c.depth (퍽 크기 원이 들어가는지)
    *  scan  — 행별 x 범위(영역을 조금 줄인 것): 그 밖 픽셀이 있으면 c.edge (영역 테두리에 걸친 덩어리)
+   *  dark  — 어두운 속 표시(darkMask): 덩어리 픽셀 중 표시된 픽셀의 비율 c.darkFrac
    */
   _components(mask, bounds, minArea, PW = this.PW, PH = this.PH, extra = null) {
     const { stack } = this;
-    const depth = extra?.depth || null, scan = extra?.scan || null;
+    const depth = extra?.depth || null, scan = extra?.scan || null, dark = extra?.dark || null;
     const comps = [];
     const bx0 = Math.max(0, Math.floor(bounds.x0)), bx1 = Math.min(PW - 1, Math.ceil(bounds.x1));
     const by0 = Math.max(0, Math.floor(bounds.y0)), by1 = Math.min(PH - 1, Math.ceil(bounds.y1));
@@ -615,7 +629,7 @@ export class Vision {
         let sp = 0;
         stack[sp++] = start;
         mask[start] = 2;
-        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false, dsx: 0, dsy: 0, dn: 0 };
+        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false, dsx: 0, dsy: 0, dn: 0, dk: 0 };
         while (sp > 0) {
           const i = stack[--sp];
           const px = i % PW, py = (i - px) / PW;
@@ -623,6 +637,7 @@ export class Vision {
           // 가장 깊은 곳(안쪽 거리가 가장 큰 픽셀들)의 가운데 = 덩어리 안에 들어가는 가장 큰 원의 가운데 (퍽에 샤프트 토막이 붙어도 퍽 가운데)
           if (depth !== null) { const dv = depth[i]; if (dv > c.depth) { c.depth = dv; c.dsx = px; c.dsy = py; c.dn = 1; } else if (dv === c.depth && dv > 0) { c.dsx += px; c.dsy += py; c.dn++; } }
           if (scan !== null && !c.edge) { const a = scan[py * 2]; if (a < 0 || px < a || px > scan[py * 2 + 1]) c.edge = true; }
+          if (dark !== null && dark[i]) c.dk++;
           if (px < c.minx) c.minx = px; if (px > c.maxx) c.maxx = px;
           if (py < c.miny) c.miny = py;
           if (py > c.maxy) { c.maxy = py; c.bxsum = px; c.bxn = 1; } else if (py === c.maxy) { c.bxsum += px; c.bxn++; }
@@ -631,6 +646,7 @@ export class Vision {
           if (py > 0 && mask[i - PW] === 1) { mask[i - PW] = 2; stack[sp++] = i - PW; }
           if (py < PH - 1 && mask[i + PW] === 1) { mask[i + PW] = 2; stack[sp++] = i + PW; }
         }
+        if (dark !== null) c.darkFrac = c.dk / c.area;
         if (c.area >= minArea) comps.push(c);
       }
     }
@@ -1354,6 +1370,13 @@ export function shadowCut(model, matcher, floorY) {
   return rp + SHADOW_STEP * (1 - rp);
 }
 
+/** 어두운 속 문턱 (바닥 대비 비율): 물체 비율 rp 에서 바닥 쪽으로 DARK_STEP. 그림자 문턱(shadowCut)이 있을 때만 쓴다 */
+export function darkCut(model, floorY) {
+  const Yp = Math.max(16, 0.299 * model.r + 0.587 * model.g + 0.114 * model.b);
+  const rp = Math.min(1, Yp / floorY);
+  return rp + DARK_STEP * (1 - rp);
+}
+
 /**
  * 색 매처 생성. 채도가 높은 색(주황·파랑 테이프 등)은 조명 밝기에 따라 RGB가 크게 변하므로
  * 정규화 색도(r/(r+g+b), g/(r+g+b))로 비교해 허용 폭을 넓힌다. 어두운 색(검정 퍽)은 RGB 거리 사용.
@@ -1592,6 +1615,7 @@ export function mergeClose(comps, gap) {
       for (let j = i + 1; j < comps.length; j++) {
         const a = comps[i], c = comps[j];
         if (a.minx > c.maxx + gap || c.minx > a.maxx + gap || a.miny > c.maxy + gap || c.miny > a.maxy + gap) continue;
+        if (a.darkFrac !== undefined || c.darkFrac !== undefined) a.darkFrac = ((a.darkFrac ?? 1) * a.area + (c.darkFrac ?? 1) * c.area) / (a.area + c.area);
         a.area += c.area; a.sx += c.sx; a.sy += c.sy;
         if (a.sxx !== undefined && c.sxx !== undefined) { a.sxx += c.sxx; a.syy += c.syy; a.sxy += c.sxy; }
         if (c.depth > (a.depth || 0)) { a.depth = c.depth; a.dcx = c.dcx; a.dcy = c.dcy; a.dn = c.dn; }

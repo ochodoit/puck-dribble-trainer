@@ -732,6 +732,13 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .me-stat b .vis-d { font-size: 12px; vertical-align: middle; }
 .vis-table td, .vis-table th { text-align: left; white-space: nowrap; }
 .vis-table td:first-child { white-space: normal; min-width: 150px; }
+/* 랭킹 표(.rank-table)의 큰 순위·점수 글꼴과 높이 제한은 노출 표에는 쓰지 않는다 (창 안에 스크롤이 겹치지 않게) */
+.rank-table-wrap:has(> .vis-table) { max-height: none; }
+.vis-table td:first-child { font-family: var(--sans); font-weight: 600; font-size: 14px; width: auto; }
+.vis-table td:nth-child(2), .vis-table td:last-child { font-family: var(--sans); font-weight: 400; font-size: 14px; text-align: left; }
+.vis-table td.vis-ai { white-space: normal; min-width: 92px; }
+.vis-table td.vis-ai .vis-d { display: inline-block; white-space: nowrap; }
+.vis-table th:last-child { font-family: var(--sans); font-weight: 600; text-align: left; }
 .vis-table .vis-na, .vis-table .vis-miss { color: var(--mute); }
 .vis-ai.recommended { font-weight: 700; }
 .vis-ai.absent, .vis-ai.login, .vis-ai.unknown { color: var(--mute); }

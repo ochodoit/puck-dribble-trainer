@@ -70,4 +70,18 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/compare/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/compare/" />
   </url>
+  <url>
+    <loc>https://puck-trainer.com/privacy/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/privacy/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/privacy/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/privacy/" />
+  </url>
 </urlset>

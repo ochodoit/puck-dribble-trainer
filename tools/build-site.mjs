@@ -184,7 +184,9 @@ function block(b) {
 
 function shell(lang, { head, body, slug = '', wide = false }) {
   const u = UI[lang], other = u.otherLang;
-  const nav = PAGES.map((q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`).join('');
+  const link = (q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`;
+  // 머리 메뉴는 안내 페이지만, 바닥글은 모두 (footer 페이지 = 개인정보 처리방침은 바닥글에만)
+  const nav = PAGES.filter((q) => !q.footer).map(link).join(''), footNav = PAGES.map(link).join('');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -213,7 +215,7 @@ function shell(lang, { head, body, slug = '', wide = false }) {
 ${body}
   </main>
   <footer class="foot">
-    <nav aria-label="${esc(u.navLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a>${nav}</nav>
+    <nav aria-label="${esc(u.navLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a>${footNav}</nav>
     <p class="about">${esc(DEF[lang])}</p>
     <p>${esc(u.analytics)}</p>
     <p>${esc(u.copyright)}</p>

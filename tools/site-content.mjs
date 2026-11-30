@@ -8,7 +8,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-11-30', guide: '2026-11-27', games: '2026-11-30', faq: '2026-11-30', compare: '2026-11-30' };
+export const UPDATED = { '': '2026-11-30', guide: '2026-11-27', games: '2026-11-30', faq: '2026-11-30', compare: '2026-11-30', privacy: '2026-11-30' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -353,7 +353,7 @@ export const PAGES = [
         ['가입 코드는 어떻게 받나요?', '정회원 친구의 초대 링크로 바로 가입할 수 있어요(한 사람이 3명까지). 링크가 없으면 게스트로 한 판을 끝내 보세요. 결과 화면에 가입 방법이 나오고, SNS에 영상을 올릴 필요는 없습니다.'],
         ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어를 지원하며, 7가지 게임을 모두 무료로 합니다. Stick Control·Hockey Home·Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
         ['영어로도 되나요?', '네. 첫 화면의 English 버튼을 누르거나 puck-trainer.com/en/ 으로 들어오세요.'],
-        ['개인정보는 어떻게 다루나요?', '가입할 때 별명·국가·팀·나이·스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명·나이 같은 개인정보는 보내지 않아요.'],
+        ['개인정보는 어떻게 다루나요?', '가입할 때 아이디·비밀번호·별명·국가·팀·나이·스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명·나이 같은 개인정보는 보내지 않아요. 받는 정보·보관 기간·지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
       ],
     },
     en: {
@@ -385,7 +385,7 @@ export const PAGES = [
         ['How do I get an invite code?', 'Get an invite link from a member friend (each member can invite 3 people). No link? Finish one game as a guest: the result screen shows how to join. You never need to post a video on social media.'],
         ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in Korean and English, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the first screen, or open puck-trainer.com/en/.'],
-        ['How is my personal data handled?', 'We only ask for a nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages.'],
+        ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
       ],
     },
   },
@@ -493,6 +493,192 @@ export const PAGES = [
             '**Language**: if a child plays alone, a screen in their language helps.',
             '**Floor and puck color**: all camera tracking needs a puck that clearly differs from the floor. Black or orange on a white floor, white or neon on a dark one.',
           ]]],
+      ],
+    },
+  },
+  {
+    // 개인정보 처리방침 (개인정보 보호법 제30조의 항목을 이 서비스에 맞게). 받는 정보·보관·맡기는 곳이 바뀌면(새 기능)
+    // 여기와 UPDATED.privacy·시행일을 함께 고친다. footer: 머리 메뉴에는 넣지 않고 바닥글·첫 화면 링크·가입 화면에서 연다
+    slug: 'privacy',
+    footer: true,
+    ko: {
+      nav: '개인정보 처리방침',
+      title: '개인정보 처리방침 | 퍽 드리블 트레이너',
+      description: '퍽 드리블 트레이너가 받는 정보(아이디·별명·나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.',
+      h1: '개인정보 처리방침',
+      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 11월 30일.',
+      sections: [
+        ['한눈에 보기',
+          ['ul', [
+            '**게스트로 플레이하면** 서비스가 받는 개인정보가 없습니다. 설정과 최고 기록은 이 기기(브라우저)에만 남아요.',
+            '**가입할 때는** 아이디·비밀번호·별명·국가·팀·나이·스틱 방향(등번호는 선택)만 받습니다. 메일 주소·전화번호·실명은 받지 않습니다.',
+            '**카메라 영상은** 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않습니다. 예외는 하나, 회원이 **인식 오류 장면 보내기**를 켜고 결과 화면에서 직접 보낸 장면입니다.',
+            '광고를 하지 않고, 개인정보를 팔거나 다른 곳에 넘기지 않습니다.',
+          ]]],
+        ['받는 정보와 쓰는 곳',
+          ['table', {
+            head: ['구분', '받는 정보', '쓰는 곳', '보관 기간'],
+            rows: [
+              ['회원 가입·로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드·가입 경로·회원 번호·가입 시각', '회원 확인, 랭킹·커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'],
+              ['랭킹·커뮤니티 (모두에게 보임)', '별명, 팀, 국가, 연령대, 등번호, 모드별 최고 기록·플레이 수, 쓴 글·도전 기록·응원', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
+              ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력·기록)', '탈퇴할 때까지'],
+              ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
+              ['인식 오류 장면 (선택, 동의한 회원만)', '판(영역) 부분만 자른 낮은 화질 장면 몇 초와 프레임마다의 인식 결과, 별명·회원 번호, 보낸 시각', '퍽 인식 고치기', '확인한 뒤 지움 (30일이 지난 장면은 지움). 동의를 끄면 바로 지움'],
+              ['휴대폰 카메라 연결 (쓸 때만)', '연결 코드, 두 기기를 잇는 연결 정보 (네트워크 주소가 들어 있을 수 있음)', '휴대폰을 카메라로 연결', '연결을 끝내면 지움 (늦어도 2시간 뒤에는 쓸 수 없음)'],
+              ['방문 통계 (Google 애널리틱스)', '본 페이지, 플레이한 게임·시간·점수, 인식 품질 숫자, 기기·브라우저 종류, 대략적인 지역(나라·도시), 쿠키 식별자', '방문·플레이 통계, 서비스 개선', 'Google 애널리틱스의 데이터 보관 설정에 따름 (최대 14개월)'],
+            ],
+          }],
+          '비밀번호는 Google Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다. 로그인에는 아이디로 만든 가상 주소를 쓰고, 실제 메일 주소는 받지 않습니다.',
+          '휴대폰 카메라 영상은 두 기기 사이에 직접 전달되고 서버에 저장되지 않습니다. 연결할 때 Google의 STUN 서버로 네트워크 주소를 확인합니다.',
+          '설정(퍽·스틱 색, 영역), 최고 기록, 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
+        ['만 14세 미만 아동',
+          '만 14세 미만 아동은 보호자와 함께 가입해 주세요. 보호자는 아이의 정보를 보거나, 고치거나, 지우도록(탈퇴) 요청할 수 있습니다. 인식 오류 장면 보내기는 만 14세 미만이면 보호자가 함께 읽고 동의해야 켜집니다.'],
+        ['다른 곳에 주거나 맡기는 경우',
+          '서비스는 개인정보를 다른 사람이나 회사에 제공하지 않습니다. 법령에 따라 수사기관 등이 요구하는 경우만 예외입니다. 서비스를 운영하려고 아래 회사의 서비스를 씁니다 (개인정보 처리 위탁).',
+          ['table', {
+            head: ['맡기는 곳', '맡기는 일'],
+            rows: [
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보·랭킹·커뮤니티·의견·인식 오류 장면 저장), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)'],
+              ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', '웹사이트 파일 전달 (GitHub Pages)'],
+            ],
+          }]],
+        ['나라 밖으로 옮겨지는 정보',
+          'Google과 GitHub의 서버는 나라 밖(미국 등)에 있어, 서비스를 쓰는 동안 아래 정보가 네트워크로 옮겨집니다. 원하지 않으면 가입하지 않고 게스트로 플레이하거나 브라우저에서 쿠키를 막을 수 있습니다 (게스트도 게임은 모두 할 수 있어요).',
+          ['table', {
+            head: ['받는 곳', '나라', '옮기는 정보', '때·방법', '보관 기간'],
+            rows: [
+              ['Google LLC', '미국 등 (Google 데이터센터가 있는 나라)', '위 표의 회원 정보·기록·의견·인식 오류 장면, 방문 통계', '서비스를 쓸 때마다 네트워크로 (HTTPS)', '위 표의 보관 기간과 같음'],
+              ['GitHub, Inc.', '미국', '사이트를 열 때의 접속 기록 (IP 주소 등)', '사이트를 열 때 (HTTPS)', 'GitHub 정책에 따름'],
+            ],
+          }]],
+        ['지우는 때와 방법',
+          '탈퇴하거나 보관 기간이 끝나면 지체 없이 지웁니다. 서버의 정보는 되살릴 수 없게 지우고, 이 기기에 남은 정보는 브라우저의 사이트 데이터 지우기로 지울 수 있습니다.'],
+        ['내 정보를 보고 고치고 지우는 방법',
+          ['ul', [
+            '**내 정보** 화면에서 등번호·국가·팀·나이·스틱 방향을 고치고, 인식 오류 장면 보내기를 켜거나 끌 수 있습니다 (끄면 보낸 장면도 지워져요). 별명과 아이디는 바꿀 수 없습니다.',
+            '열람·정정·삭제·처리정지·탈퇴는 아래 문의처로 요청해 주세요. 본인인지 확인한 뒤 10일 안에 처리하고 결과를 알려 드립니다.',
+            '탈퇴하면 프로필, 아이디·별명 등록, 내 정보 기록, 의견, 보낸 장면, 로그인 계정을 지웁니다. 랭킹 기록과 커뮤니티 글도 지우길 원하면 함께 알려 주세요.',
+            '보호자는 만 14세 미만 아이의 정보에 대해 같은 요청을 할 수 있습니다.',
+          ]]],
+        ['자동으로 모이는 정보 (쿠키)',
+          ['ul', [
+            '공식 주소(puck-trainer.com)에서만 Google 애널리틱스가 쿠키를 써서 방문을 셉니다. 광고 신호(Google 신호)와 광고 맞춤설정은 꺼 두었고, 별명·나이 같은 개인정보는 보내지 않습니다.',
+            '원하지 않으면 브라우저 설정에서 쿠키를 막거나 [Google 애널리틱스 차단 부가기능](https://tools.google.com/dlpage/gaoptout)을 쓰세요. 막아도 게임은 그대로 됩니다.',
+            '로그인 상태·설정·기록을 이 기기에 남기려고 브라우저 저장소(localStorage·IndexedDB)를 씁니다.',
+          ]]],
+        ['안전하게 지키는 방법',
+          ['ul', [
+            '모든 통신은 HTTPS로 암호화합니다.',
+            '비밀번호는 Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다.',
+            '데이터베이스 보안 규칙으로 나이·가입 코드가 든 프로필은 본인과 운영자만 읽고, 다른 사람에게 보이는 랭킹·글에는 별명·팀·국가·연령대·등번호만 남깁니다.',
+            '운영자 화면은 운영자 계정만 열 수 있습니다.',
+          ]]],
+        ['개인정보 보호책임자와 문의',
+          ['ul', [
+            '개인정보 보호책임자: 퍽 드리블 트레이너 운영자 (ochodoit)',
+            '메일: ochodoit(at)gmail.com — 첫 화면의 **문의 · 개발자에게 연락하기** 버튼으로도 보낼 수 있어요.',
+            '공식 인스타그램: [@puck_trainer](https://www.instagram.com/puck_trainer/) (DM)',
+          ]]],
+        ['도움을 받을 수 있는 곳',
+          '개인정보 침해에 대한 상담이나 신고는 아래 기관에도 할 수 있습니다.',
+          ['ul', [
+            '개인정보분쟁조정위원회: 1833-6972, [www.kopico.go.kr](https://www.kopico.go.kr)',
+            '개인정보침해신고센터: 국번 없이 118, [privacy.kisa.or.kr](https://privacy.kisa.or.kr)',
+            '대검찰청: 국번 없이 1301, [www.spo.go.kr](https://www.spo.go.kr)',
+            '경찰청: 국번 없이 182, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
+          ]]],
+        ['바뀔 때',
+          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 11월 30일부터 시행합니다.'],
+      ],
+    },
+    en: {
+      nav: 'Privacy policy',
+      title: 'Privacy Policy | Puck Dribble Trainer',
+      description: 'What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.',
+      h1: 'Privacy policy',
+      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 30 November 2026. The Korean version is the official one; this English version is for reference.',
+      sections: [
+        ['At a glance',
+          ['ul', [
+            '**If you play as a guest**, the service collects no personal data. Settings and best scores stay on your device (in the browser).',
+            '**When you join**, we only ask for a login ID, password, nickname, country, team, age and stick side (jersey number is optional). We never ask for an email address, phone number or real name.',
+            '**The camera video** is only used on your device to find the puck. It is never saved or uploaded, with one exception: clips a member sends from the result screen after turning on **Send recognition error clips**.',
+            'There are no ads, and we never sell or hand over personal data.',
+          ]]],
+        ['What we collect and why',
+          ['table', {
+            head: ['Area', 'What we collect', 'Why', 'How long we keep it'],
+            rows: [
+              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'],
+              ['Leaderboards and community (public)', 'Nickname, team, country, age group, jersey number, best score and play count per mode, posts, challenge records and cheers', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
+              ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
+              ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
+              ['Recognition error clips (optional, members who opt in)', 'A few seconds of low-quality video cropped to the play area, the recognition result for each frame, nickname, member number, time sent', 'Improving puck recognition', 'Deleted after review (clips older than 30 days are deleted). Deleted at once when you turn the option off'],
+              ['Phone camera connection (only when used)', 'Connection code and the connection details that link the two devices (these may include network addresses)', 'Using a phone as the camera', 'Deleted when the connection ends (unusable after 2 hours at the latest)'],
+              ['Visit statistics (Google Analytics)', 'Pages viewed, games played with time and score, recognition quality numbers, device and browser type, approximate location (country and city), a cookie ID', 'Visit and play statistics, improving the service', 'As set in Google Analytics data retention (up to 14 months)'],
+            ],
+          }],
+          'Passwords are stored encrypted by Google Firebase Authentication; even the operator cannot see them. Logging in uses a made-up address built from your login ID, so we never receive a real email address.',
+          'Phone camera video goes directly between the two devices and is never stored on a server. While connecting, the devices look up their network addresses with Google STUN servers.',
+          'Settings (puck and stick colors, area), best scores, recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. Clearing the site data in your browser removes them.'],
+        ['Children under 14',
+          'Children under 14 should join together with a parent or guardian. A parent or guardian can ask to see, correct or delete (close) the child’s account. Sending recognition error clips can only be turned on for a child under 14 when a parent or guardian has read and agreed to it with them.'],
+        ['Sharing and processors',
+          'The service does not give personal data to anyone else, except when the law requires it (for example, a request from investigators). To run the service we use the following companies (processors).',
+          ['table', {
+            head: ['Processor', 'What they do'],
+            rows: [
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, feedback, recognition error clips), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)'],
+              ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', 'Serving the website files (GitHub Pages)'],
+            ],
+          }]],
+        ['Transfers outside Korea',
+          'Google and GitHub run servers outside Korea (such as in the United States), so the data below travels over the network while you use the service. If you do not want this, you can play as a guest without joining, or block cookies in your browser (guests can play every game).',
+          ['table', {
+            head: ['Recipient', 'Country', 'Data', 'When and how', 'How long'],
+            rows: [
+              ['Google LLC', 'United States and other countries with Google data centers', 'Member data, records, feedback and recognition error clips listed above, visit statistics', 'Each time you use the service, over the network (HTTPS)', 'Same as the table above'],
+              ['GitHub, Inc.', 'United States', 'Access logs when you open the site (such as IP address)', 'When you open the site (HTTPS)', 'Per GitHub’s policy'],
+            ],
+          }]],
+        ['When and how we delete data',
+          'When you leave or a retention period ends, we delete the data without delay. Data on the server is deleted so it cannot be recovered; data on your device can be removed by clearing the site data in your browser.'],
+        ['Seeing, correcting and deleting your data',
+          ['ul', [
+            'On the **My info** screen you can change your jersey number, country, team, age and stick side, and turn recognition error clips on or off (turning it off also deletes the clips you sent). Nicknames and login IDs cannot be changed.',
+            'To see, correct, delete or stop the processing of your data, or to close your account, contact us below. We check that it is you and handle the request within 10 days.',
+            'When you leave, we delete your profile, your login ID and nickname registration, My info records, feedback, clips you sent and your login account. Tell us if you also want your leaderboard records and community posts deleted.',
+            'A parent or guardian can make the same requests for a child under 14.',
+          ]]],
+        ['Data collected automatically (cookies)',
+          ['ul', [
+            'Only on the official address (puck-trainer.com), Google Analytics uses cookies to count visits. Google signals and ad personalization are turned off, and no personal details such as nicknames or ages are sent.',
+            'If you prefer, block cookies in your browser settings or use the [Google Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout). The game works the same either way.',
+            'We use browser storage (localStorage and IndexedDB) to keep your login state, settings and records on your device.',
+          ]]],
+        ['How we keep data safe',
+          ['ul', [
+            'All traffic is encrypted with HTTPS.',
+            'Passwords are stored encrypted by Firebase Authentication; even the operator cannot see them.',
+            'Database security rules let only you and the operator read your profile (which holds your age and invite code). Public leaderboards and posts only show nickname, team, country, age group and jersey number.',
+            'Only operator accounts can open the operator screen.',
+          ]]],
+        ['Privacy officer and contact',
+          ['ul', [
+            'Privacy officer: the operator of Puck Dribble Trainer (ochodoit)',
+            'Email: ochodoit(at)gmail.com. You can also use the **Contact the developer** button on the first screen.',
+            'Official Instagram: [@puck_trainer](https://www.instagram.com/puck_trainer/) (DM)',
+          ]]],
+        ['Where else to get help (Korea)',
+          'You can also ask the following Korean public bodies for advice about, or to report, a privacy problem.',
+          ['ul', [
+            'Personal Information Dispute Mediation Committee: +82 1833-6972, [www.kopico.go.kr](https://www.kopico.go.kr)',
+            'Personal Information Infringement Report Center (KISA): 118 in Korea, [privacy.kisa.or.kr](https://privacy.kisa.or.kr)',
+            'Supreme Prosecutors’ Office: 1301 in Korea, [www.spo.go.kr](https://www.spo.go.kr)',
+            'Korean National Police Agency: 182 in Korea, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
+          ]]],
+        ['Changes',
+          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 30 November 2026.'],
       ],
     },
   },

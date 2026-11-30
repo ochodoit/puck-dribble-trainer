@@ -650,6 +650,7 @@ export const EN = {
   "결과 화면에서 '개발자에게 보내기'를 누를 때만 보내요. 저절로 보내지는 것은 없어요.": "It is sent only when you press 'Send to the developer' on the result screen. Nothing is sent automatically.",
   '개발자만 보고, 인식을 고치는 데만 써요. 확인한 뒤 지워요.': 'Only the developer sees it, and only to improve recognition. It is deleted after review.',
   '내 정보에서 언제든 끌 수 있고, 끄면 보낸 장면도 지워져요.': 'You can turn it off anytime in My info, and turning it off deletes what you sent.',
+  '개인정보 처리방침에서 자세히 보기': 'See the privacy policy for details',
   '보호자가 함께 읽고 동의했어요': 'A parent or guardian read this with me and agreed',
   '만 14세 미만은 꼭 필요해요': 'Required for players under 14',
   '인식 오류 장면 보내기': 'Send recognition error clips',
@@ -1137,6 +1138,7 @@ export const EN = {
   '7가지 게임': 'The 7 games',
   '자주 묻는 질문': 'FAQ',
   '다른 앱과 비교': 'Compare apps',
+  '개인정보 처리방침': 'Privacy policy',
   // 운영자 통계 · 방문 통계 안내
   '통계': 'Stats',
   '회원 기준(가입·출석·플레이)입니다. 방문자 수와 게스트 플레이는 Google 애널리틱스에서 봅니다.': 'Counted from member accounts (sign-ups, attendance, plays). Visitors and guest plays are in Google Analytics.',

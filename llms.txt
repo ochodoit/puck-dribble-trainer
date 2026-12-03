@@ -1,15 +1,17 @@
-# Puck Dribble Trainer (퍽 드리블 트레이너)
+# Puck Dribble Trainer (퍽 드리블 트레이너 · パックドリブルトレーナー)
 
 > Puck Dribble Trainer is a free web game that uses the camera on your phone, iPad or laptop to track your puck and stick, so you can train ice hockey stickhandling at home. There is no app to install: it runs in the browser.
 
 퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.
+
+パックドリブルトレーナーは、スマホ・iPad・ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。
 
 ## Key facts
 - Price: free to play. Members (joined with an invite code) also get leaderboards and community posting.
 - Devices: iPad and tablets, iPhone and Android phones, laptops with a webcam. Runs in a modern browser; can be added to the home screen.
 - Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
-- Languages: Korean (https://puck-trainer.com/) and English (https://puck-trainer.com/en/).
+- Languages: Korean (https://puck-trainer.com/), English (https://puck-trainer.com/en/) and Japanese (https://puck-trainer.com/ja/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
 ## The 7 games
@@ -22,9 +24,9 @@
 - **Free Practice** (자유 연습): Build your own course with numbered points and time every lap. Share it in the community and race other players. Trains: Any drill a coach wants · timed repetitions.
 
 ## Pages
-- [Play (English)](https://puck-trainer.com/en/) · [플레이 (한국어)](https://puck-trainer.com/)
-- [How to train hockey stickhandling at home](https://puck-trainer.com/en/guide/) · [집에서 하는 하키 스틱핸들링 훈련 가이드](https://puck-trainer.com/guide/)
-- [The 7 stickhandling games](https://puck-trainer.com/en/games/) · [7가지 스틱핸들링 게임](https://puck-trainer.com/games/)
-- [Frequently asked questions](https://puck-trainer.com/en/faq/) · [자주 묻는 질문](https://puck-trainer.com/faq/)
-- [Camera stickhandling apps compared](https://puck-trainer.com/en/compare/) · [카메라 스틱핸들링 앱·게임 비교](https://puck-trainer.com/compare/)
-- [Privacy policy](https://puck-trainer.com/en/privacy/) · [개인정보 처리방침](https://puck-trainer.com/privacy/)
+- [Play (English)](https://puck-trainer.com/en/) · [플레이 (한국어)](https://puck-trainer.com/) · [プレイ（日本語）](https://puck-trainer.com/ja/)
+- [How to train hockey stickhandling at home](https://puck-trainer.com/en/guide/) · [집에서 하는 하키 스틱핸들링 훈련 가이드](https://puck-trainer.com/guide/) · [自宅でできるアイスホッケーのスティックハンドリング練習ガイド](https://puck-trainer.com/ja/guide/)
+- [The 7 stickhandling games](https://puck-trainer.com/en/games/) · [7가지 스틱핸들링 게임](https://puck-trainer.com/games/) · [7つのスティックハンドリングゲーム](https://puck-trainer.com/ja/games/)
+- [Frequently asked questions](https://puck-trainer.com/en/faq/) · [자주 묻는 질문](https://puck-trainer.com/faq/) · [よくある質問](https://puck-trainer.com/ja/faq/)
+- [Camera stickhandling apps compared](https://puck-trainer.com/en/compare/) · [카메라 스틱핸들링 앱·게임 비교](https://puck-trainer.com/compare/) · [カメラ式スティックハンドリングアプリ・ゲーム比較](https://puck-trainer.com/ja/compare/)
+- [Privacy policy](https://puck-trainer.com/en/privacy/) · [개인정보 처리방침](https://puck-trainer.com/privacy/) · [プライバシーポリシー](https://puck-trainer.com/ja/privacy/)

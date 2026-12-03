@@ -8,7 +8,7 @@ const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..'));
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 export async function checkSite() {
-  const { staleFiles, translateHtml, pathOf } = await import('../tools/build-site.mjs');
+  const { staleFiles, translateHtml, pathOf, LANGS } = await import('../tools/build-site.mjs');
   const { SITE, PAGES, DEF, VERIFY, UPDATED } = await import('../tools/site-content.mjs');
   const logs = [];
   let ok = true;
@@ -18,7 +18,7 @@ export async function checkSite() {
   check('SEO1 generated site files are up to date (node tools/build-site.mjs)', stale.length === 0, stale);
 
   const pages = [];
-  for (const lang of ['ko', 'en']) for (const slug of ['', ...PAGES.map((p) => p.slug)]) pages.push({ lang, slug, file: `${pathOf(lang, slug).slice(1)}index.html`, url: SITE + pathOf(lang, slug) });
+  for (const lang of LANGS) for (const slug of ['', ...PAGES.map((p) => p.slug)]) pages.push({ lang, slug, file: `${pathOf(lang, slug).slice(1)}index.html`, url: SITE + pathOf(lang, slug) });
   const bad = [];
   for (const p of pages) {
     const h = await readFile(join(ROOT, p.file), 'utf8');
@@ -33,14 +33,14 @@ export async function checkSite() {
     if (!title || title.length < 10 || title.length > 70) problems.push(`title(${title?.length})`);
     if (!desc || desc.length < 50 || desc.length > 200) problems.push(`description(${desc?.length})`);
     if (canon !== p.url) problems.push(`canonical ${canon}`);
-    if (alts.join() !== [`ko=${SITE}${pathOf('ko', p.slug)}`, `en=${SITE}${pathOf('en', p.slug)}`, `x-default=${SITE}${pathOf('ko', p.slug)}`].join()) problems.push(`hreflang ${alts.join()}`);
+    if (alts.join() !== [...LANGS.map((l) => `${l}=${SITE}${pathOf(l, p.slug)}`), `x-default=${SITE}${pathOf('ko', p.slug)}`].join()) problems.push(`hreflang ${alts.join()}`);
     if (!ogFile) problems.push(`og:image ${og}`);
     if (!ld || !Array.isArray(ld['@graph'])) problems.push('json-ld');
-    if (p.lang === 'en') { const left = []; translateHtml(h.replace(/<title>[^<]*<\/title>/, ''), (s) => { left.push(s); return s; }); if (left.length) problems.push(`korean text: ${left.slice(0, 3).join(' | ')}`); }
+    if (p.lang !== 'ko') { const left = []; translateHtml(h.replace(/<title>[^<]*<\/title>/, ''), (s) => { left.push(s); return s; }); if (left.length) problems.push(`korean text: ${left.slice(0, 3).join(' | ')}`); }
     if (!h.includes(DEF[p.lang])) problems.push('one-line definition');
     if (problems.length) bad.push(`${p.file}: ${problems.join(', ')}`);
   }
-  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English pages have no Korean text`, bad.length === 0, bad);
+  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English and Japanese pages have no Korean text`, bad.length === 0, bad);
 
   const home = await readFile(join(ROOT, 'index.html'), 'utf8');
   const faq = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(await readFile(join(ROOT, 'faq/index.html'), 'utf8'))[1]);
@@ -71,7 +71,7 @@ export async function checkSite() {
     && noRssLink.length === 0, { lastmods: lastmods.length, items: items.length, noRssLink });
 
   const yml = await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8');
-  const need = ['en', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
+  const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
   check('SEO7 deploy copies the generated files', need.every((f) => new RegExp(`cp -r [^\\n]*\\b${f.replace('.', '\\.')}\\b`).test(yml)), need.filter((f) => !yml.includes(f)));
 
   // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 배포 뒤 알림 작업

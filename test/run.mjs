@@ -1327,10 +1327,12 @@ const skipSetup = async (page, touch = false) => {
 // ---- 7) 번역 누락 검사: 소스의 모든 한국어 문구가 영어 사전에 있어야 함 ----
 {
   const { checkCoverage } = await import('./i18n-coverage.mjs');
-  const { total, missing } = await checkCoverage();
-  for (const m of missing) console.log(`  MISSING [${m.src}] ${JSON.stringify(m.s)}`);
-  console.log(`${missing.length ? 'FAIL' : 'PASS'} i18n coverage: ${total - missing.length}/${total} source strings have an English translation`);
-  if (missing.length) failed = true;
+  for (const lang of ['en', 'ja']) {
+    const { total, missing } = await checkCoverage(lang);
+    for (const m of missing) console.log(`  MISSING ${lang} [${m.src}] ${JSON.stringify(m.s)}`);
+    console.log(`${missing.length ? 'FAIL' : 'PASS'} i18n coverage (${lang}): ${total - missing.length}/${total} source strings have a translation`);
+    if (missing.length) failed = true;
+  }
 }
 
 // ---- 8) 온라인 랭킹 순위 계산 (가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리 ----

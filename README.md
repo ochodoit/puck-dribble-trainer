@@ -67,7 +67,8 @@
 
 - **운영자 화면 › 통계** (회원 기준, Firestore): 전체 회원(오픈베타·친구 초대·1회용 코드), 최근 7일·30일·오늘 가입, 오늘·7일·30일 출석한 회원, 회원 판 수와 누적 훈련 시간, 최근 14일 그래프(막대 = 회원 판 수, 빨간 점 = 가입), 게임별 판 수, 연령대, 국가. 회원 목록과 활동 기록(`activity/{uid}`)으로 계산하며(`src/stats.js`), 활동 기록은 1분 동안 다시 읽지 않습니다('새로 고침'은 바로).
 - **Google 애널리틱스 4** (방문자·게스트 포함 플레이): Firebase 프로젝트 headsuppuck 에 연결된 속성, 측정 ID `G-ZMXQ9TNPLQ`. 공식 주소(https://puck-trainer.com)에서만 켜지고(내 컴퓨터·테스트·같은 Wi-Fi에서는 꺼짐), 별명·나이·팀·계정 id 같은 개인정보는 보내지 않으며 Google 신호·광고 맞춤설정은 끕니다(`src/analytics.js`). 첫 화면 아래에 안내 문구가 있습니다.
-  - 보내는 이벤트: `game_start`(게임 이름 `mode`, 회원/게스트 `member`), `game_end`(+ 끝까지 했는지 `completed`, 플레이 초 `play_seconds`, 점수 `score`, 3초 미만·체험은 빼고), `sign_up`(가입 경로 `method`), `login`, `camera_start`, `camera_error`(오류 이름 `error`), `puck_registered`, 카메라 없이 체험: `trial_start`(마우스/터치 `input`), `trial_game`(게임 `mode`·`completed`·`play_seconds`, 진짜 판 수 `game_end` 와 따로), `trial_to_camera`(결과 화면의 카메라로 하기). 운영자 테스트는 안 셉니다
+  - 보내는 이벤트: `game_start`(게임 이름 `mode`, 회원/게스트 `member`), `game_end`(+ 끝까지 했는지 `completed`, 플레이 초 `play_seconds`, 점수 `score`, 3초 미만·체험은 빼고), `sign_up`(가입 경로 `method`), `login`, `camera_start`, `camera_error`(오류 이름 `error`), `puck_registered`, 카메라 없이 체험: `trial_start`(마우스/터치 `input`), `trial_game`(게임 `mode`·`completed`·`play_seconds`, 진짜 판 수 `game_end` 와 따로), `trial_to_camera`(결과 화면의 카메라로 하기), `join_prefill`(회원가입 칸에 공개 가입 코드를 채움), `share_card`(결과 공유 카드: 게임 `mode`, `method` = share 공유 시트 · download 내려받기+링크 복사). 운영자 테스트는 안 셉니다
+  - 공유 카드로 들어온 방문은 주소의 `utm_source=share_card`·`utm_campaign=result_<게임>` 으로 GA 보고서 › 획득에서 따로 보입니다. 마케팅 링크에도 같은 방식(`utm_source`=채널, `utm_campaign`=캠페인)을 붙이세요
   - GA 관리 › 맞춤 정의에 측정기준 `mode`·`member`·`completed`·`method`·`error`, 측정항목 `play_seconds`(초)를 등록해 두었습니다. 보고서 › 참여도 › 이벤트에서 이벤트별 수를, 이벤트를 누르면 게임 모드별로 볼 수 있습니다. 실시간 보고서는 바로, 일반 보고서는 하루쯤 뒤부터 쌓입니다.
 
 ## 인식 정확도 높이기: 데이터 쌓기 (1단계 인식 기록 · 2단계 운영자 녹화 · 3단계 플레이어가 보낸 장면)
@@ -88,10 +89,10 @@
 
 ## 검색엔진 · AI 검색 (SEO · GEO)
 
-- **언어별 주소**: 한국어 `https://puck-trainer.com/`, 영어 `https://puck-trainer.com/en/`. 화면 언어는 주소로 정합니다(검색엔진이 언어마다 따로 색인). 언어 버튼을 누르면 그 언어 주소로 옮겨 가고 선택을 기억합니다(다음에 첫 주소로 와도 고른 언어 주소로). 처음 온 사람의 브라우저 언어가 다르면 첫 화면에 다른 언어 주소 안내가 한 줄 나옵니다. 게임을 시작한 뒤에는 그 자리에서 바뀝니다.
+- **언어별 주소**: 한국어 `https://puck-trainer.com/`, 영어 `https://puck-trainer.com/en/`, 일본어 `https://puck-trainer.com/ja/`. 화면 언어는 주소로 정합니다(검색엔진이 언어마다 따로 색인). 언어 버튼을 누르면 그 언어 주소로 옮겨 가고 선택을 기억합니다(다음에 첫 주소로 와도 고른 언어 주소로). 처음 온 사람의 브라우저 언어가 다르면 첫 화면에 다른 언어 주소 안내가 한 줄 나옵니다. 게임을 시작한 뒤에는 그 자리에서 바뀝니다.
 - **만들어 두는 파일** (`node tools/build-site.mjs`, 내용은 `tools/site-content.mjs`): `index.html` 의 `<!-- seo:start -->`~`<!-- seo:end -->`(제목·설명·canonical·hreflang·공유 미리보기·구조화 데이터·소유 확인 태그), `en/index.html`(영어 사전으로 미리 번역한 첫 화면 — 자바스크립트를 돌리지 않는 AI 크롤러도 영어를 봄), 안내 페이지 `guide/`·`games/`·`faq/`(한·영), `sitemap.xml`(페이지별 `<lastmod>`), `rss.xml`(네이버 RSS 제출용), `robots.txt`(모든 검색·AI 크롤러 허용), `llms.txt`(AI용 사이트 요약), `404.html`, 구글 소유 확인 파일. **`index.html` 이나 영어 사전을 고친 뒤에는 꼭 다시 실행**하세요 — 테스트(`test/site-check.mjs`)가 오래된 파일을 잡아냅니다.
   - **사용 가이드**(`guide/`)는 디자인된 한 장짜리 안내입니다: 내용은 `site-content.mjs` 의 `guide`(짧은 글 + 펼쳐 보기), 그림(아이콘·카메라 옆모습·높이별 그래프·퍽 견본)은 `tools/guide-art.mjs` 의 인라인 SVG, 모양은 `pages.css`, 스크롤을 따라다니는 목차(넓은 화면 = 왼쪽, 휴대폰·태블릿 = 위에 붙는 가로 띠)와 지금 절 표시는 `src/page.js`. 안내 페이지는 CSP 로 `style` 속성·`<style>` 을 막으므로 SVG 도 속성(fill·stroke)만 씁니다.
-- **공유 미리보기 이미지**: `node tools/make-og.mjs` → `icons/og-image.png`(한국어), `icons/og-image-en.png`(영어), 1200×630.
+- **공유 미리보기 이미지**: `node tools/make-og.mjs` → `icons/og-image.png`(한국어), `icons/og-image-en.png`(영어), `icons/og-image-ja.png`(일본어), 1200×630 (Playwright 필요).
 - **한 줄 정의**: 첫 화면 소개·안내 페이지 바닥글·구조화 데이터·llms.txt 에 같은 문장(`DEF`)을 씁니다. AI 검색이 인용하기 쉽게. 안내 페이지 **맨 위 도입(lead)에는 쓰지 않습니다** — 페이지마다 같은 소개로 시작하면 찍어 낸 글처럼 보이므로, 도입은 그 페이지에 온 이유(세팅이 안 될 때, 무엇부터 할지, 시작 전 궁금한 것, 앱 고르기)에 바로 답합니다.
   - **게임 소개**(`games/`)는 ‘목표별로 고르기’(목표 → 게임 링크)와 게임마다 직접 그린 설명 그림(`guide-art.mjs` 의 `gameArt`, 게임 화면과 같은 약속: 잉크 원 = 내 퍽, 빨강 = 피할 퍽·목표, 노랑 = 코인)을 넣었습니다. **비교 페이지**(`compare/`)는 ‘결론부터’ 요약을 표보다 먼저 두고, 표는 좁은 화면에서 줄마다 카드로 쌓입니다(`data-label` 머리글).
   - **개인정보 처리방침**(`privacy/`, 2026-11-30): 개인정보 보호법 제30조의 항목(받는 정보·쓰는 곳·보관 기간, 만 14세 미만, 처리 위탁 Google·GitHub, 국외 이전, 파기, 열람·정정·삭제·탈퇴, 쿠키, 안전 조치, 보호책임자·문의, 구제 기관, 시행일)을 이 서비스에 맞게 적었습니다. `PAGES` 의 `footer: true` 라 머리 메뉴에는 없고 바닥글·첫 화면 링크·가입 화면/내 정보의 장면 보내기 설명에서 엽니다. **받는 정보·보관·맡기는 곳이 바뀌는 기능을 넣으면 이 페이지와 `UPDATED.privacy`·시행일을 함께 고치세요.** 배포는 `.github/workflows/pages.yml` 의 복사 목록에 `privacy` 가 있어야 합니다(테스트 SEO7). 방침에 적은 사실은 2026-11-30 콘솔에서 확인한 값입니다: Firestore `(default)` 위치 asia-northeast3(서울) — 그래서 회원 정보는 나라 밖 이전이 아니고, 나라 밖은 로그인(Firebase Authentication)·애널리틱스·글꼴·STUN·GitHub Pages 뿐. Google 애널리틱스(속성 HeadsUpPuck) 데이터 보관 14개월, '새 활동 시 재설정' 켜짐. 이 값을 콘솔에서 바꾸면 방침도 고치세요.
@@ -207,11 +208,21 @@
 - 글쓰기·기록 등록·응원은 **정회원**(로그인)만 할 수 있습니다. 게스트는 읽기와 코스 연습만 됩니다.
 - **저장 위치**: 랭킹과 같습니다. Firebase를 연결하기 전에는 글과 기록이 **그 기기에만** 저장되어 같은 기기를 쓰는 선수들끼리만 보입니다. Firebase를 연결하면 온라인으로 바뀌도록 `src/community-firebase.js` 와 `firestore.rules` 규칙을 넣어 두었지만, **실제 Firebase 프로젝트로 검증하지 않은 코드**입니다. 또한 누구나 글을 쓸 수 있는 공개 게시판이 되므로, 온라인으로 열 때는 신고·삭제 같은 운영 수단을 함께 마련하는 것이 좋습니다.
 
-## 언어: 한국어 / English
+## 결과 공유 카드 (입소문)
 
-- 첫 화면 오른쪽 위의 **한국어 | English** 버튼(설정에도 있음)으로 바꿉니다. 선택은 기기에 저장되고, 처음 열 때는 브라우저 언어를 따릅니다(한국어 브라우저 = 한국어, 그 밖 = 영어).
+카메라로 끝까지 한 판을 마치면(체험·대결·중지·자유 연습·0점 제외) 결과 화면에 **결과 이미지 공유** 버튼이 나옵니다. 누르면 점수 카드(세로 1080×1350, 인스타 피드·스토리·카톡·LINE 에 맞음)와 한 줄 글·링크를 휴대폰 공유 시트로 보냅니다. 공유 시트가 없는 컴퓨터는 이미지를 내려받고 글·링크를 복사합니다.
+
+- 카드: 로고, 게임 이름·시간·난이도, 큰 점수(최고 기록이면 빨간 표시), 결과 숫자 2~3개(코인·터치 등, 감점·추적률·시간은 빼고), 한 줄 소개, `puck-trainer.com`. **별명·얼굴·카메라 영상은 넣지 않습니다**(어린이 선수 보호).
+- 링크: `https://puck-trainer.com/<언어>/?utm_source=share_card&utm_medium=social&utm_campaign=result_<게임>` — GA 에서 공유로 들어온 방문을 따로 셉니다.
+- 그림은 결과 화면이 열릴 때 미리 만들어 둡니다(아이폰 사파리는 버튼을 누른 그 순간에만 공유 시트를 열어 주므로). `src/share-card.js`, `src/main.js` `prepareCard`.
+
+## 언어: 한국어 / English / 日本語
+
+- 첫 화면 오른쪽 위의 **한국어 | English | 日本語** 버튼(설정에도 있음)으로 바꿉니다. 선택은 기기에 저장되고, 처음 열 때는 브라우저 언어를 따릅니다(한국어 브라우저 = 한국어, 일본어 브라우저 = 일본어, 그 밖 = 영어). 첫 화면의 다른 언어 안내 한 줄도 브라우저 언어로 나옵니다(`English version →`, `日本語版はこちら →`).
+- **일본어(2026-12-04 추가)**: 앱 사전 `src/i18n-ja.js`(영어 사전과 같은 키), 안내 페이지 내용 `tools/site-content-ja.mjs`(영어와 같은 모양, `site-content.mjs` 가 각 항목의 `ja` 로 붙임). 처음 번역은 용어집에 맞춘 기계 번역이라 **일본어 원어민 검토를 권장**합니다. 일본어 화면은 일본어 글꼴(Noto Sans/Serif JP, 필기체 악센트 Yomogi)을 쓰고, 띄어쓰기가 없는 일본어가 넘치지 않게 `word-break: auto-phrase`(지원 안 하는 브라우저는 normal)로 줄을 바꿉니다(`style.css`·`pages.css` 의 `html:lang(ja)`).
+- 영어 사전에 새 문구를 넣으면 일본어 사전에도 넣어야 합니다 — `node test/i18n-coverage.mjs` 가 언어별로 빠진 것을 알려 줍니다.
 - 화면 글자, 안내 문구, 게임 화면(캔버스)의 글자, 카메라 오류 안내까지 모두 바뀝니다. 별명·팀 이름·커뮤니티 글처럼 사용자가 쓴 내용은 번역하지 않습니다.
-- 구조: 코드는 한국어 원문을 그대로 쓰고, 화면에 나가는 경계에서 `src/i18n.js` 가 `src/i18n-en.js` 사전으로 바꿉니다. 새 문구를 추가하면 사전에도 넣어야 하며, 빠뜨리면 `node test/i18n-coverage.mjs` (전체 테스트에 포함)가 알려 줍니다.
+- 구조: 코드는 한국어 원문을 그대로 쓰고, 화면에 나가는 경계에서 `src/i18n.js` 가 그 언어 사전(`src/i18n-en.js`, `src/i18n-ja.js`)으로 바꿉니다. 새 문구를 추가하면 사전에도 넣어야 하며, 빠뜨리면 `node test/i18n-coverage.mjs` (전체 테스트에 포함)가 알려 줍니다.
 
 ## 정회원 · 가입 코드 · 랭킹
 
@@ -488,6 +499,8 @@ src/community-ui.js   커뮤니티 화면
 src/community-firebase.js  커뮤니티 온라인 저장소 (미검증)
 src/i18n.js           언어 전환 (DOM·캔버스 번역)
 src/i18n-en.js        영어 사전
+src/i18n-ja.js        일본어 사전 (영어 사전과 같은 키)
+src/share-card.js     결과 공유 카드 (점수 이미지 1080×1350 + utm 링크, 별명·얼굴·영상 없음)
 src/guard.js          공식 주소에서만 실행 (복제 사이트·iframe 막기)
 src/stats.js          운영자 통계 계산 (회원·출석·판 수)
 src/analytics.js      방문·플레이 통계 (Google 애널리틱스 4, 공식 주소에서만)
@@ -500,6 +513,7 @@ clip/                 장면 보기 도구 (녹화 장면을 프레임마다, �
 src/page.js           안내 페이지용 (통계만)
 pages.css             안내 페이지 스타일
 tools/site-content.mjs   검색엔진용 내용 (한·영 안내 페이지, 제목·설명, 한 줄 정의)
+tools/site-content-ja.mjs  같은 내용의 일본어 (영어와 같은 모양)
 tools/build-site.mjs  검색엔진용 파일 만들기 (영어 첫 화면, 안내 페이지, sitemap 등)
 tools/make-og.mjs     공유 미리보기 이미지 만들기
 LICENSE               저작권 (All rights reserved)
@@ -511,7 +525,7 @@ test/                 합성 영상 기반 인식 테스트 (Playwright)
 
 ```bash
 node test/run.mjs   # 합성 프레임 인식(기본 + 회귀 R1~R9) + 앱 흐름 검사 + 영어 화면·커뮤니티 흐름 + 번역 누락 검사
-node test/i18n-coverage.mjs   # 번역 누락만 빠르게 확인
+node test/i18n-coverage.mjs   # 번역 누락만 빠르게 확인 (영어·일본어)
 node test/rank-firebase.mjs   # 온라인 랭킹 순위 계산(가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리
 node test/remote-cam.mjs      # 휴대폰 카메라 연결: 두 탭(노트북·휴대폰, 가짜 카메라)으로 QR 코드 연결·영상·지연 표시·카메라 전환·끊김 뒤 재연결
 ```

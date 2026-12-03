@@ -33,6 +33,9 @@ html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink
 button, input, select, textarea { font: inherit; color: inherit; }
 /* 한글은 낱말 중간에서 줄을 바꾸지 않는다 ('게임'이 '게 / 임'으로 갈리지 않게). 띄어쓰기 없는 긴 글(주소 등)만 넘칠 때 끊음 */
 body { word-break: keep-all; overflow-wrap: break-word; }
+/* 일본어 화면(/ja/): 일본어 글꼴. 띄어쓰기가 없는 일본어는 keep-all 이면 문장이 줄을 못 바꿔 넘치므로 보통 규칙(금칙 처리는 strict)으로 */
+html:lang(ja) { --display: "Fraunces", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; --sans: "Poppins", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; --script: "Caveat", "Yomogi", cursive; }
+html:lang(ja) body, html:lang(ja) .about { word-break: normal; word-break: auto-phrase; line-break: strict; }
 select, select option, input, textarea { color: var(--ink); }
 select option, select optgroup { background-color: var(--paper); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
@@ -426,6 +429,7 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .stat.winner b { color: var(--red); }
 .result-rank { margin: 14px 0 0; font-size: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* 결과 화면 '인식이 이상했어요': 작게, 오른쪽 (카메라 판에서만) */
+.result-card { margin: 12px 0 0; text-align: center; }
 .result-report { margin: 6px 0 0; text-align: right; }
 .result-report .btn { font-size: 12.5px; padding: 5px 12px; }
 /* 인식 오류 장면 보내기 (opt-in): 결과 화면의 보내기 줄(미리 보기 + 버튼 + 한 줄), 동의하지 않은 회원의 안내 한 줄 */

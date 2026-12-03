@@ -481,9 +481,10 @@ export function drawCoin(ctx, x, y, r, hair) {
   // 안쪽 고리
   ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, Math.PI * 2); ctx.lineWidth = Math.max(0.75, hair * 0.75); ctx.strokeStyle = C.ink; ctx.stroke();
   // 글자: 작아도 원 안에
-  const en = getLang() === 'en';
-  ctx.font = font(F.sans, r * (en ? 0.66 : 0.58), 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink;
-  ctx.fillText(en ? 'coin' : '코인', x, y + r * 0.03);
+  const lang = getLang();
+  const word = { en: 'coin', ja: 'コイン' }[lang] || '코인';
+  ctx.font = font(F.sans, r * (lang === 'en' ? 0.66 : lang === 'ja' ? 0.42 : 0.58), 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.ink;
+  ctx.fillText(word, x, y + r * 0.03);
   ctx.restore();
 }
 

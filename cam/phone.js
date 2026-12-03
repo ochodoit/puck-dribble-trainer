@@ -1,6 +1,11 @@
 // 휴대폰 카메라 페이지: 코드(주소의 #코드 또는 직접 입력)로 노트북·아이패드와 연결해 카메라 영상만 보낸다.
 import { RemotePhone, firestoreSignal, localSignal, normCode, CODE_RE, RTC_CONFIG } from '../src/remote-cam.js';
 import { firebaseConfig } from '../src/firebase-config.js';
+import { initI18n, setLang, savedLang, navLang } from '../src/i18n.js';
+
+// 화면 언어: 이 휴대폰에서 고른 언어, 없으면 휴대폰 언어 (한국어·English·日本語). 이후 바뀌는 상태 글도 i18n.js 가 따라가며 번역
+setLang(savedLang() || navLang(navigator.language));
+initI18n();
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const $ = (s) => document.querySelector(s);

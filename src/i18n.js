@@ -1,28 +1,34 @@
-// 언어 전환 (한국어 ↔ English).
+// 언어 전환 (한국어 · English · 日本語).
 // 코드와 저장 데이터는 한국어 원문을 그대로 쓰고, 화면에 나가는 경계에서만 번역한다:
 //  - DOM: 텍스트 노드와 placeholder/title/aria-label/data-label/alt 속성을 MutationObserver로 따라가며 바꾼다
 //  - 캔버스: theme.js 의 text()/pill() 이 tr() 을 거친다
 // 사용자가 쓴 글(별명·팀·커뮤니티 글)은 data-ugc 속성 아래에 두면 번역하지 않는다.
 import { EN } from './i18n-en.js';
+import { JA } from './i18n-ja.js';
 
 const KEY = 'puck-trainer.lang.v1';
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const ATTRS = ['placeholder', 'title', 'aria-label', 'data-label', 'alt'];
-export const LANGS = ['ko', 'en'];
+export const LANGS = ['ko', 'en', 'ja'];
+/** 언어별 사전 (한국어 원문 -> 그 언어). 한국어는 원문 그대로 */
+const DICTS = { en: EN, ja: JA };
 
-/** 저장된 선택이 없으면 브라우저 언어를 따른다 (한국어 브라우저 = 한국어, 그 밖 = 영어) */
-export function detectLang(saved, navLang) {
+/** 브라우저 언어 -> 화면 언어 (한국어 = 한국어, 일본어 = 일본어, 그 밖 = 영어) */
+export const navLang = (n) => (/^ko\b/i.test(String(n || '')) ? 'ko' : /^ja\b/i.test(String(n || '')) ? 'ja' : 'en');
+
+/** 저장된 선택이 없으면 브라우저 언어를 따른다 */
+export function detectLang(saved, nav) {
   if (LANGS.includes(saved)) return saved;
-  return /^ko\b/i.test(String(navLang || '')) ? 'ko' : 'en';
+  return navLang(nav);
 }
 
 function readSaved() { try { return localStorage.getItem(KEY); } catch { return null; } }
 
-// ---- 언어별 주소: 한국어 = /, 영어 = /en/ (검색엔진이 언어마다 따로 색인하도록 화면 언어는 주소로 정한다) ----
+// ---- 언어별 주소: 한국어 = /, 영어 = /en/, 일본어 = /ja/ (검색엔진이 언어마다 따로 색인하도록 화면 언어는 주소로 정한다) ----
 /** 주소 경로 -> 화면 언어 */
-export const pageLang = (path) => (/^\/en(\/|$)/.test(String(path || '')) ? 'en' : 'ko');
+export const pageLang = (path) => { const m = /^\/(en|ja)(\/|$)/.exec(String(path || '')); return m ? m[1] : 'ko'; };
 /** 그 언어의 첫 화면 주소 (초대 코드 같은 ?c=… 와 #… 는 그대로) */
-export const langUrl = (l, loc = globalThis.location) => (l === 'en' ? '/en/' : '/') + (loc?.search || '') + (loc?.hash || '');
+export const langUrl = (l, loc = globalThis.location) => (l === 'ko' || !LANGS.includes(l) ? '/' : `/${l}/`) + (loc?.search || '') + (loc?.hash || '');
 /** 직접 고른 언어 (없으면 null) */
 export const savedLang = () => { const s = readSaved(); return LANGS.includes(s) ? s : null; };
 /** 고른 언어를 기억만 한다 (다른 주소로 옮겨 가기 전에) */
@@ -34,21 +40,24 @@ let lang = here ? pageLang(here.pathname) : detectLang(readSaved(), globalThis.n
  * 예전에 다른 언어를 직접 골랐으면 그 언어 주소로 옮긴다 (첫 화면 두 주소에서만. 검색 크롤러는 고른 기록이 없어 그대로)
  * true 면 main.js 가 앱을 시작하지 않는다
  */
-export const redirecting = !!(here && savedLang() && savedLang() !== lang && /^\/(index\.html)?$|^\/en\/?(index\.html)?$/.test(here.pathname));
+export const redirecting = !!(here && savedLang() && savedLang() !== lang && /^\/(index\.html)?$|^\/(en|ja)\/?(index\.html)?$/.test(here.pathname));
 if (redirecting) here.replace(langUrl(savedLang(), here));
 
-// ---- 사전 준비: {0} 자리표시자가 있는 키는 패턴으로 컴파일 (고정 글자가 많은 것부터 시도) ----
+// ---- 사전 준비: {0} 자리표시자가 있는 키는 패턴으로 컴파일 (고정 글자가 많은 것부터 시도, 언어마다 처음 쓸 때 한 번) ----
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // {0} = 아무 글자(단, 조각 구분자 ' · ', ' — ', 줄바꿈은 넘지 않음), {0#} = 숫자(소수점·쉼표 포함)만
 const HOLE = /(\{\d#?\})/;
-const PATTERNS = Object.keys(EN).filter((k) => HOLE.test(k))
+const compile = (dict) => Object.keys(dict).filter((k) => HOLE.test(k))
   .map((k) => ({
     re: new RegExp('^' + k.split(HOLE).map((part) => (/^\{\d#\}$/.test(part) ? '(\\d[\\d.,]*)' : /^\{\d\}$/.test(part) ? '((?:(?! · | — |\\n).)+?)' : escRe(part))).join('') + '$'),
     order: [...k.matchAll(/\{(\d)#?\}/g)].map((m) => Number(m[1])),
-    out: EN[k],
+    out: dict[k],
     weight: k.replace(/\{\d#?\}/g, '').length,
   }))
   .sort((a, b) => b.weight - a.weight);
+const compiled = {};
+const patterns = () => (compiled[lang] ||= compile(DICTS[lang] || {}));
+const dict = () => DICTS[lang] || {};
 
 const cache = new Map();
 /** 번역하지 못한 문구 (테스트·점검용) */
@@ -83,8 +92,9 @@ function translate(s) {
 }
 
 function lookup(core) {
-  if (Object.prototype.hasOwnProperty.call(EN, core)) return EN[core];
-  for (const p of PATTERNS) {
+  const d = dict();
+  if (Object.prototype.hasOwnProperty.call(d, core)) return d[core];
+  for (const p of patterns()) {
     const m = p.re.exec(core);
     if (!m) continue;
     const args = [];
@@ -98,7 +108,8 @@ function lookup(core) {
 function arg(v) {
   if (!HANGUL.test(v)) return v;
   const t = v.trim();
-  if (Object.prototype.hasOwnProperty.call(EN, t)) return v.replace(t, EN[t]);
+  const d = dict();
+  if (Object.prototype.hasOwnProperty.call(d, t)) return v.replace(t, d[t]);
   const hit = lookup(t);
   return hit !== null ? v.replace(t, hit) : v;
 }

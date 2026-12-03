@@ -71,7 +71,7 @@ export function heightChart(rows, t) {
       if (best) parts.push(`<text x="350" y="${y + 18}" class="t-red" text-anchor="end">${esc(t.best)}</text>`);
     } else {
       parts.push(`<path d="M${x0} ${y + 13}h${wMax}" stroke="${RED}" stroke-width="2" stroke-dasharray="4 5"/>`);
-      const tw = [...fail].reduce((w, ch) => w + (/[ㄱ-힣]/.test(ch) ? 12.5 : 6.8), 26); // 글자 폭 어림 (한글은 넓게)
+      const tw = [...fail].reduce((w, ch) => w + (/[ㄱ-힣぀-ヿ㐀-鿿]/.test(ch) ? 12.5 : 6.8), 26); // 글자 폭 어림 (한글·가나·한자는 넓게)
       parts.push(`<rect x="${x0 + 4}" y="${y + 3}" width="${Math.min(260, Math.round(tw))}" height="20" rx="10" fill="${PAPER}"/>`);
       parts.push(`<text x="${x0 + 12}" y="${y + 18}" class="t-red">✕ ${esc(fail)}</text>`);
     }

@@ -7,13 +7,14 @@
 //   self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', () => self.registration.unregister());
 const CACHE = 'puck-trainer-v1';
 // 처음 설치할 때 미리 받아 둘 첫 화면 파일 (게임 코드 src/*.js 는 페이지가 불러온 목록을 install.js 가 보내 준다)
-const SHELL = ['./', './index.html', './en/', './style.css', './manifest.webmanifest', './favicon.ico',
+const SHELL = ['./', './index.html', './en/', './ja/', './style.css', './manifest.webmanifest', './favicon.ico',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/hero-art.webp'];
 
 const OFFLINE_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   + '<title>퍽 드리블 트레이너</title><style>body{font-family:system-ui,sans-serif;background:#F4F1EA;color:#1d1b17;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px}</style></head>'
   + '<body><main><h1>인터넷 연결이 필요해요</h1><p>이 페이지는 아직 저장되지 않았어요. 연결되면 다시 열어 주세요.</p>'
-  + '<p lang="en">You are offline and this page has not been saved yet. Please try again when you are connected.</p></main></body></html>';
+  + '<p lang="en">You are offline and this page has not been saved yet. Please try again when you are connected.</p>'
+  + '<p lang="ja">オフラインのため、このページはまだ保存されていません。接続してからもう一度開いてください。</p></main></body></html>';
 
 /** 이 사이트 파일이고 저장해도 되는 응답인가 (다른 주소·오류·넘겨주기 응답은 저장하지 않음) */
 const storable = (res) => !!res && res.ok && res.type === 'basic';

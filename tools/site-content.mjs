@@ -1,6 +1,8 @@
-// 검색엔진·AI 검색용 사이트 내용 (한국어 / English). tools/build-site.mjs 가 이 내용으로
-// 첫 화면의 <head> 검색 정보, 영어 첫 화면(/en/), 안내 페이지(가이드·게임·FAQ), sitemap.xml, rss.xml, robots.txt, llms.txt, 404.html 을 만든다.
+// 검색엔진·AI 검색용 사이트 내용 (한국어 / English / 日本語). tools/build-site.mjs 가 이 내용으로
+// 첫 화면의 <head> 검색 정보, 영어·일본어 첫 화면(/en/, /ja/), 안내 페이지(가이드·게임·FAQ…), sitemap.xml, rss.xml, robots.txt, llms.txt, 404.html 을 만든다.
+// 일본어 내용은 tools/site-content-ja.mjs 에 따로 두고 이 파일 끝에서 각 항목의 ja 로 붙인다 (영어와 같은 모양).
 // 글 안의 표시: **굵게**, [글자](주소)
+import { JA } from './site-content-ja.mjs';
 
 export const SITE = 'https://puck-trainer.com';
 
@@ -8,7 +10,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-11-30', guide: '2026-11-27', games: '2026-11-30', faq: '2026-11-30', compare: '2026-11-30', privacy: '2026-11-30' };
+export const UPDATED = { '': '2026-12-04', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-04', compare: '2026-12-04', privacy: '2026-12-04' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -41,10 +43,11 @@ export const HOME = {
     description: '카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰·아이패드·노트북으로, 7가지 게임으로 집에서 연습하세요.',
     ogTitle: '퍽 드리블 트레이너 — 집에서 하는 하키 스틱핸들링 게임',
   },
+  // 미국·캐나다 검색어는 'stick handling'(띄어 씀)이 많다 (서치 콘솔: stick handling trainer game, stick handling game …) — 두 표기를 함께
   en: {
-    title: 'Puck Dribble Trainer — Hockey Stickhandling Game With Your Camera',
-    description: 'A free hockey stickhandling game that tracks your puck and stick with your phone, iPad or laptop camera. No app needed: practice at home with 7 games.',
-    ogTitle: 'Puck Dribble Trainer — stickhandling practice at home',
+    title: 'Puck Dribble Trainer — Free Hockey Stick Handling Game at Home',
+    description: 'Free stick handling trainer game: your phone, iPad or laptop camera tracks a real puck or ball. No app or special gear. 7 hockey stickhandling games at home.',
+    ogTitle: 'Puck Dribble Trainer — free stickhandling games at home',
   },
 };
 
@@ -351,8 +354,8 @@ export const PAGES = [
         ['인라인하키·롤러하키 연습에도 쓸 수 있나요?', '네. 퍽이나 공을 스틱으로 다루는 연습이라 인라인하키·롤러하키에도 좋습니다.'],
         ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체·국가·팀·연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
         ['가입 코드는 어떻게 받나요?', '정회원 친구의 초대 링크로 바로 가입할 수 있어요(한 사람이 3명까지). 링크가 없으면 게스트로 한 판을 끝내 보세요. 결과 화면에 가입 방법이 나오고, SNS에 영상을 올릴 필요는 없습니다.'],
-        ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어를 지원하며, 7가지 게임을 모두 무료로 합니다. Stick Control·Hockey Home·Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
-        ['영어로도 되나요?', '네. 첫 화면의 English 버튼을 누르거나 puck-trainer.com/en/ 으로 들어오세요.'],
+        ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어·영어·일본어를 지원하며, 7가지 게임을 모두 무료로 합니다. Stick Control·Hockey Home·Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
+        ['영어·일본어로도 되나요?', '네. 첫 화면의 English·日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디·비밀번호·별명·국가·팀·나이·스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명·나이 같은 개인정보는 보내지 않아요. 받는 정보·보관 기간·지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
       ],
     },
@@ -383,7 +386,7 @@ export const PAGES = [
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
         ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
         ['How do I get an invite code?', 'Get an invite link from a member friend (each member can invite 3 people). No link? Finish one game as a guest: the result screen shows how to join. You never need to post a video on social media.'],
-        ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in Korean and English, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
+        ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the first screen, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
       ],
@@ -403,7 +406,7 @@ export const PAGES = [
         ['결론부터',
           ['ul', [
             '**설치 없이 휴대폰·아이패드·노트북 브라우저에서** — 퍽 드리블 트레이너. 브라우저에서 되는 다른 것은 Puckcam Arena(개발 중)와 SuperSticks PRO(컴퓨터 + TV)입니다.',
-            '**한국어 화면이 필요하면** — 한국어를 지원한다고 밝힌 것은 퍽 드리블 트레이너뿐입니다(두 곳은 언어 표기 없음).',
+            '**한국어 화면이 필요하면** — 한국어를 지원한다고 밝힌 것은 퍽 드리블 트레이너뿐입니다(두 곳은 언어 표기 없음). 영어·일본어 화면도 있어요.',
             '**휴대폰 앱으로 쓰고 싶다면** — Stick Control·Quick Hands Hockey(아이폰·안드로이드), Hockey Home·PuckPro(아이폰). 모두 한국어는 지원하지 않습니다.',
             '**Windows PC + USB 웹캠으로 Steam 게임처럼** — Hotdangle.',
             '**애플 기기 2대로 비디오 게임처럼** — Dangleverse.',
@@ -413,7 +416,7 @@ export const PAGES = [
           ['table', {
             head: ['서비스', '어디서 실행', '카메라·추적', '가격 (무료 범위)', '한국어'],
             rows: [
-              ['**퍽 드리블 트레이너**', '웹 브라우저 (휴대폰·아이패드·노트북), 설치 없음', '기기 카메라. 바닥과 색이 다른 퍽·공·병뚜껑', '무료 (7가지 게임 모두). 랭킹·커뮤니티는 정회원', '예 (한국어·영어)'],
+              ['**퍽 드리블 트레이너**', '웹 브라우저 (휴대폰·아이패드·노트북), 설치 없음', '기기 카메라. 바닥과 색이 다른 퍽·공·병뚜껑', '무료 (7가지 게임 모두). 랭킹·커뮤니티는 정회원', '예 (한국어·영어·일본어)'],
               ['[Stick Control](https://stickcontrol.app)', 'iPhone·Android 앱 설치', '휴대폰 카메라. 퍽·공에 단색 테이프·칠 필요', 'Zone Game 하루 5회 무료, 전체 잠금 해제 $19.99 (1회)', '아니요'],
               ['[Hockey Home](https://apps.apple.com/us/app/hockey-home/id6754666482)', 'iPhone·iPad 앱 설치', 'iPhone 카메라 + AI 추적, 퍽 또는 공', '무료 다운로드, 앱스토어에 구독 표시 (월 $8.99부터)', '아니요'],
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone·iPad·Android 앱 설치', '휴대폰 카메라 색 추적, 거치대 필요', '무료 (터치 플레이·카메라 체험), Pro $9.99~$99.99', '아니요 (영어)'],
@@ -428,7 +431,7 @@ export const PAGES = [
         ['퍽 드리블 트레이너가 다른 점',
           ['ul', [
             '**설치가 없습니다.** Safari·Chrome에서 puck-trainer.com을 열면 휴대폰·아이패드·노트북 어디서나 바로 시작합니다.',
-            '**한국어로 쓸 수 있습니다.** 화면·안내·도움말이 모두 한국어와 영어로 되어 있어요.',
+            '**한국어로 쓸 수 있습니다.** 화면·안내·도움말이 모두 한국어·영어·일본어로 되어 있어요.',
             '**7가지 게임이 모두 무료입니다.** 아케이드·퍽 피하기·와이드 드리블·8자 드리블·퀵 핸즈·반응 타겟·자유 연습. 랭킹 등록과 커뮤니티 글쓰기만 정회원이 합니다.',
             '**진짜 퍽이 아니어도 됩니다.** 바닥과 색이 다른 공·병뚜껑을 가운데 원에 3초 두면 퍽으로 익힙니다. 테이프를 붙일 필요도 없어요.',
             '**영상은 기기 안에서만 처리합니다.** 카메라 영상은 퍽 위치를 찾는 데만 쓰고 저장하거나 보내지 않습니다. 회원이 직접 켜고 결과 화면에서 보낸 인식 오류 장면(판 부분 몇 초)만 예외예요.',
@@ -454,7 +457,7 @@ export const PAGES = [
         ['The short answer',
           ['ul', [
             '**Nothing to install, in the browser on a phone, iPad or laptop**: Puck Dribble Trainer. Others that run in a browser are Puckcam Arena (in development) and SuperSticks PRO (computer + TV).',
-            '**Need Korean on screen?** Puck Dribble Trainer is the only one that states Korean support (two do not list languages).',
+            '**Need Japanese or Korean on screen?** Puck Dribble Trainer is the only one that states Japanese and Korean support (two do not list languages).',
             '**Want a phone app?** Stick Control and Quick Hands Hockey (iPhone and Android), Hockey Home and PuckPro (iPhone).',
             '**Windows PC + USB webcam, like a Steam game**: Hotdangle.',
             '**A video-game feel with two Apple devices**: Dangleverse.',
@@ -462,9 +465,9 @@ export const PAGES = [
         ['At a glance',
           'Checked on 26 November 2026 against each official page and the US App Store and Steam.',
           ['table', {
-            head: ['Product', 'Runs on', 'Camera and tracking', 'Price (what is free)', 'Korean'],
+            head: ['Product', 'Runs on', 'Camera and tracking', 'Price (what is free)', 'Japanese / Korean'],
             rows: [
-              ['**Puck Dribble Trainer**', 'Web browser (phone, iPad, laptop), nothing to install', 'Device camera; any puck, ball or bottle cap that stands out from the floor', 'Free (all 7 games). Leaderboards and community for members', 'Yes (Korean and English)'],
+              ['**Puck Dribble Trainer**', 'Web browser (phone, iPad, laptop), nothing to install', 'Device camera; any puck, ball or bottle cap that stands out from the floor', 'Free (all 7 games). Leaderboards and community for members', 'Yes (English, Japanese, Korean)'],
               ['[Stick Control](https://stickcontrol.app)', 'iPhone and Android app', 'Phone camera; puck or ball needs a solid color dot or paint', 'Zone Game free 5 times a day; Full Unlock $19.99 one-time', 'No'],
               ['[Hockey Home](https://apps.apple.com/us/app/hockey-home/id6754666482)', 'iPhone and iPad app', 'iPhone camera with AI tracking; puck or ball', 'Free download; App Store lists subscriptions from $8.99 a month', 'No'],
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone, iPad and Android app', 'Phone camera color tracking; needs a phone stand', 'Free (touch play and camera demo); Pro $9.99 to $99.99', 'No (English)'],
@@ -479,7 +482,7 @@ export const PAGES = [
         ['What makes Puck Dribble Trainer different',
           ['ul', [
             '**Nothing to install.** Open puck-trainer.com in Safari or Chrome and start on a phone, iPad or laptop.',
-            '**Korean and English.** Screens, guides and help are in both languages.',
+            '**English, Japanese and Korean.** Screens, guides and help are in all three languages.',
             '**All 7 games are free.** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice. Only leaderboards and community posts are for members.',
             '**No real puck needed.** Hold a ball or bottle cap that stands out from the floor in the center circle for 3 seconds and it becomes your puck. No tape needed.',
             '**Video is processed on your device.** The camera is only used to find the puck; nothing is saved or uploaded, except error clips (a few seconds of the play area) that a member turns on and sends from the result screen.',
@@ -693,3 +696,11 @@ export const UI = {
   ko: { home: '홈', start: '지금 무료로 시작하기', other: 'English', otherLang: 'en', navLabel: '안내 페이지', crumbLabel: '현재 위치', copyright: '© 2026 ochodoit · Puck Dribble Trainer · 무단 복제·배포 금지', analytics: '방문·플레이 통계를 위해 Google 애널리틱스를 씁니다. 별명·나이 같은 개인정보는 보내지 않습니다.' },
   en: { home: 'Home', start: 'Start free now', other: '한국어', otherLang: 'ko', navLabel: 'Guide pages', crumbLabel: 'You are here', copyright: '© 2026 ochodoit · Puck Dribble Trainer · All rights reserved', analytics: 'We use Google Analytics to count visits and plays. No personal details such as nicknames or ages are sent.' },
 };
+
+// ---------- 일본어(ja): tools/site-content-ja.mjs 의 내용을 각 항목에 붙인다 (영어와 같은 모양, test/site-check.mjs 가 확인) ----------
+DEF.ja = JA.DEF;
+NAME.ja = JA.NAME;
+HOME.ja = JA.HOME;
+for (const g of GAMES) g.ja = JA.GAMES[g.id];
+for (const p of PAGES) p.ja = JA.PAGES[p.slug];
+UI.ja = JA.UI;

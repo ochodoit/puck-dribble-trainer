@@ -1,6 +1,6 @@
 // 검색엔진·AI 검색용 정적 파일 만들기 (내용은 tools/site-content.mjs).
 //   - index.html 의 <!-- seo:start --> ~ <!-- seo:end --> (제목·설명·canonical·hreflang·공유 미리보기·구조화 데이터·소유 확인)
-//   - en/index.html : 영어 첫 화면. index.html 을 영어 사전(src/i18n-en.js)으로 미리 번역해 둔 것
+//   - en/index.html, ja/index.html : 영어·일본어 첫 화면. index.html 을 그 언어 사전(src/i18n-en.js, src/i18n-ja.js)으로 미리 번역해 둔 것
 //     (자바스크립트를 돌리지 않는 검색·AI 크롤러도 영어 내용을 본다. 앱은 주소로 언어를 정한다)
 //   - guide/ games/ faq/ (+ en/…) 안내 페이지, sitemap.xml, rss.xml, robots.txt, llms.txt, 404.html, 구글 소유 확인 파일
 //     (rss.xml 은 네이버 서치어드바이저 '요청 > RSS 제출'용. 네이버는 사이트맵과 RSS 를 따로 받는다), IndexNow 키 파일
@@ -13,10 +13,18 @@ import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, PAGES, UI } fro
 import { icon, cameraDiagram, heightChart, puckSwatch, gameArt } from './guide-art.mjs';
 
 export const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..'));
-const LANGS = ['ko', 'en'];
+export const LANGS = ['ko', 'en', 'ja'];
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
-const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png' };
-const LOCALE = { ko: 'ko_KR', en: 'en_US' };
+const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icons/og-image-ja.png' };
+const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
+/** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
+const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
+/** 가격 표시 통화 (무료라 0 이지만 검색엔진이 지역에 맞게 읽도록) */
+const CURRENCY = { ko: 'KRW', en: 'USD', ja: 'JPY' };
+const SUBCATEGORY = { ko: '아이스하키 스틱핸들링 훈련 게임', en: 'Ice hockey stickhandling training game', ja: 'アイスホッケーのスティックハンドリング練習ゲーム' };
+const BROWSER_REQ = { ko: '카메라와 최신 웹 브라우저', en: 'A camera and a modern web browser', ja: 'カメラと最新のウェブブラウザ' };
+/** 일본어 화면은 한국어 글꼴 대신 일본어 글꼴(같은 굵기, 필기체 악센트는 Yomogi)을 불러온다 */
+const jaFonts = (u) => u.replace('family=Noto+Sans+KR:', 'family=Noto+Sans+JP:').replace('family=Noto+Serif+KR:', 'family=Noto+Serif+JP:').replace('family=Nanum+Pen+Script', 'family=Yomogi');
 const SEO_START = '<!-- seo:start -->', SEO_END = '<!-- seo:end -->';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -25,8 +33,8 @@ const unesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').repla
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
 const plain = (s) => String(s).replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 
-/** 언어별 경로: ko '/', '/guide/' · en '/en/', '/en/guide/' */
-export const pathOf = (lang, slug = '') => (lang === 'en' ? '/en/' : '/') + (slug ? `${slug}/` : '');
+/** 언어별 경로: ko '/', '/guide/' · en '/en/', '/en/guide/' · ja '/ja/', '/ja/guide/' */
+export const pathOf = (lang, slug = '') => (lang === 'ko' ? '/' : `/${lang}/`) + (slug ? `${slug}/` : '');
 const url = (p) => SITE + p;
 const answer = (lang, a) => (a === '@DEF' ? DEF[lang] : a);
 
@@ -50,7 +58,7 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [] 
     '<meta property="og:image:height" content="630" />',
     `<meta property="og:image:alt" content="${esc(NAME[lang])}" />`,
     `<meta property="og:locale" content="${LOCALE[lang]}" />`,
-    `<meta property="og:locale:alternate" content="${LOCALE[lang === 'ko' ? 'en' : 'ko']}" />`,
+    ...LANGS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LOCALE[l]}" />`),
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${esc(t)}" />`,
     `<meta name="twitter:description" content="${esc(description)}" />`,
@@ -61,13 +69,13 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [] 
 }
 
 // ---------- 구조화 데이터 (schema.org) ----------
-const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: NAME.en, alternateName: NAME.ko, url: `${SITE}/`, logo: `${SITE}/icons/icon-512.png`, sameAs: SAME_AS };
+const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: NAME.en, alternateName: [NAME.ko, NAME.ja], url: `${SITE}/`, logo: `${SITE}/icons/icon-512.png`, sameAs: SAME_AS };
 const appLd = (lang) => ({
-  '@type': 'WebApplication', '@id': `${url(pathOf(lang))}#app`, name: NAME[lang], alternateName: lang === 'ko' ? [NAME.en, 'Puck Trainer'] : [NAME.ko, 'Puck Trainer'],
-  url: url(pathOf(lang)), description: DEF[lang], inLanguage: lang, availableLanguage: ['ko', 'en'],
-  applicationCategory: 'SportsApplication', applicationSubCategory: lang === 'ko' ? '아이스하키 스틱핸들링 훈련 게임' : 'Ice hockey stickhandling training game',
-  operatingSystem: 'Web browser (iPadOS, iOS, Android, Windows, macOS)', browserRequirements: lang === 'ko' ? '카메라와 최신 웹 브라우저' : 'A camera and a modern web browser',
-  isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+  '@type': 'WebApplication', '@id': `${url(pathOf(lang))}#app`, name: NAME[lang], alternateName: [...LANGS.filter((l) => l !== lang).map((l) => NAME[l]), 'Puck Trainer'],
+  url: url(pathOf(lang)), description: DEF[lang], inLanguage: lang, availableLanguage: LANGS,
+  applicationCategory: 'SportsApplication', applicationSubCategory: SUBCATEGORY[lang],
+  operatingSystem: 'Web browser (iPadOS, iOS, Android, Windows, macOS)', browserRequirements: BROWSER_REQ[lang],
+  isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: CURRENCY[lang] },
   image: url(OG[lang]), screenshot: url(OG[lang]), featureList: GAMES.map((g) => g[lang].name),
   publisher: { '@id': `${SITE}/#org` }, copyrightHolder: { '@type': 'Organization', name: 'ochodoit' },
 });
@@ -149,18 +157,22 @@ export function translateHtml(html, tr) {
   return out;
 }
 
-async function englishHome(koHtml) {
+/** 영어(/en/)·일본어(/ja/) 첫 화면: index.html 을 그 언어 사전(src/i18n-en.js, src/i18n-ja.js)으로 미리 번역해 둔 것 */
+async function localHome(koHtml, lang) {
   const { tr, setLang } = await import('../src/i18n.js');
-  setLang('en');
-  let h = replaceSeo(koHtml, homeSeo('en'));
-  h = h.replace('<html lang="ko">', '<html lang="en">');
-  // 영어판은 /en/ 아래에 있으므로 상대 주소(style.css, src/…, icons/…)가 첫 화면과 같은 곳을 가리키게
+  setLang(lang);
+  let h = replaceSeo(koHtml, homeSeo(lang));
+  h = h.replace('<html lang="ko">', `<html lang="${lang}">`);
+  // /en/·/ja/ 아래에 있으므로 상대 주소(style.css, src/…, icons/…)가 첫 화면과 같은 곳을 가리키게
   h = h.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n  <base href="/" />');
-  // 제목(h1) 안의 한국어 이름은 영어판에 넣지 않는다 (영어판 제목은 로고의 Puck Dribble Trainer)
+  // 홈 화면에 추가했을 때의 앱 이름
+  h = h.replace('<meta name="apple-mobile-web-app-title" content="퍽 드리블" />', '<meta name="apple-mobile-web-app-title" content="Puck Trainer" />');
+  // 제목(h1) 안의 한국어 이름은 넣지 않는다 (제목은 로고의 Puck Dribble Trainer)
   h = h.replace(/<span class="lockup-ko" data-ugc>[^<]*<\/span>/, '');
+  if (lang === 'ja') h = h.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, jaFonts);
   h = translateHtml(h, tr);
-  // 안내 페이지 링크는 영어판으로, 언어 안내는 한국어 쪽으로
-  for (const p of PAGES) h = h.split(`href="${pathOf('ko', p.slug)}"`).join(`href="${pathOf('en', p.slug)}"`);
+  // 안내 페이지 링크는 그 언어판으로, 언어 안내는 한국어 쪽으로 (화면에서는 main.js 가 브라우저 언어에 맞춰 바꿈)
+  for (const p of PAGES) h = h.split(`href="${pathOf('ko', p.slug)}"`).join(`href="${pathOf(lang, p.slug)}"`);
   h = h.replace('<a href="/en/" data-lang="en" lang="en">English version →</a>', '<a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a>');
   setLang('ko');
   return h;
@@ -183,10 +195,12 @@ function block(b) {
 }
 
 function shell(lang, { head, body, slug = '', wide = false }) {
-  const u = UI[lang], other = u.otherLang;
+  const u = UI[lang];
   const link = (q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`;
   // 머리 메뉴는 안내 페이지만, 바닥글은 모두 (footer 페이지 = 개인정보 처리방침은 바닥글에만)
   const nav = PAGES.filter((q) => !q.footer).map(link).join(''), footNav = PAGES.map(link).join('');
+  // 다른 언어로 가는 링크 (그 언어 이름 그대로)
+  const langs = LANGS.filter((l) => l !== lang).map((l) => `<a class="lang" href="${pathOf(l, slug)}" hreflang="${l}" lang="${l}" data-ugc>${esc(LANG_NAME[l])}</a>`).join('');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -202,14 +216,14 @@ function shell(lang, { head, body, slug = '', wide = false }) {
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="${FONTS}" rel="stylesheet" />
+  <link href="${lang === 'ja' ? jaFonts(FONTS) : FONTS}" rel="stylesheet" />
   <link href="/pages.css" rel="stylesheet" />
   <script type="module" src="/src/page.js"></script>
 </head>
 <body${wide ? ' class="wide"' : ''}>
   <header class="top">
     <a class="brand" href="${pathOf(lang)}">Puck Dribble <span>Trainer</span></a>
-    <nav class="links" aria-label="${esc(u.navLabel)}">${nav}<a class="lang" href="${pathOf(other, slug)}" hreflang="${other}" lang="${other}" data-ugc>${esc(u.other)}</a></nav>
+    <nav class="links" aria-label="${esc(u.navLabel)}">${nav}${langs}</nav>
   </header>
   <main class="doc${wide ? ' guide-doc' : ''}">
 ${body}
@@ -304,7 +318,10 @@ function notFound() {
     <p class="cta"><a class="btn" href="/">${esc(NAME.ko)} 첫 화면으로</a></p>
     <h2 lang="en">Page not found</h2>
     <p lang="en">This address has moved or does not exist.</p>
-    <p class="cta" lang="en"><a class="btn" href="/en/">Go to ${esc(NAME.en)}</a></p>`;
+    <p class="cta" lang="en"><a class="btn" href="/en/">Go to ${esc(NAME.en)}</a></p>
+    <h2 lang="ja">ページが見つかりません</h2>
+    <p lang="ja">このページは移動したか、存在しません。</p>
+    <p class="cta" lang="ja"><a class="btn" href="/ja/">${esc(NAME.ja)}へ</a></p>`;
   return shell('ko', { head, body });
 }
 
@@ -375,26 +392,28 @@ ${VERIFY.daum ? `
 
 function llms() {
   const link = (lang, slug, label) => `[${label}](${url(pathOf(lang, slug))})`;
-  return `# ${NAME.en} (${NAME.ko})
+  return `# ${NAME.en} (${NAME.ko} · ${NAME.ja})
 
 > ${DEF.en}
 
 ${DEF.ko}
+
+${DEF.ja}
 
 ## Key facts
 - Price: free to play. Members (joined with an invite code) also get leaderboards and community posting.
 - Devices: iPad and tablets, iPhone and Android phones, laptops with a webcam. Runs in a modern browser; can be added to the home screen.
 - Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
-- Languages: Korean (${SITE}/) and English (${SITE}/en/).
+- Languages: Korean (${SITE}/), English (${SITE}/en/) and Japanese (${SITE}/ja/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
 ## The 7 games
 ${GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}): ${g.en.what} Trains: ${g.en.skills}.`).join('\n')}
 
 ## Pages
-- ${link('en', '', 'Play (English)')} · ${link('ko', '', '플레이 (한국어)')}
-${PAGES.map((p) => `- ${link('en', p.slug, p.en.h1)} · ${link('ko', p.slug, p.ko.h1)}`).join('\n')}
+- ${link('en', '', 'Play (English)')} · ${link('ko', '', '플레이 (한국어)')} · ${link('ja', '', 'プレイ（日本語）')}
+${PAGES.map((p) => `- ${link('en', p.slug, p.en.h1)} · ${link('ko', p.slug, p.ko.h1)} · ${link('ja', p.slug, p.ja.h1)}`).join('\n')}
 `;
 }
 
@@ -404,7 +423,7 @@ export async function buildSite(root = ROOT) {
   const files = {};
   const koHtml = replaceSeo(await readFile(join(root, 'index.html'), 'utf8'), homeSeo('ko'));
   files['index.html'] = koHtml;
-  files['en/index.html'] = await englishHome(koHtml);
+  for (const lang of LANGS.filter((l) => l !== 'ko')) files[`${lang}/index.html`] = await localHome(koHtml, lang);
   for (const page of PAGES) for (const lang of LANGS) files[`${pathOf(lang, page.slug).slice(1)}index.html`] = contentPage(lang, page);
   files['sitemap.xml'] = sitemap();
   files['rss.xml'] = rss();

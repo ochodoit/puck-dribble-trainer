@@ -14,6 +14,9 @@
 * { box-sizing: border-box; }
 html { background: var(--paper); }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16.5px; line-height: 1.72; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+/* 일본어 페이지: 일본어 글꼴, 그리고 keep-all 대신 보통 줄바꿈(띄어쓰기 없는 일본어가 넘치지 않게) */
+html:lang(ja) { --display: "Fraunces", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; --sans: "Poppins", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; --script: "Caveat", "Yomogi", cursive; }
+html:lang(ja) body, html:lang(ja) .table-wrap th, html:lang(ja) .table-wrap td { word-break: normal; word-break: auto-phrase; line-break: strict; }
 a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--red); }
 :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }

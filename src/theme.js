@@ -12,9 +12,9 @@ export const C = {
 };
 
 export const F = {
-  display: '"Fraunces", "Noto Serif KR", Georgia, serif',           // 굵은 세리프: 숫자·제목
-  sans: '"Poppins", "Noto Sans KR", system-ui, -apple-system, sans-serif',
-  script: '"Caveat", "Nanum Pen Script", cursive',                   // 필기체 악센트 (항상 레드)
+  display: '"Fraunces", "Noto Serif KR", "Noto Serif JP", Georgia, serif',           // 굵은 세리프: 숫자·제목
+  sans: '"Poppins", "Noto Sans KR", "Noto Sans JP", system-ui, -apple-system, sans-serif',
+  script: '"Caveat", "Nanum Pen Script", "Yomogi", cursive',                   // 필기체 악센트 (항상 레드)
 };
 
 export function rgba(hex, a) {

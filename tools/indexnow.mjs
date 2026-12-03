@@ -8,10 +8,9 @@
 import { normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, VERIFY, PAGES } from './site-content.mjs';
-import { pathOf } from './build-site.mjs';
+import { pathOf, LANGS } from './build-site.mjs'; // LANGS: ko · en · ja
 
 export const ENDPOINTS = ['https://searchadvisor.naver.com/indexnow', 'https://api.indexnow.org/indexnow'];
-const LANGS = ['ko', 'en'];
 
 /** 페이지 파일(저장소 기준 경로) → 주소. 예: 'guide/index.html' → 'https://puck-trainer.com/guide/' */
 export function pageFiles() {

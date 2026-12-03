@@ -19,11 +19,12 @@ import { initMe } from './me-ui.js';
 import { initMembers } from './members-ui.js';
 import { dayKey } from './activity.js';
 import { decideIdle, stepChoice, stepDwell, inCardCore, choiceSide, CHOICE_HOLD_S } from './idle-logic.js';
-import { initI18n, bindLangButtons, onLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang } from './i18n.js';
+import { initI18n, bindLangButtons, onLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang, navLang } from './i18n.js';
 import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
 import { memberStats } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
+import { makeCard, shareCard } from './share-card.js';
 import { initInstall } from './install.js';
 import { createVisibility } from './visibility.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
@@ -227,8 +228,16 @@ function pickLang(l) {
 function showLangHint() {
   const hint = $('#lang-hint');
   if (!hint) return;
-  const nav = /^ko\b/i.test(navigator.language || '') ? 'ko' : 'en';
-  hint.classList.toggle('hidden', !!savedLang() || nav === getLang());
+  const nav = navLang(navigator.language);
+  const off = !!savedLang() || nav === getLang();
+  hint.classList.toggle('hidden', off);
+  if (off) return;
+  // 링크는 그 언어로 적는다 (data-ugc 라 번역하지 않음). 누르면 bindLangButtons 가 data-lang 을 읽어 옮겨 간다
+  const a = hint.querySelector('a');
+  a.href = langUrl(nav);
+  a.dataset.lang = nav;
+  a.lang = nav;
+  a.textContent = { ko: '한국어로 보기 →', en: 'English version →', ja: '日本語版はこちら →' }[nav];
 }
 
 /**
@@ -302,6 +311,22 @@ function setAuthTab(tab) {
   $('#auth-pin').setAttribute('autocomplete', reg || up ? 'new-password' : 'current-password');
   $('#auth-pin').placeholder = up ? (pend?.admin ? '새 비밀번호 (12자 이상, 영문+숫자)' : '새 비밀번호 (8자 이상, 영문+숫자)') : reg ? '8자 이상, 영문+숫자' : '영문·숫자 비밀번호';
   els.authError.classList.add('hidden');
+  if (reg) fillPublicCode();
+}
+
+/**
+ * 회원가입 칸의 가입 코드가 비어 있으면 운영자가 걸어 둔 공개 가입 코드(아직 쓸 수 있는 오픈베타 코드)를 채운다.
+ * 처음 온 사람(특히 해외 방문자)이 게스트로 한 판을 끝내 결과 화면까지 가지 않고도 바로 가입할 수 있게.
+ * 초대 링크로 온 사람은 showInvite 가 그 코드를 먼저 채우므로 건드리지 않는다
+ */
+async function fillPublicCode() {
+  const input = $('#auth-code'), code = app.site?.joinCode;
+  if (!code || !app.account || input.value.trim()) return;
+  const info = await app.account.checkCode(code).catch(() => null);
+  if (app.authTab !== 'register' || input.value.trim() || info?.status !== 'ok' || info.type !== 'beta') return;
+  input.value = codeLabel(info.code);
+  $('#auth-code-hint').textContent = '지금은 누구나 정회원으로 가입할 수 있어요. 공개 가입 코드를 채워 두었어요.';
+  track('join_prefill');
 }
 
 /** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음) */
@@ -874,6 +899,7 @@ function setupVisionAdmin() {
   clipSaver.onSaved = () => { app.clipsSaved = (app.clipsSaved || 0) + 1; if (!game.running && !app.clipNoteLater) noteClipsSaved(); };
   if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
+  $('#btn-result-card').addEventListener('click', onShareCard);
   // 결과 화면: 플레이어 장면 보내기 · 안내 한 줄(내 정보로). 운영자 화면: 플레이어가 보낸 장면 받기·지우기 (예전 HTML(캐시)이면 없음)
   $('#btn-result-clip')?.addEventListener('click', sendPlayerClips);
   $('#btn-result-clip-hint')?.addEventListener('click', openClipSetting);
@@ -2750,6 +2776,7 @@ function showResult(result, isBest) {
   let title = result.mode.timed ? `${result.mode.name} · ${timeLabel(result.mode, result.seconds || result.limit)}` : result.mode.name;
   if (result.level && result.level !== 'normal') title += ` · ${levelLabel(result.level)}`;
   if (result.invisible) title += ' · 투명';
+  const cardTitle = title; // 공유 카드에는 '— 시간 종료' 같은 끝난 이유를 넣지 않는다
   if (result.reason === 'time') title += ' — 시간 종료';
   if (result.reason === 'done') title += ' — 완주';
   const body = [];
@@ -2787,10 +2814,43 @@ function showResult(result, isBest) {
   const rp = $('#btn-result-report');
   rp.classList.toggle('hidden', !app.lastQuality); rp.disabled = false;
   renderClipOffer(); // 장면 보내기에 동의한 회원: [개발자에게 보내기 (장면 N개)] · 동의하지 않은 회원: 안내 한 줄 (방문마다 한 번)
+  prepareCard(result, isBest, cardTitle);
   // 결과가 뜬 직후 1.5초는 세지 않음. blocked: 그때 퍽이 있던 쪽 (한 번 벗어나야 셈). manual: 중지로 끝남 (퍽 선택 없음)
   app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: result.reason === 'manual' };
   paintChoice(null);
   open(els.panelResult);
+}
+
+// =============== 결과 공유 카드 (src/share-card.js) ===============
+/** 카드에 넣지 않는 결과 숫자: 감점·추적률·시간처럼 자랑이 아닌 것 */
+const CARD_SKIP = new Set(['점수', '충돌', '콘 충돌', '퍽 추적률', '게임 시간', '레벨']);
+
+/**
+ * 카메라로 끝까지 한 판(체험·대결·중지·자유 연습·0점 빼고)이면 결과 화면이 열릴 때 카드 그림을 미리 만들어 두고 [결과 이미지 공유] 를 보인다.
+ * 아이폰 사파리는 버튼을 누른 그 순간에만 공유 시트를 열어 주므로, 누른 뒤에 그리면 늦다
+ */
+function prepareCard(result, isBest, title) {
+  const row = $('#result-card');
+  row.classList.add('hidden');
+  app.card = null;
+  const score = result.shown ?? Math.round(Number(result.score) || 0);
+  if (app.mouseMode || app.versus || result.reason === 'manual' || result.mode.id === 'free' || !(score > 0)) return;
+  const plain = (v) => String(v).replace(/<[^>]*>/g, '');
+  const stats = result.items.filter(([k]) => !CARD_SKIP.has(k)).slice(0, 3).map(([k, v]) => [tr(k), plain(v)]);
+  const data = { title: tr(title), score, isBest, stats, modeId: result.mode.id };
+  makeCard(data).then((blob) => {
+    if (!blob || app.lastResult !== result) return; // 그새 다음 판이 끝남
+    app.card = { ...data, blob };
+    row.classList.remove('hidden');
+  }).catch(() => {});
+}
+
+async function onShareCard() {
+  const c = app.card;
+  if (!c) return;
+  const how = await shareCard(c);
+  if (how === 'download') toast('이미지를 저장했어요 · 공유 글과 링크도 복사했어요', 4000);
+  if (how !== 'cancel') track('share_card', { mode: c.modeId, method: how });
 }
 
 // =============== 커뮤니티 ===============

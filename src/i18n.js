@@ -27,8 +27,14 @@ function readSaved() { try { return localStorage.getItem(KEY); } catch { return 
 // ---- 언어별 주소: 한국어 = /, 영어 = /en/, 일본어 = /ja/ (검색엔진이 언어마다 따로 색인하도록 화면 언어는 주소로 정한다) ----
 /** 주소 경로 -> 화면 언어 */
 export const pageLang = (path) => { const m = /^\/(en|ja)(\/|$)/.exec(String(path || '')); return m ? m[1] : 'ko'; };
-/** 그 언어의 첫 화면 주소 (초대 코드 같은 ?c=… 와 #… 는 그대로) */
-export const langUrl = (l, loc = globalThis.location) => (l === 'ko' || !LANGS.includes(l) ? '/' : `/${l}/`) + (loc?.search || '') + (loc?.hash || '');
+/** 게임 화면 주소인가 (/play/, /en/play/, /ja/play/) */
+export const isPlayPath = (path) => /^\/((en|ja)\/)?play\/?(index\.html)?$/.test(String(path || ''));
+/**
+ * 그 언어의 같은 화면 주소: 게임이면 /<언어>/play/, 아니면 그 언어의 첫 화면(하키 허브).
+ * 초대 코드 같은 ?c=… 와 #… 는 그대로. section 'play' 를 주면 지금 주소와 상관없이 게임 주소
+ */
+export const langUrl = (l, loc = globalThis.location, section = isPlayPath(loc?.pathname) ? 'play' : '') =>
+  (l === 'ko' || !LANGS.includes(l) ? '/' : `/${l}/`) + (section ? `${section}/` : '') + (loc?.search || '') + (loc?.hash || '');
 /** 직접 고른 언어 (없으면 null) */
 export const savedLang = () => { const s = readSaved(); return LANGS.includes(s) ? s : null; };
 /** 고른 언어를 기억만 한다 (다른 주소로 옮겨 가기 전에) */
@@ -37,10 +43,10 @@ export function rememberLang(l) { if (LANGS.includes(l)) try { localStorage.setI
 const here = typeof document !== 'undefined' ? globalThis.location : null;
 let lang = here ? pageLang(here.pathname) : detectLang(readSaved(), globalThis.navigator?.language);
 /**
- * 예전에 다른 언어를 직접 골랐으면 그 언어 주소로 옮긴다 (첫 화면 두 주소에서만. 검색 크롤러는 고른 기록이 없어 그대로)
+ * 예전에 다른 언어를 직접 골랐으면 그 언어 주소로 옮긴다 (게임 주소에서만. 검색 크롤러는 고른 기록이 없어 그대로)
  * true 면 main.js 가 앱을 시작하지 않는다
  */
-export const redirecting = !!(here && savedLang() && savedLang() !== lang && /^\/(index\.html)?$|^\/(en|ja)\/?(index\.html)?$/.test(here.pathname));
+export const redirecting = !!(here && savedLang() && savedLang() !== lang && isPlayPath(here.pathname));
 if (redirecting) here.replace(langUrl(savedLang(), here));
 
 // ---- 사전 준비: {0} 자리표시자가 있는 키는 패턴으로 컴파일 (고정 글자가 많은 것부터 시도, 언어마다 처음 쓸 때 한 번) ----

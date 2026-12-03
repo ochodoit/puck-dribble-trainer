@@ -11,7 +11,8 @@ rules_version = '2';
 //  4) 정리: 운영자는 글·도전 기록·랭킹 기록·의견을 지울 수 있다
 //  5) 랭킹: 최고 기록은 내려가지 않고, 같은 모드는 2초에 한 번만 쓸 수 있다 (서버 시간). 순위 색인 칸은 점수·묶음과 맞아야 한다.
 //     앱은 최고 기록이 오를 때만 쓰고 판수는 모아서 쓴다: 판수는 한 번에 1~50 늘고, 점수가 그대로면 기록 시각도 그대로
-//  6) 정회원 기간: 무료 정회원은 베타 종료일까지. 그 뒤는 운영자가 유지(kept)했거나 이용권 기한(until)이 남은 계정만
+//  6) 정회원: 2026-12-05 부터 가입 코드 없이 누구나 가입하고(via 'open'), 프로필이 있으면 계속 정회원 (베타 종료일을 보지 않음).
+//     초대 링크로 오면 그 코드로 가입해 가입 경로를 남긴다 (코드는 선택)
 //  7) 초대 코드: 정회원 한 사람당 하나, 3명까지, 추가 없음 (프로필의 invite 칸과 한 묶음으로 한 번만 만든다)
 //  8) 로그인 아이디: 로그인은 아이디 + 비밀번호, 랭킹에 보이는 이름은 별명 (따로). 아이디는 ids/{아이디} 로 하나뿐이고,
 //     새 가입은 로그인 주소가 그 아이디 주소(id.<아이디>@…)여야 한다. 예전 계정(별명 + 숫자 6자리)은 아이디를 한 번만 만든다
@@ -29,6 +30,8 @@ rules_version = '2';
 //      본인은 자기 칸 머리 문서만 하나씩 읽고(빈 칸 찾기), 목록과 조각은 운영자만 읽는다. 지우기는 본인(자기 칸)과 운영자
 //  15) 만 14세 미만(13세 이하): 가입할 때와 나이를 13세 이하로 바꿀 때 보호자 동의(프로필 guardianOk == true)가 있어야 한다
 //      (개인정보 보호법 제22조의2, 앱: 가입 화면·내 정보의 보호자 동의 칸). 예전에 가입한 어린이는 나이를 그대로 두면 다른 칸을 고칠 수 있다
+//  16) 지역 광고(ads): 누구나 읽고 운영자만 쓴다. 소식 받기(subscribers): 동의 칸이 모두 true 이고 서버 시각으로만 만들 수 있고,
+//      읽기는 운영자만, 지우기는 문서 이름(해지 열쇠)을 아는 사람
 service cloud.firestore {
   match /databases/{database}/documents {
     // 운영자: admins/{uid} 문서가 있는 계정 (콘솔에서 직접 만든다)
@@ -46,10 +49,9 @@ service cloud.firestore {
     // 정회원인가 (u = 내 프로필). 프로필은 가입 코드로만 만들 수 있다
     // 무료 정회원은 가입 경로(오픈베타·초대·1회용 코드)와 상관없이 베타 종료일(config/site.betaEndsAt)까지.
     // 그 뒤에는 운영자가 유지(kept)한 계정, 이용권 기한(until, 운영자가 줌)이 남은 계정만 정회원
+    // 2026-12-05: 계속 무료 — 프로필이 있으면 정회원 (예전 베타 종료·이용권 규칙은 쓰지 않음. src/account.js FREE_FOREVER 와 같은 약속)
     function activeMember(u) {
-      return u.get('kept', false) == true
-        || (u.get('until', null) is timestamp && request.time < u.until)
-        || betaOpen();
+      return u != null;
     }
     function betaOpen() {
       let end = betaEnd();
@@ -130,6 +132,14 @@ service cloud.firestore {
         && d.memberNo == getAfter(mp).data.count
         && getAfter(/databases/$(database)/documents/nicks/$(d.nickLower)).data.uid == uid;
     }
+    // 자유 가입(코드 없음): 한 번에 회원 수 +1, 별명 등록을 함께 쓰고, 프로필에는 코드 칸이 없고 via 'open'
+    function openJoinOk(d, uid) {
+      let mp = /databases/$(database)/documents/meta/members;
+      return !('code' in d) && d.via == 'open' && d.beta == false
+        && getAfter(mp).data.count == get(mp).data.count + 1
+        && d.memberNo == getAfter(mp).data.count
+        && getAfter(/databases/$(database)/documents/nicks/$(d.nickLower)).data.uid == uid;
+    }
     // 같은 묶음에서 이 계정의 프로필이 처음 만들어지는가
     function joiningNow() {
       let up = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -195,6 +205,14 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // 지역 광고(허브의 '내 주변 하키 소식', src/hub.js): 누구나 읽고, 운영자만 쓴다 (운영자 화면 › 광고·소식)
+    match /ads/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'body', 'url', 'sponsor', 'country', 'lang', 'city', 'lat', 'lng', 'radiusKm', 'start', 'end', 'active', 'weight', 'createdAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80
+        && request.resource.data.get('body', '') is string && request.resource.data.get('body', '').size() <= 300
+        && request.resource.data.get('url', '') is string && (request.resource.data.get('url', '') == '' || request.resource.data.url.matches('^https://.{3,300}
     // 프로필 (= 정회원). 나이·가입 코드가 들어 있어 본인과 운영자만 읽는다
     match /users/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
@@ -203,7 +221,687 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk'])
         && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
         && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
-        && request.resource.data.code is string && joinOk(request.resource.data, uid);
+        && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
+      // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
+      // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
+      allow update: if request.auth != null && request.auth.uid == uid && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick', 'clipOk', 'guardianOk'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['age', 'ageGroup'])
+          || (request.resource.data.ageGroup == ageGroupFor(request.resource.data.age) && guardianOk(request.resource.data)));
+      // 본인(예전 계정): 아이디를 처음 한 번 만든다 (새로 만드는 ids/{아이디} 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
+      // 임시 비밀번호를 받은 예전 계정이면 같은 묶음에서 tempPw 도 지운다
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loginId', 'tempPw'])
+        && !('tempPw' in request.resource.data)
+        && !('loginId' in resource.data) && loginIdOk(request.resource.data, uid);
+      // 본인: 임시 비밀번호(운영자가 줌)를 새 비밀번호로 바꾼 뒤 tempPw 표시를 지운다 (지우기만)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tempPw'])
+        && !('tempPw' in request.resource.data);
+      // 본인: 내 초대 코드를 처음 한 번 연결 (새로 만드는 코드 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invite'])
+        && !('invite' in resource.data) && request.resource.data.invite is string
+        && !exists(/databases/$(database)/documents/codes/$(request.resource.data.invite))
+        && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.by == uid;
+      // 운영자: 기존 가입자 정리 (회원 번호·베타 표시), 베타가 끝나도 정회원 유지(kept), 이용권 기한(until)·종류(coupon)
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberNo', 'beta', 'kept', 'until', 'coupon'])
+        && (request.resource.data.get('until', null) == null || request.resource.data.until is timestamp);
+      allow delete: if isAdmin();
+    }
+    // 개발자에게: 가입한 사람이 한 사람당 문서 하나. 본인과 운영자만 읽는다
+    // 처음 보낸 시각(at)은 서버 시간으로 남고 고쳐도 바뀌지 않는다 (베타 종료일 전에 보냈는지 = 3개월 이용권 추첨 대상)
+    function validFeedback(d, uid) {
+      let u = me();
+      return d.keys().hasOnly(['uid', 'nick', 'memberNo', 'good', 'fix', 'updatedAt', 'at'])
+        && d.uid == uid && d.nick == u.nick
+        && d.get('memberNo', null) == u.get('memberNo', null)
+        && d.good is string && d.good.size() <= 500 && d.fix is string && d.fix.size() <= 500
+        && (d.good.size() > 0 || d.fix.size() > 0)
+        && d.updatedAt == request.time;
+    }
+    // 내 정보: 출석·최근 기록·누적 훈련 (activity.js). 본인만 읽고 쓰며 운영자는 지울 수 있다
+    match /activity/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'days', 'totals', 'recent', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.days is map && request.resource.data.days.size() <= 3700
+        && request.resource.data.totals is map && request.resource.data.recent is map && request.resource.data.recent.size() <= 40
+        && request.resource.data.updatedAt is number;
+      allow delete: if isAdmin();
+    }
+    match /feedback/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validFeedback(request.resource.data, uid) && request.resource.data.at == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validFeedback(request.resource.data, uid) && request.resource.data.at == resource.data.at;
+      allow delete: if isAdmin();
+    }
+
+    // ---- 플레이어가 보낸 인식 장면 (14번, src/clip-report.js): clipReports/{uid}_{0~2} 머리 문서 + parts/{0~3} 조각 ----
+    // 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 것만 (판 부분만 자른 낮은 화질 장면, gzip 해서 조각으로)
+    // 내 칸 이름 셋 (한 사람당 3칸)
+    function myClipSlots() {
+      return [request.auth.uid + '_0', request.auth.uid + '_1', request.auth.uid + '_2'];
+    }
+    // 0~100000 정수
+    function smallInt(v) {
+      return v is int && v >= 0 && v <= 100000;
+    }
+    // 머리 문서의 q: 그 판의 인식 품질 숫자 몇 개 (칸은 정해진 것만, 값은 작은 정수)
+    function smallQ(q) {
+      return q is map && q.keys().hasOnly(['track', 'sure', 'bridged', 'lost', 'jumps', 'fps', 'w'])
+        && smallInt(q.get('track', 0)) && smallInt(q.get('sure', 0)) && smallInt(q.get('bridged', 0))
+        && smallInt(q.get('lost', 0)) && smallInt(q.get('jumps', 0)) && smallInt(q.get('fps', 0)) && smallInt(q.get('w', 0));
+    }
+    // 머리 문서: 동의한 회원 본인, 별명·회원 번호는 내 프로필과 같고, 보낸 시각은 서버 시간, 값은 모두 범위 안
+    // (size 칸은 맵의 size() 와 헷갈리지 않게 get 으로 읽는다)
+    function validClipHead(d) {
+      let u = me();
+      return u.get('clipOk', false) == true
+        && d.keys().hasOnly(['uid', 'nick', 'memberNo', 'at', 'rev', 'parts', 'size', 'gz', 'mode', 'reason', 'frames', 'q'])
+        && d.uid == request.auth.uid && d.nick == u.nick
+        && d.get('memberNo', null) == u.get('memberNo', null)
+        && d.at == request.time
+        && d.rev is string && d.rev.size() >= 8 && d.rev.size() <= 24
+        && d.parts is int && d.parts >= 1 && d.parts <= 4
+        && d.get('size', -1) is int && d.get('size', -1) >= 0 && d.get('size', -1) <= 3600000
+        && d.gz is bool
+        && d.mode is string && d.mode.size() <= 40
+        && d.reason is string && d.reason.matches('(jump|lost|report)(,(jump|lost|report)){0,2}')
+        && d.frames is int && d.frames >= 1 && d.frames <= 2000
+        && smallQ(d.q);
+    }
+    // 조각 n: 같은 묶음에서 쓴 머리 문서(head = getAfter)와 rev 가 같고, 조각 수 안의 차례
+    function clipPartOk(n, d, head) {
+      return d.rev == head.rev && int(n) < head.parts;
+    }
+    function validClipPart(rid, n, d) {
+      return n in ['0', '1', '2', '3']
+        && d.keys().hasOnly(['rev', 'i', 'b'])
+        && d.b is bytes && d.b.size() <= 900000
+        && d.i == int(n)
+        && clipPartOk(n, d, getAfter(/databases/$(database)/documents/clipReports/$(rid)).data);
+    }
+    match /clipReports/{rid} {
+      allow get: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if request.auth != null && rid in myClipSlots() && validClipHead(request.resource.data);
+      allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      match /parts/{n} {
+        allow read: if isAdmin();
+        allow create, update: if request.auth != null && rid in myClipSlots() && validClipPart(rid, n, request.resource.data);
+        allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      }
+    }
+    // 별명 고유성: 가입하는 묶음에서 내 프로필의 별명(소문자)으로만 한 번 만든다. 고치거나 지울 수 없다
+    match /nicks/{nick} {
+      allow get: if true;            // 이 별명을 쓸 수 있는지 하나씩만 (목록은 운영자만: 별명을 통째로 모으지 못하게)
+      allow list: if isAdmin();
+      allow create: if joiningNow()
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.nickLower == nick;
+      allow delete: if isAdmin(); // 운영자가 베타 멤버를 지우면 별명도 다시 쓸 수 있게
+    }
+    // 로그인 아이디 고유성: 문서 이름 = 아이디(4~20자, 영문 소문자로 시작, 영문 소문자·숫자·_), 칸 = uid·로그인 주소.
+    // 아이디를 아는 사람만 읽을 수 있다 (목록은 운영자만). 만들 수 있는 때는 두 가지이고, 고치거나 지울 수 없다
+    //  - 가입하는 묶음: 로그인 주소가 이 아이디의 주소(id.<아이디>@…)일 때
+    //  - 예전 계정(별명 + 숫자 6자리)이 아이디를 처음 만들 때: 로그인 주소는 예전 그대로일 수 있어 여기 적어 둔다
+    match /ids/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if request.auth != null && id.matches('[a-z][a-z0-9_]{3,19}')
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('loginId', null) == id
+        && (joiningNow()
+          ? request.auth.token.email.split('@')[0] == 'id.' + id
+          : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('loginId', null) == null);
+      allow delete: if isAdmin(); // 운영자가 베타 멤버를 지우면 아이디도 다시 쓸 수 있게
+    }
+
+    // ---- 커뮤니티 ----
+    // 코스 포인트 하나: 번호 1~10, 좌표 0~1
+    function validPt(p) {
+      return p is map && p.keys().hasOnly(['n', 'x', 'y']) && p.n is int && p.n >= 1 && p.n <= 10
+        && p.x is number && p.x >= 0 && p.x <= 1 && p.y is number && p.y >= 0 && p.y <= 1;
+    }
+    function validCourse(c) {
+      return c is list && c.size() >= 2 && c.size() <= 10 && validPt(c[0]) && validPt(c[1])
+        && (c.size() < 3 || validPt(c[2])) && (c.size() < 4 || validPt(c[3])) && (c.size() < 5 || validPt(c[4]))
+        && (c.size() < 6 || validPt(c[5])) && (c.size() < 7 || validPt(c[6])) && (c.size() < 8 || validPt(c[7]))
+        && (c.size() < 9 || validPt(c[8])) && (c.size() < 10 || validPt(c[9]));
+    }
+    // 사이클 기록 (초): 평균·가장 빠른 사이클
+    function validCycle(r) {
+      return r is map && r.keys().hasOnly(['avg', 'best'])
+        && r.avg is number && r.avg > 0 && r.avg < 3600 && r.best is number && r.best > 0 && r.best <= r.avg;
+    }
+    function validRef(r) {
+      return r is map && r.keys().hasOnly(['id', 'title', 'nick', 'avg'])
+        && r.id is string && r.id.size() <= 40 && r.title is string && r.title.size() <= 30
+        && r.nick is string && r.nick.size() <= 12 && r.avg is number;
+    }
+    // level: 기록 자랑의 난이도 (쉬움·보통·어려움). 예전 글에는 없다 (= 보통)
+    function postKeys() {
+      return ['type', 'title', 'body', 'at', 'uid', 'nick', 'number', 'team', 'country', 'ageGroup', 'age',
+        'modeId', 'seconds', 'score', 'invisible', 'level', 'course', 'cycles', 'record', 'ref'];
+    }
+    // 글 내용: 종류별로 칸과 값의 범위를 확인
+    function validPost(d) {
+      return d.type in ['course', 'record', 'beat']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 30
+        && d.body is string && d.body.size() <= 200
+        && notFuture(d.at)
+        && d.get('level', 'normal') in ['easy', 'normal', 'hard']
+        && (d.type == 'record'
+          ? (d.modeId is string && d.modeId.size() <= 40 && d.seconds is number && d.seconds >= 0 && d.seconds <= 3600
+            && d.score is int && d.score >= 0 && d.score <= 1000000 && d.invisible is bool)
+          : (validCourse(d.course) && d.cycles is int && d.cycles >= 10 && d.cycles <= 100 && d.cycles % 10 == 0
+            && (d.get('record', null) == null || validCycle(d.record))
+            && (d.type != 'beat' || validRef(d.ref))));
+    }
+    function newPostOk(d) {
+      let u = me();
+      return activeMember(u) && d.keys().hasOnly(postKeys()) && d.uid == request.auth.uid
+        && sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)
+        && validPost(d);
+    }
+    // 고치기(기록 자랑을 새 기록으로 바꾸기 포함)는 본인만. 글쓴이·별명·종류는 바꿀 수 없다
+    function postUpdateOk(d, old) {
+      let u = me();
+      let changed = d.diff(old).affectedKeys();
+      return activeMember(u) && old.uid == request.auth.uid
+        && changed.hasOnly(postKeys().removeAll(['uid', 'nick', 'type']))
+        && (!changed.hasAny(['team', 'country', 'number', 'age', 'ageGroup'])
+          || (sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)))
+        && validPost(d);
+    }
+    // 도전 기록 (한 사람당 문서 하나, 자기 것만)
+    //  - 코스 글: 평균·가장 빠른 사이클 시간. 예시 코스(starter-*)는 글 문서가 없어도 됨
+    //  - 기록 자랑 글: 점수. 글쓴이 본인은 안 되고, 글쓴이와 나이가 같거나 어린 선수만 (글에 나이가 없는 예전 글은 제한 없음)
+    function recordOk(postId, uid, d) {
+      let u = me();
+      let path = /databases/$(database)/documents/posts/$(postId);
+      let post = exists(path) ? get(path).data : null;
+      return activeMember(u) && d.uid == uid && sameAuthor(d, u) && notFuture(d.at)
+        && (post == null
+          ? (postId.matches('starter-[a-z0-9-]+') && courseRow(d))
+          : (post.type == 'record' ? scoreRow(d, post, u, uid) : courseRow(d)));
+    }
+    function courseRow(d) {
+      return d.keys().hasOnly(['uid', 'nick', 'number', 'team', 'country', 'avg', 'best', 'at'])
+        && d.avg is number && d.avg > 0 && d.avg < 3600 && d.best is number && d.best > 0 && d.best <= d.avg;
+    }
+    function scoreRow(d, post, u, uid) {
+      return d.keys().hasOnly(['uid', 'nick', 'number', 'team', 'country', 'age', 'score', 'at'])
+        && post.uid != uid
+        && d.score is int && d.score >= 0 && d.score <= 1000000
+        && ageOk(d, u) && challengeAgeOk(post, u);
+    }
+    // 글은 누구나 읽고, 정회원 본인만 쓰고 고친다. 지우기는 본인 또는 운영자
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && newPostOk(request.resource.data);
+      allow update: if request.auth != null && postUpdateOk(request.resource.data, resource.data);
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      match /records/{uid} {
+        allow read: if true;
+        allow create, update: if request.auth != null && request.auth.uid == uid && recordOk(id, uid, request.resource.data);
+        allow delete: if isAdmin();
+      }
+      // 응원: 한 사람당 하나 (누르면 생기고 다시 누르면 지워짐)
+      match /cheers/{uid} {
+        allow read: if true;
+        allow create: if isMember() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['at']) && notFuture(request.resource.data.at)
+          && (id.matches('starter-[a-z0-9-]+') || exists(/databases/$(database)/documents/posts/$(id)));
+        allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      }
+    }
+
+    // ---- 휴대폰 카메라 연결 (로그인한 회원, src/remote-cam.js): rtc/{코드 6자리} ----
+    // 화면 기기(노트북·아이패드, 로그인한 회원)가 { host, gen(세대), offer(연결 제안), exp(만료) } 를 쓰고, 휴대폰이 answer {gen, sdp} 를 한 번 쓴다.
+    // 끊기면 화면 기기가 같은 문서를 새 세대로 덮어써(answer 지움) 휴대폰이 다시 답하게 한다.
+    // 만들 수 있는 계정: 프로필(users/{uid})이 있는 회원·운영자 — 로그인 없이 아무나 쓰게 열면 무료 쓰기 한도를 다른 사람이 써 버릴 수 있다
+    function rtcHostAcct() {
+      return request.auth != null
+        && (exists(/databases/$(database)/documents/users/$(request.auth.uid)) || isAdmin());
+    }
+    function rtcHostOk(d) {
+      return d.keys().hasOnly(['host', 'gen', 'offer', 'exp'])
+        && d.host == request.auth.uid && d.gen is int && d.gen >= 1
+        && d.offer is string && d.offer.size() <= 30000
+        && d.exp is timestamp && d.exp > request.time && d.exp <= request.time + duration.value(3, 'h');
+    }
+    match /rtc/{code} {
+      allow get: if code.matches('[A-HJ-NP-Z2-9]{6}');
+      allow create: if rtcHostAcct() && code.matches('[A-HJ-NP-Z2-9]{6}') && rtcHostOk(request.resource.data);
+      // 화면 기기: 내 문서는 새 세대로 덮어쓰고, 시간이 지난 남의 문서(같은 코드가 우연히 다시 나옴)는 새로 차지한다
+      allow update: if (rtcHostAcct() && (resource.data.host == request.auth.uid || request.time > resource.data.exp) && rtcHostOk(request.resource.data))
+        || (request.time < resource.data.exp && !('answer' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+          && request.resource.data.answer is map && request.resource.data.answer.keys().hasOnly(['gen', 'sdp'])
+          && request.resource.data.answer.gen == resource.data.gen
+          && request.resource.data.answer.sdp is string && request.resource.data.answer.sdp.size() <= 30000);
+      allow delete: if isAdmin() || (request.auth != null && resource.data.host == request.auth.uid);
+    }
+
+    // ---- 운영자 > 노출 정보 (src/visibility.js): visibility/{YYYY-MM-DD} 검색·AI 노출 점검 기록 ----
+    // 운영자만 읽고 쓴다. 문서 이름은 점검 날짜이고 date 칸과 같아야 한다
+    match /visibility/{date} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && date.matches('20[0-9]{2}-[01][0-9]-[0-3][0-9]')
+        && request.resource.data.date == date && request.resource.data.v == 1;
+    }
+
+    // ---- 랭킹: scores_{모드키}/{uid} 모드별 최고 기록 (모드키 예: arcade@60, arcade@60-inv, wide) ----
+    // 순위 색인 칸 (앱이 count 쿼리로 순위를 세는 데 씀, account.js rankIdx): '묶음|10자리 점수'
+    //   ags = 연령대, cts = 국가, tms = 팀(소문자). 점수·묶음과 맞아야 한다 (남의 순위를 흔들 수 없게)
+    function rankIdxOk(d) {
+      let n = string(d.score + 1000000000);
+      return (!('ags' in d) || d.ags == d.ageGroup + '|' + n)
+        && (!('cts' in d) || d.cts == d.country + '|' + n)
+        && (!('tms' in d) || d.tms == d.team.lower() + '|' + n);
+    }
+    // 예전에 쓴 내 기록에 순위 색인 칸만 채우는 수정
+    function rankIdxOnly(d, old) {
+      return d.diff(old.data).affectedKeys().hasOnly(['ags', 'cts', 'tms']) && rankIdxOk(d);
+    }
+    function scoreOk(col, uid, d, old) {
+      let u = me();
+      return activeMember(u)
+        && d.keys().hasOnly(['uid', 'nick', 'number', 'country', 'team', 'age', 'ageGroup', 'mode', 'score', 'at', 'plays', 't', 'ags', 'cts', 'tms'])
+        && rankIdxOk(d)
+        && d.uid == uid && d.mode is string && col == 'scores_' + d.mode
+        && sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)
+        && d.score is int && d.score >= 0 && d.score <= 1000000 && notFuture(d.at) && d.plays is int
+        && d.t == request.time
+        && (old == null
+          ? d.plays >= 1 && d.plays <= 50
+          : (d.plays > old.data.get('plays', 1) && d.plays <= old.data.get('plays', 1) + 50
+            && (d.score > old.data.score || (d.score == old.data.score && d.at == old.data.at))
+            && request.time > old.data.get('t', timestamp.date(2000, 1, 1)) + duration.value(2, 's')));
+    }
+    // 쓸 수 있는 랭킹 컬렉션 = 게임에 있는 모드 키만 (game.js rankKey): 시간제 모드(아케이드·퍽 피하기·와이드·퀵 핸즈)는 @60·@180·@300,
+    // 투명 모드 -inv, 난이도(아케이드·퍽 피하기·8자·반응 타겟, 와이드·퀵 핸즈는 없음) -easy·-hard. 퀵 핸즈는 예전(20초, 시간 없는) 키 scores_quick 도 그대로 받는다.
+    // 읽기·지우기는 예전 키도 되게 넓은 모양 그대로
+    function scoreCol(col) {
+      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?(-(easy|hard))?)');
+    }
+    match /{col}/{uid} {
+      allow read: if col.matches('scores_[A-Za-z0-9@_-]{1,40}');
+      allow create, update: if scoreCol(col) && request.auth != null && request.auth.uid == uid
+        && (scoreOk(col, uid, request.resource.data, resource)
+          || (resource != null && rankIdxOnly(request.resource.data, resource)));
+      allow delete: if col.matches('scores_[A-Za-z0-9@_-]{1,40}') && request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+  }
+}
+))
+        && request.resource.data.country in ['KR', 'JP', 'US', 'CA', '*'];
+      allow delete: if isAdmin();
+    }
+    // 소식 받기(이메일 동의, src/hub.js): 누구나 만들 수 있지만 칸·동의·서버 시각을 검사한다. 읽기·목록은 운영자만.
+    // 문서 이름(20자 무작위)이 해지 열쇠: 아는 사람(메일의 해지 링크)은 지울 수 있다. 고칠 수는 없다
+    // 동의 문구는 나라별 법에 맞춘 것 (tools/hub-content.mjs NEWS.consent, 판 번호 consentVer)
+    match /subscribers/{id} {
+      allow create: if id.matches('[A-Za-z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['email', 'lang', 'country', 'topics', 'consentPrivacy', 'consentMarketing', 'ageOk', 'consentVer', 'source', 'at'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+
+    // 프로필 (= 정회원). 나이·가입 코드가 들어 있어 본인과 운영자만 읽는다
+    match /users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk'])
+        && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
+        && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
+        && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
+      // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
+      // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
+      allow update: if request.auth != null && request.auth.uid == uid && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick', 'clipOk', 'guardianOk'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['age', 'ageGroup'])
+          || (request.resource.data.ageGroup == ageGroupFor(request.resource.data.age) && guardianOk(request.resource.data)));
+      // 본인(예전 계정): 아이디를 처음 한 번 만든다 (새로 만드는 ids/{아이디} 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
+      // 임시 비밀번호를 받은 예전 계정이면 같은 묶음에서 tempPw 도 지운다
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['loginId', 'tempPw'])
+        && !('tempPw' in request.resource.data)
+        && !('loginId' in resource.data) && loginIdOk(request.resource.data, uid);
+      // 본인: 임시 비밀번호(운영자가 줌)를 새 비밀번호로 바꾼 뒤 tempPw 표시를 지운다 (지우기만)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tempPw'])
+        && !('tempPw' in request.resource.data);
+      // 본인: 내 초대 코드를 처음 한 번 연결 (새로 만드는 코드 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invite'])
+        && !('invite' in resource.data) && request.resource.data.invite is string
+        && !exists(/databases/$(database)/documents/codes/$(request.resource.data.invite))
+        && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.invite)).data.by == uid;
+      // 운영자: 기존 가입자 정리 (회원 번호·베타 표시), 베타가 끝나도 정회원 유지(kept), 이용권 기한(until)·종류(coupon)
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberNo', 'beta', 'kept', 'until', 'coupon'])
+        && (request.resource.data.get('until', null) == null || request.resource.data.until is timestamp);
+      allow delete: if isAdmin();
+    }
+    // 개발자에게: 가입한 사람이 한 사람당 문서 하나. 본인과 운영자만 읽는다
+    // 처음 보낸 시각(at)은 서버 시간으로 남고 고쳐도 바뀌지 않는다 (베타 종료일 전에 보냈는지 = 3개월 이용권 추첨 대상)
+    function validFeedback(d, uid) {
+      let u = me();
+      return d.keys().hasOnly(['uid', 'nick', 'memberNo', 'good', 'fix', 'updatedAt', 'at'])
+        && d.uid == uid && d.nick == u.nick
+        && d.get('memberNo', null) == u.get('memberNo', null)
+        && d.good is string && d.good.size() <= 500 && d.fix is string && d.fix.size() <= 500
+        && (d.good.size() > 0 || d.fix.size() > 0)
+        && d.updatedAt == request.time;
+    }
+    // 내 정보: 출석·최근 기록·누적 훈련 (activity.js). 본인만 읽고 쓰며 운영자는 지울 수 있다
+    match /activity/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'days', 'totals', 'recent', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.days is map && request.resource.data.days.size() <= 3700
+        && request.resource.data.totals is map && request.resource.data.recent is map && request.resource.data.recent.size() <= 40
+        && request.resource.data.updatedAt is number;
+      allow delete: if isAdmin();
+    }
+    match /feedback/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validFeedback(request.resource.data, uid) && request.resource.data.at == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validFeedback(request.resource.data, uid) && request.resource.data.at == resource.data.at;
+      allow delete: if isAdmin();
+    }
+
+    // ---- 플레이어가 보낸 인식 장면 (14번, src/clip-report.js): clipReports/{uid}_{0~2} 머리 문서 + parts/{0~3} 조각 ----
+    // 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 것만 (판 부분만 자른 낮은 화질 장면, gzip 해서 조각으로)
+    // 내 칸 이름 셋 (한 사람당 3칸)
+    function myClipSlots() {
+      return [request.auth.uid + '_0', request.auth.uid + '_1', request.auth.uid + '_2'];
+    }
+    // 0~100000 정수
+    function smallInt(v) {
+      return v is int && v >= 0 && v <= 100000;
+    }
+    // 머리 문서의 q: 그 판의 인식 품질 숫자 몇 개 (칸은 정해진 것만, 값은 작은 정수)
+    function smallQ(q) {
+      return q is map && q.keys().hasOnly(['track', 'sure', 'bridged', 'lost', 'jumps', 'fps', 'w'])
+        && smallInt(q.get('track', 0)) && smallInt(q.get('sure', 0)) && smallInt(q.get('bridged', 0))
+        && smallInt(q.get('lost', 0)) && smallInt(q.get('jumps', 0)) && smallInt(q.get('fps', 0)) && smallInt(q.get('w', 0));
+    }
+    // 머리 문서: 동의한 회원 본인, 별명·회원 번호는 내 프로필과 같고, 보낸 시각은 서버 시간, 값은 모두 범위 안
+    // (size 칸은 맵의 size() 와 헷갈리지 않게 get 으로 읽는다)
+    function validClipHead(d) {
+      let u = me();
+      return u.get('clipOk', false) == true
+        && d.keys().hasOnly(['uid', 'nick', 'memberNo', 'at', 'rev', 'parts', 'size', 'gz', 'mode', 'reason', 'frames', 'q'])
+        && d.uid == request.auth.uid && d.nick == u.nick
+        && d.get('memberNo', null) == u.get('memberNo', null)
+        && d.at == request.time
+        && d.rev is string && d.rev.size() >= 8 && d.rev.size() <= 24
+        && d.parts is int && d.parts >= 1 && d.parts <= 4
+        && d.get('size', -1) is int && d.get('size', -1) >= 0 && d.get('size', -1) <= 3600000
+        && d.gz is bool
+        && d.mode is string && d.mode.size() <= 40
+        && d.reason is string && d.reason.matches('(jump|lost|report)(,(jump|lost|report)){0,2}')
+        && d.frames is int && d.frames >= 1 && d.frames <= 2000
+        && smallQ(d.q);
+    }
+    // 조각 n: 같은 묶음에서 쓴 머리 문서(head = getAfter)와 rev 가 같고, 조각 수 안의 차례
+    function clipPartOk(n, d, head) {
+      return d.rev == head.rev && int(n) < head.parts;
+    }
+    function validClipPart(rid, n, d) {
+      return n in ['0', '1', '2', '3']
+        && d.keys().hasOnly(['rev', 'i', 'b'])
+        && d.b is bytes && d.b.size() <= 900000
+        && d.i == int(n)
+        && clipPartOk(n, d, getAfter(/databases/$(database)/documents/clipReports/$(rid)).data);
+    }
+    match /clipReports/{rid} {
+      allow get: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if request.auth != null && rid in myClipSlots() && validClipHead(request.resource.data);
+      allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      match /parts/{n} {
+        allow read: if isAdmin();
+        allow create, update: if request.auth != null && rid in myClipSlots() && validClipPart(rid, n, request.resource.data);
+        allow delete: if request.auth != null && (rid in myClipSlots() || isAdmin());
+      }
+    }
+    // 별명 고유성: 가입하는 묶음에서 내 프로필의 별명(소문자)으로만 한 번 만든다. 고치거나 지울 수 없다
+    match /nicks/{nick} {
+      allow get: if true;            // 이 별명을 쓸 수 있는지 하나씩만 (목록은 운영자만: 별명을 통째로 모으지 못하게)
+      allow list: if isAdmin();
+      allow create: if joiningNow()
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.nickLower == nick;
+      allow delete: if isAdmin(); // 운영자가 베타 멤버를 지우면 별명도 다시 쓸 수 있게
+    }
+    // 로그인 아이디 고유성: 문서 이름 = 아이디(4~20자, 영문 소문자로 시작, 영문 소문자·숫자·_), 칸 = uid·로그인 주소.
+    // 아이디를 아는 사람만 읽을 수 있다 (목록은 운영자만). 만들 수 있는 때는 두 가지이고, 고치거나 지울 수 없다
+    //  - 가입하는 묶음: 로그인 주소가 이 아이디의 주소(id.<아이디>@…)일 때
+    //  - 예전 계정(별명 + 숫자 6자리)이 아이디를 처음 만들 때: 로그인 주소는 예전 그대로일 수 있어 여기 적어 둔다
+    match /ids/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if request.auth != null && id.matches('[a-z][a-z0-9_]{3,19}')
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('loginId', null) == id
+        && (joiningNow()
+          ? request.auth.token.email.split('@')[0] == 'id.' + id
+          : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('loginId', null) == null);
+      allow delete: if isAdmin(); // 운영자가 베타 멤버를 지우면 아이디도 다시 쓸 수 있게
+    }
+
+    // ---- 커뮤니티 ----
+    // 코스 포인트 하나: 번호 1~10, 좌표 0~1
+    function validPt(p) {
+      return p is map && p.keys().hasOnly(['n', 'x', 'y']) && p.n is int && p.n >= 1 && p.n <= 10
+        && p.x is number && p.x >= 0 && p.x <= 1 && p.y is number && p.y >= 0 && p.y <= 1;
+    }
+    function validCourse(c) {
+      return c is list && c.size() >= 2 && c.size() <= 10 && validPt(c[0]) && validPt(c[1])
+        && (c.size() < 3 || validPt(c[2])) && (c.size() < 4 || validPt(c[3])) && (c.size() < 5 || validPt(c[4]))
+        && (c.size() < 6 || validPt(c[5])) && (c.size() < 7 || validPt(c[6])) && (c.size() < 8 || validPt(c[7]))
+        && (c.size() < 9 || validPt(c[8])) && (c.size() < 10 || validPt(c[9]));
+    }
+    // 사이클 기록 (초): 평균·가장 빠른 사이클
+    function validCycle(r) {
+      return r is map && r.keys().hasOnly(['avg', 'best'])
+        && r.avg is number && r.avg > 0 && r.avg < 3600 && r.best is number && r.best > 0 && r.best <= r.avg;
+    }
+    function validRef(r) {
+      return r is map && r.keys().hasOnly(['id', 'title', 'nick', 'avg'])
+        && r.id is string && r.id.size() <= 40 && r.title is string && r.title.size() <= 30
+        && r.nick is string && r.nick.size() <= 12 && r.avg is number;
+    }
+    // level: 기록 자랑의 난이도 (쉬움·보통·어려움). 예전 글에는 없다 (= 보통)
+    function postKeys() {
+      return ['type', 'title', 'body', 'at', 'uid', 'nick', 'number', 'team', 'country', 'ageGroup', 'age',
+        'modeId', 'seconds', 'score', 'invisible', 'level', 'course', 'cycles', 'record', 'ref'];
+    }
+    // 글 내용: 종류별로 칸과 값의 범위를 확인
+    function validPost(d) {
+      return d.type in ['course', 'record', 'beat']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 30
+        && d.body is string && d.body.size() <= 200
+        && notFuture(d.at)
+        && d.get('level', 'normal') in ['easy', 'normal', 'hard']
+        && (d.type == 'record'
+          ? (d.modeId is string && d.modeId.size() <= 40 && d.seconds is number && d.seconds >= 0 && d.seconds <= 3600
+            && d.score is int && d.score >= 0 && d.score <= 1000000 && d.invisible is bool)
+          : (validCourse(d.course) && d.cycles is int && d.cycles >= 10 && d.cycles <= 100 && d.cycles % 10 == 0
+            && (d.get('record', null) == null || validCycle(d.record))
+            && (d.type != 'beat' || validRef(d.ref))));
+    }
+    function newPostOk(d) {
+      let u = me();
+      return activeMember(u) && d.keys().hasOnly(postKeys()) && d.uid == request.auth.uid
+        && sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)
+        && validPost(d);
+    }
+    // 고치기(기록 자랑을 새 기록으로 바꾸기 포함)는 본인만. 글쓴이·별명·종류는 바꿀 수 없다
+    function postUpdateOk(d, old) {
+      let u = me();
+      let changed = d.diff(old).affectedKeys();
+      return activeMember(u) && old.uid == request.auth.uid
+        && changed.hasOnly(postKeys().removeAll(['uid', 'nick', 'type']))
+        && (!changed.hasAny(['team', 'country', 'number', 'age', 'ageGroup'])
+          || (sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)))
+        && validPost(d);
+    }
+    // 도전 기록 (한 사람당 문서 하나, 자기 것만)
+    //  - 코스 글: 평균·가장 빠른 사이클 시간. 예시 코스(starter-*)는 글 문서가 없어도 됨
+    //  - 기록 자랑 글: 점수. 글쓴이 본인은 안 되고, 글쓴이와 나이가 같거나 어린 선수만 (글에 나이가 없는 예전 글은 제한 없음)
+    function recordOk(postId, uid, d) {
+      let u = me();
+      let path = /databases/$(database)/documents/posts/$(postId);
+      let post = exists(path) ? get(path).data : null;
+      return activeMember(u) && d.uid == uid && sameAuthor(d, u) && notFuture(d.at)
+        && (post == null
+          ? (postId.matches('starter-[a-z0-9-]+') && courseRow(d))
+          : (post.type == 'record' ? scoreRow(d, post, u, uid) : courseRow(d)));
+    }
+    function courseRow(d) {
+      return d.keys().hasOnly(['uid', 'nick', 'number', 'team', 'country', 'avg', 'best', 'at'])
+        && d.avg is number && d.avg > 0 && d.avg < 3600 && d.best is number && d.best > 0 && d.best <= d.avg;
+    }
+    function scoreRow(d, post, u, uid) {
+      return d.keys().hasOnly(['uid', 'nick', 'number', 'team', 'country', 'age', 'score', 'at'])
+        && post.uid != uid
+        && d.score is int && d.score >= 0 && d.score <= 1000000
+        && ageOk(d, u) && challengeAgeOk(post, u);
+    }
+    // 글은 누구나 읽고, 정회원 본인만 쓰고 고친다. 지우기는 본인 또는 운영자
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && newPostOk(request.resource.data);
+      allow update: if request.auth != null && postUpdateOk(request.resource.data, resource.data);
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      match /records/{uid} {
+        allow read: if true;
+        allow create, update: if request.auth != null && request.auth.uid == uid && recordOk(id, uid, request.resource.data);
+        allow delete: if isAdmin();
+      }
+      // 응원: 한 사람당 하나 (누르면 생기고 다시 누르면 지워짐)
+      match /cheers/{uid} {
+        allow read: if true;
+        allow create: if isMember() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['at']) && notFuture(request.resource.data.at)
+          && (id.matches('starter-[a-z0-9-]+') || exists(/databases/$(database)/documents/posts/$(id)));
+        allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      }
+    }
+
+    // ---- 휴대폰 카메라 연결 (로그인한 회원, src/remote-cam.js): rtc/{코드 6자리} ----
+    // 화면 기기(노트북·아이패드, 로그인한 회원)가 { host, gen(세대), offer(연결 제안), exp(만료) } 를 쓰고, 휴대폰이 answer {gen, sdp} 를 한 번 쓴다.
+    // 끊기면 화면 기기가 같은 문서를 새 세대로 덮어써(answer 지움) 휴대폰이 다시 답하게 한다.
+    // 만들 수 있는 계정: 프로필(users/{uid})이 있는 회원·운영자 — 로그인 없이 아무나 쓰게 열면 무료 쓰기 한도를 다른 사람이 써 버릴 수 있다
+    function rtcHostAcct() {
+      return request.auth != null
+        && (exists(/databases/$(database)/documents/users/$(request.auth.uid)) || isAdmin());
+    }
+    function rtcHostOk(d) {
+      return d.keys().hasOnly(['host', 'gen', 'offer', 'exp'])
+        && d.host == request.auth.uid && d.gen is int && d.gen >= 1
+        && d.offer is string && d.offer.size() <= 30000
+        && d.exp is timestamp && d.exp > request.time && d.exp <= request.time + duration.value(3, 'h');
+    }
+    match /rtc/{code} {
+      allow get: if code.matches('[A-HJ-NP-Z2-9]{6}');
+      allow create: if rtcHostAcct() && code.matches('[A-HJ-NP-Z2-9]{6}') && rtcHostOk(request.resource.data);
+      // 화면 기기: 내 문서는 새 세대로 덮어쓰고, 시간이 지난 남의 문서(같은 코드가 우연히 다시 나옴)는 새로 차지한다
+      allow update: if (rtcHostAcct() && (resource.data.host == request.auth.uid || request.time > resource.data.exp) && rtcHostOk(request.resource.data))
+        || (request.time < resource.data.exp && !('answer' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+          && request.resource.data.answer is map && request.resource.data.answer.keys().hasOnly(['gen', 'sdp'])
+          && request.resource.data.answer.gen == resource.data.gen
+          && request.resource.data.answer.sdp is string && request.resource.data.answer.sdp.size() <= 30000);
+      allow delete: if isAdmin() || (request.auth != null && resource.data.host == request.auth.uid);
+    }
+
+    // ---- 운영자 > 노출 정보 (src/visibility.js): visibility/{YYYY-MM-DD} 검색·AI 노출 점검 기록 ----
+    // 운영자만 읽고 쓴다. 문서 이름은 점검 날짜이고 date 칸과 같아야 한다
+    match /visibility/{date} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin() && date.matches('20[0-9]{2}-[01][0-9]-[0-3][0-9]')
+        && request.resource.data.date == date && request.resource.data.v == 1;
+    }
+
+    // ---- 랭킹: scores_{모드키}/{uid} 모드별 최고 기록 (모드키 예: arcade@60, arcade@60-inv, wide) ----
+    // 순위 색인 칸 (앱이 count 쿼리로 순위를 세는 데 씀, account.js rankIdx): '묶음|10자리 점수'
+    //   ags = 연령대, cts = 국가, tms = 팀(소문자). 점수·묶음과 맞아야 한다 (남의 순위를 흔들 수 없게)
+    function rankIdxOk(d) {
+      let n = string(d.score + 1000000000);
+      return (!('ags' in d) || d.ags == d.ageGroup + '|' + n)
+        && (!('cts' in d) || d.cts == d.country + '|' + n)
+        && (!('tms' in d) || d.tms == d.team.lower() + '|' + n);
+    }
+    // 예전에 쓴 내 기록에 순위 색인 칸만 채우는 수정
+    function rankIdxOnly(d, old) {
+      return d.diff(old.data).affectedKeys().hasOnly(['ags', 'cts', 'tms']) && rankIdxOk(d);
+    }
+    function scoreOk(col, uid, d, old) {
+      let u = me();
+      return activeMember(u)
+        && d.keys().hasOnly(['uid', 'nick', 'number', 'country', 'team', 'age', 'ageGroup', 'mode', 'score', 'at', 'plays', 't', 'ags', 'cts', 'tms'])
+        && rankIdxOk(d)
+        && d.uid == uid && d.mode is string && col == 'scores_' + d.mode
+        && sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)
+        && d.score is int && d.score >= 0 && d.score <= 1000000 && notFuture(d.at) && d.plays is int
+        && d.t == request.time
+        && (old == null
+          ? d.plays >= 1 && d.plays <= 50
+          : (d.plays > old.data.get('plays', 1) && d.plays <= old.data.get('plays', 1) + 50
+            && (d.score > old.data.score || (d.score == old.data.score && d.at == old.data.at))
+            && request.time > old.data.get('t', timestamp.date(2000, 1, 1)) + duration.value(2, 's')));
+    }
+    // 쓸 수 있는 랭킹 컬렉션 = 게임에 있는 모드 키만 (game.js rankKey): 시간제 모드(아케이드·퍽 피하기·와이드·퀵 핸즈)는 @60·@180·@300,
+    // 투명 모드 -inv, 난이도(아케이드·퍽 피하기·8자·반응 타겟, 와이드·퀵 핸즈는 없음) -easy·-hard. 퀵 핸즈는 예전(20초, 시간 없는) 키 scores_quick 도 그대로 받는다.
+    // 읽기·지우기는 예전 키도 되게 넓은 모양 그대로
+    function scoreCol(col) {
+      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?(-(easy|hard))?)');
+    }
+    match /{col}/{uid} {
+      allow read: if col.matches('scores_[A-Za-z0-9@_-]{1,40}');
+      allow create, update: if scoreCol(col) && request.auth != null && request.auth.uid == uid
+        && (scoreOk(col, uid, request.resource.data, resource)
+          || (resource != null && rankIdxOnly(request.resource.data, resource)));
+      allow delete: if col.matches('scores_[A-Za-z0-9@_-]{1,40}') && request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+  }
+}
+)
+        && request.resource.data.lang in ['ko', 'en', 'ja']
+        && request.resource.data.country in ['KR', 'JP', 'US', 'CA', 'OTHER']
+        && request.resource.data.topics is list && request.resource.data.topics.size() >= 1 && request.resource.data.topics.size() <= 3
+        && request.resource.data.consentPrivacy == true && request.resource.data.consentMarketing == true && request.resource.data.ageOk == true
+        && request.resource.data.consentVer is string && request.resource.data.consentVer.size() <= 20
+        && request.resource.data.source in ['hub', 'column', 'play', 'recording']
+        && request.resource.data.at == request.time;
+      allow get, list: if isAdmin();
+      allow delete: if true;
+    }
+    // 프로필 (= 정회원). 나이·가입 코드가 들어 있어 본인과 운영자만 읽는다
+    match /users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk'])
+        && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
+        && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
+        && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
       // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
       // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
       allow update: if request.auth != null && request.auth.uid == uid && validProfile(request.resource.data)

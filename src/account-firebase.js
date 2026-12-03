@@ -16,7 +16,7 @@ import {
   betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS,
   SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, writePublic,
   LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG,
-  PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit,
+  PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit, FREE_FOREVER,
 } from './account.js';
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP, TOP_SHARE } from './ability.js';
@@ -158,15 +158,13 @@ export class FirebaseAccountStore {
   async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
-    const ckey = normCode(code);
-    if (!ckey) throw new Error(codeError('none'));
-    if (!CODE_RE.test(ckey)) throw new Error(codeError('format'));
+    // 가입 코드는 선택 (2026-12-05 부터 누구나 무료): 초대 링크로 와서 쓸 수 있는 코드면 그 코드로(가입 경로 기록), 아니면 자유 가입(via 'open')
+    const ckey0 = normCode(code);
+    const ckey = ckey0 && CODE_RE.test(ckey0) && (await this.checkCode(ckey0).catch(() => null))?.status === 'ok' ? ckey0 : null;
     const key = normNick(nick), lid = normLoginId(loginId);
-    const nickRef = this._doc('nicks', key), idRef = this._doc('ids', lid), codeRef = this._doc('codes', ckey), metaRef = this._doc('meta', 'members');
+    const nickRef = this._doc('nicks', key), idRef = this._doc('ids', lid), codeRef = ckey ? this._doc('codes', ckey) : null, metaRef = this._doc('meta', 'members');
     if (await this._idTaken(idRef)) throw new Error(ID_TAKEN);
     if ((await this.F.getDoc(nickRef)).exists()) throw new Error('이미 사용 중인 별명입니다');
-    const info = await this.checkCode(ckey);
-    if (info.status !== 'ok') throw new Error(codeError(info.status, info));
     if (!(await this.F.getDoc(metaRef)).exists()) throw new Error(NOT_READY);
     let cred;
     try { cred = await this.A.createUserWithEmailAndPassword(this.auth, this._idEmail(lid), String(password)); }
@@ -174,17 +172,16 @@ export class FirebaseAccountStore {
     const uid = cred.user.uid;
     try {
       const profile = await this.F.runTransaction(this.db, async (tx) => {
-        const [m, c, n, i] = await Promise.all([tx.get(metaRef), tx.get(codeRef), tx.get(nickRef), tx.get(idRef)]);
+        const [m, c, n, i] = await Promise.all([tx.get(metaRef), codeRef ? tx.get(codeRef) : null, tx.get(nickRef), tx.get(idRef)]);
         if (i.exists()) throw new Error(ID_TAKEN);
         if (n.exists()) throw new Error('이미 사용 중인 별명입니다');
         if (!m.exists()) throw new Error(NOT_READY);
-        const cd = c.exists() ? c.data() : null;
-        const st = codeStatus(cd, Date.now(), this.site.betaEndsAt);
-        if (st !== 'ok') throw new Error(codeError(st, cd));
+        const cd0 = c?.exists() ? c.data() : null;
+        const cd = cd0 && codeStatus(cd0, Date.now(), this.site.betaEndsAt) === 'ok' ? cd0 : null; // 그새 마감됐으면 자유 가입으로
         const no = (m.data().count || 0) + 1, now = Date.now();
         const p = {
           loginId: lid, nick: String(nick).trim(), nickLower: key, number: jerseyOf(number), country, team: String(team).trim(), age: Number(age), ageGroup: ageGroupOf(age), stick, createdAt: now,
-          code: ckey, via: cd.type, beta: cd.type === 'beta', memberNo: no, joinedAt: now,
+          ...(cd ? { code: ckey, via: cd.type, beta: cd.type === 'beta' } : { via: 'open', beta: false }), memberNo: no, joinedAt: now,
         };
         // 장면 보내기 동의는 켰을 때만 칸을 쓴다 (칸이 없으면 꺼짐 — 예전 프로필과 같음. 동의하지 않은 가입은 예전 규칙에서도 그대로 된다)
         if (clipConsent({ on: clipOk, age, guardian: clipGuardian })) p.clipOk = true;
@@ -192,7 +189,7 @@ export class FirebaseAccountStore {
         tx.set(this._doc('users', uid), p);
         tx.set(nickRef, { uid });
         tx.set(idRef, { uid, email: cred.user.email });
-        tx.update(codeRef, { uses: (cd.uses || 0) + 1, lastAt: this.F.serverTimestamp() });
+        if (cd) tx.update(codeRef, { uses: (cd.uses || 0) + 1, lastAt: this.F.serverTimestamp() });
         tx.update(metaRef, { count: no });
         return p;
       });
@@ -202,7 +199,7 @@ export class FirebaseAccountStore {
     } catch (e) {
       // 프로필을 못 만들었으면 방금 만든 로그인 계정도 지운다 (같은 아이디·별명으로 다시 가입할 수 있게)
       try { await this.A.deleteUser(cred.user); } catch { this.A.signOut(this.auth); }
-      throw new Error(e.code === 'permission-denied' ? codeError('format') : e.message || String(e));
+      throw new Error(e.code === 'permission-denied' ? '가입을 마치지 못했습니다. 잠시 뒤 다시 해 보세요 (서버 규칙 확인 중)' : e.message || String(e));
     }
   }
 
@@ -628,11 +625,31 @@ export class FirebaseAccountStore {
     return { assigned: legacy.length, ready: true, count: no };
   }
 
+  // ---- 지역 광고(ads)·소식 받기(subscribers): 운영자 화면 › 광고·소식 (src/ops-ui.js). 규칙 16: 광고는 운영자만 쓰고, 신청 목록은 운영자만 읽는다 ----
+  async listAds() {
+    const snap = await this.F.getDocs(this.F.collection(this.db, 'ads'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  /** 광고 저장 (id 가 없으면 새로). 칸은 규칙이 허용하는 것만 */
+  async saveAd(ad) {
+    const keys = ['title', 'body', 'url', 'sponsor', 'country', 'lang', 'city', 'lat', 'lng', 'radiusKm', 'start', 'end', 'active', 'weight', 'createdAt'];
+    const d = Object.fromEntries(keys.filter((k) => ad[k] !== undefined).map((k) => [k, ad[k]]));
+    const ref = ad.id ? this._doc('ads', ad.id) : this.F.doc(this.F.collection(this.db, 'ads'));
+    await this.F.setDoc(ref, d);
+    return ref.id;
+  }
+  async deleteAd(id) { await this.F.deleteDoc(this._doc('ads', id)); }
+  async listSubscribers() {
+    const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'subscribers'), this.F.limit(5000)));
+    return snap.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, at: toMs(x.at) }; });
+  }
+  async deleteSubscriber(id) { await this.F.deleteDoc(this._doc('subscribers', id)); }
+
   async getSiteConfig() {
     try {
       const snap = await this.F.getDoc(this._doc('config', 'site'));
       const d = snap.exists() ? snap.data() : {};
-      this.site = { ...d, betaEndsAt: toMs(d.betaEndsAt) };
+      this.site = { ...d, betaEndsAt: FREE_FOREVER ? null : toMs(d.betaEndsAt) }; // 계속 무료: 베타 종료일은 쓰지 않음
       return this.site;
     } catch { return this.site || {}; }
   }

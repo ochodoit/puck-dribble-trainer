@@ -8,7 +8,8 @@ const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..'));
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 export async function checkSite() {
-  const { staleFiles, translateHtml, pathOf, LANGS } = await import('../tools/build-site.mjs');
+  const { staleFiles, translateHtml, pathOf, LANGS, SHARED_SLUGS } = await import('../tools/build-site.mjs');
+  const { COLUMNS } = await import('../tools/columns/index.mjs');
   const { SITE, PAGES, DEF, VERIFY, UPDATED } = await import('../tools/site-content.mjs');
   const logs = [];
   let ok = true;
@@ -18,7 +19,9 @@ export async function checkSite() {
   check('SEO1 generated site files are up to date (node tools/build-site.mjs)', stale.length === 0, stale);
 
   const pages = [];
-  for (const lang of LANGS) for (const slug of ['', ...PAGES.map((p) => p.slug)]) pages.push({ lang, slug, file: `${pathOf(lang, slug).slice(1)}index.html`, url: SITE + pathOf(lang, slug) });
+  for (const lang of LANGS) for (const slug of SHARED_SLUGS) pages.push({ lang, slug, file: `${pathOf(lang, slug).slice(1)}index.html`, url: SITE + pathOf(lang, slug) });
+  // 칼럼 글: 그 언어에만 있는 글이라 hreflang 묶음이 없다 (single)
+  for (const c of COLUMNS) { const slug = `columns/${c.slug}`; pages.push({ lang: c.lang, slug, single: true, file: `${pathOf(c.lang, slug).slice(1)}index.html`, url: SITE + pathOf(c.lang, slug) }); }
   const bad = [];
   for (const p of pages) {
     const h = await readFile(join(ROOT, p.file), 'utf8');
@@ -33,7 +36,7 @@ export async function checkSite() {
     if (!title || title.length < 10 || title.length > 70) problems.push(`title(${title?.length})`);
     if (!desc || desc.length < 50 || desc.length > 200) problems.push(`description(${desc?.length})`);
     if (canon !== p.url) problems.push(`canonical ${canon}`);
-    if (alts.join() !== [...LANGS.map((l) => `${l}=${SITE}${pathOf(l, p.slug)}`), `x-default=${SITE}${pathOf('ko', p.slug)}`].join()) problems.push(`hreflang ${alts.join()}`);
+    if (alts.join() !== (p.single ? '' : [...LANGS.map((l) => `${l}=${SITE}${pathOf(l, p.slug)}`), `x-default=${SITE}${pathOf('ko', p.slug)}`].join())) problems.push(`hreflang ${alts.join()}`);
     if (!ogFile) problems.push(`og:image ${og}`);
     if (!ld || !Array.isArray(ld['@graph'])) problems.push('json-ld');
     if (p.lang !== 'ko') { const left = []; translateHtml(h.replace(/<title>[^<]*<\/title>/, ''), (s) => { left.push(s); return s; }); if (left.length) problems.push(`korean text: ${left.slice(0, 3).join(' | ')}`); }

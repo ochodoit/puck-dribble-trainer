@@ -1,8 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://puck-trainer.com/columns/stickhandling-practice-at-home/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/columns/off-ice-training-youth-hockey/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/columns/youth-hockey-stick-size/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/columns/stick-handling-drills-at-home/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/columns/off-ice-hockey-training-for-kids-at-home/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/columns/how-to-stickhandle-with-your-head-up/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/columns/off-season-hockey-training-at-home-canada/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/ja/columns/rikujo-handling-menu/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/ja/columns/rikutore-renshu-keikaku/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
     <loc>https://puck-trainer.com/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/" />
@@ -10,7 +50,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/en/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/" />
@@ -18,11 +58,59 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/ja/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/play/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/play/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/play/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/play/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/ja/play/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/play/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/columns/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/columns/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/columns/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/columns/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/columns/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/en/columns/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/columns/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/columns/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/columns/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/columns/" />
+  </url>
+  <url>
+    <loc>https://puck-trainer.com/ja/columns/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/columns/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/columns/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/columns/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/columns/" />
   </url>
   <url>
     <loc>https://puck-trainer.com/guide/</loc>
@@ -74,7 +162,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/faq/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/faq/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/faq/" />
@@ -82,7 +170,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/en/faq/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/faq/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/faq/" />
@@ -90,7 +178,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/ja/faq/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/faq/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/faq/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/faq/" />
@@ -122,7 +210,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/privacy/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/privacy/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/privacy/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/privacy/" />
@@ -130,7 +218,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/en/privacy/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/privacy/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/privacy/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/privacy/" />
@@ -138,7 +226,7 @@
   </url>
   <url>
     <loc>https://puck-trainer.com/ja/privacy/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="ko" href="https://puck-trainer.com/privacy/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/privacy/" />
     <xhtml:link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/privacy/" />

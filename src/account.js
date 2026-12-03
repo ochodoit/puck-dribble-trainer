@@ -199,12 +199,15 @@ export function instaId(s) {
 /** 게스트 -> 공식 인스타 계정 DM 열기 (가입 코드 요청·비밀번호 문의) */
 export const instaDmLink = (s) => (instaId(s) ? `https://ig.me/m/${instaId(s)}` : '');
 
-// ---- 베타 기간: 무료 정회원은 가입 경로(오픈베타·초대·1회용 코드)와 상관없이 베타 종료일까지 ----
+// ---- 정회원: 2026-12-05 부터 가입 코드 없이 누구나, 계속 무료 (FREE_FOREVER). 아래 베타 종료·이용권은 예전 규칙으로 남겨 둔 것 ----
+/** 계속 무료: 베타 종료일(betaEndsAt)을 보지 않고, 가입 코드 없이 가입(via 'open')할 수 있다. firestore.rules 의 activeMember·openJoinOk 와 같은 약속 */
+export const FREE_FOREVER = true;
+// (예전) 베타 기간: 무료 정회원은 가입 경로(오픈베타·초대·1회용 코드)와 상관없이 베타 종료일까지
 // 베타가 끝나면 구독으로 바뀐다. 그 뒤에도 정회원인 계정: 운영자가 유지(kept)한 계정, 이용권 기한(until)이 남은 계정.
 // 커뮤니티 [개발자에게]로 베타 종료일 전에 의견을 보낸 회원 중 30명을 추첨해 3개월 이용권을 준다 (운영자 화면)
 export const FEEDBACK_MAX = 500;
-/** 베타 멤버였던 계정인가: 오픈베타 링크로 가입 또는 코드 없이 가입했던 예전 계정 (배지·통계용) */
-export const isBetaUser = (u) => !!u && (!!u.beta || !u.code);
+/** 베타 멤버였던 계정인가: 오픈베타 링크로 가입 또는 코드 없이 가입했던 예전 계정 (배지·통계용). 자유 가입(via 'open')은 아님 */
+export const isBetaUser = (u) => !!u && (!!u.beta || (!u.code && u.via !== 'open'));
 /**
  * 정회원 등급 상태
  *  guest(로그인 안 함) | beta(베타 기간 중 정회원) | kept(운영자가 유지, 기한 없음) | coupon(베타 종료 뒤 이용권 기한 안) | lapsed(베타 종료)
@@ -212,6 +215,7 @@ export const isBetaUser = (u) => !!u && (!!u.beta || !u.code);
 export function betaState(u, betaEndsAt, now = Date.now()) {
   if (!u) return 'guest';
   if (u.kept) return 'kept';
+  if (FREE_FOREVER) return 'beta'; // 2026-12-05: 가입 코드 없이 계속 무료 — 베타 종료일과 상관없이 정회원
   const end = toMs(betaEndsAt);
   if (end == null || now < end) return 'beta';
   const until = toMs(u.until);
@@ -428,7 +432,7 @@ export class LocalAccountStore {
   }
   /** 지금 로그인한 계정의 정회원 등급 상태 (betaState 참고) */
   memberState(now = Date.now()) { return betaState(this.user, this._betaEnd(), now); }
-  _betaEnd() { return this._get(this.CONFIG, {}).betaEndsAt ?? null; }
+  _betaEnd() { return FREE_FOREVER ? null : this._get(this.CONFIG, {}).betaEndsAt ?? null; }
   _needAdmin() { if (!isAdmin(this.user)) throw new Error('운영자만 할 수 있습니다'); }
   /** 코드를 그대로 저장 (운영자 발급과 테스트 준비에 씀) */
   _putCode(code, data) {
@@ -476,25 +480,22 @@ export class LocalAccountStore {
   async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
-    const ckey = normCode(code);
-    if (!ckey) throw new Error(codeError('none'));
-    if (!CODE_RE.test(ckey)) throw new Error(codeError('format'));
+    const ckey = normCode(code); // 선택: 초대 링크로 왔으면 그 코드로 (가입 경로 기록), 없거나 못 쓰는 코드면 자유 가입
     const users = this._users();
     const key = normNick(nick), lid = normLoginId(loginId);
     if (this._byLoginId(users, lid)) throw new Error(ID_TAKEN);
     if (users[key]) throw new Error('이미 사용 중인 별명입니다');
     const codes = this._codes();
-    const c = codes[ckey] || null;
-    const st = codeStatus(c, Date.now(), this._betaEnd());
-    if (st !== 'ok') throw new Error(codeError(st, c));
+    const c0 = ckey && CODE_RE.test(ckey) ? codes[ckey] || null : null;
+    const c = c0 && codeStatus(c0, Date.now(), this._betaEnd()) === 'ok' ? c0 : null;
     if (!this._get(this.META, null)) this._numberLegacy(); // 기기 내 저장소는 운영자 준비 없이 바로 번호를 매긴다
     const meta = this._get(this.META, { count: 0 });
     meta.count += 1;
-    c.uses = (c.uses || 0) + 1; c.lastAt = Date.now();
+    if (c) { c.uses = (c.uses || 0) + 1; c.lastAt = Date.now(); }
     const now = Date.now();
     const u = {
       id: key, loginId: lid, nick: String(nick).trim(), number: jerseyOf(number), pinHash: await hashPin(nick, password), country, team: String(team).trim(), age: Number(age), ageGroup: ageGroupOf(age), stick, createdAt: now,
-      code: ckey, via: c.type, beta: c.type === 'beta', memberNo: meta.count, joinedAt: now,
+      ...(c ? { code: ckey, via: c.type, beta: c.type === 'beta' } : { via: 'open', beta: false }), memberNo: meta.count, joinedAt: now,
       clipOk: clipConsent({ on: clipOk, age, guardian: clipGuardian }),
       ...(needsGuardian(age) ? { guardianOk: true } : {}),
     };

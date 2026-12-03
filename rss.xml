@@ -6,13 +6,97 @@
     <atom:link href="https://puck-trainer.com/rss.xml" rel="self" type="application/rss+xml" />
     <description>퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 04 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
-      <title>퍽 드리블 트레이너 — 카메라로 하는 하키 스틱핸들링 훈련 게임</title>
+      <title>아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴</title>
+      <link>https://puck-trainer.com/columns/stickhandling-practice-at-home/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/columns/stickhandling-practice-at-home/</guid>
+      <description>아이스하키 드리블(스틱핸들링)을 집에서 연습하는 방법. 퍽·공 고르기, 층간소음을 줄이는 바닥, 미국하키협회 드릴로 짠 하루 15분 루틴을 정리했습니다.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>아이스하키 지상훈련, 유소년은 이렇게: 나이별 핵심과 30분 구성 예시</title>
+      <link>https://puck-trainer.com/columns/off-ice-training-youth-hockey/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/columns/off-ice-training-youth-hockey/</guid>
+      <description>유소년 아이스하키 지상훈련(오프아이스) 가이드. 나이별로 집중할 것, 준비운동부터 스틱핸들링까지 30분 구성 예시, 주 몇 회가 적당한지 미국하키협회 자료로 정리했습니다.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>아이스하키 스틱 길이·플렉스 고르는 법: 어린이 사이즈표와 레프트·라이트</title>
+      <link>https://puck-trainer.com/columns/youth-hockey-stick-size/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/columns/youth-hockey-stick-size/</guid>
+      <description>아이스하키 스틱 길이는 신발 신고 코~턱, 스케이트 신고 턱 근처. 플렉스 계산법, 레프트·라이트 고르기, 유스·주니어 사이즈표(cm·kg 환산), 자를 때 주의점까지 정리했습니다.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat</title>
+      <link>https://puck-trainer.com/en/columns/stick-handling-drills-at-home/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/stick-handling-drills-at-home/</guid>
+      <description>Stick handling drills at home that carry over to the ice: a 15-minute routine with a ball or puck, the gear and surface you need, and how to progress.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Off-Ice Hockey Training for Kids at Home: Setup, Drills and How Often</title>
+      <link>https://puck-trainer.com/en/columns/off-ice-hockey-training-for-kids-at-home/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/off-ice-hockey-training-for-kids-at-home/</guid>
+      <description>Off-ice hockey training for kids at home: a safe setup, stickhandling and dryland drills from USA Hockey and Hockey Canada material, and how often to do them.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How to Stickhandle With Your Head Up (Without Losing the Puck)</title>
+      <link>https://puck-trainer.com/en/columns/how-to-stickhandle-with-your-head-up/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/how-to-stickhandle-with-your-head-up/</guid>
+      <description>How to stickhandle with your head up: build feel on the blade first, then use peripheral vision. A step-by-step progression with drills you can do at home.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Off-Season Hockey Training at Home: A Spring and Summer Plan for Canadian Players</title>
+      <link>https://puck-trainer.com/en/columns/off-season-hockey-training-at-home-canada/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/off-season-hockey-training-at-home-canada/</guid>
+      <description>Off-season hockey training for Canadian minor hockey players: Hockey Canada’s advice on rest and other sports, a spring-to-fall plan and a garage routine.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>自宅でできるアイスホッケーのハンドリング練習メニュー</title>
+      <link>https://puck-trainer.com/ja/columns/rikujo-handling-menu/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/columns/rikujo-handling-menu/</guid>
+      <description>アイスホッケーのハンドリングは、自宅の床とボール1つで練習できます。ボールとパックの選び方、安全なスペースの作り方、1日15分の陸上メニュー、顔を上げたまま扱うコツをまとめました。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>子供のアイスホッケースティック、長さと選び方の目安</title>
+      <link>https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/</guid>
+      <description>アイスホッケーのスティックの長さは、スケートなしで立って鼻とあごの間が目安です。子供向けの区分をcmに直した目安表、フレックスの決め方、カットするときの注意、陸上練習用の長さまでまとめました。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>氷上時間が少ないときのアイスホッケー練習計画</title>
+      <link>https://puck-trainer.com/ja/columns/rikutore-renshu-keikaku/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/columns/rikutore-renshu-keikaku/</guid>
+      <description>リンクが減り、氷上時間が限られる日本のアイスホッケー。陸トレで何をどれだけやるか、週1〜2回の氷上に合わせた1週間の練習計画、夏の過ごし方、部活動の地域展開で変わる中学生の練習環境まで整理しました。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 트레이너</title>
       <link>https://puck-trainer.com/</link>
       <guid isPermaLink="true">https://puck-trainer.com/</guid>
+      <description>집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>퍽 드리블 트레이너 — 카메라로 하는 하키 스틱핸들링 훈련 게임</title>
+      <link>https://puck-trainer.com/play/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/play/</guid>
       <description>카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰·아이패드·노트북으로, 7가지 게임으로 집에서 연습하세요.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>아이스하키 칼럼: 스틱핸들링·집 훈련·유소년 하키 | 퍽 트레이너</title>
+      <link>https://puck-trainer.com/columns/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/columns/</guid>
+      <description>한국 하키 선수와 부모를 위해 쓴 아이스하키 칼럼. 집에서 하는 스틱핸들링 연습, 훈련 공간 만들기, 유소년 하키 시작하기.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>집에서 하는 하키 스틱핸들링 훈련 가이드 | 퍽 드리블 트레이너</title>
@@ -32,8 +116,8 @@
       <title>자주 묻는 질문 | 퍽 드리블 트레이너</title>
       <link>https://puck-trainer.com/faq/</link>
       <guid isPermaLink="true">https://puck-trainer.com/faq/</guid>
-      <description>퍽 드리블 트레이너는 무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기·바닥·나이·랭킹·가입 코드에 대한 답을 모았습니다.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>퍽 드리블 트레이너는 무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기·바닥·나이·랭킹·회원가입에 대한 답을 모았습니다.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>카메라 하키 스틱핸들링 앱·게임 비교 (2026) | 퍽 드리블 트레이너</title>
@@ -47,14 +131,28 @@
       <link>https://puck-trainer.com/privacy/</link>
       <guid isPermaLink="true">https://puck-trainer.com/privacy/</guid>
       <description>퍽 드리블 트레이너가 받는 정보(아이디·별명·나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Off-Ice Hockey Training at Home: Guides &amp; Free Stick Handling Game</title>
+      <link>https://puck-trainer.com/en/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/</guid>
+      <description>Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>Puck Dribble Trainer — Free Hockey Stick Handling Game at Home</title>
-      <link>https://puck-trainer.com/en/</link>
-      <guid isPermaLink="true">https://puck-trainer.com/en/</guid>
+      <link>https://puck-trainer.com/en/play/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/play/</guid>
       <description>Free stick handling trainer game: your phone, iPad or laptop camera tracks a real puck or ball. No app or special gear. 7 hockey stickhandling games at home.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Hockey Guides: Stick Handling, Off-Ice Training &amp; Youth Hockey</title>
+      <link>https://puck-trainer.com/en/columns/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/</guid>
+      <description>Hockey guides written for players and parents in the USA and Canada: stick handling drills at home, off-ice training setups and practice plans.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>How to Train Hockey Stickhandling at Home | Puck Dribble Trainer</title>
@@ -74,8 +172,8 @@
       <title>FAQ | Puck Dribble Trainer</title>
       <link>https://puck-trainer.com/en/faq/</link>
       <guid isPermaLink="true">https://puck-trainer.com/en/faq/</guid>
-      <description>Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and invite codes.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and signing up.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>Camera Stickhandling Apps Compared (2026) | Puck Dribble Trainer</title>
@@ -89,14 +187,28 @@
       <link>https://puck-trainer.com/en/privacy/</link>
       <guid isPermaLink="true">https://puck-trainer.com/en/privacy/</guid>
       <description>What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>アイスホッケー自宅練習コラムと無料ハンドリングゲーム | パックトレーナー</title>
+      <link>https://puck-trainer.com/ja/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/</guid>
+      <description>自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>パックドリブルトレーナー — カメラでできるアイスホッケーのハンドリング練習ゲーム</title>
-      <link>https://puck-trainer.com/ja/</link>
-      <guid isPermaLink="true">https://puck-trainer.com/ja/</guid>
+      <link>https://puck-trainer.com/ja/play/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/play/</guid>
       <description>カメラがパックを追いかける、無料のアイスホッケー・スティックハンドリングゲーム。アプリ不要で、スマホ・iPad・ノートパソコンを使い、7種類のゲームで自宅練習しましょう。</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>アイスホッケーコラム：陸上ハンドリング・自宅練習・子どものホッケー</title>
+      <link>https://puck-trainer.com/ja/columns/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/columns/</guid>
+      <description>日本のプレーヤーと保護者のためのアイスホッケーコラム。自宅でできる陸上ハンドリング練習、練習スペースづくり、子どものホッケーの始め方。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>自宅でできるアイスホッケーのハンドリング練習ガイド | パックドリブルトレーナー</title>
@@ -116,8 +228,8 @@
       <title>よくある質問：無料・アプリ不要のハンドリング練習 | パックドリブルトレーナー</title>
       <link>https://puck-trainer.com/ja/faq/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/faq/</guid>
-      <description>パックドリブルトレーナーは無料？アプリのインストールは必要？カメラ映像は保存される？対応端末・床・年齢・ランキング・登録コードなど、自宅でアイスホッケーを練習する前によくある質問にお答えします。</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <description>パックドリブルトレーナーは無料？アプリのインストールは必要？カメラ映像は保存される？対応端末・床・年齢・ランキング・会員登録など、自宅でアイスホッケーを練習する前によくある質問にお答えします。</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>カメラ式スティックハンドリングアプリ比較（2026） | パックドリブルトレーナー</title>
@@ -131,7 +243,7 @@
       <link>https://puck-trainer.com/ja/privacy/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/privacy/</guid>
       <description>パックドリブルトレーナーが受け取る情報（ID・ニックネーム・年齢など）、利用目的と保存期間、カメラ映像の扱い、委託先、情報の確認・削除の方法とお問い合わせ先をまとめました。</description>
-      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
     </item>
   </channel>
 </rss>

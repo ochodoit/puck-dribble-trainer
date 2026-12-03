@@ -41,8 +41,8 @@ export async function collectStrings() {
       if (part && HANGUL.test(part) && !SKIP.some((re) => re.test(part))) found.set(part, src);
     }
   };
-  // 첫 화면(index.html)과 휴대폰 카메라 페이지(cam/index.html)
-  for (const page of ['index.html', 'cam/index.html']) {
+  // 게임 화면(play/index.html)과 휴대폰 카메라 페이지(cam/index.html). 허브·칼럼(/, /columns/)은 언어마다 따로 만든 정적 페이지라 번역 대상이 아님
+  for (const page of ['play/index.html', 'cam/index.html']) {
     let html = await readFile(join(ROOT, page), 'utf8');
     html = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
     for (const m of html.matchAll(/>([^<>]+)</g)) add(m[1].replace(/\s+/g, ' '), page);

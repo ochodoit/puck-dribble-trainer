@@ -10,7 +10,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-04', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-04', compare: '2026-12-04', privacy: '2026-12-04' };
+export const UPDATED = { '': '2026-12-05', play: '2026-12-05', columns: '2026-12-05', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-05', compare: '2026-12-04', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -330,12 +330,12 @@ export const PAGES = [
     ko: {
       nav: '자주 묻는 질문',
       title: '자주 묻는 질문 | 퍽 드리블 트레이너',
-      description: '퍽 드리블 트레이너는 무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기·바닥·나이·랭킹·가입 코드에 대한 답을 모았습니다.',
+      description: '퍽 드리블 트레이너는 무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기·바닥·나이·랭킹·회원가입에 대한 답을 모았습니다.',
       h1: '자주 묻는 질문',
       lead: '시작하기 전에 많이 묻는 질문에 짧게 답했습니다. 무료인지, 설치가 필요한지, 카메라 영상이 저장되는지는 맨 위에 있어요. 세팅 방법은 [사용 가이드](/guide/)에서 그림과 함께 보세요.',
       faq: [
         ['퍽 드리블 트레이너는 무엇인가요?', '@DEF'],
-        ['무료인가요?', '네, 누구나 무료로 플레이합니다. 랭킹 등록과 커뮤니티 글쓰기만 정회원(가입 코드로 가입)이 할 수 있어요.'],
+        ['무료인가요?', '네, 누구나 무료로 플레이합니다. 랭킹 등록과 커뮤니티 글쓰기는 무료 회원가입을 하면 됩니다(가입 코드 필요 없음).'],
         ['앱을 설치해야 하나요?', '아니요. Safari·Chrome에서 puck-trainer.com을 열면 바로 됩니다. 첫 화면의 **바로가기 만들기**를 누르면 바탕화면이나 홈 화면에 아이콘이 생겨 앱처럼 열리고, 한 번 연 뒤에는 인터넷이 끊겨도 게임이 열려요(로그인·랭킹은 인터넷이 필요해요).'],
         ['카메라 영상이 저장되거나 어딘가로 보내지나요?', '기본은 아니요. 영상은 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않습니다. 남는 건 점수·기록·설정뿐이에요. 예외는 하나: 회원이 **인식 오류 장면 보내기**를 켜고 결과 화면에서 직접 보낼 때만, 문제가 생긴 순간 앞뒤 몇 초를 판(영역) 부분만 낮은 화질로 개발자에게 보냅니다. 인식을 고치는 데만 쓰고 확인한 뒤 지우며, 끄면 보낸 장면도 지워져요.'],
         ['어떤 기기에서 할 수 있나요?', '카메라가 있는 휴대폰(아이폰·안드로이드), 아이패드·태블릿, 노트북이면 됩니다. 바닥이 보이게 거치대에 세워 두세요.'],
@@ -353,7 +353,7 @@ export const PAGES = [
         ['몇 살부터 할 수 있나요?', '나이 제한은 없습니다. 랭킹은 U8~U18·성인·시니어 연령대별로 나뉘고, 어린 선수는 보호자와 함께 시작하세요. 만 14세 미만은 가입할 때 보호자가 함께 읽고 동의해야 해요.'],
         ['인라인하키·롤러하키 연습에도 쓸 수 있나요?', '네. 퍽이나 공을 스틱으로 다루는 연습이라 인라인하키·롤러하키에도 좋습니다.'],
         ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체·국가·팀·연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
-        ['가입 코드는 어떻게 받나요?', '정회원 친구의 초대 링크로 바로 가입할 수 있어요(한 사람이 3명까지). 링크가 없으면 게스트로 한 판을 끝내 보세요. 결과 화면에 가입 방법이 나오고, SNS에 영상을 올릴 필요는 없습니다.'],
+        ['가입 코드가 있어야 하나요?', '아니요. 첫 화면의 회원가입에서 누구나 무료로 가입할 수 있어요. 친구의 초대 링크로 오면 초대한 사람이 함께 기록될 뿐이고, SNS에 영상을 올릴 필요도 없습니다.'],
         ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어·영어·일본어를 지원하며, 7가지 게임을 모두 무료로 합니다. Stick Control·Hockey Home·Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
         ['영어·일본어로도 되나요?', '네. 첫 화면의 English·日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디·비밀번호·별명·국가·팀·나이·스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명·나이 같은 개인정보는 보내지 않아요. 받는 정보·보관 기간·지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
@@ -362,12 +362,12 @@ export const PAGES = [
     en: {
       nav: 'FAQ',
       title: 'FAQ | Puck Dribble Trainer',
-      description: 'Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and invite codes.',
+      description: 'Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and signing up.',
       h1: 'Frequently asked questions',
       lead: 'Short answers to what people ask before they start. Whether it is free, whether you need to install anything and whether the camera video is saved are at the top. For setup, see the [guide](/en/guide/) with pictures.',
       faq: [
         ['What is Puck Dribble Trainer?', '@DEF'],
-        ['Is it free?', 'Yes, anyone can play for free. Only leaderboards and community posts are for members (who join with an invite code).'],
+        ['Is it free?', 'Yes, anyone can play for free. Leaderboards and community posts just need a free sign-up (no code needed).'],
         ['Do I need to install an app?', 'No. Open puck-trainer.com in Safari or Chrome and play. Press **Add a shortcut** on the first screen to put an icon on your desktop or home screen: it opens like an app, and once opened it works offline too (logging in and leaderboards need the internet).'],
         ['Is the camera video saved or sent anywhere?', 'By default, no. The video is only used on your device to find the puck. It is never saved or uploaded; only scores, records and settings are kept. The one exception is opt-in: a member who turns on **Send recognition error clips** can send a few seconds around a problem, cropped to the play area at low quality, by pressing send on the result screen. Clips are used only to improve recognition, deleted after review, and deleted when the member turns the option off.'],
         ['Which devices does it work on?', 'Any phone (iPhone or Android), iPad, tablet or laptop with a camera. Put it on a stand so it can see the floor.'],
@@ -385,7 +385,7 @@ export const PAGES = [
         ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
         ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
-        ['How do I get an invite code?', 'Get an invite link from a member friend (each member can invite 3 people). No link? Finish one game as a guest: the result screen shows how to join. You never need to post a video on social media.'],
+        ['Do I need an invite code?', 'No. Anyone can sign up for free from the first screen. A friend’s invite link only records who invited you, and you never need to post a video on social media.'],
         ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the first screen, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
@@ -522,7 +522,7 @@ export const PAGES = [
           ['table', {
             head: ['구분', '받는 정보', '쓰는 곳', '보관 기간'],
             rows: [
-              ['회원 가입·로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드·가입 경로·회원 번호·가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹·커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'],
+              ['회원 가입·로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드·가입 경로·회원 번호·가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹·커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'], ['소식 받기 (선택, 동의한 사람만)', '이메일, 사는 나라, 화면 언어, 받을 소식 종류, 동의한 문구의 판·동의 시각', '주간 챌린지·새 칼럼·새 서비스·지역 하키 소식(광고성 정보 포함) 이메일 보내기', '수신을 끊을 때까지 (메일의 해지 링크 또는 /unsubscribe/). 2년마다 수신 동의를 다시 확인'], ['내 주변 하키 소식 (선택)', '고른 지역 — 브라우저 위치를 쓰면 가장 가까운 도시 이름만 (정확한 위치는 쓰고 바로 버림)', '지역에 맞는 링크장·특강 소식(광고) 보여 주기', '이 기기에만 저장 (서버로 보내지 않음)'],
               ['랭킹·커뮤니티 (모두에게 보임)', '별명, 팀, 국가, 연령대, 등번호, 모드별 최고 기록·플레이 수, 쓴 글·도전 기록·응원', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
               ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력·기록)', '탈퇴할 때까지'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
@@ -614,7 +614,7 @@ export const PAGES = [
           ['table', {
             head: ['Area', 'What we collect', 'Why', 'How long we keep it'],
             rows: [
-              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'],
+              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'], ['Email updates (optional, only if you agree)', 'Email, country, screen language, topics, consent wording version and time', 'Emailing weekly challenges, new guides, new services and local hockey news (including offers)', 'Until you unsubscribe (link in every email or /unsubscribe/); we re-confirm every 2 years'], ['Hockey near you (optional)', 'The area you pick — if you use browser location, only the nearest city name (the exact position is used once and discarded)', 'Showing rink clinics and offers (ads) for your area', 'Stored only on this device (never sent to our server)'],
               ['Leaderboards and community (public)', 'Nickname, team, country, age group, jersey number, best score and play count per mode, posts, challenge records and cheers', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
               ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],

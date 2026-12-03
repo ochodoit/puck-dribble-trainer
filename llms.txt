@@ -7,7 +7,7 @@
 パックドリブルトレーナーは、スマホ・iPad・ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。
 
 ## Key facts
-- Price: free to play. Members (joined with an invite code) also get leaderboards and community posting.
+- Price: free to play. A free sign-up (no invite code needed) adds leaderboards and community posting.
 - Devices: iPad and tablets, iPhone and Android phones, laptops with a webcam. Runs in a modern browser; can be added to the home screen.
 - Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
@@ -24,9 +24,22 @@
 - **Free Practice** (자유 연습): Build your own course with numbered points and time every lap. Share it in the community and race other players. Trains: Any drill a coach wants · timed repetitions.
 
 ## Pages
-- [Play (English)](https://puck-trainer.com/en/) · [플레이 (한국어)](https://puck-trainer.com/) · [プレイ（日本語）](https://puck-trainer.com/ja/)
+- Hockey home: [English](https://puck-trainer.com/en/) · [한국어](https://puck-trainer.com/) · [日本語](https://puck-trainer.com/ja/)
+- [Play (English)](https://puck-trainer.com/en/play/) · [플레이 (한국어)](https://puck-trainer.com/play/) · [プレイ（日本語）](https://puck-trainer.com/ja/play/)
 - [How to train hockey stickhandling at home](https://puck-trainer.com/en/guide/) · [집에서 하는 하키 스틱핸들링 훈련 가이드](https://puck-trainer.com/guide/) · [自宅でできるアイスホッケーのスティックハンドリング練習ガイド](https://puck-trainer.com/ja/guide/)
 - [The 7 stickhandling games](https://puck-trainer.com/en/games/) · [7가지 스틱핸들링 게임](https://puck-trainer.com/games/) · [7つのスティックハンドリングゲーム](https://puck-trainer.com/ja/games/)
 - [Frequently asked questions](https://puck-trainer.com/en/faq/) · [자주 묻는 질문](https://puck-trainer.com/faq/) · [よくある質問](https://puck-trainer.com/ja/faq/)
 - [Camera stickhandling apps compared](https://puck-trainer.com/en/compare/) · [카메라 스틱핸들링 앱·게임 비교](https://puck-trainer.com/compare/) · [カメラ式スティックハンドリングアプリ・ゲーム比較](https://puck-trainer.com/ja/compare/)
 - [Privacy policy](https://puck-trainer.com/en/privacy/) · [개인정보 처리방침](https://puck-trainer.com/privacy/) · [プライバシーポリシー](https://puck-trainer.com/ja/privacy/)
+
+## Columns (written separately for each market, not translations)
+- [아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴](https://puck-trainer.com/columns/stickhandling-practice-at-home/) (ko, KR)
+- [아이스하키 지상훈련, 유소년은 이렇게: 나이별 핵심과 30분 구성 예시](https://puck-trainer.com/columns/off-ice-training-youth-hockey/) (ko, KR)
+- [아이스하키 스틱 길이·플렉스 고르는 법: 어린이 사이즈표와 레프트·라이트](https://puck-trainer.com/columns/youth-hockey-stick-size/) (ko, KR)
+- [Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat](https://puck-trainer.com/en/columns/stick-handling-drills-at-home/) (en, US,CA)
+- [Off-Ice Hockey Training for Kids at Home: Setup, Drills and How Often](https://puck-trainer.com/en/columns/off-ice-hockey-training-for-kids-at-home/) (en, US,CA)
+- [How to Stickhandle With Your Head Up (Without Losing the Puck)](https://puck-trainer.com/en/columns/how-to-stickhandle-with-your-head-up/) (en, US,CA)
+- [Off-Season Hockey Training at Home: A Spring and Summer Plan for Canadian Players](https://puck-trainer.com/en/columns/off-season-hockey-training-at-home-canada/) (en, CA)
+- [自宅でできるアイスホッケーのハンドリング練習メニュー](https://puck-trainer.com/ja/columns/rikujo-handling-menu/) (ja, JP)
+- [子供のアイスホッケースティック、長さと選び方の目安](https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/) (ja, JP)
+- [氷上時間が少ないときのアイスホッケー練習計画](https://puck-trainer.com/ja/columns/rikutore-renshu-keikaku/) (ja, JP)

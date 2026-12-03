@@ -8,14 +8,17 @@
 import { normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, VERIFY, PAGES } from './site-content.mjs';
-import { pathOf, LANGS } from './build-site.mjs'; // LANGS: ko · en · ja
+import { pathOf, LANGS, SHARED_SLUGS } from './build-site.mjs'; // LANGS: ko · en · ja
+import { COLUMNS } from './columns/index.mjs';
 
 export const ENDPOINTS = ['https://searchadvisor.naver.com/indexnow', 'https://api.indexnow.org/indexnow'];
 
 /** 페이지 파일(저장소 기준 경로) → 주소. 예: 'guide/index.html' → 'https://puck-trainer.com/guide/' */
 export function pageFiles() {
   const map = new Map();
-  for (const slug of ['', ...PAGES.map((p) => p.slug)]) for (const lang of LANGS) map.set(`${pathOf(lang, slug).slice(1)}index.html`, SITE + pathOf(lang, slug));
+  for (const slug of SHARED_SLUGS) for (const lang of LANGS) map.set(`${pathOf(lang, slug).slice(1)}index.html`, SITE + pathOf(lang, slug));
+  // 칼럼 글: 언어마다 따로 (그 언어에만 있음)
+  for (const c of COLUMNS) { const p = pathOf(c.lang, `columns/${c.slug}`); map.set(`${p.slice(1)}index.html`, SITE + p); }
   return map;
 }
 

@@ -4,6 +4,23 @@
 장애물 피하기와 스틱핸들링 트레이닝을 진행하는 웹 앱입니다. 프레임워크·외부 라이브러리 없이
 순수 HTML/CSS/JS(ES Modules)로 만들어졌고, 홈 화면에 추가하면 전체화면 앱처럼 동작합니다(PWA).
 
+## 사이트 구조 (2026-12-05 부터)
+
+| 주소 | 무엇 | 만드는 곳 |
+| --- | --- | --- |
+| `/`, `/en/`, `/ja/` | **하키 허브**: 이번 주 챌린지·새 칼럼·도구(게임, 하키플레이 레코딩 곧 공개)·내 주변 하키 소식(지역 광고)·소식 받기·처음이라면 | `tools/hub-content.mjs` → `tools/build-hub.mjs`, 움직임은 `src/hub.js` |
+| `/play/`, `/en/play/`, `/ja/play/` | **게임** (원본 `play/index.html`, `<base href="/">`) | 영어·일본어판은 `tools/build-site.mjs` 가 사전으로 미리 번역 |
+| `/columns/…`, `/en/columns/…`, `/ja/columns/…` | **칼럼**: 나라(시장)마다 따로 쓴 글. 번역이 아니라 hreflang 으로 묶지 않음 (목록 페이지만 묶음). Article·FAQ 구조화 데이터 | `tools/columns/{ko,en,ja}.mjs`, 형식 `docs/columns.md`, 키워드 `docs/keywords/` |
+| `/unsubscribe/?id=…` | 소식 받기 해지 | `tools/build-hub.mjs` |
+
+- 예전 주소: `/?c=코드`(초대), `/?ch=…`(도전), 홈 화면에 추가한 예전 앱은 `src/page.js` 가 `/play/` 로 넘긴다. 앱 바로가기(manifest)는 `/play/` 로 열린다
+- **가입 코드 없이 계속 무료**: 누구나 회원가입(`via: 'open'`), 베타 종료일로 정회원이 끝나지 않음 (`src/account.js` `FREE_FOREVER`, `firestore.rules` `activeMember`·`openJoinOk`). 초대 링크로 오면 그 코드가 가입 경로로만 남는다
+- **도전 링크** `/play/?ch=모드.초.난이도.점수`: 그 게임으로 맞춰 두고 목표 점수를 보여 주며, 결과 화면에서 성공/남은 점수 (`readLinkChallenge`). 공유 카드의 QR·허브의 이번 주 챌린지·칼럼 버튼이 쓴다
+- **결과 카드**: 스포츠 트레이딩 카드 디자인 + '이 기록 깨러 가기 →' + QR(도전 링크) (`src/share-card.js`)
+- **다시 오게**: 소식 받기(나라별 법에 맞춘 동의, Firestore `subscribers`, 운영자 화면 › 광고·소식에서 CSV), 연습 알림 캘린더 파일(.ics, 이메일 없이), 이번 주 챌린지(ISO 주마다), 결과 카드 공유
+- **지역 광고**: 운영자 화면 › 광고·소식에서 [나라 전체] 또는 [도시 + 반경 km] 로 만든다 (Firestore `ads`). 방문자 위치는 고른 지역 또는 브라우저 위치에서 가장 가까운 도시만 이 기기에 기억 (서버로 보내지 않음), 없으면 시간대로 나라만
+- 첫 화면 영상: `docs/video-seo-plan.md`
+
 ## 디자인
 
 미니멀·타이포그래피 중심. 종이색 바탕 + 잉크 블랙 + **포인트 레드 한 색**으로 통일했습니다.

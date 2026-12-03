@@ -430,6 +430,8 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .result-rank { margin: 14px 0 0; font-size: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* 결과 화면 '인식이 이상했어요': 작게, 오른쪽 (카메라 판에서만) */
 .result-card { margin: 12px 0 0; text-align: center; }
+.result-return { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--ink-soft); }
+.challenge-card b { color: var(--red); }
 .result-report { margin: 6px 0 0; text-align: right; }
 .result-report .btn { font-size: 12.5px; padding: 5px 12px; }
 /* 인식 오류 장면 보내기 (opt-in): 결과 화면의 보내기 줄(미리 보기 + 버튼 + 한 줄), 동의하지 않은 회원의 안내 한 줄 */
@@ -1019,3 +1021,12 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
   .remote-qr { align-self: center; width: 200px; height: 200px; }
   .remote-code { font-size: 32px; }
 }
+
+/* 운영자 화면 › 광고·소식 (src/ops-ui.js) */
+.ops-form { display: flex; flex-direction: column; gap: 8px; }
+.ops-form label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 600; }
+.ops-form input, .ops-form select, .ops-form textarea { font: inherit; font-size: 14px; padding: 6px 8px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.ops-form .check-row { flex-direction: row; align-items: center; gap: 8px; }
+.ops-row { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.ops-row label { flex: 1 1 140px; }
+.ops-list { overflow-x: auto; margin-top: 8px; }

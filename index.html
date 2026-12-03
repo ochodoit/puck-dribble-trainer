@@ -2,24 +2,11 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <!-- 보안: 이 사이트와 Firebase·글꼴 주소의 스크립트만 실행 (글에 HTML이 끼어들어도 스크립트는 못 돈다) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://headsuppuck.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#F4F1EA" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="퍽 드리블" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="icon" href="favicon.ico" sizes="48x48" />
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
-  <!-- 검색 정보: tools/build-site.mjs 가 tools/site-content.mjs 로 채운다 (직접 고치지 말 것) -->
-  <!-- seo:start -->
-  <title>퍽 드리블 트레이너 — 카메라로 하는 하키 스틱핸들링 훈련 게임</title>
-  <meta name="description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰·아이패드·노트북으로, 7가지 게임으로 집에서 연습하세요." />
+  <title>아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 트레이너</title>
+  <meta name="description" content="집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다." />
   <link rel="canonical" href="https://puck-trainer.com/" />
   <link rel="alternate" hreflang="ko" href="https://puck-trainer.com/" />
   <link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/" />
@@ -28,8 +15,8 @@
   <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/rss.xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="퍽 드리블 트레이너" />
-  <meta property="og:title" content="퍽 드리블 트레이너 — 집에서 하는 하키 스틱핸들링 게임" />
-  <meta property="og:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰·아이패드·노트북으로, 7가지 게임으로 집에서 연습하세요." />
+  <meta property="og:title" content="아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 트레이너" />
+  <meta property="og:description" content="집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다." />
   <meta property="og:url" content="https://puck-trainer.com/" />
   <meta property="og:image" content="https://puck-trainer.com/icons/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -39,896 +26,93 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:locale:alternate" content="ja_JP" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="퍽 드리블 트레이너 — 집에서 하는 하키 스틱핸들링 게임" />
-  <meta name="twitter:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰·아이패드·노트북으로, 7가지 게임으로 집에서 연습하세요." />
+  <meta name="twitter:title" content="아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 트레이너" />
+  <meta name="twitter:description" content="집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다." />
   <meta name="twitter:image" content="https://puck-trainer.com/icons/og-image.png" />
   <meta name="google-site-verification" content="YQj_GaA3rFU0ha0gGZaFWCM3gz7MWWwLLTVLIjkQLMc" />
   <meta name="msvalidate.01" content="5A21EE30137A77A9FB261F99EBCD09D8" />
   <meta name="naver-site-verification" content="0de5cc3fe08b89ef1da144a4243a24b07efd574f" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://puck-trainer.com/#org","name":"Puck Dribble Trainer","alternateName":["퍽 드리블 트레이너","パックドリブルトレーナー"],"url":"https://puck-trainer.com/","logo":"https://puck-trainer.com/icons/icon-512.png","sameAs":["https://www.instagram.com/puck_trainer/"]},{"@type":"WebSite","@id":"https://puck-trainer.com/#website","url":"https://puck-trainer.com/","name":"퍽 드리블 트레이너","alternateName":["Puck Dribble Trainer","Puck Trainer"],"inLanguage":"ko","publisher":{"@id":"https://puck-trainer.com/#org"}},{"@type":"WebApplication","@id":"https://puck-trainer.com/#app","name":"퍽 드리블 트레이너","alternateName":["Puck Dribble Trainer","パックドリブルトレーナー","Puck Trainer"],"url":"https://puck-trainer.com/","description":"퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.","inLanguage":"ko","availableLanguage":["ko","en","ja"],"applicationCategory":"SportsApplication","applicationSubCategory":"아이스하키 스틱핸들링 훈련 게임","operatingSystem":"Web browser (iPadOS, iOS, Android, Windows, macOS)","browserRequirements":"카메라와 최신 웹 브라우저","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://puck-trainer.com/icons/og-image.png","screenshot":"https://puck-trainer.com/icons/og-image.png","featureList":["아케이드","퍽 피하기","와이드 드리블","8자 드리블","퀵 핸즈","반응 타겟","자유 연습"],"publisher":{"@id":"https://puck-trainer.com/#org"},"copyrightHolder":{"@type":"Organization","name":"ochodoit"}}]}</script>
-  <!-- seo:end -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://puck-trainer.com/#org","name":"Puck Dribble Trainer","alternateName":["퍽 드리블 트레이너","パックドリブルトレーナー"],"url":"https://puck-trainer.com/","logo":"https://puck-trainer.com/icons/icon-512.png","sameAs":["https://www.instagram.com/puck_trainer/"]},{"@type":"WebSite","@id":"https://puck-trainer.com/#website","url":"https://puck-trainer.com/","name":"Puck Trainer","alternateName":["퍽 드리블 트레이너","Puck Dribble Trainer","パックドリブルトレーナー"],"inLanguage":["ko","en","ja"],"publisher":{"@id":"https://puck-trainer.com/#org"}},{"@type":"WebApplication","@id":"https://puck-trainer.com/play/#app","name":"퍽 드리블 트레이너","alternateName":["Puck Dribble Trainer","パックドリブルトレーナー","Puck Trainer"],"url":"https://puck-trainer.com/play/","description":"퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.","inLanguage":"ko","availableLanguage":["ko","en","ja"],"applicationCategory":"SportsApplication","applicationSubCategory":"아이스하키 스틱핸들링 훈련 게임","operatingSystem":"Web browser (iPadOS, iOS, Android, Windows, macOS)","browserRequirements":"카메라와 최신 웹 브라우저","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://puck-trainer.com/icons/og-image.png","screenshot":"https://puck-trainer.com/icons/og-image.png","featureList":["아케이드","퍽 피하기","와이드 드리블","8자 드리블","퀵 핸즈","반응 타겟","자유 연습"],"publisher":{"@id":"https://puck-trainer.com/#org"},"copyrightHolder":{"@type":"Organization","name":"ochodoit"}},{"@type":"WebPage","@id":"https://puck-trainer.com/#page","url":"https://puck-trainer.com/","name":"얼음 위가 아니어도, 하키는 늘어요","description":"집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.","inLanguage":"ko","isPartOf":{"@id":"https://puck-trainer.com/#website"},"publisher":{"@id":"https://puck-trainer.com/#org"}},{"@type":"ItemList","name":"새 칼럼","itemListElement":[{"@type":"ListItem","position":1,"url":"https://puck-trainer.com/columns/youth-hockey-stick-size/","name":"아이스하키 스틱 길이·플렉스 고르는 법: 어린이 사이즈표와 레프트·라이트"},{"@type":"ListItem","position":2,"url":"https://puck-trainer.com/columns/stickhandling-practice-at-home/","name":"아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴"},{"@type":"ListItem","position":3,"url":"https://puck-trainer.com/columns/off-ice-training-youth-hockey/","name":"아이스하키 지상훈련, 유소년은 이렇게: 나이별 핵심과 30분 구성 예시"}]}]}</script>
+  <link rel="preload" as="image" href="/icons/hero-art.webp" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght,SOFT@9..144,600..900,0..100&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link href="style.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,700..900&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/pages.css" rel="stylesheet" />
+  <script type="module" src="/src/page.js"></script>
 </head>
 <body>
-  <main id="app">
-    <!-- 시작 화면을 게임 화면보다 먼저 둔다: 검색엔진·AI 크롤러가 소개(제목·한 줄 설명)를 버튼 글자보다 먼저 읽게. 겹침 순서는 .panel 의 z-index 로 정해져 화면은 같다 -->
-    <!-- 시작 화면 -->
-    <div id="splash" class="panel splash">
-      <div class="splash-inner">
-        <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
-        <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/en/" data-lang="en" lang="en">English version →</a></p>
-        <div class="masthead"><span>아이패드 · 휴대폰 · 노트북</span></div>
-        <h1 class="lockup"><span class="lockup-ko" data-ugc>퍽 드리블 트레이너</span>Puck Dribble<span class="lockup-script"> Trainer</span></h1>
-        <picture>
-          <source srcset="icons/hero-art.webp" type="image/webp" />
-          <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="스틱과 퍽 일러스트" decoding="async" />
-        </picture>
-        <!-- 한국어 화면의 약속: 영문 로고보다 먼저 읽히게 크게(어디서든) → 필기체 한 줄(학부모 후크) → 작은 방법 설명 -->
-        <p class="lead"><b class="lead-main">바닥만 있으면, 그곳이 바로 훈련장.</b><span class="lead-hook">게임하자던 아이가 스틱부터 잡아요.</span><span class="lead-sub">카메라가 퍽을 따라가요 · 무료 · 설치 없이 브라우저에서</span></p>
-        <button id="btn-camera" class="btn btn-primary btn-big">카메라 시작</button>
-        <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
-             예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js) -->
-        <p class="camera-note">카메라 영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요 (예외: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면)</p>
-        <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
-        <div id="trial-start" class="trial-start">
-          <button id="btn-mouse" class="btn btn-trial">카메라 없이 체험하기</button>
-          <p class="trial-start-note">마우스나 손가락으로 퍽을 움직여요 · 기록은 저장되지 않아요</p>
-        </div>
-        <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-        <div id="remote-start" class="remote-start">
-          <button id="btn-remote" class="btn btn-remote">휴대폰 카메라로 시작 (QR 연결)</button>
-          <p class="remote-start-note">휴대폰과 이 기기가 같은 Wi-Fi에 연결되어 있어야 합니다</p>
-        </div>
-        <p id="splash-error" class="error hidden"></p>
-        <div id="splash-diag" class="diag hidden">
-          <label>카메라 선택 <select id="diag-camera"></select></label>
-          <div class="row" style="justify-content:center">
-            <button type="button" id="btn-retry-camera" class="btn btn-primary">다시 시도</button>
-            <button type="button" id="btn-copy-diag" class="btn btn-ghost">진단 정보 복사</button>
-          </div>
-          <pre id="diag-info" class="diag-info hidden"></pre>
-        </div>
-        <!-- 바로가기 만들기 (src/install.js): 크롬·엣지는 설치 창, 아이폰·맥 사파리·파이어폭스·앱 안 브라우저는 방법 안내. 아이콘으로 열었으면 숨김 -->
-        <div id="install-card" class="install-card hidden">
-          <button type="button" id="btn-install" class="btn btn-install" aria-expanded="false" aria-controls="install-help">바로가기 만들기</button>
-          <p class="install-note">아이콘을 누르면 주소 입력 없이 바로 열려요 · 한 번 연 뒤에는 인터넷이 끊겨도 열려요</p>
-          <div id="install-help" class="install-help hidden" aria-live="polite"></div>
-        </div>
-        <p class="start-note">로그인하지 않으면 게스트로 시작합니다 (랭킹 미등록)</p>
-        <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
-        <div id="invite-card" class="invite-card hidden" role="status">
-          <b id="invite-title"></b>
-          <span id="invite-sub"></span>
-        </div>
-        <!-- 로그인 / 회원가입 -->
-        <div id="auth-card" class="auth-card hidden">
-          <div id="auth-logged" class="auth-logged hidden">
-            <span id="auth-who"></span>
-            <button type="button" id="btn-admin" class="btn btn-ghost hidden">운영자</button>
-            <button type="button" id="btn-me-splash" class="btn btn-ghost">내 정보</button>
-            <button type="button" id="btn-logout" class="btn btn-ghost">로그아웃</button>
-          </div>
-          <form id="auth-form" autocomplete="off">
-            <div class="auth-tabs" id="auth-tabs">
-              <button type="button" class="tab active" data-tab="login">로그인</button>
-              <button type="button" class="tab" data-tab="register">회원가입</button>
-            </div>
-            <div class="auth-grid">
-              <p class="upgrade-id-only hidden auth-hint">이제 로그인은 아이디로 합니다. 아이디와 새 비밀번호를 만들어 주세요. 별명과 기록은 그대로예요. <span class="muted">예전 계정:</span> <b id="auth-upgrade-nick" data-ugc></b></p>
-              <p class="upgrade-pw-only hidden auth-hint">임시 비밀번호로 로그인했어요. 나만 아는 새 비밀번호를 정해야 시작할 수 있어요. <span class="muted">아이디:</span> <b id="auth-temp-id" data-ugc></b></p>
-              <label id="auth-id-label">아이디<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: puckking07" required /></label>
-              <label>비밀번호<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8자 이상, 영문+숫자" required /></label>
-              <label class="new-pw hidden">비밀번호 확인<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더" /></label>
-              <label class="reg-only hidden">플레이어 별명<input id="auth-nick" type="text" maxlength="12" placeholder="예: 번개손" /></label>
-              <label class="reg-only hidden">가입 코드<input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="예: K7MP-Q2XD" /></label>
-              <label class="reg-only hidden">국가<select id="auth-country"></select></label>
-              <label class="reg-only hidden">팀 이름<input id="auth-team" type="text" maxlength="20" placeholder="예: 서울 유스" /></label>
-              <label class="reg-only hidden">나이<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="예: 11" /></label>
-              <label class="reg-only hidden">등번호 (선택)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="예: 87" /></label>
-              <div class="field reg-only hidden"><span id="auth-stick-label">스틱</span>
-                <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
-                  <button type="button" role="radio" aria-checked="false" data-stick="L">레프트 (L)</button>
-                  <button type="button" role="radio" aria-checked="false" data-stick="R">라이트 (R)</button>
-                </div>
-              </div>
-            </div>
-            <!-- 만 14세 미만 가입: 보호자가 함께 읽고 동의해야 가입된다 (나이를 13 이하로 적으면 보임. 프로필 guardianOk, firestore.rules 15) -->
-            <div class="guardian-consent reg-only hidden">
-              <div id="auth-guardian-row" class="hidden">
-                <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>보호자가 함께 읽고 가입에 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
-                <p class="auth-hint"><a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침에서 자세히 보기</a></p>
-              </div>
-            </div>
-            <p class="reg-only hidden auth-hint">아이디: 4~20자, 영문 소문자로 시작, 공개 안 됨 · 별명: 랭킹에 공개되니 실명은 피하세요 · 비밀번호: 8자 이상, 영문+숫자</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint">정회원은 가입 코드로 가입합니다. 코드가 없으면 게스트로 한 판을 끝내 보세요. 결과 화면에 가입 방법이 나와요.</p>
-            <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
-            <div class="clip-consent reg-only hidden">
-              <label class="switch"><input type="checkbox" id="auth-clip" /><span>잦은 퍽 튐·인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>
-              <ul class="clip-explain">
-                <li>카메라 화면 중 판(영역) 부분만 보내요. 영역만 잘라 내서 방과 배경은 들어가지 않지만, 영역 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
-                <li>낮은 해상도로, 문제가 생긴 순간 앞뒤 몇 초만 담아요.</li>
-                <li>결과 화면에서 '개발자에게 보내기'를 누를 때만 보내요. 저절로 보내지는 것은 없어요.</li>
-                <li>개발자만 보고, 인식을 고치는 데만 써요. 확인한 뒤 지워요.</li>
-                <li>내 정보에서 언제든 끌 수 있고, 끄면 보낸 장면도 지워져요.</li>
-                <li><a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침에서 자세히 보기</a></li>
-              </ul>
-              <label id="auth-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="auth-clip-guardian" /><span>보호자가 함께 읽고 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
-            </div>
-            <p class="login-only auth-hint muted">예전에 별명과 숫자 6자리로 가입했다면 별명과 그 비밀번호로 로그인하세요. 아이디를 한 번 새로 만들게 됩니다.</p>
-            <div class="login-only auth-forgot">
-              <button type="button" id="auth-forgot" class="link-btn" aria-expanded="false" aria-controls="auth-forgot-box">비밀번호를 잊었어요</button>
-              <div id="auth-forgot-box" class="forgot-box hidden">
-                <p>가입할 때 메일 주소를 받지 않아서 비밀번호 찾기 메일은 보낼 수 없어요. 공식 인스타그램으로 DM을 보내 주세요.</p>
-                <ol class="forgot-steps">
-                  <li>DM에 아이디(모르면 별명), 팀 이름, 나이, 스틱(L/R), 가입한 때(대략)를 적어 주세요.</li>
-                  <li>운영자가 확인한 뒤 임시 비밀번호를 DM으로 보내 드려요.</li>
-                  <li>임시 비밀번호로 로그인하면 바로 새 비밀번호를 정하게 됩니다.</li>
-                </ol>
-                <div id="auth-forgot-dm" class="guest-dm"></div>
-                <p class="muted">어린이 회원은 보호자가 대신 보내 주세요. 운영자는 DM으로 비밀번호를 먼저 묻지 않아요.</p>
-              </div>
-            </div>
-            <p id="auth-error" class="error hidden"></p>
-            <div class="row" style="justify-content:center">
-              <button type="submit" id="auth-submit" class="btn btn-primary">로그인</button>
-              <button type="button" id="auth-guest" class="btn btn-ghost">게스트로 시작 (랭킹 미등록)</button>
-              <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">로그아웃</button>
-            </div>
-          </form>
-          <p id="auth-store-note" class="muted"></p>
-        </div>
-        <details class="howto">
-          <summary>처음이라면 — 사용 방법</summary>
-          <ol class="tips">
-            <li><span><b>세우기</b> — 기기를 1~1.5m 높이에 세워 바닥을 비스듬히 내려다보게 둡니다.</span></li>
-            <li><span><b>영역</b> — 네 모서리를 끌어 바닥에 맞춥니다.</span></li>
-            <li><span><b>퍽 등록</b> — 퍽(공·뚜껑도 OK)을 가운데 원에 3초 둡니다.</span></li>
-            <li><span><b>움직여 보기</b> — 네 모서리 표적에 퍽을 가져가 봅니다.</span></li>
-            <li><span><b>시작</b> — 게임을 고르고 퍽을 원에 3초 두면 시작합니다.</span></li>
-          </ol>
-        </details>
-        <p class="about">퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</p>
-        <nav class="site-links" aria-label="안내 페이지"><a href="/guide/">사용 가이드</a><a href="/games/">7가지 게임</a><a href="/faq/">자주 묻는 질문</a><a href="/compare/">다른 앱과 비교</a><a href="/privacy/">개인정보 처리방침</a></nav>
-        <!-- 문의: 메일 앱을 연다 (주소는 누를 때 src/main.js openContact 가 이어 붙인다 — 페이지에 주소를 그대로 두지 않음) -->
-        <p class="contact-row"><button type="button" id="btn-contact" class="btn-contact">문의 · 개발자에게 연락하기</button></p>
-        <p class="analytics-note">방문·플레이 통계를 위해 Google 애널리틱스를 씁니다. 별명·나이 같은 개인정보는 보내지 않습니다.</p>
-        <p class="copyright">© 2026 ochodoit · Puck Dribble Trainer · <span>무단 복제·배포 금지</span></p>
-      </div>
-    </div>
-
-    <!-- 카메라 영상 + 오버레이 -->
-    <section id="stage">
-      <div id="view" class="view">
-        <video id="video" playsinline muted autoplay></video>
-        <canvas id="overlay"></canvas>
-        <canvas id="debug" class="hidden"></canvas>
-        <div id="floor-handles" class="hidden">
-          <button class="handle" data-i="0" data-label="뒤 · 왼쪽" aria-label="뒤쪽 왼쪽 모서리"></button>
-          <button class="handle" data-i="1" data-label="뒤 · 오른쪽" aria-label="뒤쪽 오른쪽 모서리"></button>
-          <button class="handle" data-i="2" data-label="앞 · 오른쪽" aria-label="앞쪽 오른쪽 모서리"></button>
-          <button class="handle" data-i="3" data-label="앞 · 왼쪽" aria-label="앞쪽 왼쪽 모서리"></button>
-        </div>
-        <div id="tap-hint" class="tap-hint hidden"></div>
-        <!-- 자유 연습 코스: 번호를 끌어다 놓아 포인트를 만든다 -->
-        <div id="course" class="course hidden">
-          <div id="course-field" class="course-field">
-            <div id="course-tray" class="course-tray">
-              <div id="course-slots" class="course-slots"></div>
-              <span class="course-hint">번호를 끌어다 놓으세요</span>
-              <div class="course-cycles" role="group" aria-label="목표 사이클 수">
-                <span>사이클</span>
-                <button type="button" id="cycles-dec" aria-label="사이클 줄이기">−</button>
-                <output id="cycles-out">10</output>
-                <button type="button" id="cycles-inc" aria-label="사이클 늘리기">+</button>
-              </div>
-              <button type="button" id="course-clear" class="btn btn-ghost">모두 지우기</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 상단 HUD -->
-      <header id="hud" class="hud">
-        <div class="hud-left">
-          <span id="hud-mode" class="hud-mode">아케이드</span>
-          <span id="hud-instruction" class="hud-instruction"></span>
-        </div>
-        <div class="hud-center">
-          <span class="hud-label">시간</span>
-          <span id="hud-timer" class="hud-timer">--</span>
-        </div>
-        <div class="hud-right">
-          <span class="hud-label">점수</span>
-          <span id="hud-combo" class="hud-combo"></span>
-          <span id="hud-score" class="hud-score">0</span>
-          <span id="hud-lives" class="hud-lives"></span>
-        </div>
-      </header>
-
-      <span id="remote-badge" class="remote-badge hidden" title="휴대폰 카메라 지연 (추정)"></span>
-      <button id="btn-flip" class="btn-flip" aria-label="전면/후면 카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.5-3.5M20 4v4h-4M20 15a8 8 0 0 1-14.5 3.5M4 20v-4h4"/></svg></button>
-      <!-- 8자 드리블 방향: 게임 화면에서 바로 (게임 중에도 바꿀 수 있음) -->
-      <div id="f8-dir" class="f8-dir hidden" role="group" aria-label="8자 드리블 방향">
-        <div id="f8-side" class="seg" role="radiogroup" aria-label="8자 드리블: 먼저 갈 콘">
-          <button type="button" role="radio" data-side="L">왼쪽 먼저</button>
-          <button type="button" role="radio" data-side="R">오른쪽 먼저</button>
-        </div>
-        <div id="f8-rot" class="seg" role="radiogroup" aria-label="8자 드리블: 도는 방향">
-          <button type="button" role="radio" data-rot="cw">↻ 시계방향</button>
-          <button type="button" role="radio" data-rot="ccw">↺ 반시계방향</button>
-        </div>
-      </div>
-      <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">이 물체로 퍽 교체 (3초)</button>
-
-      <!-- 영역 편집 바 -->
-      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
-      <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 영역</b>
-        <span class="area-hint">네 모서리를 끌어 바닥에 맞추세요</span>
-        <div class="area-actions">
-          <button id="area-reset" class="btn btn-ghost">초기화</button>
-          <button id="area-done" class="btn btn-primary">완료</button>
-        </div>
-      </div>
-      <div id="setup-bar" class="area-bar hidden">
-        <b class="setup-step">2 / 3 퍽 등록</b>
-        <span class="area-hint">퍽을 가운데 원에 3초</span>
-        <div class="area-actions">
-          <button id="setup-back" class="btn btn-ghost">영역 다시</button>
-          <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
-        </div>
-      </div>
-      <div id="test-bar" class="area-bar hidden">
-        <b class="setup-step">3 / 3 움직여 보기</b>
-        <span id="test-hint" class="area-hint">퍽을 네 모서리 표적에</span>
-        <b id="test-count" class="test-count">0 / 4</b>
-        <div class="area-actions">
-          <button id="test-repuck" class="btn btn-ghost">퍽 다시</button>
-          <button id="test-area" class="btn btn-ghost">영역 다시</button>
-          <button id="test-skip" class="btn btn-ghost">건너뛰기</button>
-        </div>
-      </div>
-      <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
-      <p id="rotate-hint" class="rotate-hint" aria-hidden="true">가로로 돌리면 화면이 넓어져요</p>
-
-      <!-- 인식 상태 -->
-      <div id="status" class="status">
-        <span class="chip" id="chip-floor"><i></i>바닥</span>
-        <span class="chip" id="chip-puck"><i></i>퍽</span>
-        <span class="chip" id="chip-stick"><i></i>스틱</span>
-        <span class="chip chip-fps" id="chip-fps">-- fps</span>
-      </div>
-
-      <!-- 하단 컨트롤 -->
-      <nav id="controls" class="controls">
-        <button id="btn-mode" class="btn">모드</button>
-        <button id="btn-floor-lock" class="btn">영역</button>
-        <button id="btn-calib" class="btn">보정</button>
-        <button id="btn-settings" class="btn">설정</button>
-        <button id="btn-rank" class="btn">랭킹</button>
-        <button id="btn-me" class="btn">내 정보</button>
-        <button id="btn-start" class="btn btn-primary">시작</button>
-      </nav>
+  <header class="top">
+    <a class="brand" href="/">Puck Dribble <span>Trainer</span></a>
+    <nav class="links" aria-label="안내 페이지"><a href="/columns/">칼럼</a><a href="/guide/">사용 가이드</a><a href="/games/">7가지 게임</a><a href="/faq/">자주 묻는 질문</a><a href="/compare/">다른 앱과 비교</a><a class="play" href="/play/">게임 하기</a><a class="lang" href="/en/" hreflang="en" lang="en" data-ugc>English</a><a class="lang" href="/ja/" hreflang="ja" lang="ja" data-ugc>日本語</a></nav>
+  </header>
+  <main class="doc hub">
+    <section class="hub-hero">
+      <p class="eyebrow">아이스하키 · 집 훈련 · 칼럼 · 게임</p>
+      <h1>얼음 위가 아니어도, 하키는 늘어요</h1>
+      <p class="lead">스틱핸들링 연습법, 장비와 링크장 이야기, 하키 부모를 위한 안내를 칼럼으로 모읍니다. 카메라가 퍽을 따라가는 무료 게임 <b>퍽 드리블 트레이너</b>로 오늘 바로 연습해 보세요.</p>
+      <p class="hub-cta"><a class="btn" href="/play/">무료 게임 하기</a> <a class="btn ghost" href="/columns/">칼럼 읽기</a></p>
+      <figure class="hub-art"><img src="/icons/hero-art.webp" width="1200" height="618" alt="퍽 드리블 트레이너 플레이 영상" fetchpriority="high" /><figcaption>거실 바닥에 퍽 하나, 휴대폰 카메라 하나면 됩니다.</figcaption></figure>
     </section>
-
-    <!-- 모드 선택 -->
-    <div id="panel-mode" class="panel modal hidden">
-      <div class="modal-card">
-        <header class="mode-head"><h2>게임 선택</h2>
-          <div class="mode-opts">
-            <div id="time-seg" class="seg" role="group" aria-label="게임 시간">
-              <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
-              <button type="button" data-min="1">1<span>분</span></button>
-              <button type="button" data-min="3">3<span>분</span></button>
-              <button type="button" data-min="5">5<span>분</span></button>
-            </div>
-            <div id="level-seg" class="seg" role="group" aria-label="난이도 (와이드·퀵 핸즈 빼고)">
-              <button type="button" data-level="easy">쉬움</button>
-              <button type="button" data-level="normal">보통</button>
-              <button type="button" data-level="hard">어려움</button>
-            </div>
-          </div>
-          <div class="head-actions">
-            <button type="button" id="btn-mode-calib" class="btn btn-ghost">퍽·스틱 등록</button>
-            <button type="button" id="btn-mode-settings" class="btn btn-ghost">설정</button>
-            <button class="btn btn-ghost btn-close" data-close="panel-mode">닫기</button>
-          </div></header>
-        <p class="muted pick-hint"><span id="mode-pick-hint">퍽을 카드 가운데에 2초 두면 선택</span> <span>랭킹은 시간·난이도별로 따로 (8자·반응 타겟·자유 연습은 쉬울수록 목표가 큼)</span></p>
-        <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
-        <div id="mode-list" class="mode-list"></div>
-        <div class="versus-row">
-          <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>투명 모드 — 플레이 중 내 퍽이 화면에 보이지 않아 손의 감각으로만 피합니다 (기록은 따로 집계)</span></label>
-          <label class="switch"><input type="checkbox" id="versus-toggle" /><span>2인 대결 (번갈아 플레이)</span></label>
-          <div id="versus-names" class="versus-names hidden">
-            <input id="p1-name" type="text" maxlength="10" placeholder="플레이어 1" value="플레이어 1" />
-            <input id="p2-name" type="text" maxlength="10" placeholder="플레이어 2" value="플레이어 2" />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 설정 -->
-    <div id="panel-settings" class="panel modal hidden">
-      <div class="modal-card">
-        <header><h2>설정</h2><button class="btn btn-ghost btn-close" data-close="panel-settings">닫기</button></header>
-        <div class="settings-grid">
-          <label><span data-ugc>언어 · Language · 言語</span>
-            <span class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></span>
-          </label>
-          <label>카메라
-            <select id="sel-camera"></select>
-          </label>
-          <label class="switch"><input type="checkbox" id="set-mirror" checked /><span>좌우 반전(거울 모드)</span></label>
-          <label class="switch"><input type="checkbox" id="set-sound" checked /><span>효과음</span></label>
-          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>핸즈프리 시작 (퍽을 원 안에 3초)</span></label>
-          <label class="switch"><input type="checkbox" id="set-reverseDepth" /><span>위아래 반대로 (와이드 드리블 제외)</span></label>
-          <label>조작 대상
-            <select id="set-controller">
-              <option value="puck">퍽</option>
-              <option value="stick">스틱 블레이드 (퍽 없이 연습)</option>
-            </select>
-          </label>
-          <div class="tp-group">
-            <div class="tp-sliders">
-              <label>내 퍽 투명도 % (0 또렷이 · 100 안 보임) <output id="out-puckTransparency"></output>
-                <input type="range" id="set-puckTransparency" min="0" max="100" step="1" />
-              </label>
-              <label>배경 투명도 % (경기장에 카메라가 비치는 정도) <output id="out-bgTransparency"></output>
-                <input type="range" id="set-bgTransparency" min="0" max="100" step="5" />
-              </label>
-              <p id="visual-note" class="muted visual-note hidden"></p>
-            </div>
-            <!-- 두 투명도를 움직이는 대로 바로 보이는 미리보기 (실시간 카메라 영상 + 종이 배경 + 목표 + 내 퍽) -->
-            <figure class="tp-preview"><canvas id="set-preview" aria-hidden="true"></canvas><figcaption>미리보기 (실시간 카메라)</figcaption></figure>
-          </div>
-          <label>게임 영역 실제 폭 (m) <output id="out-floorWidthM"></output>
-            <input type="range" id="set-floorWidthM" min="0.5" max="6" step="0.1" />
-          </label>
-        </div>
-        <details class="settings-adv">
-          <summary>인식 세부 조정 (퍽이 잘 안 잡힐 때만)</summary>
-          <div class="settings-grid">
-            <p class="adv-intro">퍽·스틱을 등록하고 3/3 움직여 보기를 마치면 이 집의 바닥·조명·카메라에 맞춰 아래 값이 자동으로 정해져요. 미리보기의 빨강은 퍽, 초록은 스틱이에요. 퍽만 빨가면 그대로 두세요.</p>
-            <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
-            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">지금 영상으로 자동 맞추기</button><small class="hint" id="tune-status"></small></div>
-            <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
-            <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>인식 미리보기 · 빨강 퍽 · 초록 스틱 · 동그라미 = 퍽으로 고른 자리</figcaption></figure>
-            <label>퍽 색 허용 오차 <output id="out-puckTol"></output>
-              <input type="range" id="set-puckTol" min="20" max="200" step="1" />
-              <small class="hint">퍽이 덜 칠해지거나 그늘·빠른 움직임에 사라지면 올리고, 신발·그림자·바닥 무늬까지 빨개지면 내리세요</small>
-            </label>
-            <label>스틱 색 허용 오차 <output id="out-stickTol"></output>
-              <input type="range" id="set-stickTol" min="20" max="200" step="1" />
-              <small class="hint">블레이드 테이프가 덜 칠해지면 올리고, 다른 물체까지 초록이 되면 내리세요</small>
-            </label>
-            <label>인식 해상도
-              <select id="set-procWidth">
-                <option value="240">보통 (240px, 빠름)</option>
-                <option value="320">높음 (320px)</option>
-                <option value="400">최고 (400px, 퍽이 작게 보일 때)</option>
-              </select>
-              <small class="hint">3/3 움직여 보기를 마치면 먼 쪽 퍽이 보이는 크기와 기기 속도에 맞춰 자동으로 정해져요. 높을수록 작은 퍽도 잡지만 처리가 무거워져요</small>
-              <small class="hint">게임 영역이 화면보다 작으면 영역만 잘라 그만큼 더 촘촘히 읽어요 (최대 3배)</small>
-              <small class="hint" id="proc-live"></small>
-            </label>
-            <label>카메라 프레임
-              <select id="set-camRate">
-                <option value="auto">자동 (기본)</option>
-                <option value="60">항상 60fps</option>
-                <option value="30">항상 30fps (어두운 곳)</option>
-              </select>
-              <small class="hint">자동: 기기·Wi-Fi 상태에 맞추고, 3/3 움직여 보기 때 화면이 어둡고 자글거리면 30fps로 찍어요 (노출이 길어져 잡음이 줄어요)</small>
-            </label>
-          </div>
-        </details>
-        <div class="row">
-          <span id="settings-account" class="muted" style="align-self:center"></span>
-          <button id="btn-settings-login" class="btn btn-primary hidden">로그인</button>
-          <button id="btn-settings-admin" class="btn btn-ghost hidden">운영자</button>
-          <button id="btn-settings-logout" class="btn btn-ghost hidden">로그아웃</button>
-        </div>
-        <div class="row">
-          <button id="btn-reset-settings" class="btn btn-ghost">설정 초기화</button>
-          <button id="btn-reset-scores" class="btn btn-ghost">기록 초기화</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 보정 -->
-    <div id="panel-calib" class="panel modal hidden">
-      <div class="modal-card">
-        <header><h2>퍽·스틱 등록</h2><button class="btn btn-ghost btn-close" data-close="panel-calib">닫기</button></header>
-        <p class="muted">물체를 가운데 원에 3초 두면 색과 크기를 익힙니다. 배경과 색이 다르면 무엇이든 됩니다.</p>
-        <div class="calib-grid">
-          <div class="calib-item">
-            <span class="swatch" id="swatch-puck"></span>
-            <div class="calib-name"><b>퍽</b><small id="calib-puck-desc">기본: 검정</small></div>
-            <div class="calib-btns">
-              <button class="btn btn-primary" data-autocalib="puck">원 안에 3초</button>
-              <button class="btn" data-calib="puck">터치로 지정</button>
-              <button class="btn btn-ghost" data-calib-reset="puck">기본값</button>
-            </div>
-          </div>
-          <div class="calib-item">
-            <span class="swatch" id="swatch-stick"></span>
-            <div class="calib-name"><b>스틱 테이프</b><small id="calib-stick-desc">미지정</small></div>
-            <div class="calib-btns">
-              <button class="btn btn-primary" data-autocalib="stick">원 안에 3초</button>
-              <button class="btn" data-calib="stick">터치로 지정</button>
-              <button class="btn btn-ghost" data-calib-reset="stick">해제</button>
-            </div>
-          </div>
-        </div>
-        <p class="muted">팁: 퍽은 바닥과 다른 색, 스틱 테이프는 퍽·바닥과 다른 색(주황·파랑)이 잘 잡혀요.</p>
-      </div>
-    </div>
-
-    <!-- 휴대폰 카메라 연결 (로그인한 회원): 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-    <div id="panel-remote" class="panel modal hidden">
-      <div class="modal-card remote-card">
-        <header><h2>휴대폰 카메라</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">닫기</button></header>
-        <p class="remote-wifi" role="note"><b>먼저 휴대폰과 이 기기를 같은 Wi-Fi에 연결하세요.</b> 휴대폰이 LTE·5G(데이터)이거나 다른 Wi-Fi에 있으면 연결되지 않을 수 있습니다.</p>
-        <p class="muted">휴대폰 카메라로 QR을 찍으세요. 휴대폰은 촬영만 하고, 플레이는 이 화면을 보면서 합니다.</p>
-        <div class="remote-grid">
-          <canvas id="remote-qr" class="remote-qr" width="264" height="264" aria-label="휴대폰 연결 QR 코드"></canvas>
-          <div class="remote-side">
-            <span class="remote-label">QR이 안 되면 휴대폰에서 이 주소를 열고 코드 입력</span>
-            <b id="remote-url" class="remote-url"></b>
-            <b id="remote-code" class="remote-code">------</b>
-            <p id="remote-status" class="remote-status" role="status">연결 준비 중…</p>
-          </div>
-        </div>
-        <p class="muted remote-note">휴대폰을 이 화면 옆 1~1.5m 높이에 두고, 연결되는 동안 휴대폰 화면을 켜 두세요.</p>
-      </div>
-    </div>
-
-    <!-- 랭킹 -->
-    <div id="panel-rank" class="panel modal hidden">
-      <div class="modal-card">
-        <header><h2>랭킹</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">닫기</button></header>
-        <div class="rank-filters">
-          <select id="rank-mode"></select>
-          <select id="rank-time" aria-label="게임 시간"></select>
-          <select id="rank-level" aria-label="난이도">
-            <option value="easy">쉬움</option>
-            <option value="normal">보통</option>
-            <option value="hard">어려움</option>
-          </select>
-          <select id="rank-variant" aria-label="일반 · 투명 모드">
-            <option value="">일반</option>
-            <option value="inv">투명 모드</option>
-          </select>
-          <select id="rank-age"><option value="">전체 연령</option></select>
-          <select id="rank-scope">
-            <option value="all">전 세계</option>
-            <option value="country">내 국가</option>
-            <option value="team">내 팀</option>
-          </select>
-        </div>
-        <p id="rank-me" class="muted"></p>
-        <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>별명</th><th>팀</th><th>국가</th><th>연령</th><th>점수</th></tr></thead><tbody id="rank-body"></tbody></table></div>
-      </div>
-    </div>
-
-    <!-- 결과 -->
-    <div id="panel-result" class="panel modal hidden">
-      <div class="modal-card">
-        <header><h2 id="result-title">결과</h2><button class="btn btn-ghost btn-close" data-close="panel-result">닫기</button></header>
-        <div id="result-body" class="result-body"></div>
-        <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음 -->
-        <p id="result-card" class="result-card hidden"><button type="button" id="btn-result-card" class="btn">결과 이미지 공유</button></p>
-        <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">인식이 이상했어요</button></p>
-        <!-- 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의한 회원 = 보내기 버튼 + 보낼 장면 한 프레임 미리 보기, 동의하지 않은 회원 = 안내 한 줄 (방문마다 한 번) -->
-        <div id="result-clip" class="result-clip hidden">
-          <img id="result-clip-img" class="result-clip-img hidden" alt="보낼 장면 미리 보기" />
-          <div class="result-clip-side">
-            <button type="button" id="btn-result-clip" class="btn btn-primary">개발자에게 보내기</button>
-            <p class="result-clip-note">카메라 화면 중 판(영역) 부분만, 낮은 화질로 보내요</p>
-          </div>
-        </div>
-        <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">인식 오류 장면을 보내 주시면 고치는 데 큰 도움이 돼요 · 내 정보에서 켤 수 있어요</button></p>
-        <p id="result-rank" class="result-rank hidden"></p>
-        <div id="result-guest" class="result-guest hidden"></div>
-        <div id="result-share" class="result-share hidden"></div>
-        <div id="result-choice" class="choice">
-          <button id="btn-result-again" class="choice-opt left"><span class="choice-fill"></span><span class="choice-label">한 번 더</span><small>← 퍽을 왼쪽에</small></button>
-          <button id="btn-result-next" class="choice-opt left hidden"><span class="choice-fill"></span><span class="choice-label">다음 플레이어</span><small>← 퍽을 왼쪽에</small></button>
-          <div id="choice-track" class="choice-track" aria-hidden="true">
-            <span class="zone zone-l"></span><span class="zone zone-r"></span>
-            <i id="choice-dot" class="hidden"></i>
-            <small id="choice-hint">퍽을 왼쪽·오른쪽에 2초</small>
-          </div>
-          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">모드 선택</span><small>퍽을 오른쪽에 →</small></button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 내 정보: 프로필·회원 등급, 친구 초대, 출석, 누적 훈련, 게임별 기록, 커뮤니티 활동 -->
-    <div id="panel-me" class="panel modal hidden">
-      <div class="modal-card me-card">
-        <header><h2>내 정보</h2><button class="btn btn-ghost btn-close" data-close="panel-me">닫기</button></header>
-        <div id="me-guest" class="hidden">
-          <p class="muted">로그인하면 출석과 게임 기록이 계정에 쌓입니다.</p>
-          <button type="button" id="me-login" class="btn btn-primary">로그인</button>
-        </div>
-        <div id="me-body">
-          <section class="me-sec">
-            <div id="me-card" class="me-profile"></div>
-            <div class="row me-acts"><button type="button" id="me-edit-toggle" class="btn btn-ghost">프로필 수정</button><button type="button" id="me-pw-toggle" class="btn btn-ghost">비밀번호 바꾸기</button></div>
-            <form id="me-edit" class="me-edit hidden" autocomplete="off">
-              <div class="adm-row">
-                <label>국가<select id="me-country"></select></label>
-                <label>팀 이름<input id="me-team" type="text" maxlength="20" /></label>
-                <label>나이<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
-                <label>등번호 (선택)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
-              </div>
-              <!-- 만 14세 미만인데 보호자 동의가 아직 없을 때만 (나이를 13 이하로 바꾸려면 꼭 필요, 예전에 가입한 어린이는 여기서 남긴다) -->
-              <label id="me-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-guardian" /><span>보호자가 함께 읽고 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
-              <div class="me-edit-stick"><span id="me-stick-label">스틱</span>
-                <div id="me-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="me-stick-label">
-                  <button type="button" role="radio" aria-checked="false" data-stick="L">레프트 (L)</button>
-                  <button type="button" role="radio" aria-checked="false" data-stick="R">라이트 (R)</button>
-                </div>
-              </div>
-              <p id="me-edit-msg" class="error hidden"></p>
-              <div class="row"><button type="submit" id="me-edit-save" class="btn btn-primary">저장</button><button type="button" id="me-edit-cancel" class="btn btn-ghost">취소</button></div>
-            </form>
-            <form id="me-pw" class="me-edit hidden">
-              <input id="me-pw-user" type="text" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
-              <div class="adm-row">
-                <label>지금 비밀번호<input id="me-pw-cur" type="password" maxlength="64" autocomplete="current-password" required /></label>
-                <label>새 비밀번호<input id="me-pw-new" type="password" maxlength="64" autocomplete="new-password" placeholder="8자 이상, 영문+숫자" required /></label>
-                <label>새 비밀번호 확인<input id="me-pw-new2" type="password" maxlength="64" autocomplete="new-password" placeholder="새 비밀번호를 한 번 더" required /></label>
-              </div>
-              <p class="muted">지금 비밀번호를 모르면 로그아웃한 뒤 로그인 화면의 '비밀번호를 잊었어요'를 보세요.</p>
-              <p id="me-pw-msg" class="error hidden"></p>
-              <div class="row"><button type="submit" id="me-pw-save" class="btn btn-primary">바꾸기</button><button type="button" id="me-pw-cancel" class="btn btn-ghost">취소</button></div>
-            </form>
-          </section>
-          <!-- 인식 오류 장면 보내기 (opt-in, src/me-ui.js · src/clip-report.js): 켜기·끄기. 끄면 보낸 장면도 지운다 -->
-          <section class="me-sec" id="me-clip-sec">
-            <h3>인식 오류 장면 보내기</h3>
-            <label class="switch"><input type="checkbox" id="me-clip" /><span>잦은 퍽 튐·인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>
-            <ul class="clip-explain">
-              <li>카메라 화면 중 판(영역) 부분만 보내요. 영역만 잘라 내서 방과 배경은 들어가지 않지만, 영역 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
-              <li>낮은 해상도로, 문제가 생긴 순간 앞뒤 몇 초만 담아요.</li>
-              <li>결과 화면에서 '개발자에게 보내기'를 누를 때만 보내요. 저절로 보내지는 것은 없어요.</li>
-              <li>개발자만 보고, 인식을 고치는 데만 써요. 확인한 뒤 지워요.</li>
-              <li>내 정보에서 언제든 끌 수 있고, 끄면 보낸 장면도 지워져요.</li>
-              <li><a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침에서 자세히 보기</a></li>
-            </ul>
-            <label id="me-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-clip-guardian" /><span>보호자가 함께 읽고 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
-            <p id="me-clip-msg" class="error hidden"></p>
-          </section>
-          <section class="me-sec">
-            <h3>능력치</h3>
-            <div id="me-ability" class="ab-wrap"></div>
-          </section>
-          <section class="me-sec">
-            <h3>친구 초대</h3>
-            <p class="muted">내 초대 링크로 친구 3명까지 바로 정회원으로 가입할 수 있어요. 추가 코드는 없어요.</p>
-            <div id="me-invite" class="me-invite"></div>
-          </section>
-          <section class="me-sec">
-            <h3>출석</h3>
-            <div id="me-att-sum" class="me-stats"></div>
-            <div class="me-cal-nav"><button type="button" id="me-prev" class="btn btn-ghost" aria-label="이전 달">‹</button><b id="me-month"></b><button type="button" id="me-next" class="btn btn-ghost" aria-label="다음 달">›</button></div>
-            <div id="me-cal" class="me-cal"></div>
-          </section>
-          <section class="me-sec">
-            <h3>누적 훈련</h3>
-            <div id="me-totals" class="me-stats"></div>
-          </section>
-          <section class="me-sec">
-            <h3>게임별 기록</h3>
-            <div class="rank-table-wrap"><table class="rank-table me-table"><thead><tr><th>게임</th><th class="num">최고</th><th class="num">플레이</th><th>내 순위</th><th>최근 10판</th></tr></thead><tbody id="me-scores"></tbody></table></div>
-          </section>
-          <section class="me-sec">
-            <h3>커뮤니티 활동</h3>
-            <div id="me-comm"></div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <!-- 로그인: 게임 중(게스트)에 설정에서 연다. 첫 화면의 로그인 카드를 잠시 이 창으로 옮겨 쓴다 -->
-    <div id="panel-login" class="panel modal hidden">
-      <div class="modal-card login-card">
-        <header><h2>로그인</h2><button class="btn btn-ghost btn-close" data-close="panel-login">닫기</button></header>
-        <div id="login-slot"></div>
-      </div>
-    </div>
-
-    <!-- 운영자: 가입 준비, 가입 코드 발급·관리, 게스트 안내, 베타 기간·개발자에게 온 의견·의견 추첨 -->
-    <div id="panel-admin" class="panel modal hidden">
-      <div class="modal-card admin">
-        <header><h2>운영자</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">닫기</button></header>
-        <p id="adm-error" class="error hidden"></p>
-        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
-        <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="운영자 화면">
-          <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">운영</button>
-          <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">노출 정보</button>
-        </div>
-        <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
-        <section class="adm-sec">
-          <h3>회원 현황</h3>
-          <p class="muted">팀·연령대·국가·상태·활동으로 회원을 걸러 보고, 회원을 누르면 그 회원의 출석·훈련 시간·게임별 기록을 한눈에 봅니다.</p>
-          <button type="button" id="adm-open-members" class="btn btn-primary">회원 현황 열기</button>
-        </section>
-        <section class="adm-sec">
-          <h3>통계</h3>
-          <p class="muted">회원 기준(가입·출석·플레이)입니다. 방문자 수와 게스트 플레이는 Google 애널리틱스에서 봅니다.</p>
-          <div id="adm-stats" class="me-stats"></div>
-          <div id="adm-chart" class="adm-chart"></div>
-          <div id="adm-stats-more" class="adm-stats-more"></div>
-          <div class="row">
-            <button type="button" id="adm-stats-refresh" class="btn">새로 고침</button>
-            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google 애널리틱스 열기</a>
-          </div>
-        </section>
-        <section class="adm-sec" id="adm-vision">
-          <h3>인식 기록과 녹화</h3>
-          <p class="muted">카메라로 한 판을 하면 퍽 인식 상태를 숫자로 남깁니다(영상은 없음). 이 기기의 최근 30판은 아래 표에, 모든 사용자의 숫자는 Google 애널리틱스의 vision_quality 이벤트로 모입니다.</p>
-          <p class="muted">녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 운영자 녹화는 서버로 보내지 않습니다 (회원이 동의하고 직접 보낸 장면만 아래 '플레이어가 보낸 장면'에 모입니다). 저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome·Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.</p>
-          <label class="adm-check"><input type="checkbox" id="adm-rec" /> 게임 중 인식 녹화 (이 기기에만)</label>
-          <div id="adm-save" class="adm-save">
-            <span id="adm-save-msg" class="adm-save-msg"></span>
-            <div class="row">
-              <button type="button" id="adm-save-pick" class="btn">저장 폴더 고르기</button>
-              <button type="button" id="adm-save-ask" class="btn btn-primary hidden">허용하기</button>
-              <button type="button" id="adm-save-off" class="btn btn-ghost hidden">자동 저장 끄기</button>
-            </div>
-          </div>
-          <div id="adm-rec-clips" class="adm-rec-clips"></div>
-          <div class="row">
-            <button type="button" id="adm-rec-clear" class="btn btn-ghost">장면 모두 지우기</button>
-            <a class="btn btn-ghost" href="clip/" target="_blank" rel="noopener">장면 보기 도구</a>
-          </div>
-          <!-- 플레이어가 보낸 장면 (opt-in, src/clip-report.js): Firestore clipReports, 새것부터 50개. 목록을 열 때 30일 지난 것은 지운다 -->
-          <h4 class="adm-sub">플레이어가 보낸 장면</h4>
-          <p class="muted">장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 장면입니다 (판 부분만, 낮은 화질, 한 사람당 최근 3개). 인식을 고치는 데만 쓰고, 확인한 뒤 지워 주세요. 30일이 지난 장면은 이 목록을 열 때 저절로 지웁니다. 받은 파일은 운영자 장면과 같은 모양이라 장면 보기 도구로 엽니다.</p>
-          <div id="adm-pclips" class="adm-rec-clips"></div>
-          <div class="row"><button type="button" id="adm-pclips-refresh" class="btn btn-ghost">새로 고침</button></div>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>때</th><th>게임</th><th>추적</th><th>확실</th><th>이음</th><th>놓침</th><th>튐</th><th>충돌 / 넘김</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
-        </section>
-        <section class="adm-sec">
-          <h3>가입 준비</h3>
-          <p id="adm-members" class="muted"></p>
-          <button type="button" id="adm-init" class="btn btn-primary hidden">가입 준비 (기존 가입자에게 번호 매기기)</button>
-        </section>
-        <section class="adm-sec">
-          <h3>운영자 비밀번호</h3>
-          <p class="muted">운영자 계정은 12자 이상 비밀번호를 쓰세요 (일반 회원은 8자 이상).</p>
-          <div class="adm-row">
-            <label>지금 비밀번호<input id="adm-pw-now" type="password" maxlength="64" autocomplete="current-password" /></label>
-            <label>새 비밀번호 (12자 이상)<input id="adm-pw-new" type="password" maxlength="64" autocomplete="new-password" /></label>
-            <label>새 비밀번호 확인<input id="adm-pw-new2" type="password" maxlength="64" autocomplete="new-password" /></label>
-            <button type="button" id="adm-pw-save" class="btn">비밀번호 바꾸기</button>
-          </div>
-          <p id="adm-pw-msg" class="ok-msg hidden" role="status"></p>
-        </section>
-        <section class="adm-sec">
-          <h3>1회용 코드</h3>
-          <p class="muted">DM으로 가입 코드를 요청한 게스트(보호자)에게 코드(또는 링크)를 보냅니다. 한 사람만 쓸 수 있습니다.</p>
-          <div class="adm-row">
-            <input id="adm-one-note" type="text" maxlength="60" placeholder="메모 (예: 인스타 아이디)" aria-label="메모" />
-            <button type="button" id="adm-one" class="btn btn-primary">만들기</button>
-          </div>
-          <div id="adm-one-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>오픈베타 링크</h3>
-          <p class="muted">여러 명이 같은 링크로 가입합니다(예: 12월 31일까지 100명). 마감일이 지나거나 인원이 차면 자동으로 막힙니다.</p>
-          <div class="adm-row">
-            <label>마감일<input id="adm-beta-date" type="date" /></label>
-            <label>인원 상한<input id="adm-beta-max" type="number" min="0" inputmode="numeric" placeholder="0 = 제한 없음" /></label>
-            <input id="adm-beta-note" type="text" maxlength="60" placeholder="메모" aria-label="메모" />
-            <button type="button" id="adm-beta" class="btn btn-primary">만들기</button>
-          </div>
-          <div id="adm-beta-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>게스트 안내</h3>
-          <p class="muted">게스트의 결과 화면에 나오는 정회원 가입 방법입니다. 공개 가입 코드(위에서 만든 오픈베타 코드)를 넣어 두면 결과 화면에 [정회원 가입하기] 버튼이 나오고, 마감일이 지나거나 인원이 차면 저절로 사라집니다. 비워 두면 정회원 친구의 초대 링크와 공식 인스타 DM 문의만 안내합니다.</p>
-          <div class="adm-row">
-            <label>공식 인스타 계정<input id="adm-sns" type="text" maxlength="60" placeholder="예: puck.official" /></label>
-            <label>공개 가입 코드<input id="adm-join-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="오픈베타 코드 (비우면 끔)" /></label>
-            <button type="button" id="adm-save-config" class="btn">저장</button>
-          </div>
-        </section>
-        <section class="adm-sec">
-          <h3>베타 기간</h3>
-          <p class="muted">무료 정회원은 가입 경로(오픈베타 링크·친구 초대·1회용 코드)와 상관없이 종료일까지입니다. 종료일 다음부터는 랭킹 등록·글쓰기가 막히고, '정회원 유지'(기한 없음)와 '3개월 이용권' 회원만 정회원으로 남습니다. 친구 초대 코드도 종료일에 마감됩니다.</p>
-          <div class="adm-row">
-            <label>베타 종료일<input id="adm-beta-end" type="date" /></label>
-            <button type="button" id="adm-save-beta-end" class="btn">저장</button>
-          </div>
-          <p id="adm-beta-sum" class="muted"></p>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>번호</th><th>별명</th><th>아이디</th><th>가입</th><th>의견</th><th>상태</th><th></th></tr></thead><tbody id="adm-betas"></tbody></table></div>
-        </section>
-        <section class="adm-sec">
-          <h3>개발자에게 온 의견</h3>
-          <div id="adm-feedback" class="adm-feedback"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>의견 추첨 · 3개월 이용권</h3>
-          <p class="muted">베타 종료일 전에 [개발자에게] 의견을 보낸 회원 중에서 무작위로 뽑습니다(이미 이용권이 있는 회원은 빼고). 확정하면 당첨자는 베타 종료일(이미 지났으면 오늘)부터 3개월 동안 정회원으로 남습니다.</p>
-          <p id="adm-lot-sum" class="muted"></p>
-          <div class="adm-row">
-            <label>당첨 인원<input id="adm-lot-n" type="number" min="1" max="500" inputmode="numeric" value="30" /></label>
-            <button type="button" id="adm-lot-draw" class="btn">추첨</button>
-            <button type="button" id="adm-lot-ok" class="btn btn-primary hidden">당첨 확정 (이용권 주기)</button>
-            <button type="button" id="adm-lot-copy" class="btn btn-ghost hidden">당첨자 목록 복사</button>
-          </div>
-          <div id="adm-lot-out" class="adm-lot-out"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>코드 목록</h3>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>코드</th><th>종류</th><th>사용</th><th>마감</th><th>메모</th><th>상태</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
-        </section>
-        </div>
-        <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
-          <section class="adm-sec">
-            <h3>검색·AI 노출</h3>
-            <p class="muted">검색엔진(구글·Bing·네이버·다음)과 AI(ChatGPT·Gemini 등)에 이 사이트가 얼마나 보이는지 점검한 기록입니다. 점검은 운영자 PC에서 Claude에게 맡기고(예: "노출 점검해줘"), 결과를 아래 '점검 결과 넣기'에 붙여 넣으면 날짜별로 쌓입니다.</p>
-            <div class="adm-row vis-pick">
-              <label>점검 날짜<select id="vis-date"></select></label>
-              <button type="button" id="vis-refresh" class="btn">새로 고침</button>
-            </div>
-            <p id="vis-msg" class="muted" role="status"></p>
-          </section>
-          <div id="vis-body"></div>
-          <section class="adm-sec">
-            <h3>콘솔 바로가기</h3>
-            <div class="row vis-links">
-              <a class="btn btn-ghost" href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fpuck-trainer.com%2F" target="_blank" rel="noopener">구글 서치 콘솔</a>
-              <a class="btn btn-ghost" href="https://www.bing.com/webmasters/home?siteUrl=https://puck-trainer.com/" target="_blank" rel="noopener">Bing 웹마스터 도구</a>
-              <a class="btn btn-ghost" href="https://searchadvisor.naver.com/console/board" target="_blank" rel="noopener">네이버 서치어드바이저</a>
-              <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google 애널리틱스 열기</a>
-            </div>
-          </section>
-          <section class="adm-sec">
-            <h3>점검 결과 넣기</h3>
-            <p class="muted">점검 결과(JSON)를 붙여 넣고 저장합니다. 같은 날짜가 있으면 새것으로 바꿉니다. 여러 날짜는 [ ] 로 묶어 한 번에 넣을 수 있습니다.</p>
-            <textarea id="vis-json" class="vis-json" rows="6" spellcheck="false" autocomplete="off" aria-label="점검 결과 JSON"></textarea>
-            <div class="row">
-              <button type="button" id="vis-save" class="btn btn-primary">저장</button>
-              <button type="button" id="vis-del" class="btn btn-ghost btn-del">이 날짜 기록 지우기</button>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-
-
-    <!-- 운영자: 회원 현황 (거르기·정렬, 회원을 누르면 회원 기록 창) -->
-    <div id="panel-members" class="panel modal hidden">
-      <div class="modal-card admin members-card">
-        <header><h2>회원 현황</h2><button class="btn btn-ghost btn-close" data-close="panel-members">닫기</button></header>
-        <p id="mem-error" class="error hidden"></p>
-        <div id="mem-sum" class="me-stats"></div>
-        <div class="mem-filters">
-          <label class="mem-q">검색<input id="mem-q" type="search" maxlength="40" placeholder="별명·아이디·팀" autocomplete="off" /></label>
-          <label>팀<select id="mem-team"></select></label>
-          <label>연령대<select id="mem-age"></select></label>
-          <label>국가<select id="mem-country"></select></label>
-          <label>상태<select id="mem-state">
-            <option value="">모든 상태</option><option value="beta">베타 기간</option><option value="kept">유지</option><option value="coupon">이용권</option><option value="lapsed">종료</option>
-            <option value="temp">임시 비밀번호</option><option value="noid">아이디 없음</option>
-          </select></label>
-          <label>활동<select id="mem-act">
-            <option value="">모든 활동</option><option value="today">오늘 출석</option><option value="d7">7일 안에 출석</option><option value="d30">30일 안에 출석</option>
-            <option value="idle">30일 넘게 안 옴</option><option value="never">출석 기록 없음</option>
-          </select></label>
-          <label>가입 경로<select id="mem-via">
-            <option value="">모든 경로</option><option value="beta">오픈베타 링크</option><option value="invite">친구 초대</option><option value="one">1회용 코드</option><option value="old">예전 가입</option>
-          </select></label>
-          <label>정렬<select id="mem-sort">
-            <option value="no">가입 번호</option><option value="left">남은 일수 (적은 순)</option><option value="recent">최근 출석</option><option value="games">판 수</option><option value="time">총 훈련 시간</option><option value="rate">출석률 (30일)</option><option value="nick">별명</option>
-          </select></label>
-        </div>
-        <div class="row mem-bar">
-          <p id="mem-count" class="muted"></p>
-          <button type="button" id="mem-reset" class="btn btn-ghost">조건 지우기</button>
-          <button type="button" id="mem-refresh" class="btn">새로 고침</button>
-        </div>
-        <div class="mem-ext" id="mem-ext">
-          <p id="mem-sel" class="mem-sel">선택한 회원 없음</p>
-          <label class="mem-ext-date">이용 기간<input id="mem-ext-date" type="date" required /></label>
-          <span class="mem-ext-until">까지</span>
-          <button type="button" id="mem-ext-go" class="btn btn-primary" disabled>이용 기간 연장</button>
-        </div>
-        <p class="muted mem-hint">회원을 누르면 그 회원의 기록 창이 열립니다. 왼쪽 칸을 체크하고 날짜를 고르면 이용 기간을 그날까지 늘립니다 (이미 더 긴 회원·유지 회원은 그대로). 출석률 = 출석한 날 / 가입한 날부터 지난 날 (최근 30일 기준).</p>
-        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th class="mem-pick"><input type="checkbox" id="mem-all" aria-label="보이는 회원 모두 선택" /></th><th>번호</th><th>별명</th><th>팀</th><th>연령대</th><th>상태</th><th class="num">남은 일수</th><th>마지막 출석</th><th class="num">출석 (30일)</th><th class="num">판 수</th><th class="num">총 훈련 시간</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
-      </div>
-    </div>
-
-    <!-- 운영자: 회원 기록 창 (한 명의 프로필·출석률·출석 달력·훈련 시간·최근 28일·게임별 기록) -->
-    <div id="panel-member" class="panel modal hidden">
-      <div class="modal-card me-card member-card">
-        <header><h2>회원 정보</h2><div class="row"><button type="button" id="mm-back" class="btn btn-ghost">‹ 회원 현황</button><button class="btn btn-ghost btn-close" data-close="panel-member">닫기</button></div></header>
-        <section class="me-sec"><div id="mm-card" class="me-profile"></div></section>
-        <section class="me-sec"><h3>능력치</h3><div id="mm-ability" class="ab-wrap"></div></section>
-        <section class="me-sec">
-          <h3>출석</h3>
-          <div id="mm-att" class="me-stats"></div>
-          <div class="me-cal-nav"><button type="button" id="mm-prev" class="btn btn-ghost" aria-label="이전 달">‹</button><b id="mm-month"></b><button type="button" id="mm-next" class="btn btn-ghost" aria-label="다음 달">›</button></div>
-          <div id="mm-cal" class="me-cal"></div>
-        </section>
-        <section class="me-sec">
-          <h3>훈련</h3>
-          <div id="mm-totals" class="me-stats"></div>
-          <div id="mm-chart" class="adm-chart"></div>
-          <div id="mm-modes" class="adm-stats-more"></div>
-        </section>
-        <section class="me-sec">
-          <h3>게임별 기록</h3>
-          <div class="rank-table-wrap"><table class="rank-table me-table"><thead><tr><th>게임</th><th class="num">최고</th><th class="num">플레이</th><th>최근 10판</th></tr></thead><tbody id="mm-scores"></tbody></table></div>
-        </section>
-      </div>
-    </div>
-    <!-- 커뮤니티: 코스·기록 공유, 코스 기록 게시판 -->
-    <div id="panel-community" class="panel modal hidden">
-      <div class="modal-card community">
-        <header><h2>커뮤니티</h2><button class="btn btn-ghost btn-close" data-close="panel-community">닫기</button></header>
-        <div class="comm-bar">
-          <div id="comm-filter" class="seg" role="group" aria-label="글 종류">
-            <button type="button" data-filter="all" class="active">전체</button>
-            <button type="button" data-filter="course">코스</button>
-            <button type="button" data-filter="record">기록 자랑</button>
-          </div>
-          <select id="comm-mode" class="comm-mode" aria-label="모드별 보기"></select>
-          <select id="comm-level" class="comm-mode comm-pick" aria-label="난이도별 보기"></select>
-          <select id="comm-age" class="comm-mode comm-pick" aria-label="연령별 보기"></select>
-          <div id="comm-sort" class="seg" role="group" aria-label="정렬">
-            <button type="button" data-sort="recent" class="active">최신순</button>
-            <button type="button" data-sort="cheers">응원순</button>
-          </div>
-          <div class="comm-acts">
-            <button type="button" id="comm-write" class="btn btn-primary">글쓰기</button>
-            <button type="button" id="comm-feedback" class="btn">개발자에게</button>
-          </div>
-        </div>
-        <p id="comm-note" class="muted"></p>
-        <form id="comm-form" class="comm-form hidden" autocomplete="off">
-          <div id="comm-type" class="seg" role="group" aria-label="글 종류">
-            <button type="button" data-type="course">내 코스 공유</button>
-            <button type="button" data-type="record">기록 자랑</button>
-          </div>
-          <div id="comm-preview" class="comm-preview"></div>
-          <label>제목<input id="comm-title" type="text" maxlength="30" placeholder="예: 백핸드 와이드 4포인트" required /></label>
-          <label>내용 <output id="comm-count">0/200</output><textarea id="comm-body" rows="3" maxlength="200"></textarea></label>
-          <p id="comm-error" class="error hidden"></p>
-          <div class="row">
-            <button type="submit" id="comm-submit" class="btn btn-primary">올리기</button>
-            <button type="button" id="comm-cancel" class="btn btn-ghost">취소</button>
-          </div>
-        </form>
-        <form id="fb-form" class="comm-form fb-form hidden" autocomplete="off">
-          <h3>개발자에게</h3>
-          <p id="fb-intro" class="fb-intro"></p>
-          <label>좋았던 점 <output id="fb-good-count">0/500</output><textarea id="fb-good" rows="3" maxlength="500" placeholder="예: 8자 드리블 방향을 바꿀 수 있어서 좋아요"></textarea></label>
-          <label>고쳤으면 하는 점 <output id="fb-fix-count">0/500</output><textarea id="fb-fix" rows="3" maxlength="500" placeholder="예: 어두운 곳에서 퍽을 자주 놓쳐요"></textarea></label>
-          <p class="muted">개발자만 읽어요. 다시 보내면 고쳐집니다.</p>
-          <p id="fb-error" class="error hidden"></p>
-          <div class="row">
-            <button type="submit" id="fb-submit" class="btn btn-primary">보내기</button>
-            <button type="button" id="fb-cancel" class="btn btn-ghost">취소</button>
-          </div>
-        </form>
-        <div class="comm-main">
-          <div id="comm-list" class="comm-list"></div>
-          <aside id="comm-detail" class="comm-detail" aria-live="polite"></aside>
-        </div>
-      </div>
-    </div>
-
-    <div id="toast" class="toast hidden"></div>
+    <section class="hub-week" aria-labelledby="week-h" data-week data-names="{&quot;arcade&quot;:&quot;아케이드&quot;,&quot;quick&quot;:&quot;퀵 핸즈&quot;,&quot;obstacle&quot;:&quot;퍽 피하기&quot;,&quot;wide&quot;:&quot;와이드 드리블&quot;,&quot;reaction&quot;:&quot;반응 타겟&quot;,&quot;figure8&quot;:&quot;8자 드리블&quot;}" data-modes="arcade,quick,obstacle,wide,reaction,figure8" data-play="/play/">
+      <h2 id="week-h">이번 주 챌린지 <span data-week-name>아케이드</span></h2>
+      <p>이번 주의 게임을 1분 동안 해 보고 기록을 남겨 보세요. 매주 월요일에 바뀝니다.</p>
+      <p><a class="btn" data-week-link href="/play/?ch=arcade.60.normal">챌린지 하러 가기</a></p>
+    </section>
+    <section aria-labelledby="cols-h">
+      <h2 id="cols-h">새 칼럼</h2>
+      <ul class="col-cards"><li><a href="/columns/youth-hockey-stick-size/"><span class="col-date">2026년 12월 5일</span><b>아이스하키 스틱 길이·플렉스 고르는 법: 어린이 사이즈표와 레프트·라이트</b><span>아이스하키 스틱 길이는 신발 신고 코~턱, 스케이트 신고 턱 근처. 플렉스 계산법, 레프트·라이트 고르기, 유스·주니어 사이즈표(cm·kg 환산), 자를 때 주의점까지 정리했습니다.</span></a></li><li><a href="/columns/stickhandling-practice-at-home/"><span class="col-date">2026년 12월 5일</span><b>아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴</b><span>아이스하키 드리블(스틱핸들링)을 집에서 연습하는 방법. 퍽·공 고르기, 층간소음을 줄이는 바닥, 미국하키협회 드릴로 짠 하루 15분 루틴을 정리했습니다.</span></a></li><li><a href="/columns/off-ice-training-youth-hockey/"><span class="col-date">2026년 12월 5일</span><b>아이스하키 지상훈련, 유소년은 이렇게: 나이별 핵심과 30분 구성 예시</b><span>유소년 아이스하키 지상훈련(오프아이스) 가이드. 나이별로 집중할 것, 준비운동부터 스틱핸들링까지 30분 구성 예시, 주 몇 회가 적당한지 미국하키협회 자료로 정리했습니다.</span></a></li></ul>
+      <p><a href="/columns/">칼럼 모두 보기 →</a></p>
+    </section>
+    <section aria-labelledby="tools-h">
+      <h2 id="tools-h">퍽 트레이너 도구</h2>
+      <div class="tools"><article class="tool tool-game"><span class="tag">무료 · 설치 없음</span><h3>퍽 드리블 트레이너</h3><p>휴대폰·아이패드·노트북 카메라가 진짜 퍽을 따라가며 7가지 게임으로 스틱핸들링을 훈련합니다. 회원가입도 무료예요.</p><p><a class="btn" href="/play/">게임 하기</a></p></article><article class="tool tool-recording"><span class="tag">곧 공개</span><h3>하키플레이 레코딩</h3><p>경기와 연습 영상을 기록하고 다시 보며 성장을 확인하는 서비스를 준비하고 있어요.</p><details class="tool-notify"><summary class="btn ghost">공개되면 알림 받기</summary><form class="news-form" data-news data-source="recording" data-topic="recording" data-lang="ko" data-ver="2026-12-05" novalidate>
+        <div class="news-row"><label>이메일<input type="email" name="email" autocomplete="email" maxlength="120" required /></label>
+        <label>사는 나라<select name="country"><option value="KR" selected>대한민국</option><option value="JP">일본</option><option value="US">미국</option><option value="CA">캐나다</option><option value="OTHER">그 밖의 나라</option></select></label></div>
+        <fieldset class="consent" data-country="KR" lang="ko" data-ugc><legend class="sr">대한민국</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[필수] 개인정보 수집·이용 동의 — 항목: 이메일, 나라, 언어 · 목적: 퍽 트레이너 소식(주간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 안내 · 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[필수] 광고성 정보(이벤트·지역 특강 안내 포함) 이메일 수신에 동의합니다. 메일마다 수신 거부 링크가 있어요.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[필수] 만 14세 이상입니다. 만 14세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.</span></label></fieldset><fieldset class="consent" data-country="JP" lang="ja" data-ugc hidden><legend class="sr">일본</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[必須] 個人情報の取扱いに同意します — 項目：メールアドレス・国・言語／利用目的：パックトレーナーのお知らせ（今週のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保存期間：配信停止まで</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[必須] 広告・宣伝を含むメール（イベント・地域の講習会の案内など）の受信に同意します。各メールの配信停止リンクからいつでも停止できます。</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[必須] 16歳以上です。16歳未満の方は、保護者の方が保護者のメールアドレスで登録してください。</span></label></fieldset><fieldset class="consent" data-country="US" lang="en" data-ugc hidden><legend class="sr">미국</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Trainer stores my email, country and language to send these updates (see the privacy policy).</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, email me news, weekly challenges and local hockey offers. I can unsubscribe at any time from any email.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.</span></label></fieldset><fieldset class="consent" data-country="CA" lang="en" data-ugc hidden><legend class="sr">캐나다</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Dribble Trainer (ochodoit) stores my email, country and language to send these updates. Contact details are in the privacy policy.</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, I consent to receive emails from Puck Dribble Trainer (ochodoit) with news, weekly challenges and local hockey offers. I can withdraw consent at any time using the unsubscribe link in every email.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.</span></label></fieldset><fieldset class="consent" data-country="OTHER" lang="en" data-ugc hidden><legend class="sr">그 밖의 나라</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Trainer stores my email, country and language to send these updates (see the privacy policy).</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, I consent to receive emails with news, weekly challenges and local hockey offers. I can unsubscribe at any time.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 16 or older, or I am a parent signing up with my own email.</span></label></fieldset>
+        <p class="privacy-link"><a href="/privacy/">개인정보 처리방침의 소식 받기 항목</a></p>
+        <button type="submit" class="btn">동의하고 소식 받기</button>
+        <p class="news-done" hidden>신청했어요. 소식을 보내 드릴게요. 받고 싶지 않으면 메일 아래 링크로 언제든 끊을 수 있어요.</p>
+        <p class="news-error" hidden>신청하지 못했어요. 이메일 주소와 체크 칸을 확인하고 다시 해 보세요.</p>
+      </form></details></article></div>
+    </section>
+<section class="hub-local" id="local" aria-labelledby="local-h">
+      <h2 id="local-h">내 주변 하키 소식</h2>
+      <p class="muted">링크장 특강·오픈클래스·대회 소식을 지역에 맞춰 보여 드려요. 위치는 이 기기 안에서만 쓰고 저장하거나 보내지 않습니다.</p>
+      <div class="local-tools"><button type="button" class="btn ghost" data-near>내 주변 소식 보기</button>
+        <label class="area-pick">지역 고르기<select data-area><option value="">—</option><optgroup label="대한민국"><option value="seoul">서울</option><option value="incheon">인천</option><option value="gyeonggi-south">수원·경기 남부</option><option value="gyeonggi-north">고양·경기 북부</option><option value="chuncheon">춘천·강원</option><option value="daejeon">대전·충청</option><option value="daegu">대구·경북</option><option value="gwangju">광주·전라</option><option value="busan">부산·경남</option></optgroup><optgroup label="일본"><option value="sapporo">삿포로</option><option value="tomakomai">도마코마이</option><option value="kushiro">구시로</option><option value="obihiro">오비히로</option><option value="hachinohe">하치노헤</option><option value="nikko">닛코</option><option value="tokyo">도쿄</option><option value="yokohama">요코하마</option><option value="nagoya">나고야</option><option value="osaka">오사카</option><option value="fukuoka">후쿠오카</option></optgroup><optgroup label="미국"><option value="boston">보스턴</option><option value="new-york">뉴욕</option><option value="philadelphia">필라델피아</option><option value="pittsburgh">피츠버그</option><option value="buffalo">버펄로</option><option value="detroit">디트로이트</option><option value="chicago">시카고</option><option value="minneapolis">미니애폴리스</option><option value="denver">덴버</option><option value="dallas">댈러스</option><option value="los-angeles">로스앤젤레스</option><option value="seattle">시애틀</option></optgroup><optgroup label="캐나다"><option value="toronto">토론토</option><option value="ottawa">오타와</option><option value="montreal">몬트리올</option><option value="quebec-city">퀘벡시티</option><option value="halifax">핼리팩스</option><option value="winnipeg">위니펙</option><option value="saskatoon">새스커툰</option><option value="calgary">캘거리</option><option value="edmonton">에드먼턴</option><option value="vancouver">밴쿠버</option></optgroup></select></label></div>
+      <div class="local-ads" data-ads data-lang="ko" data-ad-label="광고" aria-live="polite"><p class="muted">지금 이 지역에 올라온 소식이 없어요.</p></div>
+      <div class="local-ask"><h3>링크장·아카데미 소식을 알리고 싶다면</h3><p>특강·오픈클래스·캠프를 원하는 지역(나라·도시·반경)의 방문자에게만 보여 드립니다. 공식 인스타그램 DM으로 문의해 주세요.</p><p><a class="btn ghost" href="https://ig.me/m/puck_trainer" target="_blank" rel="noopener">광고 문의 (인스타 DM)</a></p></div>
+    </section>
+    <section class="hub-news" id="news" aria-labelledby="news-h">
+      <h2 id="news-h">소식 받기</h2>
+      <p>이번 주 챌린지, 새 칼럼, 내 지역 하키 특강 소식을 이메일로 보내 드려요. 2주에 한 번 정도, 언제든 끊을 수 있어요.</p>
+      <form class="news-form" data-news data-source="hub" data-topic="news" data-lang="ko" data-ver="2026-12-05" novalidate>
+        <div class="news-row"><label>이메일<input type="email" name="email" autocomplete="email" maxlength="120" required /></label>
+        <label>사는 나라<select name="country"><option value="KR" selected>대한민국</option><option value="JP">일본</option><option value="US">미국</option><option value="CA">캐나다</option><option value="OTHER">그 밖의 나라</option></select></label></div>
+        <fieldset class="consent" data-country="KR" lang="ko" data-ugc><legend class="sr">대한민국</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[필수] 개인정보 수집·이용 동의 — 항목: 이메일, 나라, 언어 · 목적: 퍽 트레이너 소식(주간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 안내 · 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[필수] 광고성 정보(이벤트·지역 특강 안내 포함) 이메일 수신에 동의합니다. 메일마다 수신 거부 링크가 있어요.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[필수] 만 14세 이상입니다. 만 14세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.</span></label></fieldset><fieldset class="consent" data-country="JP" lang="ja" data-ugc hidden><legend class="sr">일본</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[必須] 個人情報の取扱いに同意します — 項目：メールアドレス・国・言語／利用目的：パックトレーナーのお知らせ（今週のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保存期間：配信停止まで</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[必須] 広告・宣伝を含むメール（イベント・地域の講習会の案内など）の受信に同意します。各メールの配信停止リンクからいつでも停止できます。</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[必須] 16歳以上です。16歳未満の方は、保護者の方が保護者のメールアドレスで登録してください。</span></label></fieldset><fieldset class="consent" data-country="US" lang="en" data-ugc hidden><legend class="sr">미국</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Trainer stores my email, country and language to send these updates (see the privacy policy).</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, email me news, weekly challenges and local hockey offers. I can unsubscribe at any time from any email.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.</span></label></fieldset><fieldset class="consent" data-country="CA" lang="en" data-ugc hidden><legend class="sr">캐나다</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Dribble Trainer (ochodoit) stores my email, country and language to send these updates. Contact details are in the privacy policy.</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, I consent to receive emails from Puck Dribble Trainer (ochodoit) with news, weekly challenges and local hockey offers. I can withdraw consent at any time using the unsubscribe link in every email.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.</span></label></fieldset><fieldset class="consent" data-country="OTHER" lang="en" data-ugc hidden><legend class="sr">그 밖의 나라</legend><label class="check"><input type="checkbox" name="privacy" value="1" required /><span>[Required] I agree that Puck Trainer stores my email, country and language to send these updates (see the privacy policy).</span></label><label class="check"><input type="checkbox" name="marketing" value="1" required /><span>[Required] Yes, I consent to receive emails with news, weekly challenges and local hockey offers. I can unsubscribe at any time.</span></label><label class="check"><input type="checkbox" name="age" value="1" required /><span>[Required] I am 16 or older, or I am a parent signing up with my own email.</span></label></fieldset>
+        <p class="privacy-link"><a href="/privacy/">개인정보 처리방침의 소식 받기 항목</a></p>
+        <button type="submit" class="btn">동의하고 소식 받기</button>
+        <p class="news-done" hidden>신청했어요. 소식을 보내 드릴게요. 받고 싶지 않으면 메일 아래 링크로 언제든 끊을 수 있어요.</p>
+        <p class="news-error" hidden>신청하지 못했어요. 이메일 주소와 체크 칸을 확인하고 다시 해 보세요.</p>
+      </form>
+      <div class="news-alt"><div><p class="muted">매주 화·목 저녁 15분 연습을 캘린더 알림으로 (이메일 없이, 이 기기에만)</p><button type="button" class="btn ghost" data-calendar data-title="하키 스틱핸들링 15분 연습" data-url="https://puck-trainer.com/play/">연습 알림을 내 캘린더에 넣기</button></div>
+        <p><a class="btn ghost" href="https://www.instagram.com/puck_trainer/" target="_blank" rel="noopener">인스타그램 팔로우</a></p></div>
+    </section>
+    <section aria-labelledby="start-h">
+      <h2 id="start-h">처음이라면</h2>
+      <ul class="start-links"><li><a href="/guide/">카메라 높이·퍽 색·큰 화면 연결 가이드</a></li><li><a href="/games/">7가지 게임과 길러지는 능력</a></li><li><a href="/faq/">자주 묻는 질문</a></li><li><a href="/compare/">다른 앱과 비교</a></li></ul>
+    </section>
   </main>
-
-  <script type="module" src="src/main.js"></script>
+  <footer class="foot">
+    <nav aria-label="안내 페이지"><a href="/">홈</a><a href="/columns/">칼럼</a><a href="/guide/">사용 가이드</a><a href="/games/">7가지 게임</a><a href="/faq/">자주 묻는 질문</a><a href="/compare/">다른 앱과 비교</a><a href="/privacy/">개인정보 처리방침</a></nav>
+    <p class="about">퍽 드리블 트레이너는 휴대폰·아이패드·노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</p>
+    <p>방문·플레이 통계를 위해 Google 애널리틱스를 씁니다. 별명·나이 같은 개인정보는 보내지 않습니다.</p>
+    <p>© 2026 ochodoit · Puck Dribble Trainer · 무단 복제·배포 금지</p>
+  </footer>
 </body>
 </html>

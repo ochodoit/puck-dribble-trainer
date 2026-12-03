@@ -5,9 +5,9 @@
 // 저장 방식을 바꾸면 CACHE 이름의 숫자를 올린다 (예전 저장분은 activate 에서 지워진다).
 // 문제가 생겨 서비스 워커를 끄려면: 이 파일 내용을 아래 한 줄로 바꿔 배포하면 다음 방문 때 모두 해제된다.
 //   self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', () => self.registration.unregister());
-const CACHE = 'puck-trainer-v1';
+const CACHE = 'puck-trainer-v2'; // v2: 게임이 /play/ 로 옮겨 감 (2026-12-05)
 // 처음 설치할 때 미리 받아 둘 첫 화면 파일 (게임 코드 src/*.js 는 페이지가 불러온 목록을 install.js 가 보내 준다)
-const SHELL = ['./', './index.html', './en/', './ja/', './style.css', './manifest.webmanifest', './favicon.ico',
+const SHELL = ['./play/', './en/play/', './ja/play/', './style.css', './manifest.webmanifest', './favicon.ico',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/hero-art.webp'];
 
 const OFFLINE_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

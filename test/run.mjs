@@ -67,7 +67,7 @@ const skipSetup = async (page, touch = false) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   // 접속 코드 화면은 없어짐: 첫 화면에 바로 카메라 시작 버튼
   const noGate = (await page.$('#pin-form')) === null && await page.isVisible('#btn-camera');
@@ -90,12 +90,12 @@ const skipSetup = async (page, touch = false) => {
   await page.evaluate(() => { const a = window.__puckTrainer.account; a._putCode('OLDCODE1', { type: 'one', expiresAt: Date.now() - 1000 }); a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); });
   const inviteState = () => page.evaluate(() => ({ bad: document.querySelector('#invite-card').classList.contains('bad'), title: document.querySelector('#invite-title').textContent, sub: document.querySelector('#invite-sub').textContent,
     code: document.querySelector('#auth-code').value, codeShown: !!document.querySelector('#auth-code').offsetParent, search: location.search, reg: document.querySelector('.auth-tabs .tab[data-tab="register"]').classList.contains('active') }));
-  await page.goto(`${base}/index.html?c=oldc-ode1`);
+  await page.goto(`${base}/play/index.html?c=oldc-ode1`);
   await page.waitForSelector('#invite-card:not(.hidden)');
   const expired = await inviteState();
   console.log(`${expired.bad && expired.title === '마감된 링크예요' && !expired.reg && expired.search === '' ? 'PASS' : 'FAIL'} expired invite link shows a notice, no sign-up (${JSON.stringify(expired)})`);
   if (!(expired.bad && expired.title === '마감된 링크예요')) failed = true;
-  await page.goto(`${base}/index.html?c=beta-2026`);
+  await page.goto(`${base}/play/index.html?c=beta-2026`);
   await page.waitForSelector('#invite-card:not(.hidden)');
   const inv = await inviteState();
   const invOk = !inv.bad && inv.title === '오픈베타 초대 링크예요' && /까지 가입하면 바로 정회원$/.test(inv.sub) && inv.code === 'BETA-2026' && inv.codeShown && inv.reg && inv.search === '';
@@ -694,7 +694,7 @@ const skipSetup = async (page, touch = false) => {
   if (!meAbOk) failed = true;
   await page.click('[data-close="panel-me"]');
   const p2 = await context.newPage();
-  await p2.goto(`${base}/index.html`);
+  await p2.goto(`${base}/play/index.html`);
   await p2.evaluate(() => window.__puckTrainer.account.logout()); // 같은 브라우저: 로그인 기록을 지우고 초대 링크로
   await p2.goto(myInv.link);
   await p2.waitForSelector('#invite-card:not(.hidden)');
@@ -953,7 +953,7 @@ const skipSetup = async (page, touch = false) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.tap('#auth-guest'); // 게스트로 시작 = 바로 카메라 시작
   await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
@@ -984,7 +984,7 @@ const skipSetup = async (page, touch = false) => {
     navigator.mediaDevices.getUserMedia = (c) => { calls++; if (calls <= 3) { const e = new Error('Could not start video source'); e.name = 'NotReadableError'; return Promise.reject(e); } return orig(c); };
   });
   const page = await context.newPage();
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.click('#auth-guest'); // 게스트로 시작 = 카메라 시작 (실패 -> 진단)
   await page.waitForSelector('#splash-diag:not(.hidden)', { timeout: 10000 });
@@ -1011,7 +1011,7 @@ const skipSetup = async (page, touch = false) => {
     navigator.mediaDevices.enumerateDevices = async () => [];
   });
   const page = await context.newPage();
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.click('#auth-guest');
   await page.waitForSelector('#splash-error:not(.hidden)', { timeout: 10000 });
@@ -1030,7 +1030,7 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.waitForSelector('#trial-start:not(.hidden)');
   const note = await page.textContent('#trial-start');
@@ -1083,22 +1083,22 @@ const skipSetup = async (page, touch = false) => {
     return out;
   });
   // 언어별 주소: 첫 주소(/)는 영어 브라우저에서도 한국어 (검색엔진이 한국어 페이지를 보도록) + 'English version' 안내
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await tick();
   const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
-  ok(root.lang === 'ko' && root.cam === '카메라 시작' && root.hint && root.href === '/en/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
-  await page.goto(`${base}/en/`);
+  ok(root.lang === 'ko' && root.cam === '카메라 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
+  await page.goto(`${base}/en/play/`);
   await tick();
   const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.lead').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-code').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
   ok(first.lang === 'en' && /stickhandling/.test(first.lead) && first.cam === 'Start camera' && first.ph === 'e.g. K7MP-Q2XD' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
-  await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
+  await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
   const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.lead').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
   ok(ko.lang === 'ko' && /스틱 ?핸들링/.test(ko.lead) && ko.cam === '카메라 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
-  await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/'), page.click('.lang-row [data-lang="en"]')]); await tick();
+  await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/play/'), page.click('.lang-row [data-lang="en"]')]); await tick();
   await page.reload(); await tick();
-  ok(await page.evaluate(() => location.pathname === '/en/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Start camera'), 'English address stays English after reload');
-  await page.goto(`${base}/index.html?c=ace1-2345`);
-  await page.waitForURL((u) => new URL(u).pathname === '/en/'); await tick();
+  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Start camera'), 'English address stays English after reload');
+  await page.goto(`${base}/play/index.html?c=ace1-2345`);
+  await page.waitForURL((u) => new URL(u).pathname === '/en/play/'); await tick();
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.evaluate(() => { const a = window.__puckTrainer.account; a._putCode('ACE12345', { type: 'one' }); a._putCode('TEAMBETA', { type: 'beta', maxUses: 0 }); });
@@ -1368,7 +1368,7 @@ const skipSetup = async (page, touch = false) => {
   const ok = (cond, name, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed = true; };
   const tick = (ms = 80) => page.waitForTimeout(ms);
   // 예전 설정 옮기기: '화면 전체' -> 화면 전체 틀(네 모서리), 투명도는 1 단위 그대로
-  await page.goto(`${base}/index.html`);
+  await page.goto(`${base}/play/index.html`);
   await page.evaluate(() => localStorage.setItem('puck-trainer.settings.v1', JSON.stringify({ floorMode: 'full', puckTransparency: 33 })));
   await page.reload();
   await page.waitForFunction(() => window.__puckTrainer?.account);
@@ -1490,7 +1490,7 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/`);
+  await page.goto(`${base}/play/`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   const before = await page.evaluate(() => document.querySelector('#install-card').classList.contains('hidden'));
   await page.evaluate(() => {
@@ -1515,7 +1515,7 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/en/`);
+  await page.goto(`${base}/en/play/`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.waitForSelector('#install-card:not(.hidden)');
   const label = await page.textContent('#btn-install');
@@ -1587,7 +1587,7 @@ const skipSetup = async (page, touch = false) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  await page.goto(`${base}/`);
+  await page.goto(`${base}/play/`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.evaluate(async () => {
     const a = window.__puckTrainer.account;

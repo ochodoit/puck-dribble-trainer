@@ -24,7 +24,8 @@ import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAg
 import { initCommunity } from './community-ui.js';
 import { memberStats } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
-import { makeCard, shareCard } from './share-card.js';
+import { makeCard, shareCard, shareLink } from './share-card.js';
+import { initOps } from './ops-ui.js';
 import { initInstall } from './install.js';
 import { createVisibility } from './visibility.js';
 import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC } from './vision-log.js';
@@ -135,6 +136,7 @@ function init() {
   game.resetState();
   renderModeList();
   initCourse();
+  applyLinkChallenge(readLinkChallenge());
   updateHud(true);
   if (!Camera.isSupported()) {
     showSplashError('이 브라우저는 카메라(getUserMedia)를 지원하지 않습니다. Safari 또는 Chrome을 사용하세요.');
@@ -249,6 +251,41 @@ function openContact() {
   location.href = `mailto:${to}?subject=${encodeURIComponent(tr('[퍽 트레이너] 문의'))}`;
 }
 
+/**
+ * 도전 링크: ?ch=모드.초.난이도.점수 (공유 카드의 QR·링크, 허브의 이번 주 챌린지, 칼럼의 게임 버튼).
+ * 읽고 나서 주소에서는 지운다 (새로 고침·다시 공유에 남지 않게). 모르는 모드면 무시
+ */
+function readLinkChallenge() {
+  let raw = null;
+  try {
+    const u = new URL(location.href);
+    raw = u.searchParams.get('ch');
+    if (raw) { u.searchParams.delete('ch'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  } catch { return null; }
+  if (!raw) return null;
+  const [id, sec, level, score] = String(raw).split('.');
+  if (!MODES.some((x) => x.id === id && x.id !== 'free')) return null;
+  return { id, sec: Number(sec) || 60, level: ['easy', 'normal', 'hard'].includes(level) ? level : 'normal', score: Math.max(0, Math.min(999999, Math.round(Number(score)) || 0)) };
+}
+
+/** 도전 링크의 게임·시간·난이도로 맞춰 두고, 첫 화면에 도전 카드를 보인다. 점수가 있으면 결과 화면에서 목표와 비교 */
+function applyLinkChallenge(ch) {
+  if (!ch) return;
+  const m = MODES.find((x) => x.id === ch.id);
+  if (m.timed && PLAY_MINUTES.includes(ch.sec / 60)) { settings.playMinutes = ch.sec / 60; game.playSeconds = ch.sec; }
+  if (m.levels) { settings.difficulty = ch.level; game.difficulty = ch.level; }
+  persist();
+  game.setMode(m.id);
+  game.resetState();
+  renderModeList();
+  app.linkChallenge = ch.score > 0 ? { ...ch, name: m.name } : null;
+  const label = `${m.name}${m.timed ? ` · ${timeLabel(m, game.playSeconds)}` : ''}${m.levels && ch.level !== 'normal' ? ` · ${levelLabel(ch.level)}` : ''}`;
+  $('#challenge-title').textContent = ch.score > 0 ? `도전장이 왔어요! ${ch.score}점을 넘겨 보세요` : '이 게임으로 맞춰 두었어요';
+  $('#challenge-sub').textContent = `${label} · 카메라를 켜고 퍽을 가운데 원에 3초`;
+  $('#challenge-card').classList.remove('hidden');
+  track('challenge_open', { mode: m.id, has_score: ch.score > 0 ? 'yes' : 'no' });
+}
+
 function forgetInvite() {
   app.invite = null;
   try { localStorage.removeItem(INVITE_KEY); } catch { /* ignore */ }
@@ -279,7 +316,7 @@ async function showInvite() {
   $('#invite-sub').textContent = sub;
   card.classList.toggle('bad', !ok);
   card.classList.remove('hidden');
-  if (ok) { setAuthTab('register'); $('#auth-code').value = codeLabel(info.code); }
+  if (ok) { $('#auth-code').value = codeLabel(info.code); setAuthTab('register'); }
 }
 
 /**
@@ -311,22 +348,8 @@ function setAuthTab(tab) {
   $('#auth-pin').setAttribute('autocomplete', reg || up ? 'new-password' : 'current-password');
   $('#auth-pin').placeholder = up ? (pend?.admin ? '새 비밀번호 (12자 이상, 영문+숫자)' : '새 비밀번호 (8자 이상, 영문+숫자)') : reg ? '8자 이상, 영문+숫자' : '영문·숫자 비밀번호';
   els.authError.classList.add('hidden');
-  if (reg) fillPublicCode();
-}
-
-/**
- * 회원가입 칸의 가입 코드가 비어 있으면 운영자가 걸어 둔 공개 가입 코드(아직 쓸 수 있는 오픈베타 코드)를 채운다.
- * 처음 온 사람(특히 해외 방문자)이 게스트로 한 판을 끝내 결과 화면까지 가지 않고도 바로 가입할 수 있게.
- * 초대 링크로 온 사람은 showInvite 가 그 코드를 먼저 채우므로 건드리지 않는다
- */
-async function fillPublicCode() {
-  const input = $('#auth-code'), code = app.site?.joinCode;
-  if (!code || !app.account || input.value.trim()) return;
-  const info = await app.account.checkCode(code).catch(() => null);
-  if (app.authTab !== 'register' || input.value.trim() || info?.status !== 'ok' || info.type !== 'beta') return;
-  input.value = codeLabel(info.code);
-  $('#auth-code-hint').textContent = '지금은 누구나 정회원으로 가입할 수 있어요. 공개 가입 코드를 채워 두었어요.';
-  track('join_prefill');
+  // 초대 코드 칸은 초대 링크로 와서 코드가 채워졌을 때만 (가입은 코드 없이 누구나 무료)
+  $('#auth-code-row').classList.toggle('hidden', !reg || !$('#auth-code').value.trim());
 }
 
 /** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음) */
@@ -360,7 +383,7 @@ async function onAuthSubmit(e) {
       ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
       ['#auth-clip-guardian-row', '#auth-guardian-row'].forEach((s) => $(s)?.classList.add('hidden'));
       toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? ' · 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
-      track('sign_up', { method: ['beta', 'invite'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
+      track('sign_up', { method: ['beta', 'invite', 'open'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
     } else if (tab === 'upgrade' && app.account.needsUpgrade?.()?.kind === 'password') {
       await app.account.resetTempPassword(password);
       toast('새 비밀번호로 바꿨습니다. 다음부터 새 비밀번호로 로그인하세요', 4000);
@@ -535,41 +558,28 @@ async function renderGuestNotice(result, lapsed = false) {
     app.account.wouldRank(key, result.score).catch(() => null),
     app.account.getSiteConfig().catch(() => ({})),
   ]);
-  const join = !lapsed && cfg.joinCode ? await app.account.checkCode(cfg.joinCode).catch(() => null) : null;
-  const canJoin = join?.status === 'ok' && join.type === 'beta';
   if (app.lastResult !== result || (!lapsed && app.account.current())) return; // 그새 다음 게임이 끝났거나 로그인함
-  const sns = instaId(cfg.snsAccount);
   const html = [];
   if (lapsed) {
     html.push(`<p class="guest-rank"><b>${LAPSED}</b></p>`);
-    html.push('<p>이번 기록은 랭킹에 올라가지 않아요. 정회원 등급은 공식 인스타 DM으로 문의해 주세요.</p>');
+    html.push('<p>이번 기록은 랭킹에 올라가지 않아요.</p>');
   } else {
+    // 2026-12-05: 가입 코드 없이 누구나 무료 — 결과 화면에서 바로 가입 (인스타 DM 으로 코드를 받는 단계 없음)
     if (r) html.push(`<p class="guest-rank"><b>정회원이었다면 지금 전체 ${r.rank}위 / ${r.total}명</b></p>`);
-    if (canJoin) {
-      html.push('<p>지금은 누구나 정회원으로 가입할 수 있어요.</p>');
-      html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">정회원 가입하기</button></div>');
-      html.push('<p class="muted">보호자와 함께 가입해 주세요</p>');
-    } else {
-      html.push('<details class="guest-how"><summary>정회원이 되려면</summary>');
-      html.push('<p>정회원 친구에게 초대 링크를 받으면 바로 가입할 수 있어요.</p>');
-      if (sns) html.push('<p>초대 링크가 없으면 보호자가 공식 인스타 DM으로 가입 코드를 요청해 주세요.</p>');
-      html.push('<p class="muted">보호자와 함께 해 주세요</p>');
-      html.push('</details>');
-    }
+    html.push('<p>무료로 가입하면 이 기록부터 랭킹에 올라가요. 가입 코드는 필요 없어요.</p>');
+    html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">무료로 가입하기</button></div>');
+    html.push('<p class="muted">어린이는 보호자와 함께 가입해 주세요</p>');
   }
-  if (sns && !canJoin) html.push(`<div class="guest-dm"><a class="btn btn-primary" id="guest-dm" href="${esc(instaDmLink(sns))}" target="_blank" rel="noopener">인스타 DM 보내기</a> <span data-ugc>@${esc(sns)}</span></div>`);
-  if (!lapsed && !canJoin) html.push('<p class="muted">받은 코드는 첫 화면 회원가입의 가입 코드 칸에 넣으세요.</p>');
   box.innerHTML = html.join('');
-  if (canJoin) $('#guest-join').addEventListener('click', () => openJoin(join.code));
+  if (!lapsed) $('#guest-join').addEventListener('click', () => openJoin());
   box.classList.remove('hidden');
 }
 
-/** 게스트 결과 화면의 [정회원 가입하기]: 결과 창을 닫고 회원가입 칸을 열어 공개 가입 코드를 채운다 */
-function openJoin(code) {
+/** 게스트 결과 화면의 [무료로 가입하기]: 결과 창을 닫고 회원가입 칸을 연다 (초대 링크로 왔으면 그 코드가 이미 채워져 있음) */
+function openJoin() {
   close(els.panelResult);
   openLogin();
   setAuthTab('register');
-  $('#auth-code').value = codeLabel(code);
   track('join_click', { from: 'result' });
 }
 
@@ -900,6 +910,9 @@ function setupVisionAdmin() {
   if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
   $('#btn-result-card').addEventListener('click', onShareCard);
+  // 다시 오게: 매주 화·목 저녁 연습 알림 (.ics, 이메일·개인정보 없이) · 소식 받기는 그 언어 허브의 동의 폼으로
+  $('#btn-result-cal').addEventListener('click', () => import('./hub.js').then((h) => h.downloadIcs(tr('하키 스틱핸들링 15분 연습'), `https://puck-trainer.com${langUrl(getLang(), { search: '', hash: '' }, 'play')}`)));
+  $('#result-news').addEventListener('click', (e) => { e.currentTarget.href = `${langUrl(getLang(), { search: '', hash: '' }, '')}#news`; track('news_link', { from: 'result' }); });
   // 결과 화면: 플레이어 장면 보내기 · 안내 한 줄(내 정보로). 운영자 화면: 플레이어가 보낸 장면 받기·지우기 (예전 HTML(캐시)이면 없음)
   $('#btn-result-clip')?.addEventListener('click', sendPlayerClips);
   $('#btn-result-clip-hint')?.addEventListener('click', openClipSetting);
@@ -1046,13 +1059,16 @@ function setupAdmin() {
   // 탭: 운영(지금까지의 운영자 화면) · 노출 정보(검색·AI 노출 점검 기록, visibility.js)
   const vis = createVisibility($('#adm-tab-seo'), () => (isAdmin(app.account?.current()) ? app.account : null));
   let admTab = 'ops';
+  const ops = initOps({ $, esc, toast, app, isAdmin });
   const tabBtns = [...document.querySelectorAll('#adm-tabs [data-adm-tab]')];
   const showAdmTab = (tab) => {
     admTab = tab;
     tabBtns.forEach((b) => { const on = b.dataset.admTab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
     $('#adm-tab-ops').classList.toggle('hidden', tab !== 'ops');
     $('#adm-tab-seo').classList.toggle('hidden', tab !== 'seo');
+    $('#adm-tab-ads').classList.toggle('hidden', tab !== 'ads');
     if (tab === 'seo') vis.refresh();
+    if (tab === 'ads') ops.refresh();
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
@@ -1214,7 +1230,7 @@ function showIssued(box, c) {
 const STATUS_LABEL = { ok: '사용 가능', off: '꺼짐', expired: '마감', full: '다 씀', missing: '-' };
 const BETA_LABEL = { beta: '베타 기간', kept: '유지', coupon: '이용권', lapsed: '종료' };
 /** 어떻게 가입했나: 오픈베타 링크 · 친구 초대 · 1회용 코드(SNS 인증) · 코드가 생기기 전 예전 가입 */
-const joinLabel = (u) => (!u.code ? '예전 가입' : u.via === 'beta' || u.beta ? '오픈베타 링크' : u.via === 'invite' ? '친구 초대' : '1회용 코드');
+const joinLabel = (u) => (!u.code ? (u.via === 'open' ? '자유 가입' : '예전 가입') : u.via === 'beta' || u.beta ? '오픈베타 링크' : u.via === 'invite' ? '친구 초대' : '1회용 코드');
 
 /**
  * 운영자: 회원 목록(가입 경로·의견·정회원 상태)과 개발자에게 온 의견.
@@ -2781,6 +2797,12 @@ function showResult(result, isBest) {
   if (result.reason === 'done') title += ' — 완주';
   const body = [];
   if (isBest) body.push(`<div class="stat full winner"><small>최고 기록!</small><b>${result.shown ?? result.score}</b></div>`);
+  const lc = app.linkChallenge;
+  if (lc && lc.id === result.mode.id && result.reason !== 'manual') { // 도전 링크의 목표 점수와 비교
+    const mine = num(result.shown ?? result.score);
+    body.push(mine > lc.score ? `<div class="stat full winner"><small>도전 성공! 목표</small><b>${num(lc.score)}</b></div>` : `<div class="stat full"><small>도전 목표까지</small><b>${num(lc.score - mine + 1)}</b></div>`);
+    if (mine > lc.score) track('challenge_win', { mode: lc.id });
+  }
   for (const [k, v] of result.items) { if (isBest && k === '점수') continue; body.push(`<div class="stat"><small>${k}</small><b>${v}</b></div>`); }
 
   if (app.versus) {
@@ -2837,7 +2859,13 @@ function prepareCard(result, isBest, title) {
   if (app.mouseMode || app.versus || result.reason === 'manual' || result.mode.id === 'free' || !(score > 0)) return;
   const plain = (v) => String(v).replace(/<[^>]*>/g, '');
   const stats = result.items.filter(([k]) => !CARD_SKIP.has(k)).slice(0, 3).map(([k, v]) => [tr(k), plain(v)]);
-  const data = { title: tr(title), score, isBest, stats, modeId: result.mode.id };
+  const m = result.mode, level = m.levels ? result.level || 'normal' : 'normal', seconds = m.timed ? result.seconds || result.limit || 60 : 60;
+  const sub = [m.timed ? timeLabel(m, seconds) : '', m.levels ? levelLabel(level) : '', result.invisible ? '투명' : ''].filter(Boolean).map((x) => tr(x)).join(' · ');
+  const data = {
+    title: tr(title), modeName: tr(m.name), sub, score, isBest, stats, modeId: m.id, level,
+    tier: { easy: 'Rookie', normal: 'Pro', hard: 'All-Star' }[level], code: m.id.slice(0, 3),
+    link: shareLink({ modeId: m.id, seconds, level, score }),
+  };
   makeCard(data).then((blob) => {
     if (!blob || app.lastResult !== result) return; // 그새 다음 판이 끝남
     app.card = { ...data, blob };

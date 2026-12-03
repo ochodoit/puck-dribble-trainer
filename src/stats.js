@@ -156,7 +156,7 @@ export function stateMatch(r, state, now = Date.now()) {
  */
 export function filterMembers(rows = [], f = {}) {
   const q = String(f.q || '').trim().toLowerCase();
-  const via = (u) => (!u.code ? 'old' : u.via === 'beta' || u.beta ? 'beta' : u.via === 'invite' ? 'invite' : 'one');
+  const via = (u) => (!u.code ? (u.via === 'open' ? 'open' : 'old') : u.via === 'beta' || u.beta ? 'beta' : u.via === 'invite' ? 'invite' : 'one');
   return rows.filter((r) => {
     const u = r.u;
     if (q && ![u.nick, u.loginId, u.team].some((v) => String(v || '').toLowerCase().includes(q))) return false;

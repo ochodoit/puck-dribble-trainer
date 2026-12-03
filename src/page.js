@@ -1,7 +1,18 @@
-// 안내 페이지(가이드·게임·FAQ)용: 방문 통계만 켠다 (공식 주소에서만, 개인정보 없이). 게임 코드는 불러오지 않는다
+// 안내 페이지(허브·칼럼·가이드·게임·FAQ)용: 방문 통계 (공식 주소에서만, 개인정보 없이). 게임 코드는 불러오지 않는다
 import { initAnalytics } from './analytics.js';
 
-initAnalytics();
+// 2026-12-05 부터 첫 화면은 하키 허브, 게임은 /play/. 예전 주소로 오는 것은 게임으로 넘긴다:
+//  - 초대 링크 /?c=코드, 도전 링크 /?ch=…  - 홈 화면에 추가한 예전 앱(전체 화면으로 열림)
+const HUB_ROOT = /^\/((en|ja)\/)?(index\.html)?$/;
+// 예전 앱 실행(바로 열림 = referrer 없음)만 넘긴다: 앱 안에서 '하키 홈'을 눌러 온 것은 허브를 그대로 보여 준다
+const standalone = (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true) && !document.referrer;
+const q = new URLSearchParams(location.search);
+if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone)) {
+  location.replace(location.pathname.replace(/index\.html$/, '') + 'play/' + location.search + location.hash);
+} else {
+  initAnalytics();
+  if (document.querySelector('[data-week], [data-ads], form[data-news], [data-calendar], [data-unsub]')) import('./hub.js').then((m) => m.initHub());
+}
 
 // 사용 가이드의 목차: 지금 읽는 절을 표시한다. 넓은 화면은 왼쪽에 따라다니는 목차, 휴대폰·태블릿은 위에 붙는 가로 띠 —
 // 가로 띠는 지금 칸이 보이게 옆으로 민다

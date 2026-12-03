@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 게임은 /play/ (영어 /en/play/, 일본어 /ja/play/) 에 있다. style.css·src/…·icons/… 같은 상대 주소가 사이트 맨 위를 가리키게 -->
+  <base href="/" />
+  <!-- 보안: 이 사이트와 Firebase·글꼴 주소의 스크립트만 실행 (글에 HTML이 끼어들어도 스크립트는 못 돈다) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://headsuppuck.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#F4F1EA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Puck Trainer" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" href="favicon.ico" sizes="48x48" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png" />
+  <!-- 검색 정보: tools/build-site.mjs 가 tools/site-content.mjs 로 채운다 (직접 고치지 말 것) -->
+  <!-- seo:start -->
+  <title>パックドリブルトレーナー — カメラでできるアイスホッケーのハンドリング練習ゲーム</title>
+  <meta name="description" content="カメラがパックを追いかける、無料のアイスホッケー・スティックハンドリングゲーム。アプリ不要で、スマホ・iPad・ノートパソコンを使い、7種類のゲームで自宅練習しましょう。" />
+  <link rel="canonical" href="https://puck-trainer.com/ja/play/" />
+  <link rel="alternate" hreflang="ko" href="https://puck-trainer.com/play/" />
+  <link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
+  <link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
+  <link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
+  <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/rss.xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="パックドリブルトレーナー" />
+  <meta property="og:title" content="パックドリブルトレーナー — 自宅でできるアイスホッケーのスティックハンドリングゲーム" />
+  <meta property="og:description" content="カメラがパックを追いかける、無料のアイスホッケー・スティックハンドリングゲーム。アプリ不要で、スマホ・iPad・ノートパソコンを使い、7種類のゲームで自宅練習しましょう。" />
+  <meta property="og:url" content="https://puck-trainer.com/ja/play/" />
+  <meta property="og:image" content="https://puck-trainer.com/icons/og-image-ja.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="パックドリブルトレーナー" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:locale:alternate" content="ko_KR" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="パックドリブルトレーナー — 自宅でできるアイスホッケーのスティックハンドリングゲーム" />
+  <meta name="twitter:description" content="カメラがパックを追いかける、無料のアイスホッケー・スティックハンドリングゲーム。アプリ不要で、スマホ・iPad・ノートパソコンを使い、7種類のゲームで自宅練習しましょう。" />
+  <meta name="twitter:image" content="https://puck-trainer.com/icons/og-image-ja.png" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://puck-trainer.com/#org","name":"Puck Dribble Trainer","alternateName":["퍽 드리블 트레이너","パックドリブルトレーナー"],"url":"https://puck-trainer.com/","logo":"https://puck-trainer.com/icons/icon-512.png","sameAs":["https://www.instagram.com/puck_trainer/"]},{"@type":"WebApplication","@id":"https://puck-trainer.com/ja/play/#app","name":"パックドリブルトレーナー","alternateName":["퍽 드리블 트레이너","Puck Dribble Trainer","Puck Trainer"],"url":"https://puck-trainer.com/ja/play/","description":"パックドリブルトレーナーは、スマホ・iPad・ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。","inLanguage":"ja","availableLanguage":["ko","en","ja"],"applicationCategory":"SportsApplication","applicationSubCategory":"アイスホッケーのスティックハンドリング練習ゲーム","operatingSystem":"Web browser (iPadOS, iOS, Android, Windows, macOS)","browserRequirements":"カメラと最新のウェブブラウザ","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"image":"https://puck-trainer.com/icons/og-image-ja.png","screenshot":"https://puck-trainer.com/icons/og-image-ja.png","featureList":["アーケード","パックよけ","ワイドドリブル","8の字ドリブル","クイックハンズ","リアクションターゲット","フリー練習"],"publisher":{"@id":"https://puck-trainer.com/#org"},"copyrightHolder":{"@type":"Organization","name":"ochodoit"}}]}</script>
+  <!-- seo:end -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght,SOFT@9..144,600..900,0..100&family=Yomogi&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@700;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="style.css" rel="stylesheet" />
+</head>
+<body>
+  <main id="app">
+    <!-- 시작 화면을 게임 화면보다 먼저 둔다: 검색엔진·AI 크롤러가 소개(제목·한 줄 설명)를 버튼 글자보다 먼저 읽게. 겹침 순서는 .panel 의 z-index 로 정해져 화면은 같다 -->
+    <!-- 시작 화면 -->
+    <div id="splash" class="panel splash">
+      <div class="splash-inner">
+        <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
+        <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
+        <div class="masthead"><span>iPad · スマホ · ノートパソコン</span></div>
+        <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
+        <picture>
+          <source srcset="icons/hero-art.webp" type="image/webp" />
+          <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="スティックとパックのイラスト" decoding="async" />
+        </picture>
+        <!-- 한국어 화면의 약속: 영문 로고보다 먼저 읽히게 크게(어디서든) → 필기체 한 줄(학부모 후크) → 작은 방법 설명 -->
+        <p class="lead"><b class="lead-main">床さえあれば、そこが練習場。</b><span class="lead-hook">ゲームしたがっていた子が、まずスティックを手に取ります。</span><span class="lead-sub">カメラがパックを追いかけます · 無料 · インストール不要でブラウザから</span></p>
+        <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 주 챌린지·칼럼)로 들어왔을 때 -->
+        <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
+          <b id="challenge-title"></b>
+          <span id="challenge-sub"></span>
+        </div>
+        <button id="btn-camera" class="btn btn-primary btn-big">カメラを起動</button>
+        <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+             예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js) -->
+        <p class="camera-note">カメラの映像はこの端末の中でパックの位置を探すためだけに使い、保存したりサーバーに送ったりしません（例外：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップ）</p>
+        <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
+        <div id="trial-start" class="trial-start">
+          <button id="btn-mouse" class="btn btn-trial">カメラなしで体験</button>
+          <p class="trial-start-note">マウスか指でパックを動かします · 記録は保存されません</p>
+        </div>
+        <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+        <div id="remote-start" class="remote-start">
+          <button id="btn-remote" class="btn btn-remote">スマホのカメラでスタート（QRで接続）</button>
+          <p class="remote-start-note">スマホとこの端末が同じWi-Fiにつながっている必要があります</p>
+        </div>
+        <p id="splash-error" class="error hidden"></p>
+        <div id="splash-diag" class="diag hidden">
+          <label>カメラを選択 <select id="diag-camera"></select></label>
+          <div class="row" style="justify-content:center">
+            <button type="button" id="btn-retry-camera" class="btn btn-primary">もう一度試す</button>
+            <button type="button" id="btn-copy-diag" class="btn btn-ghost">診断情報をコピー</button>
+          </div>
+          <pre id="diag-info" class="diag-info hidden"></pre>
+        </div>
+        <!-- 바로가기 만들기 (src/install.js): 크롬·엣지는 설치 창, 아이폰·맥 사파리·파이어폭스·앱 안 브라우저는 방법 안내. 아이콘으로 열었으면 숨김 -->
+        <div id="install-card" class="install-card hidden">
+          <button type="button" id="btn-install" class="btn btn-install" aria-expanded="false" aria-controls="install-help">ショートカットを作る</button>
+          <p class="install-note">アイコンをタップすれば、アドレスを入力しなくてもすぐに開きます · 一度開いたあとは、インターネットがつながらなくても開きます</p>
+          <div id="install-help" class="install-help hidden" aria-live="polite"></div>
+        </div>
+        <p class="start-note">ログインしないとゲストでスタートします（ランキングには載りません）</p>
+        <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
+        <div id="invite-card" class="invite-card hidden" role="status">
+          <b id="invite-title"></b>
+          <span id="invite-sub"></span>
+        </div>
+        <!-- 로그인 / 회원가입 -->
+        <div id="auth-card" class="auth-card hidden">
+          <div id="auth-logged" class="auth-logged hidden">
+            <span id="auth-who"></span>
+            <button type="button" id="btn-admin" class="btn btn-ghost hidden">運営者</button>
+            <button type="button" id="btn-me-splash" class="btn btn-ghost">マイページ</button>
+            <button type="button" id="btn-logout" class="btn btn-ghost">ログアウト</button>
+          </div>
+          <form id="auth-form" autocomplete="off">
+            <div class="auth-tabs" id="auth-tabs">
+              <button type="button" class="tab active" data-tab="login">ログイン</button>
+              <button type="button" class="tab" data-tab="register">新規登録</button>
+            </div>
+            <div class="auth-grid">
+              <p class="upgrade-id-only hidden auth-hint">これからはIDでログインします。IDと新しいパスワードを作ってください。ニックネームと記録はそのままです。 <span class="muted">以前のアカウント：</span> <b id="auth-upgrade-nick" data-ugc></b></p>
+              <p class="upgrade-pw-only hidden auth-hint">仮パスワードでログインしました。自分だけが知っている新しいパスワードを決めると、スタートできます。 <span class="muted">ID：</span> <b id="auth-temp-id" data-ugc></b></p>
+              <label id="auth-id-label">ID<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例：puckking07" required /></label>
+              <label>パスワード<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8文字以上、英字+数字" required /></label>
+              <label class="new-pw hidden">パスワード（確認）<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="パスワードをもう一度" /></label>
+              <label class="reg-only hidden">プレーヤーのニックネーム<input id="auth-nick" type="text" maxlength="12" placeholder="例：イナズマ" /></label>
+              <label id="auth-code-row" class="reg-only hidden">招待コード（任意）<input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：K7MP-Q2XD" /></label>
+              <label class="reg-only hidden">国<select id="auth-country"></select></label>
+              <label class="reg-only hidden">チーム名<input id="auth-team" type="text" maxlength="20" placeholder="例：東京ユース" /></label>
+              <label class="reg-only hidden">年齢<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="例：11" /></label>
+              <label class="reg-only hidden">背番号（任意）<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="例：87" /></label>
+              <div class="field reg-only hidden"><span id="auth-stick-label">スティック</span>
+                <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
+                  <button type="button" role="radio" aria-checked="false" data-stick="L">レフト（L）</button>
+                  <button type="button" role="radio" aria-checked="false" data-stick="R">ライト（R）</button>
+                </div>
+              </div>
+            </div>
+            <!-- 만 14세 미만 가입: 보호자가 함께 읽고 동의해야 가입된다 (나이를 13 이하로 적으면 보임. 프로필 guardianOk, firestore.rules 15) -->
+            <div class="guardian-consent reg-only hidden">
+              <div id="auth-guardian-row" class="hidden">
+                <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>保護者がいっしょに読んで、登録に同意しました</span><small>14歳未満は必須です</small></label>
+                <p class="auth-hint"><a href="/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシーで詳しく見る</a></p>
+              </div>
+            </div>
+            <p class="reg-only hidden auth-hint">ID：4〜20文字、英小文字で始める、公開されません · ニックネーム：ランキングに公開されるので本名は避けてください · パスワード：8文字以上、英字+数字</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint">登録は無料です。登録するとランキング・記録自慢・コミュニティが使えます。</p>
+            <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
+            <div class="clip-consent reg-only hidden">
+              <label class="switch"><input type="checkbox" id="auth-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>
+              <ul class="clip-explain">
+                <li>カメラ映像のうち、プレーエリアの部分だけを送ります。エリアだけを切り出すので部屋や背景は入りませんが、エリアに入った足やスティックは映ることがあります。</li>
+                <li>低い解像度で、問題が起きた瞬間の前後数秒だけを記録します。</li>
+                <li>結果画面で「開発者へ送る」を押したときだけ送ります。自動で送られることはありません。</li>
+                <li>開発者だけが見て、認識を直すためだけに使います。確認したあとは削除します。</li>
+                <li>マイページでいつでもオフにでき、オフにすると送ったクリップも削除されます。</li>
+                <li><a href="/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシーで詳しく見る</a></li>
+              </ul>
+              <label id="auth-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="auth-clip-guardian" /><span>保護者がいっしょに読んで同意しました</span><small>14歳未満は必須です</small></label>
+            </div>
+            <p class="login-only auth-hint muted">以前ニックネームと6桁の数字で登録した場合は、ニックネームとそのパスワードでログインしてください。一度だけ新しくIDを作ります。</p>
+            <div class="login-only auth-forgot">
+              <button type="button" id="auth-forgot" class="link-btn" aria-expanded="false" aria-controls="auth-forgot-box">パスワードを忘れた</button>
+              <div id="auth-forgot-box" class="forgot-box hidden">
+                <p>登録のときにメールアドレスを受け取っていないので、パスワード再設定のメールは送れません。公式InstagramにDMを送ってください。</p>
+                <ol class="forgot-steps">
+                  <li>DMには、ID（わからなければニックネーム）、チーム名、年齢、スティック（L/R）、登録した時期（だいたいでOK）を書いてください。</li>
+                  <li>運営者が確認したあと、仮パスワードをDMでお送りします。</li>
+                  <li>仮パスワードでログインすると、すぐに新しいパスワードを決めることになります。</li>
+                </ol>
+                <div id="auth-forgot-dm" class="guest-dm"></div>
+                <p class="muted">子どもの会員は、保護者の方が代わりに送ってください。運営者からDMでパスワードを聞くことはありません。</p>
+              </div>
+            </div>
+            <p id="auth-error" class="error hidden"></p>
+            <div class="row" style="justify-content:center">
+              <button type="submit" id="auth-submit" class="btn btn-primary">ログイン</button>
+              <button type="button" id="auth-guest" class="btn btn-ghost">ゲストでスタート（ランキング対象外）</button>
+              <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">ログアウト</button>
+            </div>
+          </form>
+          <p id="auth-store-note" class="muted"></p>
+        </div>
+        <details class="howto">
+          <summary>はじめての方へ — 使い方</summary>
+          <ol class="tips">
+            <li><span><b>設置</b> — 端末を1〜1.5mの高さに立てて、床を斜めに見下ろすように置きます。</span></li>
+            <li><span><b>エリア</b> — 4つの角をドラッグして床に合わせます。</span></li>
+            <li><span><b>パック登録</b> — パック（ボールやフタでもOK）を真ん中の円に3秒置きます。</span></li>
+            <li><span><b>動作チェック</b> — 4つの角のターゲットにパックを動かしてみます。</span></li>
+            <li><span><b>スタート</b> — ゲームを選んでパックを円に3秒置くとスタートします。</span></li>
+          </ol>
+        </details>
+        <p class="about">パックドリブルトレーナーは、スマホ・iPad・ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。</p>
+        <nav class="site-links" aria-label="案内ページ"><a href="/ja/">ホッケーホーム</a><a href="/ja/columns/">コラム</a><a href="/ja/guide/">使い方ガイド</a><a href="/ja/games/">7つのゲーム</a><a href="/ja/faq/">よくある質問</a><a href="/ja/compare/">ほかのアプリと比較</a><a href="/ja/privacy/">プライバシーポリシー</a></nav>
+        <!-- 문의: 메일 앱을 연다 (주소는 누를 때 src/main.js openContact 가 이어 붙인다 — 페이지에 주소를 그대로 두지 않음) -->
+        <p class="contact-row"><button type="button" id="btn-contact" class="btn-contact">お問い合わせ · 開発者へ連絡する</button></p>
+        <p class="analytics-note">訪問・プレーの統計のためにGoogleアナリティクスを使っています。ニックネームや年齢などの個人情報は送りません。</p>
+        <p class="copyright">© 2026 ochodoit · Puck Dribble Trainer · <span>無断複製・配布禁止</span></p>
+      </div>
+    </div>
+
+    <!-- 카메라 영상 + 오버레이 -->
+    <section id="stage">
+      <div id="view" class="view">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <canvas id="debug" class="hidden"></canvas>
+        <div id="floor-handles" class="hidden">
+          <button class="handle" data-i="0" data-label="奥 · 左" aria-label="奥の左の角"></button>
+          <button class="handle" data-i="1" data-label="奥 · 右" aria-label="奥の右の角"></button>
+          <button class="handle" data-i="2" data-label="手前 · 右" aria-label="手前の右の角"></button>
+          <button class="handle" data-i="3" data-label="手前 · 左" aria-label="手前の左の角"></button>
+        </div>
+        <div id="tap-hint" class="tap-hint hidden"></div>
+        <!-- 자유 연습 코스: 번호를 끌어다 놓아 포인트를 만든다 -->
+        <div id="course" class="course hidden">
+          <div id="course-field" class="course-field">
+            <div id="course-tray" class="course-tray">
+              <div id="course-slots" class="course-slots"></div>
+              <span class="course-hint">番号をドラッグして置いてください</span>
+              <div class="course-cycles" role="group" aria-label="目標の周回数">
+                <span>周回</span>
+                <button type="button" id="cycles-dec" aria-label="周回を減らす">−</button>
+                <output id="cycles-out">10</output>
+                <button type="button" id="cycles-inc" aria-label="周回を増やす">+</button>
+              </div>
+              <button type="button" id="course-clear" class="btn btn-ghost">すべて消す</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 상단 HUD -->
+      <header id="hud" class="hud">
+        <div class="hud-left">
+          <span id="hud-mode" class="hud-mode">アーケード</span>
+          <span id="hud-instruction" class="hud-instruction"></span>
+        </div>
+        <div class="hud-center">
+          <span class="hud-label">時間</span>
+          <span id="hud-timer" class="hud-timer">--</span>
+        </div>
+        <div class="hud-right">
+          <span class="hud-label">スコア</span>
+          <span id="hud-combo" class="hud-combo"></span>
+          <span id="hud-score" class="hud-score">0</span>
+          <span id="hud-lives" class="hud-lives"></span>
+        </div>
+      </header>
+
+      <span id="remote-badge" class="remote-badge hidden" title="スマホカメラの遅延（推定）"></span>
+      <button id="btn-flip" class="btn-flip" aria-label="インカメラ/外カメラを切り替え" title="カメラ切り替え"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.5-3.5M20 4v4h-4M20 15a8 8 0 0 1-14.5 3.5M4 20v-4h4"/></svg></button>
+      <!-- 8자 드리블 방향: 게임 화면에서 바로 (게임 중에도 바꿀 수 있음) -->
+      <div id="f8-dir" class="f8-dir hidden" role="group" aria-label="8の字ドリブルの向き">
+        <div id="f8-side" class="seg" role="radiogroup" aria-label="8の字ドリブル：最初に向かうコーン">
+          <button type="button" role="radio" data-side="L">左から</button>
+          <button type="button" role="radio" data-side="R">右から</button>
+        </div>
+        <div id="f8-rot" class="seg" role="radiogroup" aria-label="8の字ドリブル：回る向き">
+          <button type="button" role="radio" data-rot="cw">↻ 時計回り</button>
+          <button type="button" role="radio" data-rot="ccw">↺ 反時計回り</button>
+        </div>
+      </div>
+      <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">この物をパックにする（3秒）</button>
+
+      <!-- 영역 편집 바 -->
+      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
+      <div id="area-bar" class="area-bar hidden">
+        <b id="area-step" class="setup-step hidden">1 / 3 エリア</b>
+        <span class="area-hint">4つの角をドラッグして床に合わせてください</span>
+        <div class="area-actions">
+          <button id="area-reset" class="btn btn-ghost">リセット</button>
+          <button id="area-done" class="btn btn-primary">完了</button>
+        </div>
+      </div>
+      <div id="setup-bar" class="area-bar hidden">
+        <b class="setup-step">2 / 3 パック登録</b>
+        <span class="area-hint">パックを真ん中の円に3秒</span>
+        <div class="area-actions">
+          <button id="setup-back" class="btn btn-ghost">エリアをやり直す</button>
+          <button id="setup-skip" class="btn btn-ghost hidden">登録済みのパックを使う</button>
+        </div>
+      </div>
+      <div id="test-bar" class="area-bar hidden">
+        <b class="setup-step">3 / 3 動作チェック</b>
+        <span id="test-hint" class="area-hint">パックを4つの角のターゲットへ</span>
+        <b id="test-count" class="test-count">0 / 4</b>
+        <div class="area-actions">
+          <button id="test-repuck" class="btn btn-ghost">パックをやり直す</button>
+          <button id="test-area" class="btn btn-ghost">エリアをやり直す</button>
+          <button id="test-skip" class="btn btn-ghost">スキップ</button>
+        </div>
+      </div>
+      <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
+      <p id="rotate-hint" class="rotate-hint" aria-hidden="true">横向きにすると画面が広くなります</p>
+
+      <!-- 인식 상태 -->
+      <div id="status" class="status">
+        <span class="chip" id="chip-floor"><i></i>床</span>
+        <span class="chip" id="chip-puck"><i></i>パック</span>
+        <span class="chip" id="chip-stick"><i></i>スティック</span>
+        <span class="chip chip-fps" id="chip-fps">-- fps</span>
+      </div>
+
+      <!-- 하단 컨트롤 -->
+      <nav id="controls" class="controls">
+        <button id="btn-mode" class="btn">モード</button>
+        <button id="btn-floor-lock" class="btn">エリア</button>
+        <button id="btn-calib" class="btn">調整</button>
+        <button id="btn-settings" class="btn">設定</button>
+        <button id="btn-rank" class="btn">ランキング</button>
+        <button id="btn-me" class="btn">マイページ</button>
+        <button id="btn-start" class="btn btn-primary">スタート</button>
+      </nav>
+    </section>
+
+    <!-- 모드 선택 -->
+    <div id="panel-mode" class="panel modal hidden">
+      <div class="modal-card">
+        <header class="mode-head"><h2>ゲームを選ぶ</h2>
+          <div class="mode-opts">
+            <div id="time-seg" class="seg" role="group" aria-label="ゲーム時間">
+              <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
+              <button type="button" data-min="1">1<span>分</span></button>
+              <button type="button" data-min="3">3<span>分</span></button>
+              <button type="button" data-min="5">5<span>分</span></button>
+            </div>
+            <div id="level-seg" class="seg" role="group" aria-label="難易度（ワイド・クイックハンズ以外）">
+              <button type="button" data-level="easy">かんたん</button>
+              <button type="button" data-level="normal">ふつう</button>
+              <button type="button" data-level="hard">むずかしい</button>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btn-mode-calib" class="btn btn-ghost">パック・スティック登録</button>
+            <button type="button" id="btn-mode-settings" class="btn btn-ghost">設定</button>
+            <button class="btn btn-ghost btn-close" data-close="panel-mode">閉じる</button>
+          </div></header>
+        <p class="muted pick-hint"><span id="mode-pick-hint">パックをカードの真ん中に2秒置くと選択</span> <span>ランキングは時間・難易度ごとに別々（8の字・リアクションターゲット・フリー練習は、かんたんなほどターゲットが大きくなります）</span></p>
+        <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
+        <div id="mode-list" class="mode-list"></div>
+        <div class="versus-row">
+          <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>透明モード — プレー中は自分のパックが画面に表示されず、手の感覚だけでよけます（記録は別に集計）</span></label>
+          <label class="switch"><input type="checkbox" id="versus-toggle" /><span>2人対戦（交代でプレー）</span></label>
+          <div id="versus-names" class="versus-names hidden">
+            <input id="p1-name" type="text" maxlength="10" placeholder="プレーヤー1" value="플레이어 1" />
+            <input id="p2-name" type="text" maxlength="10" placeholder="プレーヤー2" value="플레이어 2" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 설정 -->
+    <div id="panel-settings" class="panel modal hidden">
+      <div class="modal-card">
+        <header><h2>設定</h2><button class="btn btn-ghost btn-close" data-close="panel-settings">閉じる</button></header>
+        <div class="settings-grid">
+          <label><span data-ugc>언어 · Language · 言語</span>
+            <span class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></span>
+          </label>
+          <label>カメラ
+            <select id="sel-camera"></select>
+          </label>
+          <label class="switch"><input type="checkbox" id="set-mirror" checked /><span>左右反転（ミラーモード）</span></label>
+          <label class="switch"><input type="checkbox" id="set-sound" checked /><span>効果音</span></label>
+          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>ハンズフリースタート（パックを円の中に3秒）</span></label>
+          <label class="switch"><input type="checkbox" id="set-reverseDepth" /><span>上下を反対に（ワイドドリブル以外）</span></label>
+          <label>操作するもの
+            <select id="set-controller">
+              <option value="puck">パック</option>
+              <option value="stick">スティックのブレード（パックなしで練習）</option>
+            </select>
+          </label>
+          <div class="tp-group">
+            <div class="tp-sliders">
+              <label>自分のパックの透明度 %（0 はっきり · 100 見えない） <output id="out-puckTransparency"></output>
+                <input type="range" id="set-puckTransparency" min="0" max="100" step="1" />
+              </label>
+              <label>背景の透明度 %（フィールドにカメラ映像が透けて見える度合い） <output id="out-bgTransparency"></output>
+                <input type="range" id="set-bgTransparency" min="0" max="100" step="5" />
+              </label>
+              <p id="visual-note" class="muted visual-note hidden"></p>
+            </div>
+            <!-- 두 투명도를 움직이는 대로 바로 보이는 미리보기 (실시간 카메라 영상 + 종이 배경 + 목표 + 내 퍽) -->
+            <figure class="tp-preview"><canvas id="set-preview" aria-hidden="true"></canvas><figcaption>プレビュー（ライブカメラ）</figcaption></figure>
+          </div>
+          <label>プレーエリアの実際の幅（m） <output id="out-floorWidthM"></output>
+            <input type="range" id="set-floorWidthM" min="0.5" max="6" step="0.1" />
+          </label>
+        </div>
+        <details class="settings-adv">
+          <summary>認識の細かい調整（パックがうまく認識されないときだけ）</summary>
+          <div class="settings-grid">
+            <p class="adv-intro">パックとスティックを登録して3/3の動作チェックを終えると、この家の床・照明・カメラに合わせて下の値が自動で決まります。プレビューの赤はパック、緑はスティックです。パックだけが赤ければ、そのままにしてください。</p>
+            <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
+            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">今の映像で自動調整</button><small class="hint" id="tune-status"></small></div>
+            <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
+            <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>認識プレビュー · 赤＝パック · 緑＝スティック · 丸＝パックとして選んだ位置</figcaption></figure>
+            <label>パックの色の許容差 <output id="out-puckTol"></output>
+              <input type="range" id="set-puckTol" min="20" max="200" step="1" />
+              <small class="hint">パックが赤く塗られきらない、または影や速い動きで消えるときは上げ、靴・影・床の模様まで赤くなるときは下げてください</small>
+            </label>
+            <label>スティックの色の許容差 <output id="out-stickTol"></output>
+              <input type="range" id="set-stickTol" min="20" max="200" step="1" />
+              <small class="hint">ブレードのテープが緑に塗られきらないときは上げ、ほかの物まで緑になるときは下げてください</small>
+            </label>
+            <label>認識の解像度
+              <select id="set-procWidth">
+                <option value="240">標準（240px、速い）</option>
+                <option value="320">高め（320px）</option>
+                <option value="400">最高（400px、パックが小さく見えるとき）</option>
+              </select>
+              <small class="hint">3/3の動作チェックを終えると、奥にあるパックの見える大きさと端末の速さに合わせて自動で決まります。高いほど小さいパックも認識できますが、処理が重くなります</small>
+              <small class="hint">プレーエリアが画面より小さいときは、エリアだけを切り出して、そのぶん細かく読み取ります（最大3倍）</small>
+              <small class="hint" id="proc-live"></small>
+            </label>
+            <label>カメラのフレームレート
+              <select id="set-camRate">
+                <option value="auto">自動（初期設定）</option>
+                <option value="60">常に60fps</option>
+                <option value="30">常に30fps（暗い場所）</option>
+              </select>
+              <small class="hint">自動：端末とWi-Fiの状態に合わせます。3/3の動作チェックのとき画面が暗くてザラついていたら、30fpsで撮ります（露出が長くなってノイズが減ります）</small>
+            </label>
+          </div>
+        </details>
+        <div class="row">
+          <span id="settings-account" class="muted" style="align-self:center"></span>
+          <button id="btn-settings-login" class="btn btn-primary hidden">ログイン</button>
+          <button id="btn-settings-admin" class="btn btn-ghost hidden">運営者</button>
+          <button id="btn-settings-logout" class="btn btn-ghost hidden">ログアウト</button>
+        </div>
+        <div class="row">
+          <button id="btn-reset-settings" class="btn btn-ghost">設定をリセット</button>
+          <button id="btn-reset-scores" class="btn btn-ghost">記録をリセット</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 보정 -->
+    <div id="panel-calib" class="panel modal hidden">
+      <div class="modal-card">
+        <header><h2>パック・スティック登録</h2><button class="btn btn-ghost btn-close" data-close="panel-calib">閉じる</button></header>
+        <p class="muted">物を真ん中の円に3秒置くと、色と大きさを覚えます。背景と色が違えば何でもOKです。</p>
+        <div class="calib-grid">
+          <div class="calib-item">
+            <span class="swatch" id="swatch-puck"></span>
+            <div class="calib-name"><b>パック</b><small id="calib-puck-desc">初期設定：黒</small></div>
+            <div class="calib-btns">
+              <button class="btn btn-primary" data-autocalib="puck">円の中に3秒</button>
+              <button class="btn" data-calib="puck">タップで指定</button>
+              <button class="btn btn-ghost" data-calib-reset="puck">初期設定に戻す</button>
+            </div>
+          </div>
+          <div class="calib-item">
+            <span class="swatch" id="swatch-stick"></span>
+            <div class="calib-name"><b>スティックテープ</b><small id="calib-stick-desc">未設定</small></div>
+            <div class="calib-btns">
+              <button class="btn btn-primary" data-autocalib="stick">円の中に3秒</button>
+              <button class="btn" data-calib="stick">タップで指定</button>
+              <button class="btn btn-ghost" data-calib-reset="stick">解除</button>
+            </div>
+          </div>
+        </div>
+        <p class="muted">ヒント：パックは床と違う色、スティックテープはパックや床と違う色（オレンジ・青）だと認識されやすくなります。</p>
+      </div>
+    </div>
+
+    <!-- 휴대폰 카메라 연결 (로그인한 회원): 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+    <div id="panel-remote" class="panel modal hidden">
+      <div class="modal-card remote-card">
+        <header><h2>スマホカメラ</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">閉じる</button></header>
+        <p class="remote-wifi" role="note"><b>まず、スマホとこの端末を同じWi-Fiにつないでください。</b> スマホがLTE・5G（モバイルデータ）やほかのWi-Fiにつながっていると、接続できないことがあります。</p>
+        <p class="muted">スマホのカメラでQRコードを読み取ってください。スマホは撮影だけで、プレーはこの画面を見ながら行います。</p>
+        <div class="remote-grid">
+          <canvas id="remote-qr" class="remote-qr" width="264" height="264" aria-label="スマホ接続用のQRコード"></canvas>
+          <div class="remote-side">
+            <span class="remote-label">QRコードが使えないときは、スマホでこのアドレスを開いてコードを入力</span>
+            <b id="remote-url" class="remote-url"></b>
+            <b id="remote-code" class="remote-code">------</b>
+            <p id="remote-status" class="remote-status" role="status">接続の準備中…</p>
+          </div>
+        </div>
+        <p class="muted remote-note">スマホはこの画面の横、高さ1〜1.5mのところに置き、接続中はスマホの画面をつけたままにしてください。</p>
+      </div>
+    </div>
+
+    <!-- 랭킹 -->
+    <div id="panel-rank" class="panel modal hidden">
+      <div class="modal-card">
+        <header><h2>ランキング</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">閉じる</button></header>
+        <div class="rank-filters">
+          <select id="rank-mode"></select>
+          <select id="rank-time" aria-label="ゲーム時間"></select>
+          <select id="rank-level" aria-label="難易度">
+            <option value="easy">かんたん</option>
+            <option value="normal">ふつう</option>
+            <option value="hard">むずかしい</option>
+          </select>
+          <select id="rank-variant" aria-label="通常 · 透明モード">
+            <option value="">通常</option>
+            <option value="inv">透明モード</option>
+          </select>
+          <select id="rank-age"><option value="">全年代</option></select>
+          <select id="rank-scope">
+            <option value="all">全世界</option>
+            <option value="country">自分の国</option>
+            <option value="team">自分のチーム</option>
+          </select>
+        </div>
+        <p id="rank-me" class="muted"></p>
+        <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>ニックネーム</th><th>チーム</th><th>国</th><th>年代</th><th>スコア</th></tr></thead><tbody id="rank-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 결과 -->
+    <div id="panel-result" class="panel modal hidden">
+      <div class="modal-card">
+        <header><h2 id="result-title">結果</h2><button class="btn btn-ghost btn-close" data-close="panel-result">閉じる</button></header>
+        <div id="result-body" class="result-body"></div>
+        <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음 -->
+        <p id="result-card" class="result-card hidden"><button type="button" id="btn-result-card" class="btn">結果カードをシェア</button></p>
+        <!-- 다시 오게: 연습 알림(캘린더 파일, 이메일 없이) · 소식 받기(허브의 동의 폼) -->
+        <p class="result-return"><button type="button" id="btn-result-cal" class="link-btn">次の練習のリマインダーをカレンダーに追加</button> · <a id="result-news" href="/#news" target="_blank" rel="noopener">メールでお知らせを受け取る</a></p>
+        <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">認識がおかしかった</button></p>
+        <!-- 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의한 회원 = 보내기 버튼 + 보낼 장면 한 프레임 미리 보기, 동의하지 않은 회원 = 안내 한 줄 (방문마다 한 번) -->
+        <div id="result-clip" class="result-clip hidden">
+          <img id="result-clip-img" class="result-clip-img hidden" alt="送るクリップのプレビュー" />
+          <div class="result-clip-side">
+            <button type="button" id="btn-result-clip" class="btn btn-primary">開発者へ送る</button>
+            <p class="result-clip-note">カメラ映像のうちプレーエリアの部分だけを、低い画質で送ります</p>
+          </div>
+        </div>
+        <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">認識エラーのクリップを送ってもらえると、改善にとても役立ちます · マイページでオンにできます</button></p>
+        <p id="result-rank" class="result-rank hidden"></p>
+        <div id="result-guest" class="result-guest hidden"></div>
+        <div id="result-share" class="result-share hidden"></div>
+        <div id="result-choice" class="choice">
+          <button id="btn-result-again" class="choice-opt left"><span class="choice-fill"></span><span class="choice-label">もう一回</span><small>← パックを左に</small></button>
+          <button id="btn-result-next" class="choice-opt left hidden"><span class="choice-fill"></span><span class="choice-label">次のプレーヤー</span><small>← パックを左に</small></button>
+          <div id="choice-track" class="choice-track" aria-hidden="true">
+            <span class="zone zone-l"></span><span class="zone zone-r"></span>
+            <i id="choice-dot" class="hidden"></i>
+            <small id="choice-hint">パックを左か右に2秒</small>
+          </div>
+          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">モード選択</span><small>パックを右に →</small></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 내 정보: 프로필·회원 등급, 친구 초대, 출석, 누적 훈련, 게임별 기록, 커뮤니티 활동 -->
+    <div id="panel-me" class="panel modal hidden">
+      <div class="modal-card me-card">
+        <header><h2>マイページ</h2><button class="btn btn-ghost btn-close" data-close="panel-me">閉じる</button></header>
+        <div id="me-guest" class="hidden">
+          <p class="muted">ログインすると、出席とゲームの記録がアカウントにたまっていきます。</p>
+          <button type="button" id="me-login" class="btn btn-primary">ログイン</button>
+        </div>
+        <div id="me-body">
+          <section class="me-sec">
+            <div id="me-card" class="me-profile"></div>
+            <div class="row me-acts"><button type="button" id="me-edit-toggle" class="btn btn-ghost">プロフィール編集</button><button type="button" id="me-pw-toggle" class="btn btn-ghost">パスワードを変更</button></div>
+            <form id="me-edit" class="me-edit hidden" autocomplete="off">
+              <div class="adm-row">
+                <label>国<select id="me-country"></select></label>
+                <label>チーム名<input id="me-team" type="text" maxlength="20" /></label>
+                <label>年齢<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
+                <label>背番号（任意）<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
+              </div>
+              <!-- 만 14세 미만인데 보호자 동의가 아직 없을 때만 (나이를 13 이하로 바꾸려면 꼭 필요, 예전에 가입한 어린이는 여기서 남긴다) -->
+              <label id="me-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-guardian" /><span>保護者がいっしょに読んで同意しました</span><small>14歳未満は必須です</small></label>
+              <div class="me-edit-stick"><span id="me-stick-label">スティック</span>
+                <div id="me-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="me-stick-label">
+                  <button type="button" role="radio" aria-checked="false" data-stick="L">レフト（L）</button>
+                  <button type="button" role="radio" aria-checked="false" data-stick="R">ライト（R）</button>
+                </div>
+              </div>
+              <p id="me-edit-msg" class="error hidden"></p>
+              <div class="row"><button type="submit" id="me-edit-save" class="btn btn-primary">保存</button><button type="button" id="me-edit-cancel" class="btn btn-ghost">キャンセル</button></div>
+            </form>
+            <form id="me-pw" class="me-edit hidden">
+              <input id="me-pw-user" type="text" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
+              <div class="adm-row">
+                <label>現在のパスワード<input id="me-pw-cur" type="password" maxlength="64" autocomplete="current-password" required /></label>
+                <label>新しいパスワード<input id="me-pw-new" type="password" maxlength="64" autocomplete="new-password" placeholder="8文字以上、英字+数字" required /></label>
+                <label>新しいパスワード（確認）<input id="me-pw-new2" type="password" maxlength="64" autocomplete="new-password" placeholder="新しいパスワードをもう一度" required /></label>
+              </div>
+              <p class="muted">今のパスワードがわからない場合は、ログアウトしてからログイン画面の「パスワードを忘れた」を見てください。</p>
+              <p id="me-pw-msg" class="error hidden"></p>
+              <div class="row"><button type="submit" id="me-pw-save" class="btn btn-primary">変更する</button><button type="button" id="me-pw-cancel" class="btn btn-ghost">キャンセル</button></div>
+            </form>
+          </section>
+          <!-- 인식 오류 장면 보내기 (opt-in, src/me-ui.js · src/clip-report.js): 켜기·끄기. 끄면 보낸 장면도 지운다 -->
+          <section class="me-sec" id="me-clip-sec">
+            <h3>認識エラーのクリップを送る</h3>
+            <label class="switch"><input type="checkbox" id="me-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>
+            <ul class="clip-explain">
+              <li>カメラ映像のうち、プレーエリアの部分だけを送ります。エリアだけを切り出すので部屋や背景は入りませんが、エリアに入った足やスティックは映ることがあります。</li>
+              <li>低い解像度で、問題が起きた瞬間の前後数秒だけを記録します。</li>
+              <li>結果画面で「開発者へ送る」を押したときだけ送ります。自動で送られることはありません。</li>
+              <li>開発者だけが見て、認識を直すためだけに使います。確認したあとは削除します。</li>
+              <li>マイページでいつでもオフにでき、オフにすると送ったクリップも削除されます。</li>
+              <li><a href="/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシーで詳しく見る</a></li>
+            </ul>
+            <label id="me-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-clip-guardian" /><span>保護者がいっしょに読んで同意しました</span><small>14歳未満は必須です</small></label>
+            <p id="me-clip-msg" class="error hidden"></p>
+          </section>
+          <section class="me-sec">
+            <h3>能力値</h3>
+            <div id="me-ability" class="ab-wrap"></div>
+          </section>
+          <section class="me-sec">
+            <h3>友だち招待</h3>
+            <p class="muted">自分の招待リンクで、友だち3人まですぐ正会員として登録できます。追加のコードはありません。</p>
+            <div id="me-invite" class="me-invite"></div>
+          </section>
+          <section class="me-sec">
+            <h3>出席</h3>
+            <div id="me-att-sum" class="me-stats"></div>
+            <div class="me-cal-nav"><button type="button" id="me-prev" class="btn btn-ghost" aria-label="前の月">‹</button><b id="me-month"></b><button type="button" id="me-next" class="btn btn-ghost" aria-label="次の月">›</button></div>
+            <div id="me-cal" class="me-cal"></div>
+          </section>
+          <section class="me-sec">
+            <h3>トレーニング累計</h3>
+            <div id="me-totals" class="me-stats"></div>
+          </section>
+          <section class="me-sec">
+            <h3>ゲーム別の記録</h3>
+            <div class="rank-table-wrap"><table class="rank-table me-table"><thead><tr><th>ゲーム</th><th class="num">ベスト</th><th class="num">プレー</th><th>自分の順位</th><th>最近10回</th></tr></thead><tbody id="me-scores"></tbody></table></div>
+          </section>
+          <section class="me-sec">
+            <h3>コミュニティ活動</h3>
+            <div id="me-comm"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 로그인: 게임 중(게스트)에 설정에서 연다. 첫 화면의 로그인 카드를 잠시 이 창으로 옮겨 쓴다 -->
+    <div id="panel-login" class="panel modal hidden">
+      <div class="modal-card login-card">
+        <header><h2>ログイン</h2><button class="btn btn-ghost btn-close" data-close="panel-login">閉じる</button></header>
+        <div id="login-slot"></div>
+      </div>
+    </div>
+
+    <!-- 운영자: 가입 준비, 가입 코드 발급·관리, 게스트 안내, 베타 기간·개발자에게 온 의견·의견 추첨 -->
+    <div id="panel-admin" class="panel modal hidden">
+      <div class="modal-card admin">
+        <header><h2>運営者</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">閉じる</button></header>
+        <p id="adm-error" class="error hidden"></p>
+        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
+        <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="運営者画面">
+          <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">運営</button>
+          <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">露出情報</button>
+          <button type="button" class="tab" role="tab" id="adm-tabbtn-ads" data-adm-tab="ads" aria-selected="false" aria-controls="adm-tab-ads">広告・お知らせ</button>
+        </div>
+        <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
+        <section class="adm-sec">
+          <h3>会員一覧</h3>
+          <p class="muted">チーム・年代・国・状態・活動で会員を絞り込めます。会員を選ぶと、その会員の出席・練習時間・ゲーム別の記録がひと目でわかります。</p>
+          <button type="button" id="adm-open-members" class="btn btn-primary">会員一覧を開く</button>
+        </section>
+        <section class="adm-sec">
+          <h3>統計</h3>
+          <p class="muted">会員のデータ（登録・出席・プレー）による数字です。訪問者数とゲストのプレーはGoogleアナリティクスで確認します。</p>
+          <div id="adm-stats" class="me-stats"></div>
+          <div id="adm-chart" class="adm-chart"></div>
+          <div id="adm-stats-more" class="adm-stats-more"></div>
+          <div class="row">
+            <button type="button" id="adm-stats-refresh" class="btn">更新</button>
+            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Googleアナリティクスを開く</a>
+          </div>
+        </section>
+        <section class="adm-sec" id="adm-vision">
+          <h3>認識ログと録画</h3>
+          <p class="muted">カメラで1ゲームプレーすると、パックの認識状態を数値で残します（映像はなし）。この端末の最近30ゲーム分は下の表に、すべてのユーザーの数値はGoogleアナリティクスのvision_qualityイベントに集まります。</p>
+          <p class="muted">録画をオンにすると、ゲーム中はプレーエリアの部分だけを低い解像度でこの端末のメモリに保持し、パックが飛んだり、見失ったり、衝突したり、結果画面で「認識がおかしかった」を押したりすると、その前10秒と後2秒をクリップとして残します。運営者の録画はサーバーに送りません（会員が同意して自分で送ったクリップだけが、下の「プレーヤーが送ったクリップ」に集まります）。保存フォルダーを選ぶと、クリップができるたびにそのフォルダーへクリップファイルをすぐ保存し（パソコンのChrome・Edge）、選ばない場合は下から1つずつダウンロードします。クリップファイルはクリップビューアでフレームごとに見られます。</p>
+          <label class="adm-check"><input type="checkbox" id="adm-rec" /> ゲーム中の認識を録画（この端末だけ）</label>
+          <div id="adm-save" class="adm-save">
+            <span id="adm-save-msg" class="adm-save-msg"></span>
+            <div class="row">
+              <button type="button" id="adm-save-pick" class="btn">保存フォルダーを選ぶ</button>
+              <button type="button" id="adm-save-ask" class="btn btn-primary hidden">許可する</button>
+              <button type="button" id="adm-save-off" class="btn btn-ghost hidden">自動保存をオフ</button>
+            </div>
+          </div>
+          <div id="adm-rec-clips" class="adm-rec-clips"></div>
+          <div class="row">
+            <button type="button" id="adm-rec-clear" class="btn btn-ghost">クリップをすべて削除</button>
+            <a class="btn btn-ghost" href="clip/" target="_blank" rel="noopener">クリップビューア</a>
+          </div>
+          <!-- 플레이어가 보낸 장면 (opt-in, src/clip-report.js): Firestore clipReports, 새것부터 50개. 목록을 열 때 30일 지난 것은 지운다 -->
+          <h4 class="adm-sub">プレーヤーが送ったクリップ</h4>
+          <p class="muted">クリップ送信に同意した会員が、結果画面から自分で送ったクリップです（プレーエリアの部分だけ、低い画質、1人につき最新3個）。認識の改善にだけ使い、確認したら削除してください。30日を過ぎたクリップは、この一覧を開いたときに自動で削除されます。受け取ったファイルは運営者のクリップと同じ形式なので、クリップビューアで開けます。</p>
+          <div id="adm-pclips" class="adm-rec-clips"></div>
+          <div class="row"><button type="button" id="adm-pclips-refresh" class="btn btn-ghost">更新</button></div>
+          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>日時</th><th>ゲーム</th><th>追跡</th><th>確実</th><th>つなぎ</th><th>見失い</th><th>飛び</th><th>衝突 / スキップ</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
+        </section>
+        <section class="adm-sec">
+          <h3>登録受付の準備</h3>
+          <p id="adm-members" class="muted"></p>
+          <button type="button" id="adm-init" class="btn btn-primary hidden">登録受付の準備（既存の登録者に番号をつける）</button>
+        </section>
+        <section class="adm-sec">
+          <h3>運営者パスワード</h3>
+          <p class="muted">運営者アカウントは12文字以上のパスワードを使ってください（一般の会員は8文字以上）。</p>
+          <div class="adm-row">
+            <label>現在のパスワード<input id="adm-pw-now" type="password" maxlength="64" autocomplete="current-password" /></label>
+            <label>新しいパスワード（12文字以上）<input id="adm-pw-new" type="password" maxlength="64" autocomplete="new-password" /></label>
+            <label>新しいパスワード（確認）<input id="adm-pw-new2" type="password" maxlength="64" autocomplete="new-password" /></label>
+            <button type="button" id="adm-pw-save" class="btn">パスワードを変更</button>
+          </div>
+          <p id="adm-pw-msg" class="ok-msg hidden" role="status"></p>
+        </section>
+        <section class="adm-sec">
+          <h3>1回限りのコード</h3>
+          <p class="muted">DMで登録コードをリクエストしたゲスト（保護者）に、コード（またはリンク）を送ります。1人だけ使えます。</p>
+          <div class="adm-row">
+            <input id="adm-one-note" type="text" maxlength="60" placeholder="メモ（例：インスタのID）" aria-label="メモ" />
+            <button type="button" id="adm-one" class="btn btn-primary">作成</button>
+          </div>
+          <div id="adm-one-out" class="adm-out hidden"></div>
+        </section>
+        <section class="adm-sec">
+          <h3>オープンベータリンク</h3>
+          <p class="muted">複数の人が同じリンクで登録します（例：12月31日まで100人）。締め切り日を過ぎるか定員に達すると、自動で締め切られます。</p>
+          <div class="adm-row">
+            <label>締切日<input id="adm-beta-date" type="date" /></label>
+            <label>人数の上限<input id="adm-beta-max" type="number" min="0" inputmode="numeric" placeholder="0 = 制限なし" /></label>
+            <input id="adm-beta-note" type="text" maxlength="60" placeholder="メモ" aria-label="メモ" />
+            <button type="button" id="adm-beta" class="btn btn-primary">作成</button>
+          </div>
+          <div id="adm-beta-out" class="adm-out hidden"></div>
+        </section>
+        <section class="adm-sec">
+          <h3>ゲスト向け案内</h3>
+          <p class="muted">ゲストの結果画面に表示される、正会員の登録方法です。公開登録コード（上で作ったオープンベータコード）を入れておくと、結果画面に[正会員として登録]ボタンが表示され、締め切り日を過ぎるか定員に達すると自動で消えます。空欄にすると、正会員の友だちの招待リンクと、公式インスタのDMでの問い合わせだけを案内します。</p>
+          <div class="adm-row">
+            <label>公式インスタアカウント<input id="adm-sns" type="text" maxlength="60" placeholder="例：puck.official" /></label>
+            <label>公開登録コード<input id="adm-join-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="オープンベータコード（空欄でオフ）" /></label>
+            <button type="button" id="adm-save-config" class="btn">保存</button>
+          </div>
+        </section>
+        <section class="adm-sec">
+          <h3>ベータ期間</h3>
+          <p class="muted">無料の正会員は、登録経路（オープンベータリンク・友だち招待・1回限りのコード）に関係なく終了日までです。終了日の翌日からはランキング登録と投稿ができなくなり、「正会員を継続」（期限なし）と「3か月パス」の会員だけが正会員として残ります。友だち招待コードも終了日に締め切られます。</p>
+          <div class="adm-row">
+            <label>ベータ終了日<input id="adm-beta-end" type="date" /></label>
+            <button type="button" id="adm-save-beta-end" class="btn">保存</button>
+          </div>
+          <p id="adm-beta-sum" class="muted"></p>
+          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>番号</th><th>ニックネーム</th><th>ID</th><th>登録経路</th><th>ご意見</th><th>状態</th><th></th></tr></thead><tbody id="adm-betas"></tbody></table></div>
+        </section>
+        <section class="adm-sec">
+          <h3>開発者へのご意見</h3>
+          <div id="adm-feedback" class="adm-feedback"></div>
+        </section>
+        <section class="adm-sec">
+          <h3>ご意見抽選 · 3か月パス</h3>
+          <p class="muted">ベータ終了日より前に[開発者へ]からご意見を送った会員の中から、ランダムに選びます（すでにパスを持っている会員は除きます）。確定すると、当選者はベータ終了日（すでに過ぎていれば今日）から3か月間、正会員として残ります。</p>
+          <p id="adm-lot-sum" class="muted"></p>
+          <div class="adm-row">
+            <label>当選人数<input id="adm-lot-n" type="number" min="1" max="500" inputmode="numeric" value="30" /></label>
+            <button type="button" id="adm-lot-draw" class="btn">抽選</button>
+            <button type="button" id="adm-lot-ok" class="btn btn-primary hidden">当選を確定（パスを付与）</button>
+            <button type="button" id="adm-lot-copy" class="btn btn-ghost hidden">当選者リストをコピー</button>
+          </div>
+          <div id="adm-lot-out" class="adm-lot-out"></div>
+        </section>
+        <section class="adm-sec">
+          <h3>コード一覧</h3>
+          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>コード</th><th>種類</th><th>使用</th><th>締め切り</th><th>メモ</th><th>状態</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
+        </section>
+        </div>
+        <!-- 광고·소식 (src/ops-ui.js): 지역 광고 만들기, 소식 받기 신청 목록 -->
+        <div id="adm-tab-ads" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-ads"></div>
+        <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
+          <section class="adm-sec">
+            <h3>検索・AIでの露出</h3>
+            <p class="muted">検索エンジン（Google・Bing・Naver・Daum）とAI（ChatGPT・Geminiなど）で、このサイトがどれくらい表示されるかをチェックした記録です。チェックは運営者のPCでClaudeに任せ（例：「露出をチェックして」）、結果を下の「チェック結果を追加」に貼り付けると、日付ごとにたまっていきます。</p>
+            <div class="adm-row vis-pick">
+              <label>チェック日<select id="vis-date"></select></label>
+              <button type="button" id="vis-refresh" class="btn">更新</button>
+            </div>
+            <p id="vis-msg" class="muted" role="status"></p>
+          </section>
+          <div id="vis-body"></div>
+          <section class="adm-sec">
+            <h3>コンソールへのリンク</h3>
+            <div class="row vis-links">
+              <a class="btn btn-ghost" href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fpuck-trainer.com%2F" target="_blank" rel="noopener">Google Search Console</a>
+              <a class="btn btn-ghost" href="https://www.bing.com/webmasters/home?siteUrl=https://puck-trainer.com/" target="_blank" rel="noopener">Bing Webmaster Tools</a>
+              <a class="btn btn-ghost" href="https://searchadvisor.naver.com/console/board" target="_blank" rel="noopener">Naver Search Advisor</a>
+              <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Googleアナリティクスを開く</a>
+            </div>
+          </section>
+          <section class="adm-sec">
+            <h3>チェック結果を追加</h3>
+            <p class="muted">チェック結果（JSON）を貼り付けて保存します。同じ日付があれば新しいものに置き換えます。複数の日付は [ ] で囲むと一度に追加できます。</p>
+            <textarea id="vis-json" class="vis-json" rows="6" spellcheck="false" autocomplete="off" aria-label="チェック結果 JSON"></textarea>
+            <div class="row">
+              <button type="button" id="vis-save" class="btn btn-primary">保存</button>
+              <button type="button" id="vis-del" class="btn btn-ghost btn-del">この日付の記録を削除</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- 운영자: 회원 현황 (거르기·정렬, 회원을 누르면 회원 기록 창) -->
+    <div id="panel-members" class="panel modal hidden">
+      <div class="modal-card admin members-card">
+        <header><h2>会員一覧</h2><button class="btn btn-ghost btn-close" data-close="panel-members">閉じる</button></header>
+        <p id="mem-error" class="error hidden"></p>
+        <div id="mem-sum" class="me-stats"></div>
+        <div class="mem-filters">
+          <label class="mem-q">検索<input id="mem-q" type="search" maxlength="40" placeholder="ニックネーム・ID・チーム" autocomplete="off" /></label>
+          <label>チーム<select id="mem-team"></select></label>
+          <label>年代<select id="mem-age"></select></label>
+          <label>国<select id="mem-country"></select></label>
+          <label>状態<select id="mem-state">
+            <option value="">すべての状態</option><option value="beta">ベータ期間</option><option value="kept">継続</option><option value="coupon">パス</option><option value="lapsed">終了</option>
+            <option value="temp">仮パスワード</option><option value="noid">IDなし</option>
+          </select></label>
+          <label>活動<select id="mem-act">
+            <option value="">すべての活動</option><option value="today">今日出席</option><option value="d7">7日以内に出席</option><option value="d30">30日以内に出席</option>
+            <option value="idle">30日以上来ていない</option><option value="never">出席記録なし</option>
+          </select></label>
+          <label>登録経路<select id="mem-via">
+            <option value="">すべての経路</option><option value="beta">オープンベータリンク</option><option value="invite">友だち招待</option><option value="one">1回限りのコード</option><option value="old">初期登録</option>
+          </select></label>
+          <label>並べ替え<select id="mem-sort">
+            <option value="no">登録 番号</option><option value="left">残り日数（少ない順）</option><option value="recent">最近の出席</option><option value="games">プレー数</option><option value="time">合計練習時間</option><option value="rate">出席率（30日）</option><option value="nick">ニックネーム</option>
+          </select></label>
+        </div>
+        <div class="row mem-bar">
+          <p id="mem-count" class="muted"></p>
+          <button type="button" id="mem-reset" class="btn btn-ghost">条件をクリア</button>
+          <button type="button" id="mem-refresh" class="btn">更新</button>
+        </div>
+        <div class="mem-ext" id="mem-ext">
+          <p id="mem-sel" class="mem-sel">選択した会員なし</p>
+          <label class="mem-ext-date">利用期間<input id="mem-ext-date" type="date" required /></label>
+          <span class="mem-ext-until">まで</span>
+          <button type="button" id="mem-ext-go" class="btn btn-primary" disabled>利用期間の延長</button>
+        </div>
+        <p class="muted mem-hint">会員を選ぶと、その会員の記録ウィンドウが開きます。左のボックスにチェックを入れて日付を選ぶと、利用期間をその日まで延長します（すでにそれより長い会員・継続会員はそのまま）。出席率 = 出席した日 / 登録日からの経過日数（直近30日基準）。</p>
+        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th class="mem-pick"><input type="checkbox" id="mem-all" aria-label="表示中の会員をすべて選択" /></th><th>番号</th><th>ニックネーム</th><th>チーム</th><th>年代</th><th>状態</th><th class="num">残り日数</th><th>最終出席</th><th class="num">出席（30日）</th><th class="num">プレー数</th><th class="num">合計練習時間</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 운영자: 회원 기록 창 (한 명의 프로필·출석률·출석 달력·훈련 시간·최근 28일·게임별 기록) -->
+    <div id="panel-member" class="panel modal hidden">
+      <div class="modal-card me-card member-card">
+        <header><h2>会員情報</h2><div class="row"><button type="button" id="mm-back" class="btn btn-ghost">‹ 会員一覧</button><button class="btn btn-ghost btn-close" data-close="panel-member">閉じる</button></div></header>
+        <section class="me-sec"><div id="mm-card" class="me-profile"></div></section>
+        <section class="me-sec"><h3>能力値</h3><div id="mm-ability" class="ab-wrap"></div></section>
+        <section class="me-sec">
+          <h3>出席</h3>
+          <div id="mm-att" class="me-stats"></div>
+          <div class="me-cal-nav"><button type="button" id="mm-prev" class="btn btn-ghost" aria-label="前の月">‹</button><b id="mm-month"></b><button type="button" id="mm-next" class="btn btn-ghost" aria-label="次の月">›</button></div>
+          <div id="mm-cal" class="me-cal"></div>
+        </section>
+        <section class="me-sec">
+          <h3>練習</h3>
+          <div id="mm-totals" class="me-stats"></div>
+          <div id="mm-chart" class="adm-chart"></div>
+          <div id="mm-modes" class="adm-stats-more"></div>
+        </section>
+        <section class="me-sec">
+          <h3>ゲーム別の記録</h3>
+          <div class="rank-table-wrap"><table class="rank-table me-table"><thead><tr><th>ゲーム</th><th class="num">ベスト</th><th class="num">プレー</th><th>最近10回</th></tr></thead><tbody id="mm-scores"></tbody></table></div>
+        </section>
+      </div>
+    </div>
+    <!-- 커뮤니티: 코스·기록 공유, 코스 기록 게시판 -->
+    <div id="panel-community" class="panel modal hidden">
+      <div class="modal-card community">
+        <header><h2>コミュニティ</h2><button class="btn btn-ghost btn-close" data-close="panel-community">閉じる</button></header>
+        <div class="comm-bar">
+          <div id="comm-filter" class="seg" role="group" aria-label="投稿の種類">
+            <button type="button" data-filter="all" class="active">すべて</button>
+            <button type="button" data-filter="course">コース</button>
+            <button type="button" data-filter="record">記録自慢</button>
+          </div>
+          <select id="comm-mode" class="comm-mode" aria-label="モード別に見る"></select>
+          <select id="comm-level" class="comm-mode comm-pick" aria-label="難易度別に見る"></select>
+          <select id="comm-age" class="comm-mode comm-pick" aria-label="年代別に見る"></select>
+          <div id="comm-sort" class="seg" role="group" aria-label="並べ替え">
+            <button type="button" data-sort="recent" class="active">新しい順</button>
+            <button type="button" data-sort="cheers">応援が多い順</button>
+          </div>
+          <div class="comm-acts">
+            <button type="button" id="comm-write" class="btn btn-primary">投稿する</button>
+            <button type="button" id="comm-feedback" class="btn">開発者へ</button>
+          </div>
+        </div>
+        <p id="comm-note" class="muted"></p>
+        <form id="comm-form" class="comm-form hidden" autocomplete="off">
+          <div id="comm-type" class="seg" role="group" aria-label="投稿の種類">
+            <button type="button" data-type="course">自分のコースを共有</button>
+            <button type="button" data-type="record">記録自慢</button>
+          </div>
+          <div id="comm-preview" class="comm-preview"></div>
+          <label>タイトル<input id="comm-title" type="text" maxlength="30" placeholder="例：バックハンド ワイド 4ポイント" required /></label>
+          <label>本文 <output id="comm-count">0/200</output><textarea id="comm-body" rows="3" maxlength="200"></textarea></label>
+          <p id="comm-error" class="error hidden"></p>
+          <div class="row">
+            <button type="submit" id="comm-submit" class="btn btn-primary">投稿</button>
+            <button type="button" id="comm-cancel" class="btn btn-ghost">キャンセル</button>
+          </div>
+        </form>
+        <form id="fb-form" class="comm-form fb-form hidden" autocomplete="off">
+          <h3>開発者へ</h3>
+          <p id="fb-intro" class="fb-intro"></p>
+          <label>よかった点 <output id="fb-good-count">0/500</output><textarea id="fb-good" rows="3" maxlength="500" placeholder="例：8の字ドリブルの向きを変えられるのがいいです"></textarea></label>
+          <label>直してほしい点 <output id="fb-fix-count">0/500</output><textarea id="fb-fix" rows="3" maxlength="500" placeholder="例：暗い場所だとパックをよく見失います"></textarea></label>
+          <p class="muted">開発者だけが読みます。もう一度送ると内容が更新されます。</p>
+          <p id="fb-error" class="error hidden"></p>
+          <div class="row">
+            <button type="submit" id="fb-submit" class="btn btn-primary">送信</button>
+            <button type="button" id="fb-cancel" class="btn btn-ghost">キャンセル</button>
+          </div>
+        </form>
+        <div class="comm-main">
+          <div id="comm-list" class="comm-list"></div>
+          <aside id="comm-detail" class="comm-detail" aria-live="polite"></aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

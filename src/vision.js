@@ -43,12 +43,20 @@ const HOLE_ROUND = 0.25;
 // 얇게 나와 테두리에 걸치지 않은 후보에는 쓰지 않는다
 const PUCK_EDGE = 1.5;
 export const EDGE_THIN = 0.8;
+// 영역 테두리에 걸친 퍽 후보의 최대 넓이 (등록한 퍽 넓이의 배수). 2026-12-04 녹화 44개: 확실히 추적한 테두리의 퍽은 1.79배를 넘지 않았고,
+// 퍽이 없는데 잡힌 테두리 덩어리(영역 밖에서 들어온 손·장갑·스틱 끝)는 223개 중 66개가 2.2배를 넘었다
+export const EDGE_AREA_MAX = 2;
 // 길쭉한 덩어리라도 안에 퍽만 한 원(깊이 비 이 이상)이 온전히 들어가면 퍽 + 붙은 샤프트 토막 (2026-11-29 녹화: 홀로 있는 퍽 0.8~0.97,
 // 토막이 붙은 퍽도 같음. 샤프트만은 0.5 아래). EDGE_THIN 과 같은 '퍽이 온전히 들어감' 기준
 export const CORE_FULL = 0.8;
 // 색도(색 이름)로 비교하는 최소 채널 차이 (가장 밝은 채널 - 가장 어두운 채널). 테이프·색 퍽(주황 227, 파랑 66)은 넘고, 살짝 색을 띤 검정 퍽(24)은 못 넘는다
 export const CHROMA_MIN = 40;
 const EDGE_K = 0.5;
+// 샤프트 아래 끝(블레이드에 붙어 굽는 곳) 후보: 점수 × HOSEL_K, 애매한 조각. 블레이드 테두리에서 HOSEL_GAP 처리 px 안이면 '바로 옆'
+export const HOSEL_K = 0.5;
+const HOSEL_GAP = 2;
+// 로고 구멍으로 치는 메운 픽셀의 최소 비율 (덩어리 픽셀 중). 2026-12-04 녹화의 로고 퍽은 5% 안팎, 샤프트·블레이드 모서리 틈은 1% 아래
+const HOSEL_LOGO_MIN = 0.02;
 // 스틱은 게임 영역 가장자리 띠(처리 px)를 읽지 않는다: 영역 테두리에 걸친 바깥 바닥·벽·판 끝 선이 테이프 색으로 잡혀
 // 블레이드 대신 '테두리 줄'이 스틱으로 잡히고, 블레이드로 잇는 퍽이 그 줄(판 위쪽 끝)로 튀던 문제. 블레이드는 띠보다 커서 걸쳐도 잡힌다
 export const STICK_EDGE = 3;
@@ -109,6 +117,8 @@ export class Vision {
     if (!reset && this.puckMask && this.puckMask.length >= n) return;
     this.puckMask = new Uint8Array(n);
     this.darkMask = new Uint8Array(n); // 퍽 색 픽셀 중 '어두운 속' (퍽 자신의 밝기 가까이, DARK_STEP)
+    this.cutMask = new Uint8Array(n);  // 가는 줄로 지운 퍽 색 픽셀 (샤프트·그림자 줄) — 샤프트 아래 끝 후보 찾기
+    this.holeMask = new Uint8Array(n); // 구멍 메우기로 칠한 픽셀 (로고) — 로고 구멍이 있는 덩어리는 샤프트가 아니다
     this.stickMask = new Uint8Array(n);
     this.stack = new Int32Array(n);
     this.list = new Int32Array(n);   // 가는 줄 지우기: 한 덩어리의 픽셀 번호
@@ -332,6 +342,7 @@ export class Vision {
     const pDark = pCut ? darkCut(pm, fl.global) : 0, darkMask = this.darkMask;
     this.darkCut = +pDark.toFixed(3);
     if (pDark) darkMask.fill(0, 0, W * H);
+    this.cutMask.fill(0, 0, W * H); this.holeMask.fill(0, 0, W * H);
     // 칠해진 테두리 (가는 줄 지우기·스틱 정리를 그 안에서만)
     const pb = { x0: W, y0: H, x1: -1, y1: -1 }, sbb = { x0: W, y0: H, x1: -1, y1: -1 };
     // 스틱을 읽는 행별 x 범위: 영역을 STICK_EDGE 만큼 안쪽으로 줄인 사각형 (가장자리 띠의 테이프 색은 스틱도 퍽도 아님)
@@ -415,7 +426,7 @@ export class Vision {
     if (last) { const sp = Math.hypot(last.vx, last.vy) / PW; maxA *= 1 + Math.min(1.5, sp / 0.02); }
     // 영역 테두리에 걸친 덩어리(c.edge): 영역 밖에서 들어온 것(스틱 샤프트 윗부분·발)이거나 반쯤 나간 퍽
     const scanP = quadScanlines(insetQuad(quadH, PUCK_EDGE * roi.sx), H);
-    const comps = mergeClose(components(puckMask, Math.max(2, Math.floor((last ? minNear : minA) * 0.6)), { depth: depthOK ? this.dtA : null, scan: scanP, dark: pDark ? darkMask : null }), 2);
+    const comps = mergeClose(components(puckMask, Math.max(2, Math.floor((last ? minNear : minA) * 0.6)), { depth: depthOK ? this.dtA : null, scan: scanP, dark: pDark ? darkMask : null, cut: this.cutMask, hole: this.holeMask }), 2);
     const rP = Math.sqrt(expArea / Math.PI), rsc = this._rsc;
 
     // 추적 게이트: 예측 위치 + 탐색 반경. 스틱이 퍽 근처면(타격 직후) 반경 확대
@@ -432,6 +443,7 @@ export class Vision {
     }
 
     const nearR = Math.max(4, 0.05 * PW);
+    const sBox = result.stick ? result.stick.bbox : null; // 고른 블레이드 테두리 (처리 좌표) — 샤프트 아래 끝 후보 찾기
     // 같은 색 큰 물체(검정 스케이트·신발·검정 테이프)에 퍽이 닿으면 한 덩어리가 되어 '너무 큼'으로 걸러진다 -> 예측 자리에 걸친 큰 덩어리를 기억
     const padP = last ? 2 * Math.sqrt(last.area / Math.PI) : 0;
     let bigNear = false;
@@ -448,6 +460,12 @@ export class Vision {
       }
       // 어두운 속이 없는 덩어리(손·피부·짙은 그림자): 퍽이 아니다 (퍽 색 허용 오차를 크게 키웠을 때 영역 끝에서 잡히던 것)
       if (pDark && c.darkFrac !== undefined && c.darkFrac < DARK_MIN) continue;
+      // 영역 테두리에 걸친 큰 덩어리(등록한 퍽 넓이의 EDGE_AREA_MAX 배 넘게): 영역 밖에서 들어온 손·장갑·스틱 끝은 퍽이 아니다.
+      // 따라가던 퍽이 그 안에 있으면(테두리에서 블레이드·샤프트에 붙은 퍽) '너무 큰 덩어리'처럼 예측 자리의 퍽 모양만 떼어 낸다 (애매한 조각)
+      if (calibrated && c.edge && c.area > expArea * EDGE_AREA_MAX) {
+        if (last && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true;
+        continue;
+      }
       const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
       const fill = Math.min(1, c.area / (bw * bh));
       const aspect = Math.min(bw, bh) / Math.max(bw, bh);
@@ -471,7 +489,14 @@ export class Vision {
           c.edgeThin = !!sh && sh.elong < 0.8 && Math.abs(Math.cos(sh.angle - nearestEdgeAngle(quad, cx, cy))) < 0.5;
         }
       }
-      const score = fill * (0.5 + 0.5 * aspect) * (0.35 + 0.65 * prox) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1);
+      // 샤프트 아래 끝(블레이드에 붙어 굽는 곳): 가는 줄로 지운 샤프트에 닿아 있고 고른 블레이드 바로 옆이며, 퍽만 한 원이 온전히 들어가지 않는 덩어리.
+      // 점수를 깎고 애매한 조각으로 (블레이드 앞의 진짜 퍽과 번갈아 잡혀 퍽이 튀었다 — 2026-12-04 녹화). 블레이드에 가린 퍽 조각도 애매한 조각이라 블레이드로 잇기는 그대로
+      // 로고 구멍을 메운 덩어리(속이 밝은 로고 퍽, 메운 픽셀이 덩어리의 HOSEL_LOGO_MIN 넘게)는 샤프트가 아니다 — 블레이드 뒤꿈치에 눌린 진짜 퍽을
+      // 애매하다고 하지 않게. 샤프트와 블레이드 사이 모서리의 한두 픽셀 틈을 메운 것은 로고로 치지 않는다
+      const logo = c.hf > 0 && c.hf >= HOSEL_LOGO_MIN * c.area * hiArea;
+      c.hosel = !!sBox && c.ct > 0 && !logo && c.depthRatio > 0 && c.depthRatio < CORE_FULL
+        && c.minx <= sBox[2] + HOSEL_GAP && c.maxx >= sBox[0] - HOSEL_GAP && c.miny <= sBox[3] + HOSEL_GAP && c.maxy >= sBox[1] - HOSEL_GAP;
+      const score = fill * (0.5 + 0.5 * aspect) * (0.35 + 0.65 * prox) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1) * (c.hosel ? HOSEL_K : 1);
       c.cx = cx; c.cy = cy; c.score = score;
       result.puckCandidates.push(c);
       if (score > bestScore) { bestScore = score; best = c; }
@@ -512,7 +537,7 @@ export class Vision {
       }
       if (stub) { best.cx = best.dcx; best.cy = best.dcy; }
       result.puck = { x: best.cx, y: best.cy, area: best.area, w: best.maxx - best.minx + 1, h: best.maxy - best.miny + 1, score: bestScore, split, stub,
-        elong: shape ? shape.elong : 1, edgeThin: !!best.edgeThin, doubtful: split || best.area < minA || thin || !!best.edgeThin };
+        elong: shape ? shape.elong : 1, edgeThin: !!best.edgeThin, hosel: !!best.hosel, doubtful: split || best.area < minA || thin || !!best.edgeThin || !!best.hosel };
       // 가려져 작아진 조각·떼어 낸 부분·토막이 붙은 덩어리는 퍽 크기 기억을 바꾸지 않는다 (다시 다 보일 때 '크기가 다르다'고 거부하지 않게)
       const partial = best.area < minA || split || stub;
       if (last && last.missed === 0) {
@@ -615,10 +640,12 @@ export class Vision {
    *  depth — 안쪽 거리 배열(_dropThin 의 챔퍼 3-4): 덩어리마다 가장 깊은 값 c.depth (퍽 크기 원이 들어가는지)
    *  scan  — 행별 x 범위(영역을 조금 줄인 것): 그 밖 픽셀이 있으면 c.edge (영역 테두리에 걸친 덩어리)
    *  dark  — 어두운 속 표시(darkMask): 덩어리 픽셀 중 표시된 픽셀의 비율 c.darkFrac
+   *  cut   — 가는 줄로 지운 픽셀 표시(cutMask): 그 픽셀에 4-이웃으로 닿은 덩어리 픽셀 수 c.ct (지운 샤프트에 이어진 끝 토막)
+   *  hole  — 구멍 메우기로 칠한 픽셀 표시(holeMask): 덩어리 안의 그 픽셀 수 c.hf (로고 구멍이 있는 퍽)
    */
   _components(mask, bounds, minArea, PW = this.PW, PH = this.PH, extra = null) {
     const { stack } = this;
-    const depth = extra?.depth || null, scan = extra?.scan || null, dark = extra?.dark || null;
+    const depth = extra?.depth || null, scan = extra?.scan || null, dark = extra?.dark || null, cut = extra?.cut || null, hole = extra?.hole || null;
     const comps = [];
     const bx0 = Math.max(0, Math.floor(bounds.x0)), bx1 = Math.min(PW - 1, Math.ceil(bounds.x1));
     const by0 = Math.max(0, Math.floor(bounds.y0)), by1 = Math.min(PH - 1, Math.ceil(bounds.y1));
@@ -629,7 +656,7 @@ export class Vision {
         let sp = 0;
         stack[sp++] = start;
         mask[start] = 2;
-        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false, dsx: 0, dsy: 0, dn: 0, dk: 0 };
+        const c = { area: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, minx: x, maxx: x, miny: y, maxy: y, bxsum: 0, bxn: 0, seed: start, depth: 0, edge: false, dsx: 0, dsy: 0, dn: 0, dk: 0, ct: 0, hf: 0 };
         while (sp > 0) {
           const i = stack[--sp];
           const px = i % PW, py = (i - px) / PW;
@@ -638,6 +665,8 @@ export class Vision {
           if (depth !== null) { const dv = depth[i]; if (dv > c.depth) { c.depth = dv; c.dsx = px; c.dsy = py; c.dn = 1; } else if (dv === c.depth && dv > 0) { c.dsx += px; c.dsy += py; c.dn++; } }
           if (scan !== null && !c.edge) { const a = scan[py * 2]; if (a < 0 || px < a || px > scan[py * 2 + 1]) c.edge = true; }
           if (dark !== null && dark[i]) c.dk++;
+          if (cut !== null && ((px > 0 && cut[i - 1]) || (px < PW - 1 && cut[i + 1]) || (py > 0 && cut[i - PW]) || (py < PH - 1 && cut[i + PW]))) c.ct++;
+          if (hole !== null && hole[i]) c.hf++;
           if (px < c.minx) c.minx = px; if (px > c.maxx) c.maxx = px;
           if (py < c.miny) c.miny = py;
           if (py > c.maxy) { c.maxy = py; c.bxsum = px; c.bxn = 1; } else if (py === c.maxy) { c.bxsum += px; c.bxn++; }
@@ -740,7 +769,7 @@ export class Vision {
         if (d && r && B[j + W + 1] === 1) { B[j + W + 1] = 2; stack[sp++] = j + W + 1; }
       }
       if (Math.hypot(maxx - minx + 1, maxy - miny + 1) >= THIN_LONG * 2 * R * rs[Math.round(sy / n)]) {
-        for (let k = 0; k < n; k++) mask[list[k]] = 0;
+        for (let k = 0; k < n; k++) { mask[list[k]] = 0; this.cutMask[list[k]] = 1; }
         removed += n;
       }
     }
@@ -748,17 +777,18 @@ export class Vision {
   }
 
   /**
-   * 퍽 마스크의 작은 구멍 메우기 (테두리 x0..x1 × y0..y1 안, 읽은 px). 벽 = 퍽 색 + 잇는 점(br 2: 고른 블레이드가 아닌 테이프 색).
+   * 퍽 마스크의 작은 구멍 메우기 (테두리 x0..x1 × y0..y1 안, 읽은 px). 벽 = 퍽 색 + 테이프 색(br 2: 잇는 점, br 3: 고른 블레이드).
    * 테두리에서 시작해 벽을 넘지 않고 닿는 빈 곳은 바깥이고, 닿지 못한 빈 곳이 구멍이다. 구멍마다
    *  - 그 자리 퍽 넓이의 HOLE_MAX 배 이하이고, 가늘고 길지 않으며 (테두리 짧은 변이 긴 변의 HOLE_ROUND 배 이상)
-   *  - 둘레의 절반 이상이 퍽 색이며 (샤프트 테이프 점으로 둘러싸인 바닥은 아님)
-   *  - 고른 블레이드(br 3)가 섞이지 않았으면
-   * 퍽 마스크에 칠한다. 반환: 메운 픽셀 수
+   *  - 둘레의 절반 이상이 퍽 색이면 (샤프트 테이프 점·블레이드로 둘러싸인 바닥은 아님)
+   * 퍽 마스크에 칠한다 (벽인 블레이드 픽셀은 칠하지 않는다). 반환: 메운 픽셀 수.
+   * 블레이드도 벽: 2026-12-04 녹화 — 로고 퍽이 블레이드에 붙으면 블레이드가 고리를 끊어 로고 구멍이 블레이드를 타고 바깥과 이어져
+   * 메워지지 않았고, 고리만 남은 퍽이 가는 줄로 지워져 퍽 대신 샤프트 아래 끝을 퍽으로 잡았다
    */
   _fillHoles(W, x0, y0, x1, y1, R, rs, br) {
     const mask = this.puckMask, L = this.dtB, stack = this.stack, list = this.list;
     // L: 0 벽, 1 빈 곳, 2 바깥, 3 지금 재는 구멍
-    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * W + x0; x <= x1; x++, i++) L[i] = mask[i] || (br !== null && br[i] === 2) ? 0 : 1;
+    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * W + x0; x <= x1; x++, i++) L[i] = mask[i] || (br !== null && br[i] >= 2) ? 0 : 1;
     let sp = 0;
     const out = (k) => { if (L[k] === 1) { L[k] = 2; stack[sp++] = k; } };
     for (let x = x0; x <= x1; x++) { out(y0 * W + x); out(y1 * W + x); }
@@ -772,20 +802,19 @@ export class Vision {
     const hole = (k) => { const v = L[k]; if (v === 1) { L[k] = 3; stack[sp++] = k; } else if (v === 0) { if (mask[k]) onP++; else onB++; } };
     for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1, i = y * W + x; x < x1; x++, i++) {
       if (L[i] !== 1) continue;
-      let n = 0, blade = false, minx = x, maxx = x, miny = y, maxy = y;
+      let n = 0, minx = x, maxx = x, miny = y, maxy = y;
       onP = 0; onB = 0; sp = 0; stack[sp++] = i; L[i] = 3;
       while (sp > 0) {
         const j = stack[--sp], jx = j % W, jy = (j - jx) / W;
         list[n++] = j;
         if (jx < minx) minx = jx; if (jx > maxx) maxx = jx; if (jy < miny) miny = jy; if (jy > maxy) maxy = jy;
-        if (br !== null && br[j] === 3) blade = true;
         hole(j - 1); hole(j + 1); hole(j - W); hole(j + W);
       }
       // 가늘고 긴 틈(샤프트와 그 그림자가 나란히 달리다 둘러싼 틈)은 메우지 않는다: 메우면 두 줄이 두꺼운 띠가 되어 남는다.
       // 한두 픽셀 구멍(로고 글자·반사·잡음)은 메운다 — 녹화에서 퍽 고리를 끊는 대부분이 이것
       const pa = Math.PI * (R * rs[y]) ** 2, bw = maxx - minx + 1, bh = maxy - miny + 1;
-      if (!blade && n <= HOLE_MAX * pa && Math.min(bw, bh) >= HOLE_ROUND * Math.max(bw, bh) && onP >= onB) {
-        for (let k = 0; k < n; k++) mask[list[k]] = 1;
+      if (n <= HOLE_MAX * pa && Math.min(bw, bh) >= HOLE_ROUND * Math.max(bw, bh) && onP >= onB) {
+        for (let k = 0; k < n; k++) { mask[list[k]] = 1; this.holeMask[list[k]] = 1; }
         filled += n;
       }
     }
@@ -1616,6 +1645,8 @@ export function mergeClose(comps, gap) {
         const a = comps[i], c = comps[j];
         if (a.minx > c.maxx + gap || c.minx > a.maxx + gap || a.miny > c.maxy + gap || c.miny > a.maxy + gap) continue;
         if (a.darkFrac !== undefined || c.darkFrac !== undefined) a.darkFrac = ((a.darkFrac ?? 1) * a.area + (c.darkFrac ?? 1) * c.area) / (a.area + c.area);
+        if (a.ct !== undefined || c.ct !== undefined) a.ct = (a.ct || 0) + (c.ct || 0);
+        if (a.hf !== undefined || c.hf !== undefined) a.hf = (a.hf || 0) + (c.hf || 0);
         a.area += c.area; a.sx += c.sx; a.sy += c.sy;
         if (a.sxx !== undefined && c.sxx !== undefined) { a.sxx += c.sxx; a.syy += c.syy; a.sxy += c.sxy; }
         if (c.depth > (a.depth || 0)) { a.depth = c.depth; a.dcx = c.dcx; a.dcy = c.dcy; a.dn = c.dn; }

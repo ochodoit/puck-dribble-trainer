@@ -69,21 +69,19 @@
           <p class="h-lead">휴대폰 카메라가 진짜 퍽을 따라가는 무료 하키 게임. 설치도, 특별한 장비도 필요 없어요.</p>
           <p class="h-cta"><a class="h-btn" href="/play/">무료로 시작하기</a><a class="h-link" href="#how">어떻게 하나요?</a></p>
         </div>
-        <figure class="h-scene">
-          <div class="h-screen"><canvas data-demo width="640" height="400" role="img" aria-label="아케이드 게임 미리 보기: 내려오는 검은 퍽을 피하고 코인을 모으는 빨간 퍽"></canvas><span class="h-tag h-tag-screen"><i aria-hidden="true"></i>화면의 내 퍽</span></div>
-          <div class="h-floor">
-        <svg viewBox="0 0 600 130" aria-hidden="true">
-          <path d="M10 106H590" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2"/>
-          <g data-floor-puck><g transform="translate(-150 -62) scale(1.6)">
-            <path d="M228 22L272 80" stroke="#F4F1EA" stroke-width="5" stroke-linecap="round"/>
-            <path d="M272 80q6 10 22 12l40 2" stroke="#F4F1EA" stroke-width="9" stroke-linecap="round" fill="none"/>
-            <path d="M302 86h20M300 93h20" stroke="#121A2A" stroke-width="2"/>
-            <path d="M200 78h-26M196 88h-34M200 98h-22" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
-            <ellipse cx="232" cy="96" rx="24" ry="9" fill="#E03C31"/><path d="M208 96v-6h48v6" fill="#B92A21"/><ellipse cx="232" cy="90" rx="24" ry="9" fill="#E03C31"/>
-          </g></g>
-        </svg>
-        <span class="h-tag h-tag-floor"><i aria-hidden="true"></i>바닥의 진짜 퍽</span>
-      </div>
+        <figure class="h-try" data-try data-play="/play/" data-pts="점" data-laps="바퀴">
+          <div class="h-screen">
+            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7가지 게임 미리 해 보기: 마우스나 손가락으로 퍽을 움직여요"></canvas>
+            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+            <button type="button" class="h-try-start" data-try-start><span class="m">마우스로 해 보기</span><span class="t">손가락으로 해 보기</span></button>
+            <div class="h-try-end" data-try-end hidden>
+              <p class="h-try-done">미리 해 보기 끝!</p>
+              <p class="h-try-final" data-try-final></p>
+              <p class="h-try-acts"><a class="h-btn" data-try-real href="/play/">카메라로 진짜 하기 →</a><button type="button" class="h-link" data-try-again>다시 하기</button></p>
+            </div>
+          </div>
+          <div class="h-try-modes" role="group" aria-label="게임 고르기"><button type="button" data-mode="arcade" data-what="내려오는 빨간 퍽을 좌우로 피하며 코인을 모읍니다." aria-pressed="true"><span>01</span>아케이드</button><button type="button" data-mode="obstacle" data-what="네 변에서 날아오는 빨간 퍽을 피합니다." aria-pressed="false"><span>02</span>퍽 피하기</button><button type="button" data-mode="wide" data-what="좌우 끝까지 넓게 움직이는 훈련 3가지를 이어서 합니다." aria-pressed="false"><span>03</span>와이드 드리블</button><button type="button" data-mode="figure8" data-what="두 콘 사이를 8자로 돌며 게이트를 통과합니다." aria-pressed="false"><span>04</span>8자 드리블</button><button type="button" data-mode="quick" data-what="플레이어 기준 3시(오른쪽)·12시(앞쪽 끝)·9시(왼쪽) 방향 박스에서 차례로, 고른 시간(1·3·5분)씩 최대한 빠르게 좌우로 터치합니다." aria-pressed="false"><span>05</span>퀵 핸즈</button><button type="button" data-mode="reaction" data-what="아무 데나 나타나는 타겟으로 최대한 빨리 퍽을 가져갑니다." aria-pressed="false"><span>06</span>반응 타겟</button><button type="button" data-mode="free" data-what="번호 포인트로 나만의 코스를 만들고 한 바퀴마다 시간을 잽니다." aria-pressed="false"><span>07</span>자유 연습</button></div>
+          <figcaption class="h-try-what"><b data-try-what>내려오는 빨간 퍽을 좌우로 피하며 코인을 모읍니다.</b><small>여기서는 마우스나 손가락이 퍽이에요. 진짜 게임에서는 카메라가 바닥의 퍽을 따라가요.</small></figcaption>
         </figure>
       </div>
     </section>

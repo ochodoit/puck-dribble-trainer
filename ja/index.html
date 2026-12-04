@@ -66,21 +66,19 @@
           <p class="h-lead">スマホのカメラが本物のパックを追いかける、無料のホッケーゲーム。インストールも特別な道具もいりません。</p>
           <p class="h-cta"><a class="h-btn" href="/ja/play/">無料ではじめる</a><a class="h-link" href="#how">どうやって遊ぶの？</a></p>
         </div>
-        <figure class="h-scene">
-          <div class="h-screen"><canvas data-demo width="640" height="400" role="img" aria-label="アーケードのプレビュー：赤いパックが落ちてくる黒いパックをよけてコインを集める"></canvas><span class="h-tag h-tag-screen"><i aria-hidden="true"></i>画面の自分のパック</span></div>
-          <div class="h-floor">
-        <svg viewBox="0 0 600 130" aria-hidden="true">
-          <path d="M10 106H590" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2"/>
-          <g data-floor-puck><g transform="translate(-150 -62) scale(1.6)">
-            <path d="M228 22L272 80" stroke="#F4F1EA" stroke-width="5" stroke-linecap="round"/>
-            <path d="M272 80q6 10 22 12l40 2" stroke="#F4F1EA" stroke-width="9" stroke-linecap="round" fill="none"/>
-            <path d="M302 86h20M300 93h20" stroke="#121A2A" stroke-width="2"/>
-            <path d="M200 78h-26M196 88h-34M200 98h-22" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
-            <ellipse cx="232" cy="96" rx="24" ry="9" fill="#E03C31"/><path d="M208 96v-6h48v6" fill="#B92A21"/><ellipse cx="232" cy="90" rx="24" ry="9" fill="#E03C31"/>
-          </g></g>
-        </svg>
-        <span class="h-tag h-tag-floor"><i aria-hidden="true"></i>床の本物のパック</span>
-      </div>
+        <figure class="h-try" data-try data-play="/ja/play/" data-pts="点" data-laps="周">
+          <div class="h-screen">
+            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7つのゲームをお試し：マウスや指でパックを動かせます"></canvas>
+            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+            <button type="button" class="h-try-start" data-try-start><span class="m">マウスで遊んでみる</span><span class="t">指で遊んでみる</span></button>
+            <div class="h-try-end" data-try-end hidden>
+              <p class="h-try-done">お試し終了！</p>
+              <p class="h-try-final" data-try-final></p>
+              <p class="h-try-acts"><a class="h-btn" data-try-real href="/ja/play/">カメラで本番に挑戦 →</a><button type="button" class="h-link" data-try-again>もう一回</button></p>
+            </div>
+          </div>
+          <div class="h-try-modes" role="group" aria-label="ゲームを選ぶ"><button type="button" data-mode="arcade" data-what="上から落ちてくる赤いパックを左右によけながら、コインを集めます。" aria-pressed="true"><span>01</span>アーケード</button><button type="button" data-mode="obstacle" data-what="四方から飛んでくる赤いパックをよけます。" aria-pressed="false"><span>02</span>パックよけ</button><button type="button" data-mode="wide" data-what="左右の端まで大きく動かす3つのドリルを続けて行います。" aria-pressed="false"><span>03</span>ワイドドリブル</button><button type="button" data-mode="figure8" data-what="2つのコーンのまわりを8の字に回りながら、ゲートを通過します。" aria-pressed="false"><span>04</span>8の字ドリブル</button><button type="button" data-mode="quick" data-what="プレーヤーから見て3時（右）・12時（前の奥）・9時（左）の方向にあるボックスで順番に、選んだ時間（1・3・5分）ずつ、できるだけ速く左右にタッチします。" aria-pressed="false"><span>05</span>クイックハンズ</button><button type="button" data-mode="reaction" data-what="あちこちに現れるターゲットへ、できるだけ速くパックを運びます。" aria-pressed="false"><span>06</span>リアクションターゲット</button><button type="button" data-mode="free" data-what="番号つきのポイントで自分だけのコースを作り、1周ごとにタイムを計ります。" aria-pressed="false"><span>07</span>フリー練習</button></div>
+          <figcaption class="h-try-what"><b data-try-what>上から落ちてくる赤いパックを左右によけながら、コインを集めます。</b><small>ここではマウスや指がパックの代わり。本番ではカメラが床の本物のパックを追いかけます。</small></figcaption>
         </figure>
       </div>
     </section>

@@ -1,90 +1,220 @@
-// 하키 허브 첫 화면의 미니 게임 (아케이드 미리 보기): 화면 속 빨간 퍽이 내려오는 검은 퍽을 피하고 노란 코인을 모은다.
-// 바닥 그림의 진짜 퍽(data-floor-puck)도 같은 좌우 위치로 움직여 '바닥의 퍽 = 화면의 퍽'을 보여 준다.
-// 첫 화면에서 움직이는 것은 이것 하나 — 화면 밖이거나 탭이 숨으면 멈추고, '동작 줄이기' 설정이면 한 장면만 그린다.
-// 진짜 게임 코드는 불러오지 않는다 (첫 화면을 가볍게)
-const C = { paper: '#F4F1EA', paper2: '#EAE5D9', ink: '#161616', red: '#E03C31', yellow: '#FFC72C', mute: '#8C877C' };
+// 하키 허브 첫 화면: 7가지 게임 미리 해 보기. 진짜 게임 코드(game.js·render.js·tracker.js)를 그대로 쓰고,
+// 카메라 대신 마우스·손가락(또는 화살표 키)이 퍽이다 — 게임 화면의 '카메라 없이 체험'(mouse-input.js)과 같은 방식.
+//  - 기다리는 동안: 자동으로 퍽을 움직여 고른 게임을 보여 준다 (게임마다 목표를 따라감)
+//  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수와 '카메라로 진짜 하기'
+//  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고, 하는 동안만 화면이 손가락을 잡는다 (touch-action)
+//  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
+import { Game } from './game.js';
+import { FIELD_MARGIN } from './arcade.js';
+import { Renderer, dodgeField, FLOOR_FLIP_MODES } from './render.js';
+import { Tracker } from './tracker.js';
+import { pointerToUV, mouseVisionResult } from './mouse-input.js';
+import { F } from './theme.js';
+import { tr } from './i18n.js';
 
-export function initDemo(canvas, floorPuck) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const W = 640, H = 400, LANE = { l: 44, r: W - 44 }, ZONE = 286, PY = 336, R = 12;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.scale(dpr, dpr);
-  const rand = (a, b) => a + Math.random() * (b - a);
-  let pucks = [], coins = [], pops = [], px = W / 2, vx = 0, score = 0, t = 0, nextPuck = 0, nextCoin = 1.2, lastDir = 0, hitFlash = 0;
+const PW = 320;                                               // 가짜 영상 처리 크기 (가로). 세로는 화면 비율대로
+const DEMO_SEC = { arcade: 30, obstacle: 30, wide: 15, quick: 15 }; // 시간제 게임의 미리 해 보기 시간 (와이드·퀵 핸즈 = 3훈련 × 15초)
+const DEMO_DURATION = { figure8: 30, reaction: 20 };          // 정해진 시간 게임은 짧게
+const COURSE = [{ n: 1, x: 0.22, y: 0.3 }, { n: 2, x: 0.78, y: 0.3 }, { n: 3, x: 0.78, y: 0.72 }, { n: 4, x: 0.22, y: 0.72 }]; // 자유 연습 코스 (경기장 비율)
+const FREE_CYCLES = 3;
+const KEY_STEP = 0.035;                                       // 화살표 키 한 번에 움직이는 거리 (바닥 폭 비율)
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-  function step(dt) {
-    t += dt;
-    if (t > nextPuck) { pucks.push({ x: rand(LANE.l + 16, LANE.r - 16), y: -16, v: rand(150, 190) }); nextPuck = t + rand(0.32, 0.6); }
-    if (t > nextCoin) { coins.push({ x: rand(LANE.l + 30, LANE.r - 30), y: -16, v: 150 }); nextCoin = t + rand(1.6, 2.6); }
-    for (const p of pucks) p.y += p.v * dt;
-    for (const c of coins) c.y += c.v * dt;
-    // 빨간 퍽: 가까운 코인을 향하고, 바로 위 검은 퍽은 피한다 (사람이 하는 것처럼 조금 늦게)
-    const coin = coins.filter((c) => c.y < PY && c.y > 40).sort((a, b) => b.y - a.y)[0];
-    let target = coin ? coin.x : W / 2 + Math.sin(t * 0.9) * 170;
-    for (const p of pucks) {
-      const dy = PY - p.y;
-      if (dy > 0 && dy < 120 && Math.abs(p.x - px) < 46) target = px + (px < p.x ? -90 : 90);
-    }
-    target = Math.max(LANE.l + R + 6, Math.min(LANE.r - R - 6, target));
-    vx += ((target - px) * 9 - vx * 5) * dt;
-    const dir = Math.sign(vx);
-    if (dir && lastDir && dir !== lastDir && Math.abs(vx) > 40) score += 1; // 방향을 바꾸면 터치
-    if (dir) lastDir = dir;
-    px += vx * dt;
-    coins = coins.filter((c) => {
-      if (Math.hypot(c.x - px, c.y - PY) < R + 11) { score += 10; pops.push({ x: c.x, y: c.y, a: 1 }); return false; }
-      return c.y < H + 20;
-    });
-    pucks = pucks.filter((p) => {
-      if (Math.hypot(p.x - px, p.y - PY) < R + 10) { hitFlash = 0.35; return false; }
-      return p.y < H + 20;
-    });
-    for (const p of pops) { p.y -= 40 * dt; p.a -= dt * 1.2; }
-    pops = pops.filter((p) => p.a > 0);
-    hitFlash = Math.max(0, hitFlash - dt);
+export function initDemo(root) {
+  const canvas = root.querySelector('canvas[data-try-canvas]');
+  if (!canvas?.getContext) return;
+  const $ = (s) => root.querySelector(s);
+  const hud = $('[data-try-hud]'), startBtn = $('[data-try-start]'), end = $('[data-try-end]');
+  const modeBtns = [...root.querySelectorAll('[data-mode]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 캔버스 글꼴: 첫 화면에 이미 받은 글꼴로 (게임 화면의 Fraunces·Poppins 는 여기서 받지 않는다)
+  const css = getComputedStyle(document.documentElement);
+  const hd = css.getPropertyValue('--hd').trim();
+  if (hd) { F.display = hd; F.sans = `system-ui, -apple-system, "Segoe UI", ${hd}`; }
+
+  const game = new Game(null);
+  const tracker = new Tracker();
+  const renderer = new Renderer(canvas);
+  renderer.topInset = 0; renderer.wash = 1; renderer.puckAlpha = 1;
+  Object.assign(game.arcade, { wash: 1, puckAlpha: 1, idleAutoStart: false, flipY: true });
+  game.course = { points: COURSE.map((p) => ({ ...p })), reach: 0.04, cycles: FREE_CYCLES };
+  // 앞뒤 방향은 게임 화면의 기본값과 같게 (와이드만 그대로, 나머지는 위아래 반대) — 마우스 좌표는 pointerToUV 가 되돌려 맞춘다
+  game.onModeChange = () => { game.arcade.flipY = true; game.plane.flip = game.mode.id !== 'wide'; };
+
+  let modeId = modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode || 'arcade';
+  let state = 'attract';       // attract(자동) | play(내가) | end(점수 화면)
+  let switching = false;       // 게임을 바꾸며 멈출 때는 끝난 화면을 띄우지 않는다
+  let client = null;           // 마지막 포인터 자리 (화면 px)
+  let cur = { u: 0.5, v: 0.5 };   // 지금 퍽 자리 (바닥 비율)
+  let base = { u: 0.5, v: 0.5 };  // 자동 움직임의 기준 자리 (퀵 핸즈는 여기에 좌우 흔들기를 더한다)
+  let t = 0, last = 0, raf = 0, onScreen = true, restartAt = 0, hudAt = 0, PH = 200;
+
+  function layout() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    renderer.resize(r.width, r.height);
+    PH = Math.round(PW * (r.height / r.width));
+    game.arcade.aspect = r.height / r.width;
+    const f = dodgeField(canvas.width, canvas.height, 0);
+    game.plane = { A: f.h / f.w, flip: game.mode.id !== 'wide' };
   }
 
-  function draw() {
-    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = C.paper2; ctx.fillRect(0, 0, LANE.l, H); ctx.fillRect(LANE.r, 0, W - LANE.r, H);
-    ctx.strokeStyle = 'rgba(22,22,22,0.35)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(LANE.l, 0); ctx.lineTo(LANE.l, H); ctx.moveTo(LANE.r, 0); ctx.lineTo(LANE.r, H); ctx.moveTo(LANE.l, ZONE); ctx.lineTo(LANE.r, ZONE); ctx.stroke();
-    if (hitFlash > 0) { ctx.fillStyle = `rgba(224,60,49,${hitFlash * 0.25})`; ctx.fillRect(LANE.l, ZONE, LANE.r - LANE.l, H - ZONE); }
-    for (const c of coins) {
-      ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c.x, c.y, 8, 0, Math.PI * 2); ctx.stroke();
+  /** 마우스와 같이: 튀지 않는 측정이라 매 프레임 새로 잡은 것처럼 넣는다 (game 화면 stepMouse 와 같음) */
+  function feed(m, now) {
+    if (tracker.pos) {
+      const dt = tracker.lastTime ? Math.max(1e-3, Math.min(0.1, (now - tracker.lastTime) / 1000)) : 1 / 60;
+      tracker.vel = { x: (m.u - tracker.pos.x) / dt, y: (m.v - tracker.pos.y) / dt };
+      tracker.pos = { x: m.u - tracker.vel.x * dt, y: m.v - tracker.vel.y * dt };
     }
-    ctx.fillStyle = C.ink;
-    for (const p of pucks) { ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI * 2); ctx.fill(); }
-    // 내 퍽 + 짧은 궤적
-    ctx.strokeStyle = 'rgba(224,60,49,0.25)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(px - vx * 0.08, PY); ctx.lineTo(px, PY); ctx.stroke();
-    ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(px, PY, R, 0, Math.PI * 2); ctx.fill();
-    ctx.font = '700 15px Poppins, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-    for (const p of pops) { ctx.fillStyle = `rgba(22,22,22,${p.a})`; ctx.fillText('+10', p.x + 10, p.y - 16); }
-    ctx.fillStyle = C.ink; ctx.font = '800 26px "Bricolage Grotesque", Poppins, system-ui, sans-serif';
-    ctx.fillText(String(score), LANE.l + 14, 26);
-    ctx.fillStyle = C.mute; ctx.font = '600 11px Poppins, system-ui, sans-serif';
-    ctx.fillText('SCORE', LANE.l + 14, 48);
-    if (floorPuck) floorPuck.setAttribute('transform', `translate(${50 + ((px - W / 2) / (LANE.r - LANE.l)) * 300} 0)`);
+    tracker.update({ u: m.u, v: m.v }, now);
   }
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  if (still.matches) { for (let i = 0; i < 180; i++) step(1 / 60); draw(); return; }
-  let on = true, last = 0, raf = 0;
-  const loop = (now) => {
-    raf = 0;
-    if (!on || document.hidden) return;
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
-    last = now;
-    step(dt); draw();
-    raf = requestAnimationFrame(loop);
+  const pointerCtx = () => ({
+    view: canvas, canvas, game, topInset: 0, floorMap: null, PW, PH,
+    puckFlip: renderer.view === 'floor' && FLOOR_FLIP_MODES.has(game.mode.id) && game.plane.flip,
+    modeOpen: false, resultOpen: false,
+  });
+
+  /** 게임 시작 (as: 'attract' 자동 | 'play' 내가) */
+  /** 카메라로 진짜 하기: 고른 게임의 도전 링크 (자유 연습은 그냥 게임) */
+  const setReal = (id) => { $('[data-try-real]').href = id === 'free' ? root.dataset.play : `${root.dataset.play}?ch=${id}.60.normal`; };
+
+  function begin(id, as) {
+    switching = true;
+    if (game.running) game.stop('manual');
+    switching = false;
+    modeId = id;
+    setReal(id);
+    game.playSeconds = DEMO_SEC[id] || 60;
+    game.setMode(id);
+    if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: DEMO_DURATION[id] }; game.resetState(); }
+    layout();
+    state = as;
+    root.classList.toggle('is-playing', as === 'play');
+    end.hidden = true;
+    startBtn.hidden = as === 'play';
+    hud.hidden = as !== 'play';
+    tracker.reset();
+    base = { u: 0.5, v: 0.5 }; cur = { ...base };
+    const now = performance.now();
+    feed(cur, now - 16); feed(cur, now);
+    game.start(tracker, { handsFree: true }); // 가운데 원 3초 대기 없이 바로
+    t = 0;
+    wake();
+  }
+
+  game.onEnd = () => {
+    if (switching) return;
+    if (state === 'attract') { restartAt = performance.now() + 1400; return; }
+    state = 'end';
+    root.classList.remove('is-playing');
+    hud.hidden = true;
+    const laps = game.mode.id === 'free';
+    const n = laps ? game.stats.laps || 0 : game.shownScore;
+    const fin = $('[data-try-final]');
+    fin.textContent = String(n);
+    const unit = document.createElement('small'); unit.textContent = laps ? root.dataset.laps : root.dataset.pts;
+    fin.append(unit);
+    end.hidden = false;
   };
-  const start = () => { if (!raf && on && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } };
-  new IntersectionObserver(([e]) => { on = e.isIntersecting; start(); }).observe(canvas);
-  document.addEventListener('visibilitychange', start);
-  draw();
-  start();
+
+  /** 자동 움직임: 게임마다 지금 목표를 따라간다 (사람이 하는 속도로) */
+  function steer(dt) {
+    const g = game, A = g.plane.A, id = g.mode.id;
+    const uv = (x, y) => ({ u: x, v: g.plane.flip ? 1 - y / A : y / A });
+    let tg = null, speed = 0.9, wiggle = 0;
+    if (id === 'arcade') {
+      // 가까운 코인 쪽으로, 바로 위에서 떨어지는 퍽은 옆으로 피한다
+      const a = g.arcade, M = FIELD_MARGIN;
+      const ax = a.avatar ? a.avatar.x : 0.5, ay = a.avatar ? a.avatar.y : a.zoneTop + a.zoneH / 2;
+      const coin = a.pickups.filter((p) => p.y < ay).sort((p, q) => q.y - p.y)[0];
+      let x = coin ? coin.x : 0.5 + 0.34 * Math.sin(t * 0.9);
+      for (const o of a.obstacles) { const dy = ay - o.y; if (dy > 0 && dy < 0.32 && Math.abs(o.x - ax) < o.r + 0.08) x = ax + (ax < o.x ? -0.24 : 0.24); }
+      tg = { u: clamp01((x - M) / (1 - 2 * M)), v: 0.5 + 0.22 * Math.sin(t * 0.8) };
+      speed = 1.4;
+    } else if (id === 'obstacle') {
+      tg = { u: 0.5 + 0.3 * Math.cos(t * 0.9), v: 0.5 + 0.28 * Math.sin(t * 1.3) };
+    } else if (id === 'figure8') {
+      const w = g.waypoints[g.wpIndex]; if (w) tg = uv(w.x, w.y); speed = 0.75;
+    } else if (id === 'reaction') {
+      const w = g.targets[0]; if (w) tg = uv(w.x, w.y); speed = 1.1;
+    } else if (id === 'free') {
+      const p = g.course.points[g.courseIdx % g.course.points.length]; if (p) tg = uv(p.x, p.y * A); speed = 0.8;
+    } else if (id === 'wide') {
+      const z = g.zones.find((zz) => zz.active) || g.zones.find((zz) => zz.hold); if (z) tg = uv(z.x, z.y); speed = 1.3;
+    } else if (id === 'quick') {
+      const z = g.zones[0]; if (z) { tg = uv(z.x, z.y); wiggle = z.w * 0.28; } speed = 1.2;
+    }
+    if (tg) {
+      const dx = tg.u - base.u, dy = tg.v - base.v, d = Math.hypot(dx, dy), step = speed * dt;
+      if (d > step) { base.u += (dx / d) * step; base.v += (dy / d) * step; } else { base.u = tg.u; base.v = tg.v; }
+      if (wiggle && d < 0.04) return { u: clamp01(base.u + Math.sin(t * 12) * wiggle), v: base.v };
+    }
+    return { ...base };
+  }
+
+  function updateHud(now) {
+    if (hud.hidden || now - hudAt < 120) return;
+    hudAt = now;
+    const time = $('[data-try-time]'), say = $('[data-try-say]'), score = $('[data-try-score]');
+    if (game.limit > 0) { const s = Math.ceil(game.timeLeft); time.textContent = `0:${String(Math.min(59, s)).padStart(2, '0')}`; }
+    else time.textContent = `${game.stats.laps || 0}/${FREE_CYCLES} ${root.dataset.laps}`;
+    say.textContent = game.instruction ? tr(game.instruction) : '';
+    score.textContent = `${game.mode.id === 'free' ? game.stats.reached || 0 : game.shownScore} ${game.mode.id === 'free' ? '' : root.dataset.pts}`.trim();
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!onScreen || document.hidden) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now; t += dt;
+    if (state === 'attract') cur = steer(dt);
+    else if (state === 'play' && client) cur = pointerToUV(client.x, client.y, pointerCtx());
+    if (state !== 'end') feed(cur, now);
+    game.update(dt, tracker, now);
+    renderer.draw({ vision: mouseVisionResult(PW, PH, cur), puck: tracker, game, procSize: { PW, PH }, now });
+    updateHud(now);
+    if (state === 'attract' && !game.running && now > restartAt) begin(modeId, 'attract');
+    if (state === 'end' && !game.effects.length) return; // 점수 화면: 남은 효과가 끝나면 멈춘다
+    if (reduce && state === 'attract') return;           // 동작 줄이기: 자동 움직임 없이 한 장면
+    wake();
+  }
+  function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  // ---- 조작 ----
+  const play = () => { client = null; begin(modeId, 'play'); canvas.focus({ preventScroll: true }); };
+  startBtn.addEventListener('click', play);
+  $('[data-try-again]').addEventListener('click', play);
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'play') { begin(modeId, 'play'); }
+    client = { x: e.clientX, y: e.clientY };
+    if (e.pointerType !== 'mouse') canvas.setPointerCapture?.(e.pointerId); // 손가락이 화면 밖으로 나가도 계속
+  });
+  addEventListener('pointermove', (e) => { if (state === 'play' && (e.pointerType === 'mouse' || canvas.hasPointerCapture?.(e.pointerId))) client = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  canvas.addEventListener('keydown', (e) => {
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === 'Enter' || e.key === ' ') { if (state !== 'play') { e.preventDefault(); play(); } return; }
+    if (!k || state !== 'play') return;
+    e.preventDefault();
+    // 화살표: 화면에서 보이는 방향대로 (위아래가 뒤집힌 게임은 v 를 반대로)
+    const flipV = game.mode.id === 'arcade' ? game.arcade.flipY : game.mode.id !== 'wide' && game.plane.flip;
+    client = null;
+    cur = { u: clamp01(cur.u + k[0] * KEY_STEP), v: clamp01(cur.v + k[1] * KEY_STEP * (flipV ? -1 : 1)) };
+  });
+  for (const b of modeBtns) {
+    b.addEventListener('click', () => {
+      modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      $('[data-try-what]').textContent = b.dataset.what;
+      begin(b.dataset.mode, state === 'play' ? 'play' : 'attract');
+    });
+  }
+
+  // 화면 크기가 바뀌면 경기장 비율도 (휴대폰 회전 등)
+  new ResizeObserver(() => { layout(); wake(); }).observe(canvas);
+  // 첫 화면이 안 보이면 멈춤
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(canvas);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+  begin(modeId, 'attract');
 }

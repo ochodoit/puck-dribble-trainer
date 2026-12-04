@@ -78,26 +78,28 @@ export function buildHub(h) {
       <circle cx="970" cy="180" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/><circle cx="970" cy="420" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/>
       <circle cx="230" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="230" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/>
     </svg>`;
-  // 바닥 장면: 스틱과 진짜 퍽. 퍽(data-floor-puck)은 src/hub-demo.js 가 화면 속 빨간 퍽과 같이 좌우로 움직인다 (바닥의 퍽 = 화면의 점)
-  const floor = (u) => `<div class="h-floor">
-        <svg viewBox="0 0 600 130" aria-hidden="true">
-          <path d="M10 106H590" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2"/>
-          <g data-floor-puck><g transform="translate(-150 -62) scale(1.6)">
-            <path d="M228 22L272 80" stroke="#F4F1EA" stroke-width="5" stroke-linecap="round"/>
-            <path d="M272 80q6 10 22 12l40 2" stroke="#F4F1EA" stroke-width="9" stroke-linecap="round" fill="none"/>
-            <path d="M302 86h20M300 93h20" stroke="#121A2A" stroke-width="2"/>
-            <path d="M200 78h-26M196 88h-34M200 98h-22" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
-            <ellipse cx="232" cy="96" rx="24" ry="9" fill="#E03C31"/><path d="M208 96v-6h48v6" fill="#B92A21"/><ellipse cx="232" cy="90" rx="24" ry="9" fill="#E03C31"/>
-          </g></g>
-        </svg>
-        <span class="h-tag h-tag-floor"><i aria-hidden="true"></i>${esc(u.sceneFloor)}</span>
-      </div>`;
   const accent = ([a, b, c]) => `${esc(a)}${/[a-z]$/i.test(a) ? ' ' : ''}<em>${esc(b)}</em>${esc(c)}`;
   for (const lang of LANGS) {
     const u = HUB[lang], v = HERO_VIDEO, play = pathOf(lang, 'play');
     const screen = v.src
       ? `<video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.demoLabel)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video>`
-      : `<canvas data-demo width="640" height="400" role="img" aria-label="${esc(u.demoLabel)}"></canvas>`;
+      : null;
+    // 7가지 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리
+    const firstLine = (s) => s.split(/(?<=[.!?。！])s*/)[0];
+    const tryBox = `<figure class="h-try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
+          <div class="h-screen">
+            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
+            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+            <button type="button" class="h-try-start" data-try-start><span class="m">${esc(u.tryStart[0])}</span><span class="t">${esc(u.tryStart[1])}</span></button>
+            <div class="h-try-end" data-try-end hidden>
+              <p class="h-try-done">${esc(u.tryDone)}</p>
+              <p class="h-try-final" data-try-final></p>
+              <p class="h-try-acts"><a class="h-btn" data-try-real href="${play}">${esc(u.tryReal)} →</a><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
+            </div>
+          </div>
+          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(firstLine(g[lang].what))}" aria-pressed="${i ? 'false' : 'true'}"><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}</div>
+          <figcaption class="h-try-what"><b data-try-what>${esc(firstLine(GAMES[0][lang].what))}</b><small>${esc(u.tryNote)}</small></figcaption>
+        </figure>`;
     const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
     const reads = byLang[lang].slice(0, 3);
     const games = GAMES.map((g, i) => {
@@ -113,10 +115,7 @@ export function buildHub(h) {
           <p class="h-lead">${esc(u.lead)}</p>
           <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
         </div>
-        <figure class="h-scene">
-          <div class="h-screen">${screen}<span class="h-tag h-tag-screen"><i aria-hidden="true"></i>${esc(u.sceneScreen)}</span></div>
-          ${floor(u)}
-        </figure>
+        ${screen ? `<figure class="h-try"><div class="h-screen">${screen}</div></figure>` : tryBox}
       </div>
     </section>
     <section class="h-how" id="how" aria-labelledby="how-h">

@@ -2103,6 +2103,55 @@
       const iq = insetQuad([[0, 0], [10, 0], [10, 10], [0, 10]], 1), iq2 = insetQuad([[0, 0], [0, 10], [10, 10], [10, 0]], 1);
       const near = (a, b) => a.every(([x, y], i) => Math.abs(x - b[i][0]) < 1e-9 && Math.abs(y - b[i][1]) < 1e-9);
       check('SH11 insetQuad moves every edge inward', near(iq, [[1, 1], [9, 1], [9, 9], [1, 9]]) && near(iq2, [[1, 1], [1, 9], [9, 9], [9, 1]]), { iq, iq2 });
+      // SH16 2026-12-04 녹화: 로고 퍽(고리)이 블레이드에 붙으면 블레이드가 고리를 끊어, 로고 구멍이 블레이드를 타고 바깥과 이어져 메워지지 않았다
+      //      (고리만 남은 퍽이 가는 줄로 지워지고 샤프트 아래 끝을 퍽으로 잡음). 블레이드도 구멍의 벽: 로고 구멍은 메우고, 블레이드 픽셀은 칠하지 않는다
+      {
+        const vh = new Vision(240), Wh = 80, Hh = 60; vh._ensureCap(Wh * Hh);
+        const mk = vh.puckMask; mk.fill(0); const br = new Uint8Array(Wh * Hh);
+        const cx = 40, cy = 30, Ro = 9, Ri = 5, bladeAt = (x, y) => x >= cx + 3 && x <= 72 && Math.abs(y - cy) <= 6;
+        for (let y = 0; y < Hh; y++) for (let x = 0; x < Wh; x++) {
+          const i = y * Wh + x, d = Math.hypot(x - cx, y - cy);
+          if (bladeAt(x, y)) br[i] = 3; else if (d <= Ro && d > Ri) mk[i] = 1; // 블레이드가 고리의 오른쪽을 덮고 바깥까지 이어짐
+        }
+        const hole = [], blade = [];
+        for (let y = 0; y < Hh; y++) for (let x = 0; x < Wh; x++) { const i = y * Wh + x; if (bladeAt(x, y)) blade.push(i); else if (Math.hypot(x - cx, y - cy) <= Ri) hole.push(i); }
+        const filled = vh._fillHoles(Wh, 0, 0, Wh - 1, Hh - 1, Ro, new Float32Array(Hh).fill(1), br);
+        check('SH16 a logo hole closed off by the blade is filled (blade counts as a wall); the blade itself is not painted as puck',
+          filled === hole.length && hole.every((i) => mk[i] === 1) && blade.every((i) => mk[i] === 0), { filled, hole: hole.length, bladePainted: blade.filter((i) => mk[i]).length });
+      }
+      // SH18 2026-12-04 녹화: 샤프트 아래 끝(블레이드 뒤꿈치에 붙어 굵어진 곳)이 가는 줄 지우기에서 살아남아, 블레이드 앞의 진짜 퍽과 번갈아 잡혀 퍽이 튀었다.
+      //      지운 샤프트에 닿아 있고 블레이드 바로 옆이며 퍽만 한 원이 온전히 들어가지 않는 덩어리 = 샤프트 끝: 점수를 깎고 애매한 조각. 진짜 퍽을 고른다
+      {
+        const B2 = { x0: 600, x1: 760, y0: 430, y1: 458 }, heel2 = { x: B2.x0 + 8, y: B2.y0 + 6 };
+        const mkH = (withPuck) => {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+          c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
+          c.strokeStyle = 'rgb(24,24,26)'; c.lineCap = 'round';
+          c.lineWidth = 20; c.beginPath(); c.moveTo(heel2.x - 30, heel2.y - 40); c.lineTo(heel2.x - 330, heel2.y - 300); c.stroke(); // 샤프트 (가늘어 지워짐)
+          c.lineWidth = 39; c.lineCap = 'butt'; c.beginPath(); c.moveTo(heel2.x, heel2.y); c.lineTo(heel2.x - 36, heel2.y - 46); c.stroke(); // 뒤꿈치 쪽 굵은 끝 (퍽보다 가늘게)
+          c.fillStyle = 'rgb(249,115,22)'; c.beginPath(); c.roundRect(B2.x0, B2.y0, B2.x1 - B2.x0, B2.y1 - B2.y0, 8); c.fill();
+          if (withPuck) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(700, 404, 30, 24, 0, 0, Math.PI * 2); c.fill(); }
+          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+          return out;
+        };
+        const runH = (cv) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(cv, base); return v.process(cv, sT); };
+        const h1 = runH(mkH(true)), h0 = runH(mkH(false));
+        const hos1 = h1.puckCandidates.find((c) => c.hosel), at1 = h1.puck ? +Math.hypot(h1.puck.x - 700 * k, h1.puck.y - 404 * k).toFixed(2) : null;
+        check('SH18 the thick lower end of the shaft at the blade heel is a doubtful piece (score cut); the real puck in front of the blade is chosen',
+          !!hos1 && at1 !== null && at1 < 1.5 && !h1.puck.doubtful && (!h0.puck || (h0.puck.hosel && h0.puck.doubtful)),
+          { hosel: hos1 && [+hos1.cx.toFixed(1), +hos1.cy.toFixed(1), +hos1.area.toFixed(1), +(hos1.depthRatio || 0).toFixed(2), hos1.ct], at1, stick: !!h1.stick, alone: h0.puck && { hosel: h0.puck.hosel, d: h0.puck.doubtful, x: +h0.puck.x.toFixed(1) }, cands: h1.puckCandidates.map((c) => [+c.cx.toFixed(0), +c.cy.toFixed(0), +c.area.toFixed(0), +(c.depthRatio || 0).toFixed(2), c.ct, c.hf]) });
+      }
+      // SH17 2026-12-04 녹화: 퍽이 없는데 영역 테두리에 걸친 큰 어두운 덩어리(영역 밖에서 들어온 손·장갑·스틱 끝, 퍽의 2~3배)를 퍽으로 잡았다.
+      //      테두리에 걸친 후보는 등록한 퍽 넓이의 EDGE_AREA_MAX(2)배까지만. 테두리에 반쯤 걸친 진짜 퍽은 그대로 (SH10)
+      {
+        const gcv = mkE({ P: { x: 26, y: 400, r: 66 } }), vg = new Vision(240); vg.mirror = false; vg.setSourceSize(W, H); vg.process(gcv, base);
+        const glove = vg.process(gcv, sT), half = runE(mkE({ P: { x: 26, y: 400, r: 30 } }), sT);
+        let gpx = 0; for (let i = 0; i < vg.roi.W * vg.roi.H; i++) if (vg.puckMask[i]) gpx++;
+        const gloveRatio = gpx / (vg.roi.sx * vg.roi.sy) / puckModel.area; // 영역 안에 든 덩어리 넓이 / 등록한 퍽 넓이 (예전 '너무 큼' 3배 아래)
+        check('SH17 a big dark blob across the area edge (a glove or the stick end, 2-3x the puck) is not the puck; a puck half over the edge still is',
+          !glove.puck && gloveRatio > 2 && gloveRatio < 3 && !!half.puck && Math.abs(half.puck.y - 400 * k) < 1.5,
+          { glove: glove.puck && [+glove.puck.x.toFixed(1), +glove.puck.y.toFixed(1), +glove.puck.area.toFixed(1)], gloveRatio: +gloveRatio.toFixed(2), half: half.puck && +half.puck.area.toFixed(1) });
+      }
     }
     // CF) 확실한 자리로만 감점: 퍽이 스틱에 가려진 순간 스틱(샤프트)을 퍽으로 잡아 튄 자리·블레이드로 이은 자리로 콘·날아오는 퍽에 '닿았다'고 하지 않는다
     {
@@ -2780,7 +2829,8 @@
       const slotsRule = listIn(/function myClipSlots\(\) \{\s*return \[([^\]]*)\]/);
       const reasonRe = /d\.reason\.matches\('([^']+)'\)/.exec(rules)?.[1];
       const headWritten = [...Object.keys(CR.clipHead({ id: 'u', nick: 'n', memberNo: 1 }, rep(), 'r')), 'at'].sort().join();
-      const code = rules.replace(/\/\/[^\n]*/g, ''); // 주석 빼고 (주석의 '1)' 같은 번호)
+      // 글자열을 먼저 빼고 주석을 뺀다 (글자열 안의 'https://…' 를 주석으로 읽어 줄 끝 괄호를 지우지 않게. 주석의 '1)' 같은 번호, 정규식 글자열의 괄호도 빠짐)
+      const code = rules.replace(/'(?:[^'\\\n]|\\.)*'/g, "''").replace(/\/\/[^\n]*/g, '');
       const balanced = [['(', ')'], ['[', ']'], ['{', '}']].every(([a, b]) => code.split(a).length === code.split(b).length);
       check('CR8 rules and app agree: profile clipOk (sign-up keys, self update, bool), clip header and part fields, part size, 4 parts, reasons, q fields, 3 slots per member; brackets balance',
         createKeys.includes('clipOk') && selfKeys.includes('clipOk') && rules.includes("(!('clipOk' in d) || d.clipOk is bool)")

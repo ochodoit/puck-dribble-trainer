@@ -1,5 +1,8 @@
 // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록(areas.json) 만들기. tools/build-site.mjs 가 부른다 (h = 그쪽의 도구 모음).
-//  - 허브 /, /en/, /ja/ : 첫 화면 영상(있으면)·이번 주 챌린지·새 칼럼·도구(게임, 레코딩 곧 공개)·내 주변 하키 소식(지역 광고)·소식 받기·처음이라면
+//  - 허브 /, /en/, /ja/ : 한 편의 이야기처럼 — ① 첫 문장 + 사용 장면(바닥의 진짜 퍽이 화면의 퍽을 움직임, src/hub-demo.js) ② 준비 세 걸음
+//    ③ 7가지 게임 ④ 이번 주 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
+//    지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 보인다. 모양은 hub.css
+//  - /news/ : 소식 받기 (나라별 동의), ?topic=recording 이면 레코딩 공개 알림
 //  - 칼럼 /columns/<slug>/ (한국어), /en/columns/…, /ja/columns/… : 언어(시장)마다 따로 쓴 글. 번역이 아니라서 hreflang 으로 묶지 않는다.
 //    목록 /columns/, /en/columns/, /ja/columns/ 은 세 언어가 같은 역할이라 hreflang 으로 묶는다
 //  - /unsubscribe/ : 소식 받기 해지 (주소의 ?id=…, 검색엔진에 내지 않음)
@@ -8,6 +11,14 @@
 import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, WEEKLY_MODES, HERO_VIDEO } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
 import { COLUMNS } from './columns/index.mjs';
+import { icon, gameArt } from './guide-art.mjs';
+
+/** 허브 첫 화면 글꼴: 라틴 제목 Bricolage Grotesque, 한국어·일본어 제목 Noto Sans 굵게, 강조 단어 필기체(한국어 Nanum Pen Script · 일본어 Yomogi) */
+const HUB_FONTS = {
+  ko: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Noto+Sans+KR:wght@800;900&family=Nanum+Pen+Script&display=swap',
+  en: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap',
+  ja: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Noto+Sans+JP:wght@800;900&family=Yomogi&display=swap',
+};
 
 const SITE_NAME = { ko: '퍽 트레이너', en: 'Puck Trainer', ja: 'パックトレーナー' };
 const IG = 'puck_trainer';
@@ -54,57 +65,123 @@ export function buildHub(h) {
   };
   const columnCards = (lang, list) => list.length
     ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ul>`
-    : `<p class="muted">${esc(HUB[lang].columnsEmpty)}</p>`;
+    : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
-  // ---- 허브 첫 화면 ----
+  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 주 → 읽을거리 → 처음 분위기로 마무리) ----
+  // 링크장 선: 밤의 링크 (가운데 빨간 선·파란 선·페이스오프 원). 그림만이라 aria-hidden
+  const rink = `<svg class="h-rink" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect x="40" y="40" width="1120" height="520" rx="160" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <path d="M600 40v520" stroke="#E03C31" stroke-opacity="0.35" stroke-width="6"/>
+      <path d="M420 40v520M780 40v520" stroke="#5B8CFF" stroke-opacity="0.22" stroke-width="6"/>
+      <circle cx="600" cy="300" r="90" fill="none" stroke="#5B8CFF" stroke-opacity="0.22" stroke-width="2"/>
+      <circle cx="230" cy="180" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/><circle cx="230" cy="420" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="970" cy="180" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/><circle cx="970" cy="420" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="230" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="230" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/>
+    </svg>`;
+  // 바닥 장면: 스틱과 진짜 퍽. 퍽(data-floor-puck)은 src/hub-demo.js 가 화면 속 빨간 퍽과 같이 좌우로 움직인다 (바닥의 퍽 = 화면의 점)
+  const floor = (u) => `<div class="h-floor">
+        <svg viewBox="0 0 600 130" aria-hidden="true">
+          <path d="M10 106H590" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="2"/>
+          <g data-floor-puck><g transform="translate(-150 -62) scale(1.6)">
+            <path d="M228 22L272 80" stroke="#F4F1EA" stroke-width="5" stroke-linecap="round"/>
+            <path d="M272 80q6 10 22 12l40 2" stroke="#F4F1EA" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M302 86h20M300 93h20" stroke="#121A2A" stroke-width="2"/>
+            <path d="M200 78h-26M196 88h-34M200 98h-22" stroke="#F4F1EA" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="232" cy="96" rx="24" ry="9" fill="#E03C31"/><path d="M208 96v-6h48v6" fill="#B92A21"/><ellipse cx="232" cy="90" rx="24" ry="9" fill="#E03C31"/>
+          </g></g>
+        </svg>
+        <span class="h-tag h-tag-floor"><i aria-hidden="true"></i>${esc(u.sceneFloor)}</span>
+      </div>`;
+  const accent = ([a, b, c]) => `${esc(a)}${/[a-z]$/i.test(a) ? ' ' : ''}<em>${esc(b)}</em>${esc(c)}`;
   for (const lang of LANGS) {
-    const u = HUB[lang], v = HERO_VIDEO;
-    const media = v.src
-      ? `<figure class="hub-video"><video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.videoTitle)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video><figcaption>${esc(u.videoNote)}</figcaption></figure>`
-      : `<figure class="hub-art"><img src="/icons/hero-art.webp" width="1200" height="618" alt="${esc(u.videoTitle)}" fetchpriority="high" /><figcaption>${esc(u.videoNote)}</figcaption></figure>`;
+    const u = HUB[lang], v = HERO_VIDEO, play = pathOf(lang, 'play');
+    const screen = v.src
+      ? `<video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.demoLabel)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video>`
+      : `<canvas data-demo width="640" height="400" role="img" aria-label="${esc(u.demoLabel)}"></canvas>`;
     const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
-    const body = `    <section class="hub-hero">
-      <p class="eyebrow">${esc(u.eyebrow)}</p>
-      <h1>${esc(u.h1)}</h1>
-      <p class="lead">${md(u.lead)}</p>
-      <p class="hub-cta"><a class="btn" href="${pathOf(lang, 'play')}">${esc(u.playCta)}</a> <a class="btn ghost" href="${pathOf(lang, 'columns')}">${esc(u.columnsCta)}</a></p>
-      ${media}
+    const reads = byLang[lang].slice(0, 3);
+    const games = GAMES.map((g, i) => {
+      const href = g.id === 'free' ? play : `${play}?ch=${g.id}.60.normal`;
+      return `<li><a href="${href}">${gameArt(g.id)}<span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(g[lang].name)}</b><span>${esc(g[lang].skills.split(' · ')[0])}</span></a></li>`;
+    }).join('');
+    const body = `    <section class="h-hero" aria-labelledby="hero-h">
+      ${rink}
+      <div class="h-in h-hero-in">
+        <div class="h-copy">
+          <p class="h-eyebrow">${esc(u.eyebrow)}</p>
+          <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
+          <p class="h-lead">${esc(u.lead)}</p>
+          <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
+        </div>
+        <figure class="h-scene">
+          <div class="h-screen">${screen}<span class="h-tag h-tag-screen"><i aria-hidden="true"></i>${esc(u.sceneScreen)}</span></div>
+          ${floor(u)}
+        </figure>
+      </div>
     </section>
-    <section class="hub-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${pathOf(lang, 'play')}">
-      <h2 id="week-h">${esc(u.weekTitle)} <span data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</span></h2>
-      <p>${esc(u.weekText)}</p>
-      <p><a class="btn" data-week-link href="${pathOf(lang, 'play')}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)}</a></p>
+    <section class="h-how" id="how" aria-labelledby="how-h">
+      <div class="h-in">
+        <h2 id="how-h" class="h-h2">${esc(u.howTitle)}</h2>
+        <ol class="h-steps">${u.steps.map(([ic, t, d], i) => `<li><span class="h-step-no">${i + 1}</span>${icon(ic, 'h-ico')}<b>${esc(t)}</b><p>${esc(d)}</p></li>`).join('')}</ol>
+      </div>
     </section>
-    <section aria-labelledby="cols-h">
-      <h2 id="cols-h">${esc(u.columnsTitle)}</h2>
-      ${columnCards(lang, byLang[lang].slice(0, 6))}
-      <p><a href="${pathOf(lang, 'columns')}">${esc(u.columnsMore)} →</a></p>
+    <section class="h-games" aria-labelledby="games-h">
+      <div class="h-in">
+        <div class="h-head"><h2 id="games-h" class="h-h2">${esc(u.gamesTitle)}</h2><p>${esc(u.gamesText)}</p><a class="h-more" href="${pathOf(lang, 'games')}">${esc(u.gamesMore)} →</a></div>
+      </div>
+      <ul class="h-game-row">${games}</ul>
     </section>
-    <section aria-labelledby="tools-h">
-      <h2 id="tools-h">${esc(u.toolsTitle)}</h2>
-      <div class="tools">${u.tools.map((t) => `<article class="tool tool-${t.id}"><span class="tag">${esc(t.tag)}</span><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p>${t.id === 'game'
-        ? `<p><a class="btn" href="${pathOf(lang, 'play')}">${esc(t.cta)}</a></p>`
-        : `<details class="tool-notify"><summary class="btn ghost">${esc(t.cta)}</summary>${newsForm(lang, 'recording', 'recording')}</details>`}</article>`).join('')}</div>
+    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
+      <div class="h-in h-week-in">
+        <div><p class="h-eyebrow" id="week-h">${esc(u.weekTitle)}</p>
+        <p class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</p></div>
+        <div><p class="h-week-text">${esc(u.weekText)}</p>
+        <p><a class="h-btn h-btn-ink" data-week-link href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
+      </div>
     </section>
+    <section class="h-reads" aria-labelledby="reads-h">
+      <div class="h-in">
+        <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><p>${esc(u.readsText)}</p><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
+        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ol>
+      </div>
+    </section>
+    <div class="h-in h-local-wrap" data-local-wrap hidden>
 ${localBlock(lang)}
-    <section class="hub-news" id="news" aria-labelledby="news-h">
-      <h2 id="news-h">${esc(NEWS[lang].title)}</h2>
-      <p>${esc(NEWS[lang].text)}</p>
-      ${newsForm(lang, 'hub')}
-      <div class="news-alt"><div><p class="muted">${esc(NEWS[lang].calendarText)}</p>${calendarBtn(lang)}</div>
-        <p><a class="btn ghost" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener">${esc(NEWS[lang].follow)}</a></p></div>
-    </section>
-    <section aria-labelledby="start-h">
-      <h2 id="start-h">${esc(u.guideTitle)}</h2>
-      <ul class="start-links">${u.guideLinks.map(([slug, t]) => `<li><a href="${pathOf(lang, slug)}">${esc(t)}</a></li>`).join('')}</ul>
+    </div>
+    <section class="h-close" aria-labelledby="close-h">
+      ${rink}
+      <div class="h-in h-close-in">
+        <h2 id="close-h" class="h-title h-title-sm">${accent(u.closeTitle)}</h2>
+        <p class="h-lead">${esc(u.closeText)}</p>
+        <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="${pathOf(lang, 'guide')}">${esc(u.guideLink)}</a></p>
+        <div class="h-extras">
+          <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><span>${esc(u.recording[2])}</span><em>${esc(u.recording[3])} →</em></a>
+          <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>→</em></a>
+          <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>↗</em></a>
+        </div>
+      </div>
     </section>`;
     const graph = [ORG, websiteLd(lang), appLd(lang),
-      { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.h1, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
-    if (byLang[lang].length) graph.push({ '@type': 'ItemList', name: u.columnsTitle, itemListElement: byLang[lang].slice(0, 6).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
-    if (v.src) graph.push({ '@type': 'VideoObject', name: u.videoTitle, description: u.videoNote, thumbnailUrl: [url(v.poster || OG[lang])], uploadDate: v.uploadDate, ...(v.duration ? { duration: v.duration } : {}), contentUrl: url(v.src), ...(v.youtube ? { embedUrl: v.youtube } : {}), inLanguage: lang });
+      { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
+    if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
+    if (v.src) graph.push({ '@type': 'VideoObject', name: u.demoLabel, description: u.lead, thumbnailUrl: [url(v.poster || OG[lang])], uploadDate: v.uploadDate, ...(v.duration ? { duration: v.duration } : {}), contentUrl: url(v.src), ...(v.youtube ? { embedUrl: v.youtube } : {}), inLanguage: lang });
     const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: lang === 'ko' ? verifyTags : [] })
-      + (v.src && v.poster ? `\n  <link rel="preload" as="image" href="${v.poster}" />` : '\n  <link rel="preload" as="image" href="/icons/hero-art.webp" />');
-    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub' });
+      + `\n  <link href="${HUB_FONTS[lang]}" rel="stylesheet" />\n  <link href="/hub.css" rel="stylesheet" />`
+      + (v.src && v.poster ? `\n  <link rel="preload" as="image" href="${v.poster}" />` : '');
+    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page' });
+  }
+
+  // ---- 소식 받기 페이지 /news/ (허브·결과 화면·레코딩 '공개되면 알림 받기'가 여기로. ?topic=recording 이면 레코딩 알림) ----
+  for (const lang of LANGS) {
+    const n = NEWS[lang];
+    const body = `    <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <span>${esc(n.title)}</span></nav>
+    <h1>${esc(n.title)}</h1>
+    <p class="lead">${esc(n.text)}</p>
+    ${newsForm(lang, 'hub')}
+    <section class="news-alt-block"><h2>${esc(n.calendar)}</h2><p class="muted">${esc(n.calendarText)}</p><p>${calendarBtn(lang)}</p></section>
+    <p><a class="btn ghost" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener">${esc(n.follow)}</a></p>`;
+    const ld = { '@context': 'https://schema.org', '@graph': [ORG, { '@type': 'WebPage', '@id': `${url(pathOf(lang, 'news'))}#page`, url: url(pathOf(lang, 'news')), name: n.title, description: n.pageDesc, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` } }] };
+    files[`${pathOf(lang, 'news').slice(1)}index.html`] = shell(lang, { head: seoHead({ lang, slug: 'news', title: n.pageTitle, description: n.pageDesc, ld }), body, slug: 'news' });
   }
 
   // ---- 칼럼 목록 ----
@@ -178,6 +255,6 @@ ${localBlock(lang)}`;
     files,
     articles,
     /** RSS·sitemap 용 페이지 정보 (허브·칼럼 목록) */
-    info: (lang, slug) => (slug === '' ? HUB[lang] : slug === 'columns' ? { title: COLUMNS_PAGE[lang].title, description: COLUMNS_PAGE[lang].description } : null),
+    info: (lang, slug) => (slug === '' ? HUB[lang] : slug === 'columns' ? { title: COLUMNS_PAGE[lang].title, description: COLUMNS_PAGE[lang].description } : slug === 'news' ? { title: NEWS[lang].pageTitle, description: NEWS[lang].pageDesc } : null),
   };
 }

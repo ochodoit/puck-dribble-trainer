@@ -26,6 +26,7 @@ import {
 /** 운영자가 한 묶음에 지우는 장면 수: 장면 하나 = 문서 5개(머리 + 조각 4), 지우기마다 규칙이 운영자 문서를 한 번 본다 — 묶음당 20번 아래로 */
 const CLIP_DEL_BATCH = 4;
 
+import { enableAppCheck } from './app-check.js';
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const normNick = (n) => String(n).trim().toLowerCase();
 const nickLocal = (nick) => `u-${[...new TextEncoder().encode(normNick(nick))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
@@ -52,6 +53,7 @@ export class FirebaseAccountStore {
     ]);
     this.A = auth; this.F = fs;
     this.app = initializeApp(this.config);
+    await enableAppCheck(this.app); // 키가 있으면 로그인·Firestore 요청에 App Check 토큰 (스팸 가입 막기)
     this.auth = auth.getAuth(this.app);
     this.db = fs.getFirestore(this.app);
     await this.getSiteConfig(); // 베타 종료일 (정회원 유지 판단)

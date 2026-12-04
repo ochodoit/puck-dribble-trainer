@@ -1,6 +1,8 @@
 // 일본어 사이트 내용 (日本語). tools/site-content.mjs 가 각 항목(DEF·NAME·HOME·GAMES·PAGES·UI)의 ja 로 붙인다.
 // 영어(en)와 같은 모양이어야 한다 (키·배열 길이·순서). 글 안의 표시: **굵게**, [글자](/ja/… 주소)
 // 처음 번역: 2026-12-04 (한국어 원문 + 영어 참고, 일본어 원어민 검토 권장). 한국어·영어 내용을 바꾸면 여기도 같이 고친다.
+import { appCheckSiteKey } from '../src/firebase-config.js'; // 키를 넣으면 처리방침에 reCAPTCHA 가 들어간다 (site-content.mjs 의 RECAPTCHA_NOTE 와 같은 글)
+
 export const JA = {
   "DEF": "パックドリブルトレーナーは、スマホ・iPad・ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。",
   "NAME": "パックドリブルトレーナー",
@@ -858,7 +860,7 @@ export const JA = {
               "rows": [
                 [
                   "[Google LLC](https://policies.google.com/privacy)",
-                  "Firebase Authentication（ログイン）、Cloud Firestore（会員情報・ランキング・コミュニティ・ご意見・認識エラーのクリップの保存、サーバーは韓国・ソウル）、Google アナリティクス（アクセス解析）、Google Fonts（フォント）、STUNサーバー（スマホカメラの接続）"
+                  "Firebase Authentication（ログイン）、Cloud Firestore（会員情報・ランキング・コミュニティ・ご意見・認識エラーのクリップの保存、サーバーは韓国・ソウル）、Google アナリティクス（アクセス解析）、Google Fonts（フォント）、STUNサーバー（スマホカメラの接続）" + (appCheckSiteKey ? "、reCAPTCHA v3・App Check（自動登録・スパム対策：端末・ブラウザの情報と画面操作の信号）" : "")
                 ],
                 [
                   "[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)",

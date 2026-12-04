@@ -185,7 +185,7 @@ async function localGame(koHtml, lang) {
 
 // ---------- 안내 페이지 ----------
 // connect-src firestore.googleapis.com: 허브의 지역 소식(광고) 읽기와 소식 받기(이메일 동의) 저장 (src/hub.js, Firestore REST)
-const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'";
+const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'";
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,700..900&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&family=Poppins:wght@400;500;600&display=swap';
 
 function block(b) {
@@ -206,12 +206,12 @@ function block(b) {
  * 모든 안내·허브·칼럼 페이지의 틀. langPath: 다른 언어 링크가 갈 곳 (기본은 같은 slug — 언어마다 따로 쓴 칼럼은 그 언어의 칼럼 목록으로)
  * mainClass: 'hub'(허브 첫 화면) 등
  */
-function shell(lang, { head, body, slug = '', wide = false, mainClass = '', langPath = (l) => pathOf(l, slug) }) {
+function shell(lang, { head, body, slug = '', wide = false, mainClass = '', bodyClass = '', langPath = (l) => pathOf(l, slug) }) {
   const u = UI[lang];
   const link = (q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`;
   const colLink = `<a href="${pathOf(lang, 'columns')}"${slug.startsWith('columns') ? ' aria-current="page"' : ''}>${esc(COLUMNS_NAV[lang])}</a>`;
-  // 머리 메뉴는 칼럼 + 안내 페이지 + 게임 버튼, 바닥글은 모두 (footer 페이지 = 개인정보 처리방침은 바닥글에만)
-  const nav = colLink + PAGES.filter((q) => !q.footer).map(link).join(''), footNav = colLink + PAGES.map(link).join('');
+  // 머리 메뉴는 짧게: 칼럼 · 사용 가이드 · 게임 소개 + 게임 버튼. 자주 묻는 질문·비교·개인정보는 바닥글에 (바닥글은 모두)
+  const nav = colLink + PAGES.filter((q) => ['guide', 'games'].includes(q.slug)).map(link).join(''), footNav = colLink + PAGES.map(link).join('');
   const play = `<a class="play" href="${pathOf(lang, 'play')}">${esc(PLAY_NAV[lang])}</a>`;
   // 다른 언어로 가는 링크 (그 언어 이름 그대로)
   const langs = LANGS.filter((l) => l !== lang).map((l) => `<a class="lang" href="${langPath(l)}" hreflang="${l}" lang="${l}" data-ugc>${esc(LANG_NAME[l])}</a>`).join('');
@@ -234,7 +234,7 @@ function shell(lang, { head, body, slug = '', wide = false, mainClass = '', lang
   <link href="/pages.css" rel="stylesheet" />
   <script type="module" src="/src/page.js"></script>
 </head>
-<body${wide ? ' class="wide"' : ''}>
+<body${wide || bodyClass ? ` class="${[wide ? 'wide' : '', bodyClass].filter(Boolean).join(' ')}"` : ''}>
   <header class="top">
     <a class="brand" href="${pathOf(lang)}">Puck Dribble <span>Trainer</span></a>
     <nav class="links" aria-label="${esc(u.navLabel)}">${nav}${play}${langs}</nav>
@@ -341,7 +341,7 @@ function notFound() {
 
 // ---------- sitemap·rss·robots·llms ----------
 /** 언어판이 모두 있는 페이지 (허브·게임·칼럼 목록·안내 페이지) */
-export const SHARED_SLUGS = ['', 'play', 'columns', ...PAGES.map((p) => p.slug)];
+export const SHARED_SLUGS = ['', 'play', 'columns', 'news', ...PAGES.map((p) => p.slug)];
 function sitemap(hub) {
   const slugs = SHARED_SLUGS;
   const rows = [];

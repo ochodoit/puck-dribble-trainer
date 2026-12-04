@@ -9,6 +9,7 @@
 // Firebase SDK 없이 Firestore REST 를 쓴다 (안내 페이지를 가볍게)
 import { firebaseConfig } from './firebase-config.js';
 import { track } from './analytics.js';
+import { appCheckHeaders } from './app-check.js'; // 키를 넣으면 요청에 App Check 토큰이 붙는다
 
 const PROJECT = firebaseConfig?.projectId, KEY = firebaseConfig?.apiKey;
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -37,7 +38,7 @@ function toValue(v) {
 
 /** 지금 켜진 광고 전부 (ads 컬렉션은 누구나 읽기, 쓰기는 운영자만) */
 export async function listAds(fetchFn = fetch) {
-  const r = await fetchFn(`${DOCS}/ads?pageSize=300&key=${KEY}`);
+  const r = await fetchFn(`${DOCS}/ads?pageSize=300&key=${KEY}`, { headers: await appCheckHeaders() });
   if (!r.ok) throw new Error(`ads ${r.status}`);
   const j = await r.json();
   return (j.documents || []).map((d) => ({ id: d.name.split('/').pop(), ...fromFields(d.fields) }));
@@ -58,14 +59,14 @@ export async function subscribe(data, fetchFn = fetch) {
     currentDocument: { exists: false },
     updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }],
   }] };
-  const r = await fetchFn(`${DOCS}:commit?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetchFn(`${DOCS}:commit?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await appCheckHeaders()) }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`subscribe ${r.status}`);
   return id;
 }
 
 export async function unsubscribe(id, fetchFn = fetch) {
   if (!/^[A-Za-z0-9]{20}$/.test(id || '')) throw new Error('bad id');
-  const r = await fetchFn(`${DOCS}/subscribers/${id}?key=${KEY}`, { method: 'DELETE' });
+  const r = await fetchFn(`${DOCS}/subscribers/${id}?key=${KEY}`, { method: 'DELETE', headers: await appCheckHeaders() });
   if (!r.ok) throw new Error(`unsubscribe ${r.status}`);
 }
 
@@ -166,6 +167,9 @@ async function initAds(root) {
     const p = await place();
     if (sel && p.id) sel.value = p.id;
     const list = pickAds(all, p, lang).slice(0, 3);
+    // 허브 첫 화면에서는 광고가 있을 때만 이 칸을 보인다 (data-local-wrap)
+    const wrap = root.closest('[data-local-wrap]');
+    if (wrap) wrap.hidden = !list.length;
     if (!list.length) { box.innerHTML = empty; return; }
     box.innerHTML = '';
     for (const ad of list) {
@@ -203,6 +207,8 @@ async function initAds(root) {
 }
 
 function initNews(form) {
+  // 레코딩 '공개되면 알림 받기'(/news/?topic=recording)로 왔으면 그 주제로 신청
+  if (new URLSearchParams(location.search).get('topic') === 'recording') { form.dataset.topic = 'recording'; form.dataset.source = 'recording'; }
   const sel = form.querySelector('select[name=country]');
   const guess = countryGuess();
   if (guess && sel.querySelector(`option[value="${guess}"]`)) sel.value = guess;

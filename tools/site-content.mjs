@@ -3,6 +3,12 @@
 // 일본어 내용은 tools/site-content-ja.mjs 에 따로 두고 이 파일 끝에서 각 항목의 ja 로 붙인다 (영어와 같은 모양).
 // 글 안의 표시: **굵게**, [글자](주소)
 import { JA } from './site-content-ja.mjs';
+import { appCheckSiteKey } from '../src/firebase-config.js';
+
+// App Check 사이트 키를 넣으면 (src/firebase-config.js) 개인정보 처리방침 수탁자 목록에 reCAPTCHA 가 저절로 들어간다
+export const RECAPTCHA_NOTE = appCheckSiteKey
+  ? { ko: ', reCAPTCHA v3·App Check(자동 가입·스팸 막기: 기기·브라우저 정보와 화면 사용 신호)', en: ', reCAPTCHA v3 and App Check (blocking automated sign-ups and spam: device and browser details and page interaction signals)', ja: '、reCAPTCHA v3・App Check（自動登録・スパム対策：端末・ブラウザの情報と画面操作の信号）' }
+  : { ko: '', en: '', ja: '' };
 
 export const SITE = 'https://puck-trainer.com';
 
@@ -10,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-05', play: '2026-12-05', columns: '2026-12-05', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-05', compare: '2026-12-04', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-06', play: '2026-12-05', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-05', compare: '2026-12-04', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -542,7 +548,7 @@ export const PAGES = [
           ['table', {
             head: ['맡기는 곳', '맡기는 일'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보·랭킹·커뮤니티·의견·인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)'],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보·랭킹·커뮤니티·의견·인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
               ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', '웹사이트 파일 전달 (GitHub Pages)'],
             ],
           }]],
@@ -634,7 +640,7 @@ export const PAGES = [
           ['table', {
             head: ['Processor', 'What they do'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)'],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
               ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', 'Serving the website files (GitHub Pages)'],
             ],
           }]],

@@ -9,3 +9,7 @@ export const firebaseConfig = {
   messagingSenderId: "1005757240381",
   appId: "1:1005757240381:web:2df00a53dfad027471c654",
 };
+
+// App Check(스팸·자동 가입 막기)용 reCAPTCHA v3 '사이트 키'. 이것도 공개값입니다 (비밀 키는 Firebase 콘솔에만 넣습니다).
+// 비어 있으면 App Check 를 쓰지 않습니다. 켜는 순서: docs/app-check.md
+export const appCheckSiteKey = "";

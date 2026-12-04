@@ -29,7 +29,12 @@ html:lang(ja) { --hd: "Bricolage Grotesque", "Noto Sans JP", system-ui, "Hiragin
 .h-hero, .h-close { position: relative; overflow: hidden; color: var(--paper);
   background: radial-gradient(900px 520px at 78% 28%, var(--night-2) 0%, transparent 70%), radial-gradient(700px 420px at 4% 96%, rgba(224, 60, 49, 0.16) 0%, transparent 70%), var(--night); }
 .h-hero { padding: 168px 0 96px; }
-.h-rink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* 밤의 링크장 사진 (build-hub.mjs rinkPhoto): 왼쪽(글자 쪽)과 위·아래를 남색으로 덮어 글자가 잘 읽히게 */
+.h-photo { position: absolute; inset: 0; pointer-events: none; }
+.h-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.h-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 23, 38, 0.9) 0%, rgba(14, 23, 38, 0.62) 38%, rgba(14, 23, 38, 0.28) 70%, rgba(14, 23, 38, 0.38) 100%), linear-gradient(180deg, rgba(14, 23, 38, 0.72) 0%, rgba(14, 23, 38, 0) 26%, rgba(14, 23, 38, 0) 62%, var(--night) 100%); }
+.h-close .h-photo img { object-position: 50% 78%; }
+.h-close .h-photo::after { background: linear-gradient(180deg, var(--night) 0%, rgba(14, 23, 38, 0.72) 30%, rgba(14, 23, 38, 0.6) 70%, var(--night) 100%), linear-gradient(90deg, rgba(14, 23, 38, 0.55), rgba(14, 23, 38, 0.15)); }
 .h-hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; align-items: center; }
 @media (min-width: 980px) { .h-hero-in { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 64px; } .h-hero { padding-top: 150px; } }
 .h-eyebrow { font: 600 13px/1.3 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); margin: 0 0 20px; }
@@ -97,15 +102,60 @@ html:lang(ko) .h-h2, html:lang(ja) .h-h2 { font-weight: 900; letter-spacing: -0.
 .h-steps b { display: block; font: 800 26px/1.2 var(--hd); letter-spacing: -0.03em; margin: 20px 0 8px; }
 .h-steps p { margin: 0; color: var(--ink-soft); font-size: 15.5px; line-height: 1.6; }
 
-/* ---- ③ 7가지 게임: 옆으로 넘기는 카드 ---- */
+/* ---- ③ 7가지 게임 = 6가지 능력: 육각형 꼭짓점마다 그 능력을 키우는 게임 (build-hub.mjs hexBlock) ----
+   판은 정사각형 (SVG 100 × 100, 가운데 50·50, 육각형 반지름 27), 게임 카드는 반지름 40 자리. 누르면 위의 미리 해 보기가 그 게임으로 바뀐다 */
 .h-games { background: var(--paper); padding: 48px 0 120px; }
-.h-game-row { list-style: none; margin: 40px 0 0; padding: 6px max(20px, calc((100vw - 1160px) / 2 + 20px)) 22px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 268px); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: max(20px, calc((100vw - 1160px) / 2 + 20px)); scrollbar-width: thin; scrollbar-color: rgba(22, 22, 22, 0.25) transparent; }
-.h-game-row li { margin: 0; scroll-snap-align: start; }
-.h-game-row a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 14px 20px; border-radius: 24px; background: var(--card); border: 1px solid rgba(22, 22, 22, 0.08); text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.h-game-row a:hover { color: var(--ink); transform: translateY(-4px); box-shadow: 0 18px 34px rgba(22, 22, 22, 0.1); }
-.h-game-row .art-game { display: block; width: 100%; height: auto; margin: 0 0 10px; border-radius: 16px; background: var(--paper-2); }
-.h-game-row b { font: 800 22px/1.2 var(--hd); letter-spacing: -0.03em; }
-.h-game-row span:last-child { color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+.h-hex-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin: 36px 0 0; align-items: center; }
+@media (min-width: 900px) { .h-hex-wrap { grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: 56px; } }
+.h-hex { position: relative; width: 100%; max-width: 600px; margin: 0 auto; aspect-ratio: 1 / 1; }
+.hx-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hx-ring { fill: none; stroke: rgba(22, 22, 22, 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hx-ring.out { fill: var(--card); stroke: rgba(22, 22, 22, 0.18); }
+.hx-axis { stroke: rgba(22, 22, 22, 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.hx-top { fill: rgba(91, 140, 255, 0.1); stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.hx-me { fill: rgba(224, 60, 49, 0.3); stroke: var(--red); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hx-dot { fill: var(--red); }
+.hx-mine, .hx-top { transform-box: view-box; transform-origin: 50% 50%; }
+.hx-node { position: absolute; z-index: 1; width: clamp(76px, 21%, 124px); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; text-decoration: none; color: var(--ink); }
+.hx-n0 { left: 50%; top: 10%; } .hx-n1 { left: 84.64%; top: 30%; } .hx-n2 { left: 84.64%; top: 70%; }
+.hx-n3 { left: 50%; top: 90%; } .hx-n4 { left: 15.36%; top: 70%; } .hx-n5 { left: 15.36%; top: 30%; }
+.hx-card { display: block; width: 100%; padding: 5px; border-radius: 16px; background: var(--card); border: 1px solid rgba(22, 22, 22, 0.1); box-shadow: 0 6px 16px rgba(22, 22, 22, 0.06); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.hx-card .art-game { display: block; width: 100%; height: auto; border-radius: 11px; background: var(--paper-2); }
+.hx-node:hover { color: var(--ink); }
+.hx-node:hover .hx-card, .hx-node:focus-visible .hx-card { transform: translateY(-3px); border-color: var(--red); box-shadow: 0 14px 26px rgba(22, 22, 22, 0.12); }
+/* 이름은 카드보다 조금 넓게 써도 된다 (일본어 게임 이름이 한 글자씩 넘어가지 않게) */
+.hx-label { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; width: max-content; max-width: 150px; word-break: keep-all; }
+.hx-label b { font: 800 17px/1.1 var(--hd); letter-spacing: -0.02em; white-space: nowrap; }
+.hx-label span { font-size: 12.5px; color: var(--ink-soft); }
+.h-hex-side { display: flex; flex-direction: column; gap: 16px; }
+.h-hex-legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; font: 600 14px/1.3 var(--ui); }
+.h-hex-legend span { display: inline-flex; align-items: center; gap: 9px; }
+.h-hex-legend i { display: inline-block; width: 26px; height: 14px; border-radius: 4px; }
+.h-hex-legend .hx-k-me { background: rgba(224, 60, 49, 0.3); border: 2px solid var(--red); }
+.h-hex-legend .hx-k-top { background: rgba(91, 140, 255, 0.1); border: 1.5px dashed var(--ink); }
+.h-hex-free { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 18px 12px 12px; border-radius: 20px; background: var(--card); border: 1px solid rgba(22, 22, 22, 0.08); text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.h-hex-free:hover { color: var(--ink); transform: translateY(-3px); box-shadow: 0 14px 26px rgba(22, 22, 22, 0.1); }
+.h-hex-free .art-game { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--paper-2); }
+.h-hex-free > span { display: flex; flex-direction: column; gap: 4px; }
+.h-hex-free b { font: 800 20px/1.2 var(--hd); letter-spacing: -0.02em; }
+.h-hex-free > span > span:last-child { color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+.h-hex-note { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.65; }
+/* 화면에 들어오면 내 육각형이 가운데서 자라난다 (hub.js 가 data-reveal="wait" 를 단 뒤에만 — 스크립트가 없으면 처음부터 다 보인다) */
+.h-hex[data-reveal="wait"] .hx-mine { transform: scale(0.15); opacity: 0; }
+.h-hex[data-reveal="wait"] .hx-top { opacity: 0; }
+.h-hex[data-reveal="wait"] .hx-node { opacity: 0; }
+.h-hex.is-in .hx-mine { transform: none; opacity: 1; transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.35s, opacity 0.4s ease 0.35s; }
+.h-hex.is-in .hx-top { opacity: 1; transition: opacity 0.6s ease 0.15s; }
+.h-hex.is-in .hx-node { opacity: 1; transition: opacity 0.45s ease; }
+@media (max-width: 560px) {
+  .hx-node { gap: 4px; }
+  .hx-card { padding: 3px; border-radius: 11px; }
+  .hx-card .art-game { border-radius: 8px; }
+  .hx-label b { font-size: 14px; }
+  .hx-label { max-width: 128px; }
+  .hx-label span { font-size: 10.5px; }
+  .h-hex-free { grid-template-columns: 96px minmax(0, 1fr); }
+}
 
 /* ---- ④ 이번 주 챌린지: 노랑 띠 ---- */
 .h-week { background: var(--yellow); padding: 76px 0; }
@@ -115,6 +165,35 @@ html:lang(ko) .h-h2, html:lang(ja) .h-h2 { font-weight: 900; letter-spacing: -0.
 .h-week-name { font: 800 clamp(58px, 10.5vw, 148px)/0.92 var(--hd); letter-spacing: -0.055em; color: var(--ink); margin: 0; }
 html:lang(ko) .h-week-name, html:lang(ja) .h-week-name { font-weight: 900; line-height: 1.02; }
 .h-week-text { font-size: 18px; line-height: 1.55; color: var(--ink); margin: 0 0 20px; max-width: 24em; }
+/* 나이대별 1위 (src/week-top.js, 실시간) */
+.h-top { margin-top: 44px; padding-top: 26px; border-top: 2px solid var(--ink); color: var(--ink); }
+.h-top-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }
+.h-top-head b { font: 800 22px/1.1 var(--hd); letter-spacing: -0.02em; }
+html:lang(ko) .h-top-head b, html:lang(ja) .h-top-head b { font-weight: 900; }
+.h-top-head small { font-size: 14px; opacity: 0.7; }
+.h-live { display: inline-flex; align-items: center; gap: 6px; font: 700 11px/1 var(--ui); letter-spacing: 0.1em; text-transform: uppercase; background: var(--ink); color: var(--yellow); padding: 6px 10px 6px 8px; border-radius: 999px; }
+.h-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--red); animation: hLive 1.6s ease-in-out infinite; }
+@keyframes hLive { 50% { opacity: 0.25; } }
+.h-top-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.h-top-list li { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px 16px 18px; border-radius: 18px; background: rgba(22, 22, 22, 0.07); }
+.h-top-age { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; opacity: 0.75; }
+.h-top-age b { font: 800 15px/1 var(--hd); opacity: 1; }
+.h-top-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.h-top-who b { font-weight: 800; font-size: 17px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-top-who span { font-size: 13px; opacity: 0.72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-top-who span:empty { display: none; }
+.h-top-score { margin-top: auto; font: 800 26px/1 var(--hd); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.h-top-score:empty { display: none; }
+.h-top-list li.is-empty .h-top-who b { font-weight: 600; font-size: 14px; white-space: normal; opacity: 0.7; }
+.h-top-list li.is-new { animation: hTopNew 1.8s ease-out; }
+@keyframes hTopNew { 0% { background: var(--ink); color: var(--yellow); } 100% { background: rgba(22, 22, 22, 0.07); } }
+@media (max-width: 860px) {
+  .h-top-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .h-top-list li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 4px; border-radius: 0; background: none; border-bottom: 1px solid rgba(22, 22, 22, 0.18); }
+  .h-top-age { flex-direction: column; gap: 3px; }
+  .h-top-score { margin: 0; font-size: 22px; }
+  .h-top-list li.is-new { animation: none; background: rgba(22, 22, 22, 0.1); }
+}
 .h-btn-ink { background: var(--ink); color: var(--yellow); box-shadow: none; }
 .h-btn-ink:hover { color: var(--yellow); box-shadow: 0 12px 26px rgba(22, 22, 22, 0.25); }
 
@@ -149,7 +228,9 @@ html:lang(ko) .h-week-name, html:lang(ja) .h-week-name { font-weight: 900; line-
   .hub-page .links { flex-wrap: nowrap; gap: 6px; align-items: center; }
   .hub-page .links a:not(.lang) { display: none; }
   .hub-page .links .lang { font-size: 12.5px; padding: 2px 9px; white-space: nowrap; }
-  .h-rink { opacity: 0.45; }
+  /* 휴대폰: 사진은 글자 쪽(위)에만 — 세로로 길게 늘리면 흐려지므로 높이를 묶고 아래는 남색으로 */
+  .h-hero .h-photo { bottom: auto; height: 760px; }
+  .h-photo::after { background: linear-gradient(180deg, rgba(14, 23, 38, 0.7) 0%, rgba(14, 23, 38, 0.45) 30%, rgba(14, 23, 38, 0.55) 60%, var(--night) 100%); }
   /* 휴대폰: 게임 고르기는 한 줄로 옆으로 넘긴다 */
   .h-try-modes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * max(20px, env(safe-area-inset-right, 0px))); padding-right: 20px; }
   .h-try-modes::-webkit-scrollbar { display: none; }
@@ -164,6 +245,8 @@ html:lang(ko) .h-week-name, html:lang(ja) .h-week-name { font-weight: 900; line-
   .h-try-hud { top: 18px; left: 18px; right: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .h-btn, .h-game-row a, .h-extra, .h-try-start, .h-try-modes button { transition: none; }
-  .h-btn:hover, .h-game-row a:hover, .h-extra:hover { transform: none; }
+  .h-btn, .hx-card, .h-hex-free, .h-extra, .h-try-start, .h-try-modes button { transition: none; }
+  .h-live i, .h-top-list li.is-new { animation: none; }
+  .h-btn:hover, .hx-node:hover .hx-card, .h-hex-free:hover, .h-extra:hover { transform: none; }
+  .h-hex[data-reveal] .hx-mine, .h-hex[data-reveal] .hx-top, .h-hex[data-reveal] .hx-node { transform: none; opacity: 1; transition: none; }
 }

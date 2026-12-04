@@ -124,6 +124,16 @@ function initWeek(root) {
   const id = modes[isoWeek() % modes.length];
   root.querySelector('[data-week-name]').textContent = names[id] || id;
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;
+  // 나이대별 1위 (실시간): 노란 띠가 화면 가까이 오면 그때 Firestore 를 불러 구독한다 (안 내려 보면 읽기 0건)
+  const top = root.querySelector('[data-week-top]');
+  if (top && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      import('./week-top.js').then((m) => m.watchWeekTop(top, id)).catch(() => {});
+    }, { rootMargin: '300px' });
+    io.observe(top);
+  }
 }
 
 // ---------- 캘린더 (.ics) ----------
@@ -252,9 +262,22 @@ function initUnsub(root) {
   });
 }
 
+// 화면에 들어올 때 한 번 나타나는 그림 (첫 화면 육각형). 스크립트가 없거나 움직임 줄이기면 처음부터 다 보인다 (hub.css)
+function initReveal(el) {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.dataset.reveal = 'wait';
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    el.classList.add('is-in');
+  }, { threshold: 0.3 });
+  io.observe(el);
+}
+
 export function initHub(doc = document) {
   const week = doc.querySelector('[data-week]');
   if (week) initWeek(week);
+  doc.querySelectorAll('[data-reveal]').forEach(initReveal);
   doc.querySelectorAll('.hub-local').forEach(initAds);
   doc.querySelectorAll('form[data-news]').forEach(initNews);
   doc.querySelectorAll('[data-calendar]').forEach((b) => b.addEventListener('click', () => downloadIcs(b.dataset.title, b.dataset.url)));

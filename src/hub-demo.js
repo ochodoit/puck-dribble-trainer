@@ -47,7 +47,8 @@ export function initDemo(root) {
   let switching = false;       // 게임을 바꾸며 멈출 때는 끝난 화면을 띄우지 않는다
   let client = null;           // 마지막 포인터 자리 (화면 px)
   let cur = { u: 0.5, v: 0.5 };   // 지금 퍽 자리 (바닥 비율)
-  let base = { u: 0.5, v: 0.5 };  // 자동 움직임의 기준 자리 (퀵 핸즈는 여기에 좌우 흔들기를 더한다)
+  let spring = { u: 0.5, v: 0.5, vu: 0, vv: 0 }; // 자동 움직임의 퍽 자리와 속도 (용수철처럼 따라감)
+  let dribble = 0, arcPick = 0.5, arcHold = 0, reactFor = null, reactAt = 0; // 드리블 세기 · 아케이드에서 골라 둔 칸 · 반응 타겟 출발 시각
   let t = 0, last = 0, raf = 0, onScreen = true, restartAt = 0, hudAt = 0, PH = 200;
 
   function layout() {
@@ -96,7 +97,8 @@ export function initDemo(root) {
     startBtn.hidden = as === 'play';
     hud.hidden = as !== 'play';
     tracker.reset();
-    base = { u: 0.5, v: 0.5 }; cur = { ...base };
+    spring = { u: 0.5, v: 0.5, vu: 0, vv: 0 }; dribble = 0; arcPick = 0.5; arcHold = 0; reactFor = null;
+    cur = { u: 0.5, v: 0.5 };
     const now = performance.now();
     feed(cur, now - 16); feed(cur, now);
     game.start(tracker, { handsFree: true }); // 가운데 원 3초 대기 없이 바로
@@ -119,39 +121,60 @@ export function initDemo(root) {
     end.hidden = false;
   };
 
-  /** 자동 움직임: 게임마다 지금 목표를 따라간다 (사람이 하는 속도로) */
+  /**
+   * 자동 움직임 (사람이 하는 것처럼): 게임마다 지금 목표를 정하고, 퍽은 용수철처럼 부드럽게 따라간다 (출발·멈춤이 매끄럽게).
+   *  - 아케이드: 앞으로 떨어질 퍽을 미리 보고 안전한 칸을 골라 두고(자주 바꾸지 않음), 그 자리에서 좌우로 툭툭 드리블 (터치 = 점수)
+   *  - 반응 타겟: 타겟이 나오고 0.25초 뒤에 출발 · 퀵 핸즈: 박스 가운데에서 빠르게 좌우로
+   */
   function steer(dt) {
     const g = game, A = g.plane.A, id = g.mode.id;
     const uv = (x, y) => ({ u: x, v: g.plane.flip ? 1 - y / A : y / A });
-    let tg = null, speed = 0.9, wiggle = 0;
+    let tg = null, k = 22, max = 1.2, wiggle = 0, hz = 0;
     if (id === 'arcade') {
-      // 가까운 코인 쪽으로, 바로 위에서 떨어지는 퍽은 옆으로 피한다
-      const a = g.arcade, M = FIELD_MARGIN;
-      const ax = a.avatar ? a.avatar.x : 0.5, ay = a.avatar ? a.avatar.y : a.zoneTop + a.zoneH / 2;
-      const coin = a.pickups.filter((p) => p.y < ay).sort((p, q) => q.y - p.y)[0];
-      let x = coin ? coin.x : 0.5 + 0.34 * Math.sin(t * 0.9);
-      for (const o of a.obstacles) { const dy = ay - o.y; if (dy > 0 && dy < 0.32 && Math.abs(o.x - ax) < o.r + 0.08) x = ax + (ax < o.x ? -0.24 : 0.24); }
-      tg = { u: clamp01((x - M) / (1 - 2 * M)), v: 0.5 + 0.22 * Math.sin(t * 0.8) };
-      speed = 1.4;
+      const a = g.arcade, M = FIELD_MARGIN, toU = (x) => clamp01((x - M) / (1 - 2 * M));
+      const ay = a.avatar ? a.avatar.y : a.zoneTop + a.zoneH / 2, here = M + spring.u * (1 - 2 * M);
+      const coin = a.pickups.filter((p) => p.y < ay && ay - p.y < 0.6).sort((p, q) => q.y - p.y)[0];
+      let best = here, bestS = -Infinity;
+      for (let x = M + 0.06; x <= 1 - M - 0.06; x += 0.03) {
+        let sc = -Math.abs(x - here) * 0.9 - Math.abs(x - 0.5) * 0.3;     // 가까운 칸·가운데 쪽을 좋아함 (자꾸 바꾸지 않게)
+        if (coin) sc -= Math.abs(coin.x - x) * 1.4;
+        for (const o of a.obstacles) {
+          const dy = ay - o.y, gap = Math.abs(o.x - x) - o.r - 0.03;
+          if (dy > -0.04 && dy < 0.5 && gap < 0.07) sc -= (0.07 - gap) * 40 * (1.3 - dy / 0.5);
+        }
+        if (sc > bestS) { bestS = sc; best = x; }
+      }
+      arcPick = Math.abs(best - arcPick) > 0.05 || t > arcHold ? (arcHold = t + 0.45, best) : arcPick;
+      tg = { u: toU(arcPick), v: 0.5 + 0.08 * Math.sin(t * 0.5) };
+      k = 30; max = 1.5; wiggle = 0.045; hz = 2.2;
     } else if (id === 'obstacle') {
-      tg = { u: 0.5 + 0.3 * Math.cos(t * 0.9), v: 0.5 + 0.28 * Math.sin(t * 1.3) };
+      tg = { u: 0.5 + 0.28 * Math.cos(t * 0.7), v: 0.5 + 0.24 * Math.sin(t * 1.05) }; k = 10;
     } else if (id === 'figure8') {
-      const w = g.waypoints[g.wpIndex]; if (w) tg = uv(w.x, w.y); speed = 0.75;
+      const w = g.waypoints[g.wpIndex]; if (w) tg = uv(w.x, w.y); k = 16; max = 0.8;
     } else if (id === 'reaction') {
-      const w = g.targets[0]; if (w) tg = uv(w.x, w.y); speed = 1.1;
+      const w = g.targets[0];
+      if (w && w !== reactFor) { reactFor = w; reactAt = t + 0.25; }
+      if (w && t >= reactAt) tg = uv(w.x, w.y);
+      k = 34; max = 1.5;
     } else if (id === 'free') {
-      const p = g.course.points[g.courseIdx % g.course.points.length]; if (p) tg = uv(p.x, p.y * A); speed = 0.8;
+      const p = g.course.points[g.courseIdx % g.course.points.length]; if (p) tg = uv(p.x, p.y * A); k = 16; max = 0.9;
     } else if (id === 'wide') {
-      const z = g.zones.find((zz) => zz.active) || g.zones.find((zz) => zz.hold); if (z) tg = uv(z.x, z.y); speed = 1.3;
+      const z = g.zones.find((zz) => zz.active) || g.zones.find((zz) => zz.hold); if (z) tg = uv(z.x, z.y); k = 26; max = 1.6;
     } else if (id === 'quick') {
-      const z = g.zones[0]; if (z) { tg = uv(z.x, z.y); wiggle = z.w * 0.28; } speed = 1.2;
+      const z = g.zones[0]; if (z) { tg = uv(z.x, z.y); wiggle = z.w * 0.26; hz = 3; } k = 20;
     }
     if (tg) {
-      const dx = tg.u - base.u, dy = tg.v - base.v, d = Math.hypot(dx, dy), step = speed * dt;
-      if (d > step) { base.u += (dx / d) * step; base.v += (dy / d) * step; } else { base.u = tg.u; base.v = tg.v; }
-      if (wiggle && d < 0.04) return { u: clamp01(base.u + Math.sin(t * 12) * wiggle), v: base.v };
+      const c = 2 * Math.sqrt(k); // 임계 감쇠: 넘치지 않고 매끄럽게 멈춤
+      spring.vu += (k * (tg.u - spring.u) - c * spring.vu) * dt;
+      spring.vv += (k * (tg.v - spring.v) - c * spring.vv) * dt;
+      const sp = Math.hypot(spring.vu, spring.vv);
+      if (sp > max) { spring.vu *= max / sp; spring.vv *= max / sp; }
+      spring.u = clamp01(spring.u + spring.vu * dt); spring.v = clamp01(spring.v + spring.vv * dt);
     }
-    return { ...base };
+    // 드리블: 목표 자리에 거의 왔을 때만 좌우로 (이동 중에는 흔들지 않음). 진폭은 부드럽게 커지고 작아진다
+    const near = tg ? Math.hypot(tg.u - spring.u, tg.v - spring.v) < 0.06 : false;
+    dribble += ((near && wiggle ? 1 : 0) - dribble) * Math.min(1, dt * 4);
+    return { u: clamp01(spring.u + Math.sin(t * Math.PI * 2 * (hz || 1)) * wiggle * dribble), v: spring.v };
   }
 
   function updateHud(now) {
@@ -209,6 +232,17 @@ export function initDemo(root) {
       begin(b.dataset.mode, state === 'play' ? 'play' : 'attract');
     });
   }
+  // 아래 육각형의 게임 카드 (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest?.('[data-try-mode]');
+    const b = card && modeBtns.find((x) => x.dataset.mode === card.dataset.tryMode);
+    if (!b) return;
+    e.preventDefault();
+    b.click();
+    b.parentElement.scrollLeft = b.offsetLeft - 20; // 휴대폰: 옆으로 넘기는 줄에서 고른 버튼이 보이게
+    root.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    canvas.focus({ preventScroll: true });
+  });
 
   // 화면 크기가 바뀌면 경기장 비율도 (휴대폰 회전 등)
   new ResizeObserver(() => { layout(); wake(); }).observe(canvas);

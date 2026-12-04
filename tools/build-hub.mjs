@@ -12,6 +12,7 @@ import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, WEEKL
 import { AREAS } from './areas.mjs';
 import { COLUMNS } from './columns/index.mjs';
 import { icon, gameArt } from './guide-art.mjs';
+import { ABILITIES } from '../src/ability.js';
 
 /** 허브 첫 화면 글꼴: 라틴 제목 Bricolage Grotesque, 한국어·일본어 제목 Noto Sans 굵게, 강조 단어 필기체(한국어 Nanum Pen Script · 일본어 Yomogi) */
 const HUB_FONTS = {
@@ -68,16 +69,32 @@ export function buildHub(h) {
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
   // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 주 → 읽을거리 → 처음 분위기로 마무리) ----
-  // 링크장 선: 밤의 링크 (가운데 빨간 선·파란 선·페이스오프 원). 그림만이라 aria-hidden
-  const rink = `<svg class="h-rink" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect x="40" y="40" width="1120" height="520" rx="160" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
-      <path d="M600 40v520" stroke="#E03C31" stroke-opacity="0.35" stroke-width="6"/>
-      <path d="M420 40v520M780 40v520" stroke="#5B8CFF" stroke-opacity="0.22" stroke-width="6"/>
-      <circle cx="600" cy="300" r="90" fill="none" stroke="#5B8CFF" stroke-opacity="0.22" stroke-width="2"/>
-      <circle cx="230" cy="180" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/><circle cx="230" cy="420" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/>
-      <circle cx="970" cy="180" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/><circle cx="970" cy="420" r="70" fill="none" stroke="#E03C31" stroke-opacity="0.2" stroke-width="2"/>
-      <circle cx="230" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="230" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="180" r="6" fill="#E03C31" fill-opacity="0.4"/><circle cx="970" cy="420" r="6" fill="#E03C31" fill-opacity="0.4"/>
-    </svg>`;
+  // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 alt 비움. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
+  const rinkPhoto = (lazy) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;
+  // 능력치 육각형 (게임 6개 = 능력 6개, src/ability.js). 판 크기 100 × 100, 가운데 (50, 50), 반지름 27. 게임 카드는 반지름 40 자리 (hub.css 의 .hx-n0~5)
+  // 그림 속 나는 예시 숫자 (진짜 능력치는 게임 화면의 내 기록에서)
+  const HX = { cx: 50, cy: 50, r: 27 };
+  const hxAt = (i, v) => { const a = ((i * 60 - 90) * Math.PI) / 180, r = (HX.r * v) / 100; return [HX.cx + r * Math.cos(a), HX.cy + r * Math.sin(a)]; };
+  const hxPoly = (vals) => vals.map((v, i) => hxAt(i, v).map((n) => n.toFixed(2)).join(',')).join(' ');
+  const HEX_ME = [72, 58, 66, 48, 55, 80], HEX_TOP = [88, 84, 86, 82, 80, 90];
+  const hexSvg = (label) => `<svg class="hx-svg" viewBox="0 0 100 100" role="img" aria-label="${esc(label)}">`
+    + [25, 50, 75, 100].map((v) => `<polygon class="hx-ring${v === 100 ? ' out' : ''}" points="${hxPoly(HEX_ME.map(() => v))}" />`).join('')
+    + HEX_ME.map((_, i) => { const [x, y] = hxAt(i, 100); return `<line class="hx-axis" x1="${HX.cx}" y1="${HX.cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" />`; }).join('')
+    + `<polygon class="hx-top" points="${hxPoly(HEX_TOP)}" /><g class="hx-mine"><polygon class="hx-me" points="${hxPoly(HEX_ME)}" />`
+    + HEX_ME.map((v, i) => { const [x, y] = hxAt(i, v); return `<circle class="hx-dot" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9" />`; }).join('') + '</g></svg>';
+  const hexBlock = (lang, u) => {
+    const free = GAMES.find((g) => g.id === 'free');
+    const nodes = ABILITIES.map((ab, i) => `<a class="hx-node hx-n${i}" href="#try" data-try-mode="${ab.mode}"><span class="hx-card">${gameArt(ab.mode)}</span><span class="hx-label"><b>${esc(u.hexNames[ab.id])}</b><span>${esc(gameName(lang, ab.mode))}</span></span></a>`).join('');
+    return `<div class="h-hex-wrap">
+        <div class="h-hex" data-reveal>${hexSvg(u.hexLabel)}${nodes}</div>
+        <div class="h-hex-side">
+          <p class="h-hex-legend"><span><i class="hx-k-me"></i>${esc(u.hexMe)}</span><span><i class="hx-k-top"></i>${esc(u.hexTop)}</span></p>
+          <a class="h-hex-free" href="#try" data-try-mode="free">${gameArt('free')}<span><span class="h-no">07</span><b>${esc(free[lang].name)}</b><span>${esc(u.hexFree)}</span></span></a>
+          <p class="h-hex-note">${esc(u.hexTry)}</p>
+          <p class="h-hex-note">${esc(u.hexMine)}</p>
+        </div>
+      </div>`;
+  };
   const accent = ([a, b, c]) => `${esc(a)}${/[a-z]$/i.test(a) ? ' ' : ''}<em>${esc(b)}</em>${esc(c)}`;
   for (const lang of LANGS) {
     const u = HUB[lang], v = HERO_VIDEO, play = pathOf(lang, 'play');
@@ -86,7 +103,7 @@ export function buildHub(h) {
       : null;
     // 7가지 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리
     const firstLine = (s) => s.split(/(?<=[.!?。！])s*/)[0];
-    const tryBox = `<figure class="h-try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
+    const tryBox = `<figure class="h-try" id="try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
           <div class="h-screen">
             <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
             <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
@@ -102,12 +119,8 @@ export function buildHub(h) {
         </figure>`;
     const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
     const reads = byLang[lang].slice(0, 3);
-    const games = GAMES.map((g, i) => {
-      const href = g.id === 'free' ? play : `${play}?ch=${g.id}.60.normal`;
-      return `<li><a href="${href}">${gameArt(g.id)}<span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(g[lang].name)}</b><span>${esc(g[lang].skills.split(' · ')[0])}</span></a></li>`;
-    }).join('');
     const body = `    <section class="h-hero" aria-labelledby="hero-h">
-      ${rink}
+      ${rinkPhoto(false)}
       <div class="h-in h-hero-in">
         <div class="h-copy">
           <p class="h-eyebrow">${esc(u.eyebrow)}</p>
@@ -127,8 +140,8 @@ export function buildHub(h) {
     <section class="h-games" aria-labelledby="games-h">
       <div class="h-in">
         <div class="h-head"><h2 id="games-h" class="h-h2">${esc(u.gamesTitle)}</h2><p>${esc(u.gamesText)}</p><a class="h-more" href="${pathOf(lang, 'games')}">${esc(u.gamesMore)} →</a></div>
+        ${hexBlock(lang, u)}
       </div>
-      <ul class="h-game-row">${games}</ul>
     </section>
     <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
@@ -136,6 +149,12 @@ export function buildHub(h) {
         <p class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</p></div>
         <div><p class="h-week-text">${esc(u.weekText)}</p>
         <p><a class="h-btn h-btn-ink" data-week-link href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
+      </div>
+      <div class="h-in">
+        <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}">
+          <p class="h-top-head"><b>${esc(u.topTitle)}</b><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span><small>${esc(u.topNote)}</small></p>
+          <ol class="h-top-list" aria-live="polite">${Object.entries(u.topAges).map(([g, age]) => `<li data-top="${g}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>—</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
+        </div>
       </div>
     </section>
     <section class="h-reads" aria-labelledby="reads-h">
@@ -148,7 +167,7 @@ export function buildHub(h) {
 ${localBlock(lang)}
     </div>
     <section class="h-close" aria-labelledby="close-h">
-      ${rink}
+      ${rinkPhoto(true)}
       <div class="h-in h-close-in">
         <h2 id="close-h" class="h-title h-title-sm">${accent(u.closeTitle)}</h2>
         <p class="h-lead">${esc(u.closeText)}</p>

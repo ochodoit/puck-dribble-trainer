@@ -426,6 +426,12 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .rank-table tr.top1 td:first-child, .rank-table tr.top2 td:first-child, .rank-table tr.top3 td:first-child { color: var(--red); }
 .rank-table tr.me td { background: var(--paper-2); }
 .rank-table tr.me td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+/* 선수 순위 · 이번 달 팀 순위 (src/team-rank.js) */
+.rank-view { margin: 0 0 12px; }
+.rank-team-how { margin: 0 0 8px; max-width: 46em; line-height: 1.5; }
+.rank-team-table td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.rank-team-table td:nth-child(3) { color: var(--mute); font-size: 13px; }
+.rank-team-table td[colspan] { white-space: normal; }
 
 /* 결과: 큰 숫자 */
 .result-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 22px; }

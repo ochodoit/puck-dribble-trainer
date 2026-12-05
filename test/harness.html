@@ -27,6 +27,7 @@
   import { memberStats, lastDays } from '../src/stats.js';
   import { analyticsAllowed, initAnalytics, track, GA_ID, playLinkInfo } from '../src/analytics.js';
   import { badNick, shownNick } from '../src/nick-guard.js';
+  import { teamRanking, teamKey, findTeam, CHALLENGE_MODES, challengeKey, monthStart, monthId, wroteAt, cachedTeams, saveTeams, dropTeams, TEAM_TOP, TEAM_MIN, TEAM_TTL } from '../src/team-rank.js';
   import { LocalAccountStore, ageGroupOf, validateProfile, jerseyOf, hashPin, normCode, codeLabel, makeCode, CODE_CHARS, codeStatus, memberBadge, rankAmong, instaId, instaDmLink, betaState, isActiveMember, validateFeedback, FREE_FOREVER, RESERVED_NICK_RE, validateStrongPassword, rankSummaryOf, validateEdit, addMonths, couponUntil, lotteryPool, drawLottery, INVITE_MAX, codeInfo, SAME_PW_MSG, NEED_TEMP_MSG } from '../src/account.js';
   // 계정 테스트 도우미 (아이디 + 비밀번호 로그인): 별명 -> 아이디(u + 별명의 hex), 예전 숫자 6자리 -> 비밀번호(pw + 숫자)
   const ID = (nick) => ('u' + [...new TextEncoder().encode(String(nick).trim().toLowerCase())].map((b) => b.toString(16).padStart(2, '0')).join('')).slice(0, 20);
@@ -3099,6 +3100,120 @@
         how1 === 'share' && sent[0]?.files[0].name === 'puck-trainer-story.png' && sent[0].files[0].type === 'image/png' && sent[0].text.includes(linkOf('story'))
         && how2 === 'download' && how3 === 'download' && saved.join() === 'puck-trainer-story.png,puck-trainer-card.png',
         { how1, how2, how3, saved });
+    }
+
+    // ===== 이번 달 팀 순위 (src/team-rank.js): 챌린지 6개 게임 · 선수마다 가장 좋은 점수 · 잘한 5명 합 · 2명 이상 · 팀 이름 거르기 =====
+    {
+      const S = (key, raw) => shownScore(key, raw);
+      const A = challengeKey('arcade'), R = challengeKey('reaction'), F8 = challengeKey('figure8'), Q = challengeKey('quick');
+      const since = monthStart(new Date(2026, 11, 15, 12)), inM = since + 5 * 864e5, before = since - 864e5;
+      // TR1 게임 목록: 첫 화면 이번 주 챌린지(tools/hub-content.mjs WEEKLY_MODES)와 같은 순서, 랭킹 키는 1분·보통
+      const { WEEKLY_MODES } = await import('../tools/hub-content.mjs');
+      check('TR1 team standings use the six weekly challenge games (same order as the home page) on their 1 min · Normal boards, this calendar month',
+        JSON.stringify(CHALLENGE_MODES) === JSON.stringify(WEEKLY_MODES) && CHALLENGE_MODES.map(challengeKey).join(' ') === 'arcade@60 quick@60 obstacle@60 wide@60 reaction figure8'
+        && TEAM_TOP === 5 && TEAM_MIN === 2 && monthStart(new Date(2026, 11, 31, 23, 59)) === new Date(2026, 11, 1).getTime() && monthId(new Date(2026, 0, 9)) === '2026-01',
+        { CHALLENGE_MODES, WEEKLY_MODES });
+      // TR2 팀 묶기: 띄어쓰기·대소문자·전각·기호만 다르면 같은 팀, 글자가 다르면 다른 팀
+      check('TR2 team grouping ignores spaces, capitals, full-width letters and punctuation only',
+        teamKey('서울 유스') === teamKey('서울유스') && teamKey(' 서울  유스 ') === teamKey('서울유스') && teamKey('Boston Jr.') === teamKey('boston jr')
+        && teamKey('ＳＥＯＵＬ　Ｙｏｕｔｈ') === teamKey('Seoul-Youth') && teamKey("St. Mary's") === teamKey('st marys')
+        && teamKey('서울 유스') !== teamKey('서울 키즈') && teamKey('U12') !== teamKey('U14') && teamKey('  ') === '' && teamKey(null) === '');
+      // TR3 점수: 선수 한 명은 한 번 (게임 중 가장 좋은 보이는 점수), 팀은 잘한 5명의 합 (모자라면 있는 만큼), 보이는 이름은 가장 많이 쓴 글자
+      const ts = { toMillis: () => inM }; // Firestore Timestamp 모양
+      const boards = {
+        [A]: [
+          { uid: 'a1', team: '서울 유스', score: 200, t: inM }, { uid: 'a2', team: '서울유스', score: 150, t: ts },
+          { uid: 'b1', team: 'Boston Jr.', score: 100, t: inM }, { uid: 'b2', team: 'boston jr', score: 100, t: inM },
+          { uid: 'c1', team: '혼자 팀', score: 999, t: inM }, // 1명뿐: 빠짐
+          { uid: 'd1', team: 'Old Team', score: 500, t: before }, { uid: 'd2', team: 'Old Team', score: 500, t: before }, // 지난달: 빠짐
+          { uid: 'e1', team: 'fuck squad', score: 300, t: inM }, { uid: 'e2', team: 'Fuck Squad', score: 300, t: inM }, // 거른 이름: 빠짐
+          { uid: 'f1', team: 'Old Club', score: 120, t: inM }, // 나중에 팀을 바꿈: 가장 최근 문서의 팀으로
+        ],
+        [R]: [
+          { uid: 'a1', team: '서울 유스', score: 40, t: inM }, { uid: 'a3', team: '서울 유스', score: 20, t: inM },
+          { uid: 'f1', team: 'New Club', score: 10, t: inM + 1000 }, { uid: 'f2', team: 'new club', score: 30, t: inM },
+        ],
+        [Q]: Array.from({ length: 7 }, (_, i) => ({ uid: `q${i}`, team: 'Seven', score: (i + 1) * 10, t: inM })),
+      };
+      const rows = teamRanking(boards, { since });
+      const by = (n) => rows.find((r) => teamKey(r.name) === teamKey(n));
+      const seoul = by('서울유스'), boston = by('boston jr'), seven = by('Seven'), club = by('new club');
+      check('TR3 team score = each player’s best score across the games, top 5 added (fewer than 5 counts what there is)',
+        seoul?.score === Math.max(S(A, 200), S(R, 40)) + S(A, 150) + S(R, 20) && seoul?.players === 3 && boston?.score === S(A, 100) * 2 && boston?.players === 2
+        && seven?.score === [70, 60, 50, 40, 30].reduce((s, x) => s + S(Q, x), 0) && seven?.players === 7
+        && club?.players === 2 && club?.score === Math.max(S(A, 120), S(R, 10)) + S(R, 30) && !by('Old Club'),
+        rows);
+      check('TR3 shown name is the spelling most teammates used; rows sorted by score with ranks',
+        seoul?.name === '서울 유스' && rows.every((r, i) => i === 0 || rows[i - 1].score >= r.score) && rows[0].rank === 1 && rows.every((r, i) => r.rank <= i + 1),
+        rows.map((r) => [r.rank, r.name, r.score]));
+      // TR4 최소 인원 · 이번 달만: 혼자인 팀과 지난달에만 뛴 팀은 없다 (기준을 바꾸면 따라 바뀜)
+      check('TR4 only teams with 2+ players this month (a solo team and last month’s team are left out)',
+        !by('혼자 팀') && !by('Old Team') && teamRanking(boards, { since, min: 1 }).some((r) => r.name === '혼자 팀')
+        && teamRanking(boards, { since: before - 864e5 }).some((r) => r.name === 'Old Team') && wroteAt({ t: ts }) === inM && wroteAt({ at: 5 }) === 5 && wroteAt({}) === 0);
+      // TR5 거르기·개인정보: 욕설 팀 이름은 아예 빠지고, 결과에는 순위·팀 이름·점수·인원만 (별명·uid 없음)
+      check('TR5 team names caught by the nickname filter are dropped; rows carry only rank, name, score, players',
+        !rows.some((r) => badNick(r.name)) && !by('fuck squad') && rows.every((r) => Object.keys(r).sort().join(',') === 'name,players,rank,score')
+        && !JSON.stringify(rows).includes('a1') && findTeam(rows, ' BOSTON JR ') === boston && findTeam(rows, '') === null && findTeam(rows, '없는 팀') === null);
+      // TR6 같은 점수·같은 인원은 같은 순위, 빈 판·이상한 문서는 건너뜀
+      const tie = teamRanking({ [A]: [{ uid: 'x1', team: 'X', score: 50, t: inM }, { uid: 'x2', team: 'X', score: 50, t: inM }, { uid: 'y1', team: 'Y', score: 50, t: inM }, { uid: 'y2', team: 'Y', score: 50, t: inM }, null, { team: 'Z', score: 9, t: inM }, { uid: 'z1', team: 'Z', score: 'abc', t: inM }] }, { since });
+      check('TR6 ties share a rank; empty boards and malformed docs are skipped',
+        tie.length === 2 && tie[0].rank === 1 && tie[1].rank === 1 && teamRanking({}, { since }).length === 0 && teamRanking(null).length === 0, tie);
+      // TR7 기기 내 저장소: 기록마다 마지막 쓰기 시각 t, 챌린지 게임 기록만 (3분 아케이드는 안 들어감), 다음 달이면 비어 있음
+      const tacc = new LocalAccountStore(mem());
+      const join = async (nick, team, mode, score) => { tacc.logout(); await tacc.register({ loginId: ID(nick), nick, password: PW('246810'), country: 'KR', team, age: 11, stick: 'L', guardian: true }); await tacc.submitScore(mode, score); };
+      await join('부산하나', '부산 키즈', A, 300);
+      await join('부산둘', '부산키즈', F8, 20);
+      await tacc.submitScore('arcade@180', 5000);
+      await join('혼자선수', 'Solo', A, 999);
+      const local = await tacc.teamBoard(), next = await tacc.teamBoard(Date.now() + 40 * 864e5);
+      check('TR7 device store: team board from challenge-game records only, each player once, empty next month',
+        local.length === 1 && local[0].name === (S(A, 300) >= S(F8, 20) ? '부산 키즈' : '부산키즈') && local[0].players === 2 && local[0].score === S(A, 300) + S(F8, 20)
+        && next.length === 0 && tacc._scores().every((s) => Number.isFinite(s.t)), local);
+      // TR8 기억(기기, 10분·같은 달): 시간이 지나거나 달이 바뀌거나 버리면 다시 읽는다. 저장되는 건 팀 순위뿐
+      const ms = mem(), t0 = new Date(2026, 11, 15, 12).getTime(), t1 = new Date(2026, 11, 31, 23, 55).getTime();
+      saveTeams(rows, ms, t0);
+      const saved = JSON.parse(ms.getItem('puck-trainer.teams.v1'));
+      const fresh = cachedTeams(ms, t0 + 60e3), stale = cachedTeams(ms, t0 + TEAM_TTL), back = cachedTeams(ms, t0 - 1);
+      saveTeams(rows, ms, t1);
+      const sameMonth = cachedTeams(ms, t1 + 60e3), newMonth = cachedTeams(ms, t1 + 6 * 60e3);
+      dropTeams(ms);
+      check('TR8 cache lasts 10 minutes within the same month; dropping clears it; only the month, time and team rows are stored',
+        JSON.stringify(fresh) === JSON.stringify(rows) && stale === null && back === null && sameMonth !== null && newMonth === null && cachedTeams(ms, t1 + 1) === null
+        && Object.keys(saved).sort().join(',') === 'at,month,rows' && saved.month === '2026-12' && cachedTeams({ getItem: () => '{bad' }, t0) === null);
+      // TR9 첫 화면: 세 언어 모두 이번 주 챌린지 띠 안에 팀 순위 칸 + /play/?rank=teams 링크, 영어·일본어 칸에 한국어 없음.
+      //    기억해 둔 순위로 그리면 (읽기 없이) 위 5팀만, 팀 이름은 글자로만 (HTML 로 끼어들지 못함), 비면 안내 한 줄
+      const hubs = {};
+      for (const [lang, path] of [['ko', '../index.html'], ['en', '../en/index.html'], ['ja', '../ja/index.html']]) {
+        hubs[lang] = new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html').querySelector('.h-week [data-teams]');
+      }
+      const hubOk = Object.entries(hubs).every(([lang, el]) => el && el.dataset.players.includes('{n}') && el.querySelector('[data-teams-list]') && el.querySelector('[data-teams-empty]') && el.querySelector('[data-teams-fail]')
+        && /\?rank=teams$/.test(el.querySelector('.h-teams-foot a')?.getAttribute('href') || '') && (lang === 'ko' || !/[ㄱ-ㆎ가-힣]/.test(el.textContent + el.dataset.players)));
+      const box = document.body.appendChild(document.importNode(hubs.ko, true));
+      const many = Array.from({ length: 7 }, (_, i) => ({ rank: i + 1, name: i ? `팀${i}` : '<img src=x onerror="window.__teamXss=1">', score: 1000 - i * 10, players: 2 + i }));
+      saveTeams(many);
+      const { showMonthTeams, TEAMS_SHOWN } = await import('../src/week-top.js');
+      await showMonthTeams(box);
+      const lis = [...box.querySelectorAll('[data-teams-list] li')];
+      const drawn = TEAMS_SHOWN === 5 && lis.length === 5 && !box.querySelector('[data-teams-list] img') && lis[0].querySelector('.h-teams-name').textContent === many[0].name
+        && lis[1].querySelector('.h-teams-players').textContent === '3명 뛰었어요' && lis[1].querySelector('.h-teams-score').textContent === `${(990).toLocaleString()} 점`
+        && box.querySelector('[data-teams-empty]').hidden && !box.querySelector('[data-teams-list]').hidden && !box.hasAttribute('aria-busy');
+      saveTeams([]);
+      await showMonthTeams(box);
+      const emptyOk = box.querySelector('[data-teams-list]').hidden && !box.querySelector('[data-teams-empty]').hidden && !box.querySelectorAll('[data-teams-list] li').length;
+      check('TR9 home page (ko/en/ja) shows team standings in the weekly challenge band; from the cache: top 5, names as text only, empty note when none',
+        hubOk && drawn && emptyOk && !window.__teamXss, { hubOk, drawn, emptyOk, lis: lis.map((li) => li.textContent) });
+      dropTeams();
+      box.remove();
+      // TR10 /play/ 랭킹 창 (세 언어, 영어·일본어 화면은 만들 때 번역됨): '선수 순위 · 이번 달 팀 순위' 두 보기,
+      //      팀 표는 #·팀·뛴 선수·점수 (별명 칸 없음), ?rank=teams 로 팀 순위부터
+      const plays = await Promise.all(['../play/index.html', '../en/play/index.html', '../ja/play/index.html'].map(async (p) => new DOMParser().parseFromString(await (await fetch(p)).text(), 'text/html')));
+      const heads = ['#|팀|뛴 선수|점수', '#|Team|Played|Score', '#|チーム|プレー人数|スコア'];
+      const mainSrc = await (await fetch('../src/main.js')).text();
+      check('TR10 /play/ ranking window (ko/en/ja) has Players and Teams-this-month views; the team table has no nickname column; ?rank=teams opens it',
+        plays.every((d, i) => [...d.querySelectorAll('#rank-view [data-rank-view]')].map((b) => b.dataset.rankView).join(',') === 'players,teams' && d.querySelector('#rank-teams.hidden #rank-team-body')
+          && [...d.querySelectorAll('#rank-teams th')].map((th) => th.textContent).join('|') === heads[i])
+        && /searchParams\.get\('rank'\)/.test(mainSrc) && /openRank\(null, 'teams'\)/.test(mainSrc),
+        plays.map((d) => [...d.querySelectorAll('#rank-teams th')].map((th) => th.textContent).join('|')));
     }
 
     // 9) 성능: 240x180 프레임 처리 시간

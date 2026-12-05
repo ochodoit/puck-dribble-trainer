@@ -126,13 +126,18 @@ function initWeek(root) {
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;
   const time = root.querySelector('[data-week-time]'), times = JSON.parse(root.dataset.times || '{}');
   if (time && times[id]) time.textContent = times[id];
-  // 나이대별 1위 (실시간): 노란 띠가 화면 가까이 오면 그때 Firestore 를 불러 구독한다 (안 내려 보면 읽기 0건)
-  const top = root.querySelector('[data-week-top]');
+  // 나이대별 1위 (실시간) + 이번 달 팀 순위: 노란 띠가 화면 가까이 오면 그때 Firestore 를 불러 읽는다 (안 내려 보면 읽기 0건)
+  const top = root.querySelector('[data-week-top]'), teams = root.querySelector('[data-teams]');
   if (top && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      import('./week-top.js').then((m) => m.watchWeekTop(top, id)).catch(() => { top.querySelector('[data-top-fail]').hidden = false; });
+      const topFail = () => { top.querySelector('[data-top-fail]').hidden = false; };
+      const teamFail = () => { if (!teams) return; teams.querySelector('[data-teams-fail]').hidden = false; teams.removeAttribute('aria-busy'); };
+      import('./week-top.js').then((m) => {
+        m.watchWeekTop(top, id).catch(topFail);
+        if (teams) m.showMonthTeams(teams).catch(teamFail);
+      }).catch(() => { topFail(); teamFail(); });
     }, { rootMargin: '300px' });
     io.observe(top);
   }

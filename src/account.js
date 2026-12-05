@@ -181,10 +181,10 @@ export const NOT_READY = '아직 가입을 받을 준비가 되지 않았습니�
 
 /** 정회원 번호: 7 -> 'No.0007' */
 export const memberNoLabel = (n) => (Number.isInteger(n) ? `No.${String(n).padStart(4, '0')}` : '');
-/** 프로필 배지: '베타 멤버 No.0007' / '정회원 No.0123'. 코드 없이 가입한 예전 계정은 베타 멤버 */
+/** 프로필 배지: '베타 멤버 No.0007' / '정회원 No.0123'. 오픈베타 링크·코드가 생기기 전의 예전 계정은 베타 멤버, 코드 없이 자유 가입(via 'open')은 정회원 (isBetaUser) */
 export function memberBadge(u) {
   if (!u) return '';
-  const kind = u.beta || !u.code ? '베타 멤버' : '정회원';
+  const kind = isBetaUser(u) ? '베타 멤버' : '정회원';
   const no = memberNoLabel(u.memberNo);
   return no ? `${kind} ${no}` : kind;
 }

@@ -27,7 +27,7 @@
   import { memberStats, lastDays } from '../src/stats.js';
   import { analyticsAllowed, initAnalytics, track, GA_ID } from '../src/analytics.js';
   import { badNick, shownNick } from '../src/nick-guard.js';
-  import { LocalAccountStore, ageGroupOf, validateProfile, jerseyOf, hashPin, normCode, codeLabel, makeCode, CODE_CHARS, codeStatus, memberBadge, rankAmong, instaId, instaDmLink, betaState, isActiveMember, validateFeedback, LAPSED, RESERVED_NICK_RE, validateStrongPassword, rankSummaryOf, validateEdit, addMonths, couponUntil, lotteryPool, drawLottery, INVITE_MAX, codeInfo, SAME_PW_MSG, NEED_TEMP_MSG } from '../src/account.js';
+  import { LocalAccountStore, ageGroupOf, validateProfile, jerseyOf, hashPin, normCode, codeLabel, makeCode, CODE_CHARS, codeStatus, memberBadge, rankAmong, instaId, instaDmLink, betaState, isActiveMember, validateFeedback, FREE_FOREVER, RESERVED_NICK_RE, validateStrongPassword, rankSummaryOf, validateEdit, addMonths, couponUntil, lotteryPool, drawLottery, INVITE_MAX, codeInfo, SAME_PW_MSG, NEED_TEMP_MSG } from '../src/account.js';
   // 계정 테스트 도우미 (아이디 + 비밀번호 로그인): 별명 -> 아이디(u + 별명의 hex), 예전 숫자 6자리 -> 비밀번호(pw + 숫자)
   const ID = (nick) => ('u' + [...new TextEncoder().encode(String(nick).trim().toLowerCase())].map((b) => b.toString(16).padStart(2, '0')).join('')).slice(0, 20);
   const PW = (pin) => `pw${pin}`;
@@ -717,15 +717,27 @@
       ms._putCode('ONE00001', { type: 'one' });
       ms._putCode('OLD00001', { type: 'one', expiresAt: now - 1000 });
       ms._putCode('OFF00001', { type: 'one', off: true });
-      const noCode = await reg('aa', ''), badCode = await reg('aa', 'ZZZZ9999'), oldCode = await reg('aa', 'OLD0-0001'), offCode = await reg('aa', 'OFF00001');
-      check('M2 sign-up needs a usable code', noCode === '가입 코드가 필요합니다' && badCode === '없는 코드입니다' && oldCode === '마감된 코드입니다' && offCode === '쓸 수 없는 코드입니다' && !ms.current(), { noCode, badCode, oldCode, offCode });
+      // 2026-12-05 부터 가입 코드는 선택: 코드 없이 누구나 무료 정회원(via 'open'). 쓸 수 있는 코드로 오면 그 경로를 기록
+      const usesOf = (k) => ms._codes()[k]?.uses ?? null;
+      const open1 = await reg('open1', ''); const openState = ms.memberState(); ms.logout();
+      check('M2 sign-up without a code: anyone joins as a free member (member badge, not beta), numbered in order', FREE_FOREVER && open1.via === 'open' && !open1.beta && !open1.code && open1.memberNo === 1
+        && memberBadge(open1) === '정회원 No.0001' && memberBadge({ memberNo: 2 }) === '베타 멤버 No.0002' && openState === 'beta' && isActiveMember(openState), { open1, openState, badge: memberBadge(open1) });
+      const badCode = await reg('aa', 'ZZZZ9999'); ms.logout();
+      const oldCode = await reg('bb', 'OLD0-0001'); ms.logout();
+      const offCode = await reg('cc', 'OFF00001'); ms.logout();
+      check('M2 an unusable code (unknown, expired, turned off) does not block sign-up: open sign-up, the code stays unused',
+        [badCode, oldCode, offCode].every((u) => u?.via === 'open' && !u.code && !u.beta) && offCode.memberNo === 4
+        && usesOf('OLD00001') === 0 && usesOf('OFF00001') === 0 && usesOf('ZZZZ9999') === null, { badCode, oldCode, offCode });
       const b1 = await reg('beta1', 'beta-0001'); ms.logout();
       const b2 = await reg('beta2', 'BETA0001'); ms.logout();
-      const b3 = await reg('beta3', 'BETA0001');
+      const b3 = await reg('beta3', 'BETA0001'); ms.logout();
       const o1 = await reg('one1', 'ONE0-0001'); ms.logout();
       const o2 = await reg('one2', 'ONE00001');
-      check('M2 beta link: many people up to the cap, numbered in order, beta badge', b1.memberNo === 1 && b1.beta && b2.memberNo === 2 && memberBadge(b2) === '베타 멤버 No.0002' && b3 === '인원이 다 찬 코드입니다', { b1, b2, b3 });
-      check('M2 one-time code: one person only, member badge', o1.memberNo === 3 && !o1.beta && o1.via === 'one' && memberBadge(o1) === '정회원 No.0003' && o2 === '이미 사용된 코드입니다', { o1, o2 });
+      check('M2 beta link: beta badge in join order up to the cap; the next person still joins (open) and the cap is not passed',
+        b1.via === 'beta' && b1.beta && b1.memberNo === 5 && b2.memberNo === 6 && memberBadge(b2) === '베타 멤버 No.0006'
+        && b3?.via === 'open' && !b3.beta && b3.memberNo === 7 && usesOf('BETA0001') === 2, { b1, b2, b3 });
+      check('M2 one-time code: one person with a member badge; a second person still joins (open)', o1.via === 'one' && !o1.beta && memberBadge(o1) === '정회원 No.0008'
+        && o2?.via === 'open' && !o2.code && usesOf('ONE00001') === 1, { o1, o2 });
       const info = await ms.checkCode('beta-0001');
       check('M2 code check for the invite card (no operator note)', info.status === 'full' && info.type === 'beta' && info.uses === 2 && !('note' in info) && (await ms.checkCode('x')).status === 'format', info);
       // 운영자
@@ -783,16 +795,18 @@
         && after === 'test123:1:true,Old2:2:true,Old3:3:true' && memberBadge(la.current()) === '베타 멤버 No.0001' && again.assigned === 0, { before, r, after, again });
     }
 
-    // ===== 베타 기간: 무료 정회원은 가입 경로와 상관없이 베타 종료일까지. 그 뒤는 운영자 유지(kept)·이용권(until)만 =====
+    // ===== 정회원은 계속 무료 (2026-12-05, FREE_FOREVER): 가입 경로와 상관없이, 예전 베타 종료일이 지나도 끝나지 않는다. 운영자 유지(kept)는 그대로 kept =====
+    // (베타 종료·이용권·추첨은 운영자 화면에 남아 있는 예전 규칙: 기한은 저장되지만 정회원 상태를 바꾸지 않는다)
     {
-      const end = 1000, b = { beta: true, code: 'X' }, one = { beta: false, code: 'Y', via: 'one' };
+      const end = 1000, b = { beta: true, code: 'X' }, one = { beta: false, code: 'Y', via: 'one' }, open = { beta: false, via: 'open' };
       const st = [
         betaState(null, end, 500), betaState(b, null, 5000), betaState(b, end, 500), betaState(one, end, 500), betaState(one, end, 5000),
         betaState({ ...b, feedbackAt: 900 }, end, 5000), betaState(b, end, 1000), betaState({ ...b, kept: true }, end, 5000),
         betaState({ ...one, until: 3000 }, end, 2000), betaState({ ...one, until: 3000 }, end, 3000), betaState({ ...b, until: { toMillis: () => 3000 } }, end, 500), betaState({ beta: true }, end, 5000),
+        betaState(open, end, 5000), betaState(open, null, 5000),
       ].join(',');
-      check('M5 membership: free until the beta end for every join route; afterwards only kept or pass holders; feedback alone no longer keeps it',
-        st === 'guest,beta,beta,beta,lapsed,lapsed,lapsed,kept,coupon,lapsed,beta,lapsed'
+      check('M5 membership is free for good: every join route stays a member after the old beta end date; kept stays kept',
+        FREE_FOREVER && st === 'guest,beta,beta,beta,beta,beta,beta,kept,beta,beta,beta,beta,beta,beta'
         && isActiveMember('kept') && isActiveMember('beta') && isActiveMember('coupon') && !isActiveMember('lapsed') && !isActiveMember('guest') && !isActiveMember('member'), st);
       check('M5 feedback text: at least one box, 500 chars max', validateFeedback({}) && validateFeedback({ good: ' ', fix: '' })
         && validateFeedback({ good: 'x'.repeat(501) }) && validateFeedback({ good: '좋아요' }) === null && validateFeedback({ fix: '고쳐 주세요' }) === null);
@@ -828,15 +842,15 @@
       st5.logout();
       await st5.register({ loginId: ID('solo'), nick: 'solo', ...P, code: 'ONE50000' });
       const soloBefore = st5.memberState(), soloAfter = st5.memberState(soon + 1);
-      // 종료일을 지난 시각으로 바꿔 실제 동작 확인 (early 의 의견은 종료 전)
+      // 종료일을 지난 시각으로 바꿔도 아무도 끝나지 않는다 (early 의 의견은 종료 전)
       await new Promise((r) => setTimeout(r, 15));
       const endAt = Date.now() - 1;
       ls.setItem('puck-trainer.site.v1', JSON.stringify({ ...JSON.parse(ls.getItem('puck-trainer.site.v1')), betaEndsAt: endAt }));
-      let blocked = null; try { await st5.submitScore('arcade@60', 10); } catch (e) { blocked = e.message; }
+      let blocked = null, soloScore = null; try { soloScore = await st5.submitScore('arcade@60', 10); } catch (e) { blocked = e.message; }
       st5.logout();
       await st5.login(ID('early'), PW('123456'));
       const sEarly = st5.memberState();
-      let earlyBlocked = null; try { await st5.submitScore('arcade@60', 20); } catch (e) { earlyBlocked = e.message; }
+      let earlyBlocked = null, earlyScore = null; try { earlyScore = await st5.submitScore('arcade@60', 20); } catch (e) { earlyBlocked = e.message; }
       const mine = await st5.getMyFeedback();
       let listDenied = null; try { await st5.listFeedback(); } catch (e) { listDenied = e.message; }
       let couponDenied = null; try { await st5.grantCoupon(st5.current().id, Date.now() + 1e9); } catch (e) { couponDenied = e.message; }
@@ -850,10 +864,11 @@
       const states = (await st5.memberList()).map((u) => `${u.nick}:${betaState(u, endAt)}`).join(',');
       check('M5 before the end: every route is a member, feedback is saved (first time kept on edits) but does not change the state', s0 === 'beta' && s1 === 'beta' && soloBefore === 'beta'
         && fbErr === '좋았던 점이나 고쳤으면 하는 점을 적어 주세요' && f2.at === f1.at && f2.fix === '어두우면 놓쳐요' && mine.good === '8자 방향 좋아요', { s0, s1, soloBefore, f1, f2, fbErr });
-      check('M5 after the end: open beta, one-time code and feedback senders all lapse; scores are blocked', soloAfter === 'lapsed' && blocked === LAPSED && sEarly === 'lapsed' && earlyBlocked === LAPSED, { soloAfter, blocked, sEarly, earlyBlocked });
-      check('M5 operator: reads feedback, draw pool = senders before the end, keep = member with no end', listDenied === '운영자만 할 수 있습니다' && fbs.length === 1 && fbs[0].nick === 'early'
-        && drawPool === 'early' && states === 'test123:lapsed,early:lapsed,late:kept,solo:lapsed', { listDenied, drawPool, states });
-      // 추첨 확정 -> 3개월 이용권: 그 기한까지 정회원, 결과는 저장(당첨 발표용), 운영자만, 거두면 다시 종료
+      check('M5 after the old beta end date: open beta, one-time code and feedback senders stay members and their scores still count',
+        soloAfter === 'beta' && blocked === null && soloScore?.best === 10 && sEarly === 'beta' && earlyBlocked === null && earlyScore?.best === 20, { soloAfter, blocked, soloScore, sEarly, earlyBlocked, earlyScore });
+      check('M5 operator: reads feedback, draw pool = senders before the end, keep = kept; everyone else stays a member', listDenied === '운영자만 할 수 있습니다' && fbs.length === 1 && fbs[0].nick === 'early'
+        && drawPool === 'early' && states === 'test123:beta,early:beta,late:kept,solo:beta', { listDenied, drawPool, states });
+      // 추첨 확정 -> 3개월 이용권 (예전 규칙, 운영자 화면에 남음): 운영자만, 기한과 결과는 저장(당첨 발표용), 거두면 기한이 지워짐. 정회원 상태는 그대로
       const until = couponUntil(endAt);
       await st5.grantCoupon(uid('early'), until);
       await st5.saveLottery({ at: Date.now(), until, winners: [{ id: uid('early'), nick: 'early', memberNo: 2 }] });
@@ -865,9 +880,9 @@
       await st5.login(ID('test123'), PW('123456'));
       await st5.grantCoupon(uid('early'), null);
       const revoked = (await st5.memberList()).find((u) => u.nick === 'early');
-      check('M7 pass: confirmed winner is a member until the pass ends, result saved, only the operator gives it, removing it lapses again',
-        couponDenied === '운영자만 할 수 있습니다' && sWin === 'coupon' && winScore.best === 30 && winUntil === until && until > Date.now() + 80 * 864e5
-        && lot.winners[0].nick === 'early' && revoked.until === null && betaState(revoked, endAt) === 'lapsed', { couponDenied, sWin, winUntil, until, lot, revoked });
+      check('M7 pass: only the operator gives it, its end date and the draw result are saved, removing it clears the date; the winner stays a member either way',
+        couponDenied === '운영자만 할 수 있습니다' && sWin === 'beta' && winScore.best === 30 && winUntil === until && until > Date.now() + 80 * 864e5
+        && lot.winners[0].nick === 'early' && revoked.until === null && betaState(revoked, endAt) === 'beta', { couponDenied, sWin, winUntil, until, lot, revoked });
     }
 
     // ===== 친구 초대: 정회원 한 사람당 초대 코드 하나, 3명까지, 추가 없음. 초대받아 가입한 사람도 3명 초대 =====
@@ -896,19 +911,23 @@
       s6.logout();
       check('M6 my invite code: members only, made once, 3 people, shows who invited', guestInv === null && inv1.type === 'invite' && inv1.maxUses === INVITE_MAX && INVITE_MAX === 3
         && inv1.code === inv1again.code && inv1.code.length === 8 && card.status === 'ok' && card.type === 'invite' && card.nick === 'host' && !('by' in card), { inv1, card });
-      check('M6 invite sign-ups: members right away (not beta), a 4th person is refused, no extra code', f1.via === 'invite' && !f1.beta && memberBadge(f1).startsWith('정회원 No.')
-        && f3.via === 'invite' && f4 === '초대 인원(3명)이 다 찬 코드입니다' && full.code === inv1.code && full.status === 'full' && full.uses === 3, { f1, f4, full });
+      check('M6 invite sign-ups: members right away (not beta); a 4th person on a full code still joins (open), no extra code', f1.via === 'invite' && !f1.beta && memberBadge(f1).startsWith('정회원 No.')
+        && f3.via === 'invite' && f4?.via === 'open' && !f4.code && full.code === inv1.code && full.status === 'full' && full.uses === 3, { f1, f4, full });
       check('M6 invited members get their own 3-person code; the operator code list leaves invite codes out', chain && chain.code !== inv1.code && chain.status === 'ok' && chain.uses === 0
         && adminList === 'beta,one', { chain, adminList });
-      // 베타가 끝나면 초대 코드는 마감되고, 정회원이 아닌 사람은 새 코드를 만들 수 없다
+      // 계속 무료: 사이트 설정에 예전 베타 종료일이 남아 있어도 초대 코드는 마감되지 않고, 회원은 누구나 초대 코드를 만들 수 있다
+      // (codeStatus 에 종료일을 직접 넘기면 예전처럼 초대 코드만 마감 — 예전 규칙 함수는 그대로)
       ls.setItem('puck-trainer.site.v1', JSON.stringify({ betaEndsAt: Date.now() - 1 }));
-      const closed = await s6.checkCode(chain.code);
-      let lateJoin = null; try { await s6.register({ loginId: ID('late6'), nick: 'late6', ...P, code: chain.code }); } catch (e) { lateJoin = e.message; }
+      const stillOpen = await s6.checkCode(chain.code);
+      let lateErr = null, late6 = null; try { late6 = await s6.register({ loginId: ID('late6'), nick: 'late6', ...P, code: chain.code }); } catch (e) { lateErr = e.message; }
+      s6.logout();
+      const chainAfter = await s6.checkCode(chain.code);
       await s6.login(ID('f2'), PW('123456'));
-      const noCode = await s6.myInvite();
+      const f2Inv = await s6.myInvite();
       const statusEnd = [codeStatus({ type: 'invite', maxUses: 3, uses: 0 }, 5000, 1000), codeStatus({ type: 'invite', maxUses: 3, uses: 0 }, 500, 1000), codeStatus({ type: 'beta', maxUses: 0 }, 5000, 1000)].join();
-      check('M6 after the beta end: invite codes close and a lapsed member cannot make one', closed.status === 'expired' && lateJoin === '마감된 코드입니다' && noCode === null
-        && statusEnd === 'expired,ok,ok' && codeInfo('X', { type: 'one', maxUses: 1 }).nick === '', { closed, lateJoin, noCode, statusEnd });
+      check('M6 an old beta end date does not close invite codes: late sign-ups count as invites and every member can still make a code',
+        stillOpen.status === 'ok' && lateErr === null && late6?.via === 'invite' && chainAfter.uses === 1 && f2Inv?.type === 'invite' && f2Inv.status === 'ok'
+        && statusEnd === 'expired,ok,ok' && codeInfo('X', { type: 'one', maxUses: 1 }).nick === '', { stillOpen, lateErr, late6, chainAfter, f2Inv, statusEnd });
     }
 
     // ===== 보안: 운영자처럼 보이는 별명 금지, 운영자 비밀번호(12자 이상) 바꾸기, 공식 주소에서만 실행 =====

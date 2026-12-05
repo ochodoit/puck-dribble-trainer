@@ -1,5 +1,6 @@
 // 공유 미리보기 이미지(Open Graph, 1200×630) 만들기 — 카카오톡·인스타·검색 결과에 보이는 그림 (Playwright Chromium 사용)
 // 사용: node tools/make-og.mjs  ->  icons/og-image.png (한국어), icons/og-image-en.png (영어), icons/og-image-ja.png (일본어)
+// 칼럼은 글마다 따로 만든 표지를 쓴다: tools/make-column-images.mjs
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');

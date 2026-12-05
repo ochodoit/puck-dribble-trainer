@@ -365,6 +365,9 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 /* 칼럼 글 */
 .column h1 { font-size: clamp(30px, 5.6vw, 44px); }
 .col-meta { font-size: 13.5px; color: var(--ink-soft); margin: -4px 0 12px; }
+/* 표지 그림 (1200×630, 글마다 하나: tools/make-column-images.mjs). 종이색 그림이라 테두리로 구분 */
+.col-cover { margin: 0 0 16px; }
+.col-cover img { display: block; width: 100%; height: auto; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--paper-2); }
 .answer { border: 1.5px solid var(--ink); border-radius: 16px; padding: 12px 16px; background: rgba(255, 199, 44, 0.2); margin: 16px 0; }
 .answer b { font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red); }
 .answer p { margin: 4px 0 0; font-size: 17px; font-weight: 500; }

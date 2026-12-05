@@ -9,7 +9,8 @@ const HANGUL = /[ㄱ-ㆎ가-힣]/;
 
 export async function checkSite() {
   const { staleFiles, translateHtml, pathOf, LANGS, SHARED_SLUGS } = await import('../tools/build-site.mjs');
-  const { COLUMNS } = await import('../tools/columns/index.mjs');
+  const { COLUMNS, COVER, coverPath, COVER_LIST } = await import('../tools/columns/index.mjs');
+  let covers = {}; try { covers = JSON.parse(await readFile(join(ROOT, COVER_LIST), 'utf8')); } catch { /* 없음: 아래에서 칼럼마다 실패 */ }
   const { SITE, PAGES, DEF, VERIFY, UPDATED } = await import('../tools/site-content.mjs');
   const logs = [];
   let ok = true;
@@ -21,7 +22,7 @@ export async function checkSite() {
   const pages = [];
   for (const lang of LANGS) for (const slug of SHARED_SLUGS) pages.push({ lang, slug, file: `${pathOf(lang, slug).slice(1)}index.html`, url: SITE + pathOf(lang, slug) });
   // 칼럼 글: 그 언어에만 있는 글이라 hreflang 묶음이 없다 (single)
-  for (const c of COLUMNS) { const slug = `columns/${c.slug}`; pages.push({ lang: c.lang, slug, single: true, file: `${pathOf(c.lang, slug).slice(1)}index.html`, url: SITE + pathOf(c.lang, slug) }); }
+  for (const c of COLUMNS) { const slug = `columns/${c.slug}`; pages.push({ lang: c.lang, slug, single: true, col: c, file: `${pathOf(c.lang, slug).slice(1)}index.html`, url: SITE + pathOf(c.lang, slug) }); }
   const bad = [];
   for (const p of pages) {
     const h = await readFile(join(ROOT, p.file), 'utf8');
@@ -41,9 +42,18 @@ export async function checkSite() {
     if (!ld || !Array.isArray(ld['@graph'])) problems.push('json-ld');
     if (p.lang !== 'ko') { const left = []; translateHtml(h.replace(/<title>[^<]*<\/title>/, ''), (s) => { left.push(s); return s; }); if (left.length) problems.push(`korean text: ${left.slice(0, 3).join(' | ')}`); }
     if (!h.includes(DEF[p.lang])) problems.push('one-line definition');
+    // 칼럼: 글마다 자기 표지 그림 (공유 미리보기 png + 본문 위 webp, tools/make-column-images.mjs), 지금 제목으로 만든 것
+    if (p.col) {
+      const c = p.col, art = ld?.['@graph']?.find((x) => x['@type'] === 'Article');
+      const img = new RegExp(`<img src="${coverPath(c, 'webp')}" alt="([^"]+)" width="${COVER.width}" height="${COVER.height}"`).exec(h);
+      let webp = false; try { await access(join(ROOT, coverPath(c, 'webp').slice(1))); webp = true; } catch { /* 없음 */ }
+      if (og !== SITE + coverPath(c) || get(/<meta name="twitter:image" content="([^"]+)"/) !== og || art?.image?.url !== og) problems.push(`cover not this column's own (og ${og})`);
+      if (!img || !webp) problems.push(`cover <img> (webp file, width/height, alt) ${coverPath(c, 'webp')}`);
+      if (covers[`${c.lang}/${c.slug}`] !== c.h1) problems.push('cover made for another title: node tools/make-column-images.mjs ' + c.slug);
+    }
     if (problems.length) bad.push(`${p.file}: ${problems.join(', ')}`);
   }
-  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English and Japanese pages have no Korean text`, bad.length === 0, bad);
+  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English and Japanese pages have no Korean text; each column has its own cover image made for its title`, bad.length === 0, bad);
 
   const home = await readFile(join(ROOT, 'index.html'), 'utf8');
   const faq = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(await readFile(join(ROOT, 'faq/index.html'), 'utf8'))[1]);

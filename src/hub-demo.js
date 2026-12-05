@@ -4,6 +4,7 @@
 //  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수와 '카메라로 진짜 하기'
 //  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고(손가락은 가만히 톡 눌러야 시작), 하는 동안만 화면이 손가락을 잡는다 (touch-action)
 //  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
+//  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기)
 import { Game } from './game.js';
 import { FIELD_MARGIN } from './arcade.js';
 import { Renderer, dodgeField, FLOOR_FLIP_MODES } from './render.js';
@@ -11,6 +12,7 @@ import { Tracker } from './tracker.js';
 import { pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { F } from './theme.js';
 import { tr } from './i18n.js';
+import { track } from './analytics.js';
 
 const PW = 320;                                               // 가짜 영상 처리 크기 (가로). 세로는 화면 비율대로
 const DEMO_SEC = { arcade: 30, obstacle: 30, wide: 15, quick: 15 }; // 시간제 게임의 미리 해 보기 시간 (와이드·퀵 핸즈 = 3훈련 × 15초)
@@ -53,6 +55,8 @@ export function initDemo(root) {
   let spring = { u: 0.5, v: 0.5, vu: 0, vv: 0 }; // 자동 움직임의 퍽 자리와 속도 (용수철처럼 따라감)
   let dribble = 0, arcPick = 0.5, arcHold = 0, reactFor = null, reactAt = 0; // 드리블 세기 · 아케이드에서 골라 둔 칸 · 반응 타겟 출발 시각
   let t = 0, last = 0, raf = 0, onScreen = true, restartAt = 0, hudAt = 0, PH = 200;
+  let input = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; // 마지막으로 시작한 방법 (통계: mouse | touch | key)
+  let pickFrom = 'tabs';  // 게임을 어디서 골랐나 (통계: tabs 화면 아래 단추 | hex 육각형 카드)
 
   function layout() {
     const r = canvas.getBoundingClientRect();
@@ -96,6 +100,7 @@ export function initDemo(root) {
     layout();
     state = as;
     root.classList.toggle('is-playing', as === 'play');
+    if (as === 'play') track('demo_play', { mode: id, input });
     end.hidden = true;
     startBtn.hidden = as === 'play';
     hud.hidden = as !== 'play';
@@ -126,6 +131,7 @@ export function initDemo(root) {
     fin.append(unit);
     // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + '다시 하기'를 앞에 (hub.css .is-zero)
     const zero = n === 0;
+    track('demo_end', { mode: game.mode.id, score: n });
     end.classList.toggle('is-zero', zero);
     $('[data-try-zero]').hidden = !zero;
     end.hidden = false;
@@ -216,9 +222,11 @@ export function initDemo(root) {
   function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
 
   // ---- 조작 ----
-  const play = () => { client = null; begin(modeId, 'play'); canvas.focus({ preventScroll: true }); };
-  startBtn.addEventListener('click', play);
-  $('[data-try-again]').addEventListener('click', play);
+  const play = (how) => { if (how) input = how; client = null; begin(modeId, 'play'); canvas.focus({ preventScroll: true }); };
+  // 단추를 누른 방법: 키보드(Enter·스페이스)면 detail 0, 마우스·손가락은 pointerType (없는 브라우저는 지난 값 그대로)
+  const how = (e) => (e.pointerType === 'mouse' ? 'mouse' : e.pointerType ? 'touch' : e.detail === 0 ? 'key' : '');
+  startBtn.addEventListener('click', (e) => play(how(e)));
+  $('[data-try-again]').addEventListener('click', (e) => play(how(e)));
   // 손가락: 기다리는 동안에는 가만히 톡 눌렀다 뗄 때만 시작한다 (화면 위로 쓸어 페이지를 내리다가 게임이 시작되지 않게 — 쓸면 브라우저가
   // pointercancel 을 보낸다). 하는 동안에는 처음 댄 손가락 하나만 따라간다 (두 번째 손가락은 무시). 마우스는 누르면 바로 시작
   let tap = null, finger = null;
@@ -226,7 +234,7 @@ export function initDemo(root) {
     const touch = e.pointerType !== 'mouse';
     if (state !== 'play' && touch) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; return; }
     if (touch && finger !== null && finger !== e.pointerId) return;
-    if (state !== 'play') begin(modeId, 'play');
+    if (state !== 'play') { input = 'mouse'; begin(modeId, 'play'); }
     client = { x: e.clientX, y: e.clientY };
     if (touch) { finger = e.pointerId; canvas.setPointerCapture?.(e.pointerId); } // 손가락이 화면 밖으로 나가도 계속
   });
@@ -235,7 +243,7 @@ export function initDemo(root) {
     if (!tap || tap.id !== e.pointerId) return;
     const still = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && performance.now() - tap.t < 700;
     tap = null;
-    if (still && state !== 'play') { begin(modeId, 'play'); client = { x: e.clientX, y: e.clientY }; canvas.focus({ preventScroll: true }); }
+    if (still && state !== 'play') { input = 'touch'; begin(modeId, 'play'); client = { x: e.clientX, y: e.clientY }; canvas.focus({ preventScroll: true }); }
   });
   // 쓸어서 스크롤이 됐거나(pointercancel) 붙잡기가 풀리면: 누르던 것을 잊는다 (다음 톡·끌기는 처음처럼)
   const drop = (e) => { if (tap?.id === e.pointerId) tap = null; if (finger === e.pointerId) finger = null; };
@@ -245,7 +253,7 @@ export function initDemo(root) {
   addEventListener('pointermove', (e) => { if (state === 'play' && (e.pointerType === 'mouse' || canvas.hasPointerCapture?.(e.pointerId))) client = { x: e.clientX, y: e.clientY }; }, { passive: true });
   canvas.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (e.key === 'Enter' || e.key === ' ') { if (state !== 'play') { e.preventDefault(); play(); } return; }
+    if (e.key === 'Enter' || e.key === ' ') { if (state !== 'play') { e.preventDefault(); play('key'); } return; }
     if (!k || state !== 'play') return;
     e.preventDefault();
     // 화살표: 화면에서 보이는 방향대로 (위아래가 뒤집힌 게임은 v 를 반대로)
@@ -264,6 +272,7 @@ export function initDemo(root) {
       if (b.classList.contains('is-extra')) openModes();
       modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       $('[data-try-what]').textContent = b.dataset.what;
+      track('demo_pick', { mode: b.dataset.mode, from: pickFrom });
       begin(b.dataset.mode, state === 'play' ? 'play' : 'attract');
     });
   }
@@ -283,7 +292,7 @@ export function initDemo(root) {
     const b = card && modeBtns.find((x) => x.dataset.mode === card.dataset.tryMode);
     if (!b) return;
     e.preventDefault();
-    b.click();
+    pickFrom = 'hex'; b.click(); pickFrom = 'tabs';
     b.parentElement.scrollLeft = b.offsetLeft - 20; // 휴대폰: 옆으로 넘기는 줄에서 고른 버튼이 보이게
     backTo = card;
     if (back) back.hidden = false;

@@ -5,6 +5,8 @@
 //   game_start { mode, member }   game_end { mode, member, completed, play_seconds, score }
 //   sign_up { method }   login { method }   camera_start   camera_error { error }   puck_registered
 //   install_prompt { outcome }   install_help { kind }   app_installed   (바로가기 만들기, src/install.js)
+//   첫 화면 미리 해 보기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from }
+//   게임으로 가는 링크 클릭 (src/page.js, 안내 페이지 전부): play_click { from, mode? } — from = 어느 단추(data-cta), mode = 도전 링크의 게임
 export const GA_ID = 'G-ZMXQ9TNPLQ';
 const HOSTS = ['puck-trainer.com', 'www.puck-trainer.com'];
 
@@ -34,4 +36,19 @@ export function initAnalytics(loc = globalThis.location, doc = globalThis.docume
 export function track(name, params = {}) {
   if (!send) return;
   try { send('event', name, params); } catch { /* 무시 */ }
+}
+
+/**
+ * 게임(/play/, /en/play/, /ja/play/)으로 가는 링크면 play_click 에 보낼 값, 아니면 null.
+ * from: 어느 단추인지 (영문 소문자 짧은 이름만, 아니면 'link'). mode: 도전 링크(?ch=arcade.60.normal)의 게임 id
+ */
+export function playLinkInfo(href, from = 'link', origin = null) {
+  let u;
+  try { u = new URL(href); } catch { return null; }
+  if (origin && u.origin !== origin) return null;
+  if (!/^\/((en|ja)\/)?play\/(index\.html)?$/.test(u.pathname)) return null;
+  const info = { from: /^[a-z]{1,12}$/.test(from) ? from : 'link' };
+  const mode = (u.searchParams.get('ch') || '').split('.')[0];
+  if (/^[a-z0-9]{1,12}$/.test(mode)) info.mode = mode;
+  return info;
 }

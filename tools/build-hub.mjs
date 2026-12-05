@@ -123,7 +123,7 @@ export function buildHub(h) {
               <p class="h-try-done">${esc(u.tryDone)}</p>
               <p class="h-try-final" data-try-final></p>
               <p class="h-try-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real href="${play}">${esc(u.tryReal)} →</a><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
+              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="${play}">${esc(u.tryReal)} →</a><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
             </div>
           </div>
           <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${i >= MODES_FIRST ? ' class="is-extra"' : ''}><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}<button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+${GAMES.length - MODES_FIRST}</span>${esc(u.tryMore)}</button></div>
@@ -139,7 +139,7 @@ export function buildHub(h) {
           <p class="h-eyebrow">${esc(u.eyebrow)}</p>
           <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
           <p class="h-lead">${esc(u.lead)}</p>
-          <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
+          <p class="h-cta"><a class="h-btn" data-cta="hero" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
           <p class="h-safe"><b>${esc(u.safe[0])}</b><span aria-hidden="true"> · </span>${esc(u.safe[1])}<span aria-hidden="true">&nbsp;·&nbsp;</span><a href="${pathOf(lang, 'faq')}">${esc(u.safe[2])}</a></p>
         </div>
         ${screen ? `<figure class="h-try h-film"><div class="h-screen">${screen}</div><figcaption class="h-film-cap">${esc(u.filmCap)}</figcaption></figure>` : tryBox}
@@ -168,7 +168,7 @@ export function buildHub(h) {
         <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</span></h2>
         <p class="h-week-time" data-week-time>${esc(u.weekTime[WEEKLY_MODES[0]])}</p></div>
         <div><p class="h-week-text">${esc(u.weekText)}</p>
-        <p><a class="h-btn h-btn-ink" data-week-link href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
+        <p><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
         <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
@@ -194,7 +194,7 @@ ${localBlock(lang)}
       <div class="h-in h-close-in">
         <h2 id="close-h" class="h-title h-title-sm">${accent(u.closeTitle)}</h2>
         <p class="h-lead">${esc(u.closeText)}</p>
-        <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="${pathOf(lang, 'guide')}">${esc(u.guideLink)}</a></p>
+        <p class="h-cta"><a class="h-btn" data-cta="close" href="${play}">${esc(u.cta)}</a><a class="h-link" href="${pathOf(lang, 'guide')}">${esc(u.guideLink)}</a></p>
         <div class="h-extras">
           <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><span>${esc(u.recording[2])}</span><em>${esc(u.recording[3])} →</em></a>
           <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>→</em></a>
@@ -202,7 +202,7 @@ ${localBlock(lang)}
         </div>
       </div>
     </section>
-    <div class="h-dock" data-dock hidden><a class="h-btn" href="${play}">${esc(u.cta)}</a></div>`;
+    <div class="h-dock" data-dock hidden><a class="h-btn" data-cta="dock" href="${play}">${esc(u.cta)}</a></div>`;
     const graph = [ORG, websiteLd(lang), appLd(lang),
       { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
     if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });

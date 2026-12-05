@@ -1,5 +1,5 @@
 // 안내 페이지(허브·칼럼·가이드·게임·FAQ)용: 방문 통계 (공식 주소에서만, 개인정보 없이). 게임 코드는 불러오지 않는다
-import { initAnalytics } from './analytics.js';
+import { initAnalytics, track, playLinkInfo } from './analytics.js';
 
 // 2026-12-05 부터 첫 화면은 하키 허브, 게임은 /play/. 예전 주소로 오는 것은 게임으로 넘긴다:
 //  - 초대 링크 /?c=코드, 도전 링크 /?ch=…  - 홈 화면에 추가한 예전 앱(전체 화면으로 열림)
@@ -11,6 +11,12 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   location.replace(location.pathname.replace(/index\.html$/, '') + 'play/' + location.search + location.hash);
 } else {
   initAnalytics();
+  // 게임으로 가는 링크를 누르면: 어느 단추였는지 (data-cta: hero·try·week·close·dock, 위 메뉴 '게임 하기'는 nav, 나머지 글 속 링크는 link)
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href]');
+    const info = a && playLinkInfo(a.href, a.dataset.cta || (a.classList.contains('play') ? 'nav' : 'link'), location.origin);
+    if (info) track('play_click', info);
+  }, true);
   if (document.querySelector('[data-week], [data-ads], form[data-news], [data-calendar], [data-unsub]')) import('./hub.js').then((m) => m.initHub());
   const demo = document.querySelector('[data-try]'); // 허브 첫 화면: 7가지 게임 미리 해 보기 (진짜 게임 코드)
   if (demo) import('./hub-demo.js').then((m) => m.initDemo(demo));

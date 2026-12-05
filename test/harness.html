@@ -25,7 +25,7 @@
   import { ClipSaver, writeClip, canPickFolder, idbStore, SAVE_KEY } from '../src/clip-save.js';
   import { makeFloorMapping, insetQuad } from '../src/geometry.js';
   import { memberStats, lastDays } from '../src/stats.js';
-  import { analyticsAllowed, initAnalytics, track, GA_ID } from '../src/analytics.js';
+  import { analyticsAllowed, initAnalytics, track, GA_ID, playLinkInfo } from '../src/analytics.js';
   import { badNick, shownNick } from '../src/nick-guard.js';
   import { LocalAccountStore, ageGroupOf, validateProfile, jerseyOf, hashPin, normCode, codeLabel, makeCode, CODE_CHARS, codeStatus, memberBadge, rankAmong, instaId, instaDmLink, betaState, isActiveMember, validateFeedback, FREE_FOREVER, RESERVED_NICK_RE, validateStrongPassword, rankSummaryOf, validateEdit, addMonths, couponUntil, lotteryPool, drawLottery, INVITE_MAX, codeInfo, SAME_PW_MSG, NEED_TEMP_MSG } from '../src/account.js';
   // 계정 테스트 도우미 (아이디 + 비밀번호 로그인): 별명 -> 아이디(u + 별명의 hex), 예전 숫자 6자리 -> 비밀번호(pw + 숫자)
@@ -1155,6 +1155,15 @@
         && added[0]?.src === `https://www.googletagmanager.com/gtag/js?id=${GA_ID}` && added[0]?.async === true && cfg?.[1] === GA_ID
         && cfg?.[2]?.allow_google_signals === false && cfg?.[2]?.allow_ad_personalization_signals === false
         && ev?.[1] === 'game_end' && JSON.stringify(Object.keys(ev?.[2] || {}).sort()) === '["completed","member","mode","play_seconds","score"]', { allow, offHere, dl });
+
+      // 게임으로 가는 링크 클릭 (play_click): 어느 단추·어느 게임만, 다른 주소·다른 페이지는 null
+      const O = 'https://puck-trainer.com';
+      const pl = [
+        playLinkInfo(`${O}/play/`, 'hero', O), playLinkInfo(`${O}/en/play/?ch=arcade.60.normal`, 'week', O), playLinkInfo(`${O}/ja/play/index.html`, 'nav', O),
+        playLinkInfo(`${O}/play/?ch=<b>.1`, 'Hero!', O), playLinkInfo(`${O}/guide/`, 'hero', O), playLinkInfo(`${O}/en/playground/`, 'link', O),
+        playLinkInfo('https://evil.example/play/', 'hero', O), playLinkInfo('not a url', 'hero', O), playLinkInfo(`${O}/play/#x`)];
+      check('GA2 play_click: which button and which challenge game only, game links only', JSON.stringify(pl) === JSON.stringify([
+        { from: 'hero' }, { from: 'week', mode: 'arcade' }, { from: 'nav' }, { from: 'link' }, null, null, null, null, { from: 'link' }]), pl);
     }
 
     // ===== 내 정보: 출석·최근 기록·누적, 순위 요약, 프로필 수정 확인 =====

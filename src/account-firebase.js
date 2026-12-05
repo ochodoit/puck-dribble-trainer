@@ -426,6 +426,8 @@ export class FirebaseAccountStore {
       if (add) this.pending.take(u.id, mode, add);
       this._remember(mode, entry);
       this._dropBoards(mode);
+      // 챌린지 게임 기록이 오르면 기억해 둔 팀 순위는 낡았다 (다음에 열 때 다시 읽음)
+      import('./team-rank.js').then((m) => { if (m.CHALLENGE_MODES.map(m.challengeKey).includes(mode)) m.dropTeams(); }).catch(() => {});
       return { best: s, improved: true, entry };
     }
   }
@@ -505,6 +507,20 @@ export class FirebaseAccountStore {
   async wouldRank(mode, score) {
     const [above, total] = await Promise.all([this._above(mode, Math.round(score)), this._total(mode)]);
     return { rank: above + 1, total: total + 1 };
+  }
+
+  /**
+   * 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 6개 게임 · 잘한 5명 합 · 2명 이상).
+   * 읽기: 게임마다 이번 달에 뛴 선수 수만큼. 첫 화면과 같은 기억(기기, 10분)을 같이 써서 첫 화면에서 본 뒤엔 다시 읽지 않는다
+   */
+  async teamBoard() {
+    const { teamRanking, readMonthBoards, monthStart, cachedTeams, saveTeams } = await import('./team-rank.js');
+    const hit = cachedTeams();
+    if (hit) return hit;
+    const since = monthStart();
+    const rows = teamRanking(await readMonthBoards(this.F, this.db, since), { since });
+    saveTeams(rows);
+    return rows;
   }
 
   // ---- 내 정보 (활동 기록은 activity/{uid}: 본인만 읽고 씀) ----

@@ -506,6 +506,17 @@
     <div id="panel-rank" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>Ranking</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">Close</button></header>
+        <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
+        <div id="rank-view" class="seg rank-view" role="group" aria-label="Ranking type">
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">Players</button>
+          <button type="button" data-rank-view="teams" aria-pressed="false">Teams this month</button>
+        </div>
+        <div id="rank-teams" class="hidden">
+          <p class="muted rank-note rank-team-how">Each teammate who played this month counts their best score across the six challenge games (1 min, Normal), and the team’s top five add up. Teams need two or more players. Team names match even if spaces or capitals differ.</p>
+          <p id="rank-team-me" class="muted"></p>
+          <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Score</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
+        </div>
+        <div id="rank-players">
         <div class="rank-filters">
           <select id="rank-mode"></select>
           <select id="rank-time" aria-label="Game time"></select>
@@ -527,6 +538,7 @@
         </div>
         <p id="rank-me" class="muted"></p>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>Nickname</th><th>Team</th><th>Country</th><th>Age group</th><th>Score</th></tr></thead><tbody id="rank-body"></tbody></table></div>
+        </div>
       </div>
     </div>
 

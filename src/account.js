@@ -836,7 +836,8 @@ export class LocalAccountStore {
     const scores = this._scores();
     const i = scores.findIndex((s) => s.uid === this.user.id && s.mode === mode);
     const u = this.user;
-    const entry = { uid: u.id, nick: u.nick, number: u.number ?? null, country: u.country, team: u.team, age: u.age, ageGroup: u.ageGroup, mode, score: Math.round(score), at: Date.now(), plays: 1 };
+    // t = 마지막 쓰기 시각 (온라인 기록 문서의 서버 시각 t 와 같은 뜻: 최고 기록을 못 넘은 판도 바뀐다 — 이번 달 팀 순위가 씀)
+    const entry = { uid: u.id, nick: u.nick, number: u.number ?? null, country: u.country, team: u.team, age: u.age, ageGroup: u.ageGroup, mode, score: Math.round(score), at: Date.now(), plays: 1, t: Date.now() };
     let improved = true;
     if (i >= 0) {
       const prev = scores[i];
@@ -862,6 +863,13 @@ export class LocalAccountStore {
   }
 
   async wouldRank(mode, score) { return rankAmong(await this.leaderboard(mode, {}, 100000), score); }
+
+  /** 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 6개 게임 · 잘한 5명 합 · 2명 이상) */
+  async teamBoard(now = Date.now()) {
+    const { teamRanking, CHALLENGE_MODES, challengeKey, monthStart } = await import('./team-rank.js');
+    const boards = Object.fromEntries(CHALLENGE_MODES.map(challengeKey).map((k) => [k, this._scores().filter((s) => s.mode === k)]));
+    return teamRanking(boards, { since: monthStart(new Date(now)) });
+  }
 
   // ---- 내 정보 ----
   /** 내 게임별 최고 기록: [{ mode: 랭킹 키, score, at, plays }] */

@@ -49,7 +49,7 @@ export async function collectStrings() {
     for (const m of html.matchAll(/(?:placeholder|aria-label|title|data-label|alt)="([^"]+)"/g)) add(m[1], `${page}@attr`);
   }
   const jsFiles = [
-    ...(await readdir(join(ROOT, 'src'))).filter((x) => x.endsWith('.js') && !x.startsWith('i18n')).map((x) => `src/${x}`),
+    ...(await readdir(join(ROOT, 'src'))).filter((x) => x.endsWith('.js') && !x.startsWith('i18n') && x !== 'nick-guard.js').map((x) => `src/${x}`), // nick-guard.js: 거르는 말 목록 (화면 문구 아님)
     ...(await readdir(join(ROOT, 'cam'))).filter((x) => x.endsWith('.js')).map((x) => `cam/${x}`),
   ];
   for (const f of jsFiles) {
@@ -64,7 +64,8 @@ export async function collectStrings() {
 }
 
 export async function checkCoverage(lang = 'en') {
-  const { tr, setLang } = await import('../src/i18n.js');
+  const { tr, setLang, loadLang } = await import('../src/i18n.js');
+  await loadLang(lang);
   setLang(lang);
   const strings = await collectStrings();
   const missing = [];

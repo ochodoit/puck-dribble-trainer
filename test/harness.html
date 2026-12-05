@@ -26,6 +26,7 @@
   import { makeFloorMapping, insetQuad } from '../src/geometry.js';
   import { memberStats, lastDays } from '../src/stats.js';
   import { analyticsAllowed, initAnalytics, track, GA_ID } from '../src/analytics.js';
+  import { badNick, shownNick } from '../src/nick-guard.js';
   import { LocalAccountStore, ageGroupOf, validateProfile, jerseyOf, hashPin, normCode, codeLabel, makeCode, CODE_CHARS, codeStatus, memberBadge, rankAmong, instaId, instaDmLink, betaState, isActiveMember, validateFeedback, LAPSED, RESERVED_NICK_RE, validateStrongPassword, rankSummaryOf, validateEdit, addMonths, couponUntil, lotteryPool, drawLottery, INVITE_MAX, codeInfo, SAME_PW_MSG, NEED_TEMP_MSG } from '../src/account.js';
   // 계정 테스트 도우미 (아이디 + 비밀번호 로그인): 별명 -> 아이디(u + 별명의 hex), 예전 숫자 6자리 -> 비밀번호(pw + 숫자)
   const ID = (nick) => ('u' + [...new TextEncoder().encode(String(nick).trim().toLowerCase())].map((b) => b.toString(16).padStart(2, '0')).join('')).slice(0, 20);
@@ -35,7 +36,7 @@
   import { decideIdle, stepChoice, stepDwell, choiceSide, inCardCore, CARD_INSET, CHOICE_HOLD_S } from '../src/idle-logic.js';
   import { LocalCommunityStore, buildPost, boardOf, courseSig, betterRecord, STARTER_POSTS, bragKey, postLevel, arrangePosts } from '../src/community.js';
   import { timeAgo, courseSvg } from '../src/community-ui.js';
-  import { tr, setLang, getLang, detectLang, initI18n } from '../src/i18n.js';
+  import { tr, setLang, getLang, detectLang, initI18n, loadLang } from '../src/i18n.js';
 
   const scene = document.getElementById('scene');
   const sctx = scene.getContext('2d');
@@ -662,6 +663,10 @@
       && !!validateProfile({ ...V, loginId: 'bungae11', password: 'bungae11!9', nick: '번개손' }) && !validateProfile({ ...V, loginId: 'bungae11', password: 'puck2026', nick: '번개손' }));
     check('C1 validation: nick length/age range', !!validateProfile({ loginId: 'okid1', nick: 'a', password: 'puck2026', country: 'KR', team: 'A', age: 11 }) && !!validateProfile({ loginId: 'okid1', nick: 'ok', password: 'puck2026', country: 'KR', team: 'A', age: 150 }));
     const base = { loginId: 'bungae11', nick: '번개손', password: 'puck2026', country: 'KR', team: 'A', age: 11, stick: 'L', guardian: true };
+    // 별명 거르기 (nick-guard.js): 욕설·성적인 말·혐오 표현은 ko/en/ja·띄어쓰기·숫자 바꿔 쓰기까지 막고, 그 말이 든 평범한 이름은 그대로
+    check('C1 nickname filter: blocks slurs in ko/en/ja (spacing, leet, katakana), keeps ordinary names', ['씨발맨', '병 신', 'Sh1t', 'fuck_you', 'sexy 9', 'チンコ', '死ね', 'ｆｕｃｋ'].every(badNick)
+      && !['번개손', 'Dickson', 'Essex', 'Hitchcock', 'Bass', 'ころすけ', 'Kim77', 'grape', 'assassin'].some(badNick)
+      && !!validateProfile({ ...base, nick: 'fuck_you' }) && shownNick('병신', '선수') === '선수' && shownNick('번개손', '선수') === '번개손');
     check('C1 stick (left/right) is required at sign-up', !!validateProfile({ ...base, stick: undefined }) && !!validateProfile({ ...base, stick: 'X' }) && !validateProfile({ ...base, stick: 'R' }));
     check('C1 jersey number optional, 0..99 integer', !validateProfile(base) && !validateProfile({ ...base, number: '' }) && !validateProfile({ ...base, number: '0' }) && !validateProfile({ ...base, number: 99 }) && !!validateProfile({ ...base, number: '100' }) && !!validateProfile({ ...base, number: '-1' }) && !!validateProfile({ ...base, number: '8.5' }) && jerseyOf('') === null && jerseyOf(' 07 ') === 7);
     acc._putCode('TESTBETA', { type: 'beta', maxUses: 0 }); // 테스트용 베타 코드 (여러 명)
@@ -2631,6 +2636,7 @@
       setLang('ko');
       check('L2 Korean leaves text untouched', tr('아케이드') === '아케이드');
       initI18n();
+      await loadLang('en'); // 사전은 그 언어를 쓸 때 받는다
       setLang('en');
       const cases = [
         ['아케이드', 'Arcade'], ['3분', '3 min'], ['아케이드 · 1분 — Time up', 'Arcade · 1 min — Time up'],

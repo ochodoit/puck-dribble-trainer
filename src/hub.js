@@ -124,13 +124,15 @@ function initWeek(root) {
   const id = modes[isoWeek() % modes.length];
   root.querySelector('[data-week-name]').textContent = names[id] || id;
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;
+  const time = root.querySelector('[data-week-time]'), times = JSON.parse(root.dataset.times || '{}');
+  if (time && times[id]) time.textContent = times[id];
   // 나이대별 1위 (실시간): 노란 띠가 화면 가까이 오면 그때 Firestore 를 불러 구독한다 (안 내려 보면 읽기 0건)
   const top = root.querySelector('[data-week-top]');
   if (top && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      import('./week-top.js').then((m) => m.watchWeekTop(top, id)).catch(() => {});
+      import('./week-top.js').then((m) => m.watchWeekTop(top, id)).catch(() => { top.querySelector('[data-top-fail]').hidden = false; });
     }, { rootMargin: '300px' });
     io.observe(top);
   }
@@ -146,7 +148,7 @@ export function practiceIcs(title, link, now = new Date()) {
   const local = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const esc = (s) => String(s).replace(/[\\;,]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Puck Trainer//Practice//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Puck Dribble Trainer//Practice//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:practice-${stamp}@puck-trainer.com`, `DTSTAMP:${stamp}`, `DTSTART:${local(start)}`, `DTEND:${local(end)}`,
     'RRULE:FREQ=WEEKLY;BYDAY=TU,TH', `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(link)}`, `URL:${link}`,
     'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
@@ -274,10 +276,31 @@ function initReveal(el) {
   io.observe(el);
 }
 
+// 휴대폰: 첫 화면을 지나면 아래에 '무료로 시작하기'가 붙는다 (세 걸음부터 마무리 구간 전까지. 마무리 구간에는 같은 단추가 있다)
+// 스크립트가 없으면 hidden 그대로. 큰 화면은 hub.css 가 숨긴다 (머리줄에 게임 하기가 있음)
+function initDock(dock, doc) {
+  const from = doc.querySelector('#how'), to = doc.querySelector('.h-close');
+  if (!from || !to) return;
+  const narrow = matchMedia('(max-width: 720px)');
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const vh = innerHeight;
+    dock.classList.toggle('is-on', narrow.matches && from.getBoundingClientRect().top < vh * 0.6 && to.getBoundingClientRect().top > vh * 0.85);
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(update); };
+  dock.hidden = false;
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
+  update();
+}
+
 export function initHub(doc = document) {
   const week = doc.querySelector('[data-week]');
   if (week) initWeek(week);
   doc.querySelectorAll('[data-reveal]').forEach(initReveal);
+  const dock = doc.querySelector('[data-dock]');
+  if (dock) initDock(dock, doc);
   doc.querySelectorAll('.hub-local').forEach(initAds);
   doc.querySelectorAll('form[data-news]').forEach(initNews);
   doc.querySelectorAll('[data-calendar]').forEach((b) => b.addEventListener('click', () => downloadIcs(b.dataset.title, b.dataset.url)));

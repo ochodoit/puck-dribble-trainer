@@ -20,3 +20,7 @@ tools/admin/*key*.json
 .env
 .env.*
 .claude/
+
+# 운영자 인식 녹화 장면 (가정 영상 프레임): 저장소에 올리지 않는다
+퍽드리블 오류모음/
+puck-clip-*.json

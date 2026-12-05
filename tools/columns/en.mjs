@@ -10,6 +10,7 @@ export const COLUMNS = [
     title: 'Stick Handling Drills at Home: A 15-Minute Daily Routine',
     description: 'Stick handling drills at home that carry over to the ice: a 15-minute routine with a ball or puck, the gear and surface you need, and how to progress.',
     h1: 'Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat',
+    jump: [4, 'Jump to the 15-minute routine'],
     lead: 'The best stick handling drills at home are short, focused and done almost every day: soft-hands touches, wide reaches, figure 8s and an obstacle weave, with your head up as often as you can manage. A USA Hockey American Development Model (ADM) article puts it plainly: players can see big gains with as little as 15–20 minutes a day of focused practice. Below is a routine that fits that window, the setup you need, and the mistakes that waste your reps.',
     answer: 'A good at-home stickhandling routine is 15–20 minutes of focused work on a smooth surface with a ball or training puck — soft-hands touches, wide reaches, figure 8s and an obstacle weave — with the top hand doing most of the work and the head up as often as possible.',
     sections: [

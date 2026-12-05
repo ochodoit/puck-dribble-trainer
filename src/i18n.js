@@ -3,15 +3,23 @@
 //  - DOM: 텍스트 노드와 placeholder/title/aria-label/data-label/alt 속성을 MutationObserver로 따라가며 바꾼다
 //  - 캔버스: theme.js 의 text()/pill() 이 tr() 을 거친다
 // 사용자가 쓴 글(별명·팀·커뮤니티 글)은 data-ugc 속성 아래에 두면 번역하지 않는다.
-import { EN } from './i18n-en.js';
-import { JA } from './i18n-ja.js';
 
 const KEY = 'puck-trainer.lang.v1';
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const ATTRS = ['placeholder', 'title', 'aria-label', 'data-label', 'alt'];
 export const LANGS = ['ko', 'en', 'ja'];
-/** 언어별 사전 (한국어 원문 -> 그 언어). 한국어는 원문 그대로 */
-const DICTS = { en: EN, ja: JA };
+/**
+ * 언어별 사전 (한국어 원문 -> 그 언어). 한국어는 원문 그대로.
+ * 사전은 그 언어 것만 받는다 (영어 127KB · 일본어 145KB): 지금 페이지 언어는 이 모듈을 읽을 때 기다려서 받고,
+ * 다른 언어는 게임 중에 바꿀 때 받는다 (setLang). 오프라인용으로는 install.js 가 두 사전을 모두 저장해 둔다
+ */
+const DICTS = {};
+const LOADERS = { en: () => import('./i18n-en.js').then((m) => m.EN), ja: () => import('./i18n-ja.js').then((m) => m.JA) };
+/** 그 언어 사전을 받아 둔다 (한국어·이미 받은 언어는 바로 끝) */
+export async function loadLang(l) {
+  if (!LOADERS[l] || DICTS[l]) return;
+  DICTS[l] = await LOADERS[l]();
+}
 
 /** 브라우저 언어 -> 화면 언어 (한국어 = 한국어, 일본어 = 일본어, 그 밖 = 영어) */
 export const navLang = (n) => (/^ko\b/i.test(String(n || '')) ? 'ko' : /^ja\b/i.test(String(n || '')) ? 'ja' : 'en');
@@ -48,6 +56,8 @@ let lang = here ? pageLang(here.pathname) : detectLang(readSaved(), globalThis.n
  */
 export const redirecting = !!(here && savedLang() && savedLang() !== lang && isPlayPath(here.pathname));
 if (redirecting) here.replace(langUrl(savedLang(), here));
+// 이 페이지 언어의 사전 (받지 못하면 한국어 원문 그대로 — 화면이 멈추지는 않게)
+else await loadLang(lang).catch(() => {});
 
 // ---- 사전 준비: {0} 자리표시자가 있는 키는 패턴으로 컴파일 (고정 글자가 많은 것부터 시도, 언어마다 처음 쓸 때 한 번) ----
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -182,8 +192,11 @@ export function initI18n() {
   paintButtons();
 }
 
+let wanted = null; // 사전을 받는 동안 다른 언어를 또 고르면 마지막 것만
 export function setLang(next) {
+  wanted = next;
   if (!LANGS.includes(next) || next === lang) { paintButtons(); return; }
+  if (LOADERS[next] && !DICTS[next]) { loadLang(next).then(() => { if (wanted === next) setLang(next); }, () => paintButtons()); return; }
   lang = next;
   cache.clear();
   try { localStorage.setItem(KEY, lang); } catch { /* 사생활 보호 모드 */ }

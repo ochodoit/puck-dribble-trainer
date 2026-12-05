@@ -2,7 +2,7 @@
 // 카메라 대신 마우스·손가락(또는 화살표 키)이 퍽이다 — 게임 화면의 '카메라 없이 체험'(mouse-input.js)과 같은 방식.
 //  - 기다리는 동안: 자동으로 퍽을 움직여 고른 게임을 보여 준다 (게임마다 목표를 따라감)
 //  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수와 '카메라로 진짜 하기'
-//  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고, 하는 동안만 화면이 손가락을 잡는다 (touch-action)
+//  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고(손가락은 가만히 톡 눌러야 시작), 하는 동안만 화면이 손가락을 잡는다 (touch-action)
 //  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
 import { Game } from './game.js';
 import { FIELD_MARGIN } from './arcade.js';
@@ -20,12 +20,15 @@ const FREE_CYCLES = 3;
 const KEY_STEP = 0.035;                                       // 화살표 키 한 번에 움직이는 거리 (바닥 폭 비율)
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
+const PREROLL_S = 2.6;
+
 export function initDemo(root) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
   const $ = (s) => root.querySelector(s);
   const hud = $('[data-try-hud]'), startBtn = $('[data-try-start]'), end = $('[data-try-end]');
   const modeBtns = [...root.querySelectorAll('[data-mode]')];
+  const modes = $('.h-try-modes'), more = $('[data-try-more]'), back = $('[data-try-back]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 캔버스 글꼴: 첫 화면에 이미 받은 글꼴로 (게임 화면의 Fraunces·Poppins 는 여기서 받지 않는다)
@@ -99,10 +102,13 @@ export function initDemo(root) {
     tracker.reset();
     spring = { u: 0.5, v: 0.5, vu: 0, vv: 0 }; dribble = 0; arcPick = 0.5; arcHold = 0; reactFor = null;
     cur = { u: 0.5, v: 0.5 };
-    const now = performance.now();
+    // 자동 움직임은 PREROLL_S 초 앞에서 시작한 것처럼 미리 돌려 둔다: 첫 장면이 빈 판이 아니라 빨간 퍽·코인이 있는 장면 (동작 줄이기의 한 장면도)
+    const pre = as === 'attract' ? PREROLL_S : 0, step = 1 / 30;
+    let now = performance.now() - pre * 1000;
     feed(cur, now - 16); feed(cur, now);
     game.start(tracker, { handsFree: true }); // 가운데 원 3초 대기 없이 바로
     t = 0;
+    for (let s = 0; s < pre && game.running; s += step) { now += step * 1000; t += step; cur = steer(step); feed(cur, now); game.update(step, tracker, now); }
     wake();
   }
 
@@ -118,6 +124,10 @@ export function initDemo(root) {
     fin.textContent = String(n);
     const unit = document.createElement('small'); unit.textContent = laps ? root.dataset.laps : root.dataset.pts;
     fin.append(unit);
+    // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + '다시 하기'를 앞에 (hub.css .is-zero)
+    const zero = n === 0;
+    end.classList.toggle('is-zero', zero);
+    $('[data-try-zero]').hidden = !zero;
     end.hidden = false;
   };
 
@@ -209,11 +219,29 @@ export function initDemo(root) {
   const play = () => { client = null; begin(modeId, 'play'); canvas.focus({ preventScroll: true }); };
   startBtn.addEventListener('click', play);
   $('[data-try-again]').addEventListener('click', play);
+  // 손가락: 기다리는 동안에는 가만히 톡 눌렀다 뗄 때만 시작한다 (화면 위로 쓸어 페이지를 내리다가 게임이 시작되지 않게 — 쓸면 브라우저가
+  // pointercancel 을 보낸다). 하는 동안에는 처음 댄 손가락 하나만 따라간다 (두 번째 손가락은 무시). 마우스는 누르면 바로 시작
+  let tap = null, finger = null;
   canvas.addEventListener('pointerdown', (e) => {
-    if (state !== 'play') { begin(modeId, 'play'); }
+    const touch = e.pointerType !== 'mouse';
+    if (state !== 'play' && touch) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; return; }
+    if (touch && finger !== null && finger !== e.pointerId) return;
+    if (state !== 'play') begin(modeId, 'play');
     client = { x: e.clientX, y: e.clientY };
-    if (e.pointerType !== 'mouse') canvas.setPointerCapture?.(e.pointerId); // 손가락이 화면 밖으로 나가도 계속
+    if (touch) { finger = e.pointerId; canvas.setPointerCapture?.(e.pointerId); } // 손가락이 화면 밖으로 나가도 계속
   });
+  canvas.addEventListener('pointerup', (e) => {
+    if (finger === e.pointerId) finger = null;
+    if (!tap || tap.id !== e.pointerId) return;
+    const still = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && performance.now() - tap.t < 700;
+    tap = null;
+    if (still && state !== 'play') { begin(modeId, 'play'); client = { x: e.clientX, y: e.clientY }; canvas.focus({ preventScroll: true }); }
+  });
+  // 쓸어서 스크롤이 됐거나(pointercancel) 붙잡기가 풀리면: 누르던 것을 잊는다 (다음 톡·끌기는 처음처럼)
+  const drop = (e) => { if (tap?.id === e.pointerId) tap = null; if (finger === e.pointerId) finger = null; };
+  canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('lostpointercapture', drop);
+  addEventListener('blur', () => { tap = null; finger = null; });
   addEventListener('pointermove', (e) => { if (state === 'play' && (e.pointerType === 'mouse' || canvas.hasPointerCapture?.(e.pointerId))) client = { x: e.clientX, y: e.clientY }; }, { passive: true });
   canvas.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -225,14 +253,31 @@ export function initDemo(root) {
     client = null;
     cur = { u: clamp01(cur.u + k[0] * KEY_STEP), v: clamp01(cur.v + k[1] * KEY_STEP * (flipV ? -1 : 1)) };
   });
+  // 큰 화면의 게임 고르기: 3개 + '더 보기' (스크립트가 있을 때만 접는다 — hub.css .is-short)
+  const openModes = () => { modes.classList.remove('is-short'); more?.setAttribute('aria-expanded', 'true'); };
+  if (more) {
+    modes.classList.add('is-short');
+    more.addEventListener('click', () => { openModes(); modes.querySelector('.is-extra')?.focus(); });
+  }
   for (const b of modeBtns) {
     b.addEventListener('click', () => {
+      if (b.classList.contains('is-extra')) openModes();
       modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       $('[data-try-what]').textContent = b.dataset.what;
       begin(b.dataset.mode, state === 'play' ? 'play' : 'attract');
     });
   }
-  // 아래 육각형의 게임 카드 (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다
+  // 아래 육각형의 게임 카드 (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다.
+  // 화면 위에 '육각형으로 돌아가기' 단추가 생겨 누른 카드로 되돌아간다 (직접 스크롤해 화면을 벗어나면 사라짐)
+  let backTo = null;
+  const hideBack = () => { backTo = null; if (back) back.hidden = true; };
+  back?.addEventListener('click', () => {
+    const to = backTo;
+    hideBack();
+    if (!to?.isConnected) return;
+    to.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    to.focus({ preventScroll: true });
+  });
   document.addEventListener('click', (e) => {
     const card = e.target.closest?.('[data-try-mode]');
     const b = card && modeBtns.find((x) => x.dataset.mode === card.dataset.tryMode);
@@ -240,14 +285,16 @@ export function initDemo(root) {
     e.preventDefault();
     b.click();
     b.parentElement.scrollLeft = b.offsetLeft - 20; // 휴대폰: 옆으로 넘기는 줄에서 고른 버튼이 보이게
-    root.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    backTo = card;
+    if (back) back.hidden = false;
+    root.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     canvas.focus({ preventScroll: true });
   });
 
   // 화면 크기가 바뀌면 경기장 비율도 (휴대폰 회전 등)
   new ResizeObserver(() => { layout(); wake(); }).observe(canvas);
   // 첫 화면이 안 보이면 멈춤
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(canvas);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); else if (backTo) hideBack(); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   begin(modeId, 'attract');

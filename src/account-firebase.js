@@ -729,6 +729,12 @@ export class FirebaseAccountStore {
     await this.F.deleteDoc(this._doc('codes', normCode(code)));
   }
 
+  /** 운영자: 랭킹 기록 하나 지우기 (욕설 같은 별명·이상한 기록을 공개 화면에서 내림. 규칙: scores_* 는 본인·운영자만 지움) */
+  async deleteScore(mode, uid) {
+    this._needAdmin();
+    await this.F.deleteDoc(this._doc(`scores_${mode}`, uid));
+  }
+
   /** 운영자: 개발자에게 온 의견 하나 지우기 (그 멤버의 '의견 보냄' 기록도 함께 사라짐) */
   async deleteFeedback(uid) {
     this._needAdmin();

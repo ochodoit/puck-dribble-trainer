@@ -59,7 +59,7 @@ export function initCommunity(host) {
   const jersey = (n) => (Number.isInteger(n) ? `<span class="jersey">#${n}</span>` : '');
 
   const who = (p) => {
-    if (p.official) return '<b>Puck Trainer</b><span class="tag">예시 코스</span>';
+    if (p.official) return '<b>Puck Dribble Trainer</b><span class="tag">예시 코스</span>';
     const bits = [p.team ? `<span data-ugc>${esc(p.team)}</span>` : '', p.country ? `<span>${esc(host.countryLabel(p.country))}</span>` : '', p.ageGroup ? `<span>${esc(p.ageGroup)}</span>` : ''].filter(Boolean).join('<i>·</i>');
     return `<b data-ugc>${esc(p.nick)}</b>${jersey(p.number)}${bits ? `<span class="who-more">${bits}</span>` : ''}<time>${timeAgo(p.at)}</time>`;
   };

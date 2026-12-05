@@ -13,6 +13,7 @@ import { Sfx } from './audio.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, clearScores } from './storage.js';
 import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, betaState, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, LOTTERY_WINNERS, lotteryPool, drawLottery, couponUntil, passName, EXT_PASS } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
+import { shownNick } from './nick-guard.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
 import { initMe } from './me-ui.js';
@@ -181,6 +182,15 @@ async function setupAuth() {
   $('#btn-me-splash').addEventListener('click', openMe);
   els.btnRank.addEventListener('click', () => openRank());
   [els.rankMode, els.rankAge, els.rankScope, $('#rank-time'), $('#rank-variant'), $('#rank-level')].forEach((e) => e.addEventListener('change', () => renderRank()));
+  // 운영자: 랭킹 기록 지우기 (욕설 같은 별명·이상한 기록을 첫 화면 1위판·랭킹에서 내림)
+  els.rankBody.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del-score]');
+    if (!b || !isAdmin(app.account?.current())) return;
+    if (!confirmDelete(`${b.dataset.nick}: ${tr('이 랭킹 기록을 지웁니다 (다시 하면 새로 올라와요)')}`)) return;
+    b.disabled = true;
+    try { await app.account.deleteScore(els.rankBody.dataset.mode, b.dataset.delScore); toast('랭킹 기록을 지웠어요'); } catch (err) { toast(`지우지 못했어요 · ${err?.message || err}`, 4000); }
+    renderRank();
+  });
   MODES.filter((m) => m.id !== 'free').forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; els.rankMode.appendChild(o); });
   PLAY_MINUTES.forEach((min) => { const o = document.createElement('option'); o.value = String(min * 60); o.textContent = `${min}분`; $('#rank-time').appendChild(o); });
   AGE_GROUPS.forEach((g) => { const o = document.createElement('option'); o.value = g; o.textContent = g; els.rankAge.appendChild(o); });
@@ -248,7 +258,7 @@ function showLangHint() {
  */
 function openContact() {
   const to = ['ochodoit', 'gmail.com'].join('@');
-  location.href = `mailto:${to}?subject=${encodeURIComponent(tr('[퍽 트레이너] 문의'))}`;
+  location.href = `mailto:${to}?subject=${encodeURIComponent(tr('[퍽 드리블 트레이너] 문의'))}`;
 }
 
 /**
@@ -501,10 +511,13 @@ async function renderRank() {
   const mode = rankKey(els.rankMode.value, Number($('#rank-time').value) || 60, $('#rank-variant').value === 'inv', $('#rank-level').value);
   const u = app.account.current();
   els.rankBody.innerHTML = '<tr><td colspan="6" class="muted">불러오는 중…</td></tr>';
+  els.rankBody.dataset.mode = mode;
+  // 욕설 같은 별명·팀은 가린다 (nick-guard.js). 운영자는 실제 별명을 보고 기록을 지울 수 있다
+  const adm = isAdmin(u);
   try {
     const rows = await app.account.leaderboard(mode, rankFilters(), 100);
     els.rankBody.innerHTML = rows.length ? rows.map((r) => `<tr class="${u && r.uid === u.id ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}">
-      <td>${r.rank}</td><td>${esc(r.nick)}${r.number != null ? ` <span class="jersey">${jerseyLabel(r.number)}</span>` : ''}</td><td>${esc(r.team)}</td><td>${esc(countryLabel(r.country))}</td><td>${esc(r.ageGroup)}</td><td>${shownScore(mode, num(r.score))}</td></tr>`).join('')
+      <td>${r.rank}</td><td>${esc(adm ? r.nick : shownNick(r.nick, tr('선수')))}${r.number != null ? ` <span class="jersey">${jerseyLabel(r.number)}</span>` : ''}</td><td>${esc(adm ? r.team : shownNick(r.team, ''))}</td><td>${esc(countryLabel(r.country))}</td><td>${esc(r.ageGroup)}</td><td>${shownScore(mode, num(r.score))}${adm ? ` <button type="button" class="btn btn-ghost btn-del" data-del-score="${esc(r.uid)}" data-nick="${esc(r.nick)}">삭제</button>` : ''}</td></tr>`).join('')
       : '<tr><td colspan="6" class="muted">아직 기록이 없습니다. 게임을 끝까지 플레이하면 등록됩니다.</td></tr>';
     const me = u ? await app.account.myRank(mode, rankFilters()) : null;
     els.rankMe.textContent = u ? (me ? `내 순위: ${me.rank}위 / ${me.total}명 (최고 ${shownScore(mode, me.score)}점)` : '이 조건에 내 기록이 없습니다') : '로그인하면 내 순위가 표시됩니다';
@@ -2279,15 +2292,15 @@ function updateResultChoice(dt) {
  * (결과 화면에서 퍽을 오른쪽에 둔 채 넘어왔을 때 엉뚱한 카드가 바로 선택되는 것을 방지).
  * 시작 준비 직후(modeNeedCenter)에는 퍽을 가운데 칸(퍽 대기)에 한 번 둔 뒤에야 고른다 (가운데 칸이 빨갛게 표시되고 안내가 바뀜)
  */
-const PICK_HINT = '퍽을 카드 가운데에 2초 두면 선택';
-const PICK_HINT_CENTER = '퍽을 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
+const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
+const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
 function updateModeChoice(dt) {
   const c = app.calib; c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset();
   $('#btn-replace-puck').classList.add('hidden');
   const cursor = $('#mode-cursor');
   const enabled = settings.autoStart;
   const hintEl = $('#mode-pick-hint'), waitCell = $('#mode-list .mode-wait');
-  hintEl.classList.toggle('hidden', !enabled);
+  hintEl.classList.toggle('hidden', !enabled || !!app.mouseMode); // 마우스·손가락으로 할 때는 누르면 되니 퍽으로 고르는 안내는 숨김
   const hintKey = app.modeNeedCenter ? 'center' : 'card';
   if (hintEl.dataset.k !== hintKey) { hintEl.dataset.k = hintKey; hintEl.textContent = app.modeNeedCenter ? PICK_HINT_CENTER : PICK_HINT; }
   waitCell?.classList.toggle('need', enabled && !!app.modeNeedCenter);

@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#F4F1EA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Puck Trainer" />
+  <meta name="apple-mobile-web-app-title" content="パックドリブル" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
@@ -59,28 +59,40 @@
       <div class="splash-inner">
         <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
         <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
-        <div class="masthead"><span>iPad · スマホ · ノートパソコン</span></div>
-        <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
-        <picture>
-          <source srcset="icons/hero-art.webp" type="image/webp" />
-          <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="スティックとパックのイラスト" decoding="async" />
-        </picture>
-        <!-- 한국어 화면의 약속: 영문 로고보다 먼저 읽히게 크게(어디서든) → 필기체 한 줄(학부모 후크) → 작은 방법 설명 -->
-        <p class="lead"><b class="lead-main">床さえあれば、そこが練習場。</b><span class="lead-hook">ゲームしたがっていた子が、まずスティックを手に取ります。</span><span class="lead-sub">カメラがパックを追いかけます · 無料 · インストール不要でブラウザから</span></p>
-        <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 주 챌린지·칼럼)로 들어왔을 때 -->
-        <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
-          <b id="challenge-title"></b>
-          <span id="challenge-sub"></span>
+        <!-- 머리: 작은 그림 + 로고 한 줄. 홈에서 '게임 시작하기'로 온 사람에게 제품을 다시 크게 소개하지 않게 (제목 h1 은 검색엔진용으로 그대로) -->
+        <div class="splash-brand">
+          <picture>
+            <source srcset="icons/hero-art.webp" type="image/webp" />
+            <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="スティックとパックのイラスト" decoding="async" />
+          </picture>
+          <div>
+            <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
+            <p class="masthead">iPad · スマホ · ノートパソコン</p>
+          </div>
         </div>
-        <button id="btn-camera" class="btn btn-primary btn-big">カメラを起動</button>
-        <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
-             예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js) -->
-        <p class="camera-note">カメラの映像はこの端末の中でパックの位置を探すためだけに使い、保存したりサーバーに送ったりしません（例外：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップ）</p>
-        <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
-        <div id="trial-start" class="trial-start">
-          <button id="btn-mouse" class="btn btn-trial">カメラなしで体験</button>
-          <p class="trial-start-note">マウスか指でパックを動かします · 記録は保存されません</p>
-        </div>
+        <!-- 준비 안내와 시작 단추를 먼저: 무엇을 준비하나 → 카메라 켜기 → 가입 없이 → 영상 처리 → 카메라 없이 체험 -->
+        <section class="ready" aria-labelledby="ready-h">
+          <h2 id="ready-h" class="ready-h">カメラにパックが映るように準備しましょう</h2>
+          <p class="ready-sub">スマホやノートパソコンを立てて、パックを動かす床を映してください。</p>
+          <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 주 챌린지·칼럼)로 들어왔을 때 -->
+          <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
+            <b id="challenge-title"></b>
+            <span id="challenge-sub"></span>
+          </div>
+          <button id="btn-camera" class="btn btn-primary btn-big">カメラをオンにしてはじめる</button>
+          <p class="ready-free">登録なしで7つのゲームを遊べます。</p>
+          <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
+          <details class="camera-note">
+            <summary>カメラ映像は基本的にこの端末の中だけで処理します <span class="more">詳しく</span></summary>
+            <p>パックの位置を探すためだけに使い、保存したりサーバーに送ったりしません。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです。</p>
+          </details>
+          <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
+          <div id="trial-start" class="trial-start">
+            <button id="btn-mouse" class="btn btn-trial">カメラなしで体験</button>
+            <p class="trial-start-note">マウスか指でパックを動かしてみましょう · 記録は保存されません</p>
+          </div>
+        </section>
         <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
         <div id="remote-start" class="remote-start">
           <button id="btn-remote" class="btn btn-remote">スマホのカメラでスタート（QRで接続）</button>
@@ -340,9 +352,10 @@
             <button type="button" id="btn-mode-settings" class="btn btn-ghost">設定</button>
             <button class="btn btn-ghost btn-close" data-close="panel-mode">閉じる</button>
           </div></header>
-        <p class="muted pick-hint"><span id="mode-pick-hint">パックをカードの真ん中に2秒置くと選択</span> <span>ランキングは時間・難易度ごとに別々（8の字・リアクションターゲット・フリー練習は、かんたんなほどターゲットが大きくなります）</span></p>
+        <p class="pick-hint"><b class="pick-main">遊びたいゲームを押してください</b> <span id="mode-pick-hint" class="muted">パックで選ぶときは、カードの真ん中に2秒</span></p>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
+        <p class="muted rank-note">ランキングは時間・難易度ごとに別々（8の字・リアクションターゲット・フリー練習は、かんたんなほどターゲットが大きくなります）</p>
         <div class="versus-row">
           <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>透明モード — プレー中は自分のパックが画面に表示されず、手の感覚だけでよけます（記録は別に集計）</span></label>
           <label class="switch"><input type="checkbox" id="versus-toggle" /><span>2人対戦（交代でプレー）</span></label>

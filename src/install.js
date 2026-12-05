@@ -79,7 +79,8 @@ export async function registerSW(w = globalThis) {
     const ready = await nav.serviceWorker.ready;
     const send = () => {
       const origin = w.location.origin;
-      const urls = [w.location.href, ...w.performance.getEntriesByType('resource').map((e) => e.name)]
+      // 번역 사전은 그 언어 것만 불러오지만(i18n.js), 오프라인에서 언어를 바꿀 수 있게 둘 다 저장해 둔다
+      const urls = [w.location.href, ...w.performance.getEntriesByType('resource').map((e) => e.name), `${origin}/src/i18n-en.js`, `${origin}/src/i18n-ja.js`]
         .filter((u) => { try { return new URL(u).origin === origin; } catch { return false; } });
       ready.active?.postMessage({ type: 'cache-urls', page: w.location.href, urls: [...new Set(urls)] });
     };

@@ -181,7 +181,7 @@ export const STARTER_POSTS = [
     course: [{ n: 1, x: 0.5, y: 0.3 }, { n: 2, x: 0.82, y: 0.78 }, { n: 3, x: 0.18, y: 0.78 }], cycles: 10 },
   { id: 'starter-zigzag', title: '지그재그 5포인트', body: '좌우로 엇갈린 다섯 점을 순서대로. 빠른 손과 시선 올리기(헤드업) 연습에 좋습니다.',
     course: [{ n: 1, x: 0.12, y: 0.38 }, { n: 2, x: 0.32, y: 0.8 }, { n: 3, x: 0.5, y: 0.38 }, { n: 4, x: 0.68, y: 0.8 }, { n: 5, x: 0.88, y: 0.38 }], cycles: 10 },
-].map((p, i) => ({ ...p, type: 'course', official: true, uid: 'official', nick: 'Puck Trainer', team: '', country: '', ageGroup: '', at: 1700000000000 - i * 1000, record: null, records: [], cheers: [] }));
+].map((p, i) => ({ ...p, type: 'course', official: true, uid: 'official', nick: 'Puck Dribble Trainer', team: '', country: '', ageGroup: '', at: 1700000000000 - i * 1000, record: null, records: [], cheers: [] }));
 
 /** 기기 내 저장소. 같은 기기를 쓰는 선수들끼리 글과 기록을 공유한다 */
 export class LocalCommunityStore {

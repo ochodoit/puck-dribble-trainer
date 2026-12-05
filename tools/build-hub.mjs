@@ -14,14 +14,21 @@ import { COLUMNS } from './columns/index.mjs';
 import { icon, gameArt } from './guide-art.mjs';
 import { ABILITIES } from '../src/ability.js';
 
-/** 허브 첫 화면 글꼴: 라틴 제목 Bricolage Grotesque, 한국어·일본어 제목 Noto Sans 굵게, 강조 단어 필기체(한국어 Nanum Pen Script · 일본어 Yomogi) */
+/**
+ * 허브 첫 화면 글꼴 (안내 페이지 공통 글꼴 대신, 그 언어에 쓰는 것만): 제목 Bricolage Grotesque, 본문·단추 Poppins,
+ * 한국어·일본어는 그 언어의 Noto Sans 한 벌 (본문 400·500·700, 제목 800·900). 영어 페이지는 한글·일본어 글꼴을 받지 않는다
+ * (다른 언어로 가는 링크 '한국어'·'日本語'는 hub.css 에서 기기 글꼴)
+ */
+const HUB_BASE = 'family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Poppins:wght@400;500;600';
 const HUB_FONTS = {
-  ko: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Noto+Sans+KR:wght@800;900&family=Nanum+Pen+Script&display=swap',
-  en: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap',
-  ja: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Noto+Sans+JP:wght@800;900&family=Yomogi&display=swap',
+  ko: `https://fonts.googleapis.com/css2?${HUB_BASE}&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap`,
+  en: `https://fonts.googleapis.com/css2?${HUB_BASE}&display=swap`,
+  ja: `https://fonts.googleapis.com/css2?${HUB_BASE}&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap`,
 };
+/** 머리줄 로고 'Puck Dribble Trainer' 글자만 (Fraunces·Caveat 를 통째로 받지 않게 text= 로 그 글자만) */
+const BRAND_FONTS = `https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&text=${encodeURIComponent('Puck DribleTan')}&display=swap`;
 
-const SITE_NAME = { ko: '퍽 트레이너', en: 'Puck Trainer', ja: 'パックトレーナー' };
+const SITE_NAME = { ko: '퍽 드리블 트레이너', en: 'Puck Dribble Trainer', ja: 'パックドリブルトレーナー' };
 const IG = 'puck_trainer';
 
 export function buildHub(h) {
@@ -51,7 +58,7 @@ export function buildHub(h) {
         <p class="news-error" hidden>${esc(n.error)}</p>
       </form>`;
   };
-  const calendarBtn = (lang) => `<button type="button" class="btn ghost" data-calendar data-title="${esc(NEWS[lang].calTitle)}" data-url="${url(pathOf(lang, 'play'))}">${esc(NEWS[lang].calendar)}</button>`;
+  const calendarBtn = (lang) => `<button type="button" class="btn ghost" data-calendar data-title="${esc(NEWS[lang].calTitle)}" data-url="${url(pathOf(lang, 'play'))}">${esc(NEWS[lang].calBtn)}</button>`;
   const areaOptions = (lang) => ['KR', 'JP', 'US', 'CA'].map((cc) => `<optgroup label="${esc(NEWS[lang].countries[cc])}">${AREAS.filter((a) => a.country === cc).map((a) => `<option value="${a.id}">${esc(a.name[lang])}</option>`).join('')}</optgroup>`).join('');
   const localBlock = (lang) => {
     const u = HUB[lang];
@@ -89,6 +96,8 @@ export function buildHub(h) {
         <div class="h-hex" data-reveal>${hexSvg(u.hexLabel)}${nodes}</div>
         <div class="h-hex-side">
           <p class="h-hex-legend"><span><i class="hx-k-me"></i>${esc(u.hexMe)}</span><span><i class="hx-k-top"></i>${esc(u.hexTop)}</span></p>
+          <p class="h-hex-note h-hex-how">${esc(u.hexHow)}</p>
+          <dl class="h-hex-terms">${ABILITIES.map((ab) => `<dt>${esc(u.hexNames[ab.id])}</dt><dd>${esc(u.hexGloss[ab.id])}</dd>`).join('')}</dl>
           <a class="h-hex-free" href="#try" data-try-mode="free">${gameArt('free')}<span><span class="h-no">07</span><b>${esc(free[lang].name)}</b><span>${esc(u.hexFree)}</span></span></a>
           <p class="h-hex-note">${esc(u.hexTry)}</p>
           <p class="h-hex-note">${esc(u.hexMine)}</p>
@@ -102,8 +111,10 @@ export function buildHub(h) {
       ? `<video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.demoLabel)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video>`
       : null;
     // 7가지 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리
-    const firstLine = (s) => s.split(/(?<=[.!?。！])s*/)[0];
+    const MODES_FIRST = 3; // 큰 화면에서 먼저 보이는 게임 수 (나머지는 '더 보기', 휴대폰은 옆으로 넘기는 한 줄에 모두)
+    const demoWhat = (id) => { const t = u.demoWhat[id]; if (!t) throw new Error(`hub-content ${lang}.demoWhat.${id} 없음`); return t; };
     const tryBox = `<figure class="h-try" id="try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
+          <button type="button" class="h-try-back" data-try-back hidden>${esc(u.tryBack)}</button>
           <div class="h-screen">
             <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
             <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
@@ -111,13 +122,15 @@ export function buildHub(h) {
             <div class="h-try-end" data-try-end hidden>
               <p class="h-try-done">${esc(u.tryDone)}</p>
               <p class="h-try-final" data-try-final></p>
+              <p class="h-try-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
               <p class="h-try-acts"><a class="h-btn" data-try-real href="${play}">${esc(u.tryReal)} →</a><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
             </div>
           </div>
-          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(firstLine(g[lang].what))}" aria-pressed="${i ? 'false' : 'true'}"><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}</div>
-          <figcaption class="h-try-what"><b data-try-what>${esc(firstLine(GAMES[0][lang].what))}</b><small>${esc(u.tryNote)}</small></figcaption>
+          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${i >= MODES_FIRST ? ' class="is-extra"' : ''}><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}<button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+${GAMES.length - MODES_FIRST}</span>${esc(u.tryMore)}</button></div>
+          <figcaption class="h-try-what"><b data-try-what>${esc(demoWhat(GAMES[0].id))}</b><small>${esc(u.tryNote)}</small></figcaption>
         </figure>`;
     const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
+    for (const id of WEEKLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
     const reads = byLang[lang].slice(0, 3);
     const body = `    <section class="h-hero" aria-labelledby="hero-h">
       ${rinkPhoto(false)}
@@ -127,14 +140,21 @@ export function buildHub(h) {
           <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
           <p class="h-lead">${esc(u.lead)}</p>
           <p class="h-cta"><a class="h-btn" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
+          <p class="h-safe"><b>${esc(u.safe[0])}</b><span aria-hidden="true"> · </span>${esc(u.safe[1])}<span aria-hidden="true">&nbsp;·&nbsp;</span><a href="${pathOf(lang, 'faq')}">${esc(u.safe[2])}</a></p>
         </div>
-        ${screen ? `<figure class="h-try"><div class="h-screen">${screen}</div></figure>` : tryBox}
+        ${screen ? `<figure class="h-try h-film"><div class="h-screen">${screen}</div><figcaption class="h-film-cap">${esc(u.filmCap)}</figcaption></figure>` : tryBox}
       </div>
-    </section>
+    </section>${screen ? `
+    <section class="h-trysec" aria-labelledby="try-h">
+      <div class="h-in h-trysec-in">
+        <div class="h-trysec-copy"><h2 id="try-h" class="h-h2">${esc(u.tryTitle)}</h2><p>${esc(u.tryText)}</p></div>
+        ${tryBox}
+      </div>
+    </section>` : ''}
     <section class="h-how" id="how" aria-labelledby="how-h">
-      <div class="h-in">
-        <h2 id="how-h" class="h-h2">${esc(u.howTitle)}</h2>
-        <ol class="h-steps">${u.steps.map(([ic, t, d], i) => `<li><span class="h-step-no">${i + 1}</span>${icon(ic, 'h-ico')}<b>${esc(t)}</b><p>${esc(d)}</p></li>`).join('')}</ol>
+      <div class="h-in h-how-in">
+        <div class="h-how-head"><h2 id="how-h" class="h-h2">${esc(u.howTitle)}</h2><a class="h-more" href="${pathOf(lang, 'guide')}">${esc(u.howMore)} →</a></div>
+        <ol class="h-steps">${u.steps.map(([ic, t, d], i) => `<li>${icon(ic, 'h-ico')}<span class="h-step-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join('')}</ol>
       </div>
     </section>
     <section class="h-games" aria-labelledby="games-h">
@@ -143,24 +163,27 @@ export function buildHub(h) {
         ${hexBlock(lang, u)}
       </div>
     </section>
-    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
+    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
-        <div><p class="h-eyebrow" id="week-h">${esc(u.weekTitle)}</p>
-        <p class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</p></div>
+        <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</span></h2>
+        <p class="h-week-time" data-week-time>${esc(u.weekTime[WEEKLY_MODES[0]])}</p></div>
         <div><p class="h-week-text">${esc(u.weekText)}</p>
         <p><a class="h-btn h-btn-ink" data-week-link href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
-        <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}">
-          <p class="h-top-head"><b>${esc(u.topTitle)}</b><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span><small>${esc(u.topNote)}</small></p>
-          <ol class="h-top-list" aria-live="polite">${Object.entries(u.topAges).map(([g, age]) => `<li data-top="${g}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>—</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
+        <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
+          <div class="h-top-head"><h3>${esc(u.topTitle)}</h3><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span><small>${esc(u.topNote)}</small></div>
+          <p class="h-top-all" data-top-all hidden>${esc(u.topAll)}</p>
+          <p class="h-top-fail" data-top-fail hidden>${esc(u.topFail)}</p>
+          <p class="h-sr" data-top-say aria-live="polite"></p>
+          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li data-top="${g}" data-age="${esc(`${g} ${age}`)}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>—</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
         </div>
       </div>
     </section>
     <section class="h-reads" aria-labelledby="reads-h">
       <div class="h-in">
         <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><p>${esc(u.readsText)}</p><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
-        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ol>
+        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ol>
       </div>
     </section>
     <div class="h-in h-local-wrap" data-local-wrap hidden>
@@ -178,15 +201,16 @@ ${localBlock(lang)}
           <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>↗</em></a>
         </div>
       </div>
-    </section>`;
+    </section>
+    <div class="h-dock" data-dock hidden><a class="h-btn" href="${play}">${esc(u.cta)}</a></div>`;
     const graph = [ORG, websiteLd(lang), appLd(lang),
       { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
     if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
     if (v.src) graph.push({ '@type': 'VideoObject', name: u.demoLabel, description: u.lead, thumbnailUrl: [url(v.poster || OG[lang])], uploadDate: v.uploadDate, ...(v.duration ? { duration: v.duration } : {}), contentUrl: url(v.src), ...(v.youtube ? { embedUrl: v.youtube } : {}), inLanguage: lang });
     const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: lang === 'ko' ? verifyTags : [] })
-      + `\n  <link href="${HUB_FONTS[lang]}" rel="stylesheet" />\n  <link href="/hub.css" rel="stylesheet" />`
+      + '\n  <link href="/hub.css" rel="stylesheet" />'
       + (v.src && v.poster ? `\n  <link rel="preload" as="image" href="${v.poster}" />` : '');
-    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page' });
+    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page', fonts: [BRAND_FONTS, HUB_FONTS[lang]] });
   }
 
   // ---- 소식 받기 페이지 /news/ (허브·결과 화면·레코딩 '공개되면 알림 받기'가 여기로. ?topic=recording 이면 레코딩 알림) ----
@@ -222,10 +246,12 @@ ${localBlock(lang)}`;
     const ids = c.sections.map((s, i) => `s${i + 1}`);
     const others = byLang[lang].filter((x) => x.slug !== c.slug).slice(0, 3);
     const game = c.game ? GAMES.find((g) => g.id === c.game) : null;
+    if (c.jump && !(c.jump[0] >= 1 && c.jump[0] <= c.sections.length)) throw new Error(`칼럼 ${c.slug}: jump 섹션 번호가 없음`);
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
     <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(p.updated)} ${esc(dateText(lang, c.updated || c.published))}</time> · ${lang === 'en' ? `${readMin(c)} ${esc(p.read)}` : lang === 'ja' ? `${readMin(c)}${esc(p.read)}` : `${readMin(c)}${esc(p.read)}`}</p>
+    ${c.jump ? `<p class="col-jump"><a href="#s${c.jump[0]}">${esc(c.jump[1])} ↓</a></p>` : ''}
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
     <nav class="col-toc" aria-label="${esc(p.toc)}"><p>${esc(p.toc)}</p><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></nav>
@@ -252,7 +278,7 @@ ${localBlock(lang)}`;
 
   // ---- 소식 받기 해지 (한 페이지에 세 언어) ----
   files['unsubscribe/index.html'] = shell('ko', {
-    head: '<meta name="robots" content="noindex" />\n  <title>소식 받기 해지 · Unsubscribe · 配信停止 — Puck Trainer</title>',
+    head: '<meta name="robots" content="noindex" />\n  <title>소식 받기 해지 · Unsubscribe · 配信停止 — Puck Dribble Trainer</title>',
     body: `    <section data-unsub>
       <h1>소식 받기 해지</h1>
       <p data-unsub-state="ready">아래 버튼을 누르면 이메일 소식 받기를 끊고, 저장된 이메일 주소를 지웁니다.</p>

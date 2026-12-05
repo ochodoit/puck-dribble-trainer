@@ -21,7 +21,7 @@ const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icons/og-image-ja.png' };
 const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 /** 머리 메뉴의 칼럼·게임 이름 */
-const COLUMNS_NAV = { ko: '칼럼', en: 'Guides', ja: 'コラム' };
+const COLUMNS_NAV = { ko: '칼럼', en: 'Articles', ja: 'コラム' }; // 영어: 사용 가이드(Setup guide)와 헷갈리지 않게
 const PLAY_NAV = { ko: '게임 하기', en: 'Play', ja: 'ゲーム' };
 /** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
 const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
@@ -89,7 +89,7 @@ const appLd = (lang) => ({
 /** 게임 화면(/play/) 구조화 데이터 */
 const gameLd = (lang) => ({ '@context': 'https://schema.org', '@graph': [ORG, appLd(lang)] });
 /** 사이트 전체(WebSite): 허브 첫 화면에 */
-const websiteLd = (lang) => ({ '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'Puck Trainer', alternateName: [NAME.ko, NAME.en, NAME.ja], inLanguage: LANGS, publisher: { '@id': `${SITE}/#org` } });
+const websiteLd = (lang) => ({ '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: NAME.en, alternateName: [NAME.ko, NAME.ja, 'Puck Trainer'], inLanguage: LANGS, publisher: { '@id': `${SITE}/#org` } });
 const crumbLd = (lang, page) => ({ '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) },
   { '@type': 'ListItem', position: 2, name: page[lang].nav, item: url(pathOf(lang, page.slug)) },
@@ -165,12 +165,13 @@ export function translateHtml(html, tr) {
 
 /** 영어(/en/play/)·일본어(/ja/play/) 게임 화면: play/index.html 을 그 언어 사전(src/i18n-en.js, src/i18n-ja.js)으로 미리 번역해 둔 것 (상대 주소는 원본의 <base href="/">) */
 async function localGame(koHtml, lang) {
-  const { tr, setLang } = await import('../src/i18n.js');
+  const { tr, setLang, loadLang } = await import('../src/i18n.js');
+  await loadLang(lang); // 사전은 쓸 때 받는다 (i18n.js)
   setLang(lang);
   let h = replaceSeo(koHtml, gameSeo(lang));
   h = h.replace('<html lang="ko">', `<html lang="${lang}">`);
   // 홈 화면에 추가했을 때의 앱 이름
-  h = h.replace('<meta name="apple-mobile-web-app-title" content="퍽 드리블" />', '<meta name="apple-mobile-web-app-title" content="Puck Trainer" />');
+  h = h.replace('<meta name="apple-mobile-web-app-title" content="퍽 드리블" />', `<meta name="apple-mobile-web-app-title" content="${lang === 'ja' ? 'パックドリブル' : 'Puck Dribble'}" />`);
   // 제목(h1) 안의 한국어 이름은 넣지 않는다 (제목은 로고의 Puck Dribble Trainer)
   h = h.replace(/<span class="lockup-ko" data-ugc>[^<]*<\/span>/, '');
   if (lang === 'ja') h = h.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, jaFonts);
@@ -204,9 +205,9 @@ function block(b) {
 
 /**
  * 모든 안내·허브·칼럼 페이지의 틀. langPath: 다른 언어 링크가 갈 곳 (기본은 같은 slug — 언어마다 따로 쓴 칼럼은 그 언어의 칼럼 목록으로)
- * mainClass: 'hub'(허브 첫 화면) 등
+ * mainClass: 'hub'(허브 첫 화면) 등. fonts: 공통 글꼴 대신 받을 글꼴 주소들 (허브는 그 언어에 쓰는 것만)
  */
-function shell(lang, { head, body, slug = '', wide = false, mainClass = '', bodyClass = '', langPath = (l) => pathOf(l, slug) }) {
+function shell(lang, { head, body, slug = '', wide = false, mainClass = '', bodyClass = '', langPath = (l) => pathOf(l, slug), fonts = null }) {
   const u = UI[lang];
   const link = (q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`;
   const colLink = `<a href="${pathOf(lang, 'columns')}"${slug.startsWith('columns') ? ' aria-current="page"' : ''}>${esc(COLUMNS_NAV[lang])}</a>`;
@@ -230,8 +231,7 @@ function shell(lang, { head, body, slug = '', wide = false, mainClass = '', body
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="${lang === 'ja' ? jaFonts(FONTS) : FONTS}" rel="stylesheet" />
-  <link href="/pages.css" rel="stylesheet" />
+${(fonts || [lang === 'ja' ? jaFonts(FONTS) : FONTS]).map((f) => `  <link href="${f}" rel="stylesheet" />\n`).join('')}  <link href="/pages.css" rel="stylesheet" />
   <script type="module" src="/src/page.js"></script>
 </head>
 <body${wide || bodyClass ? ` class="${[wide ? 'wide' : '', bodyClass].filter(Boolean).join(' ')}"` : ''}>
@@ -290,7 +290,7 @@ function guidePage(lang, page) {
     '    <div class="guide">',
     `      <div class="g-hero"><nav class="crumb" aria-label="${esc(u.crumbLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a> › <span>${esc(p.nav)}</span></nav>`,
     `      <h1>${esc(p.h1)}</h1>`,
-    `      <p class="lead">${md(p.lead)}</p></div>`,
+    `      <p class="lead">${md(p.lead)}</p>${p.paths ? `<ul class="g-paths">${p.paths.map(([t, d, id]) => `<li><a href="#${id}"><b>${esc(t)}</b><span>${esc(d)}</span></a></li>`).join('')}</ul>` : ''}</div>`,
     `      <nav class="toc" aria-label="${esc(g.toc)}"><p class="toc-h">${esc(g.toc)}</p><ol>${secs.map((s, i) => `<li><a href="#${s.id}"><span class="toc-no">${no(i)}</span>${esc(s.toc)}</a></li>`).join('')}</ol></nav>`,
     '      <div class="g-body">',
     ...keys.map((k, i) => `      <section class="g-sec gs-${k}" id="${secs[i].id}">${head(secs[i], i)}${lead(secs[i])}\n      ${html[k](secs[i])}</section>`),
@@ -314,12 +314,17 @@ function contentPage(lang, page) {
     // 목표별로 고르기: 무엇부터 할지 한눈에 (게임 이름은 아래 카드로 가는 링크)
     const gname = (id) => GAMES.find((g) => g.id === id)[lang].name;
     parts.push(`    <h2>${esc(p.pickTitle)}</h2>`);
-    parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(' · ')}${note ? ` <small>${esc(note)}</small>` : ''}</span></li>`).join('') + '</ul>');
+    parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note, go]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(' · ')}${note ? ` <small>${esc(note)}</small>` : ''}${go ? ` <a class="pick-go" href="${pathOf(lang, 'play')}?ch=${go}">${esc(p.pickGo)} →</a>` : ''}</span></li>`).join('') + '</ul>');
     parts.push(`    <h2>${esc(p.gamesTitle)}</h2>`);
     parts.push('    <div class="games">' + GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${md(g[lang].what)}</p><p class="skills"><b>${esc(p.skillsLabel)}</b> ${esc(g[lang].skills)}</p></article>`).join('') + '</div>');
   }
   for (const [h, ...blocks] of p.sections || []) parts.push(`    <h2>${esc(h)}</h2>`, ...blocks.map((b) => `    ${block(b)}`));
-  if (p.faq) parts.push('    <div class="faq">' + p.faq.map(([q, a]) => `<section class="qa"><h2>${esc(q)}</h2><p>${md(answer(lang, a))}</p></section>`).join('') + '</div>');
+  // 자주 묻는 질문 맨 위: 가장 많이 묻는 질문의 짧은 답 (quick: [질문, 짧은 답, faq 번호]) — 소개 글보다 먼저
+  if (p.quick) {
+    for (const [q, , n] of p.quick) if (!p.faq?.[n - 1]) throw new Error(`${page.slug} ${lang}: quick '${q}' 의 faq ${n}번 질문이 없음`);
+    parts.splice(2, 0, `    <ul class="faq-quick">${p.quick.map(([q, a, n]) => `<li><a href="#q${n}"><b>${esc(q)}</b><span>${esc(a)}</span></a></li>`).join('')}</ul>`);
+  }
+  if (p.faq) parts.push('    <div class="faq">' + p.faq.map(([q, a], i) => `<section class="qa" id="q${i + 1}"><h2>${esc(q)}</h2><p>${md(answer(lang, a))}</p></section>`).join('') + '</div>');
   parts.push(`    <p class="cta"><a class="btn" href="${pathOf(lang, 'play')}">${esc(u.start)}</a></p>`);
   const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page) });
   return shell(lang, { head, body: parts.join('\n'), slug: page.slug });

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8" />
+<title>녹화 장면 다시 돌리기 (운영자 도구)</title>
+<style>body { font: 14px/1.5 system-ui, sans-serif; margin: 20px; } pre { white-space: pre-wrap; }</style>
+<h1>녹화 장면 다시 돌리기</h1>
+<p>운영자 녹화 폴더의 장면 파일(puck-clip-*.json)을 지금의 인식(src/vision.js)·추적(src/tracker.js)·블레이드로 잇기(src/occlusion.js)로
+처음부터 다시 돌려, 녹화 때의 인식과 숫자를 나란히 본다. 장면 파일은 로컬 서버가 주는 폴더(기본 <code>/퍽드리블 오류모음/</code>)에서 읽고, 어디로도 보내지 않는다.</p>
+<p>주소 뒤에 <code>?dir=/폴더/</code>, <code>&only=글자</code>(파일 이름에 든 것만), <code>&limit=N</code>. 결과는 화면과 <code>window.__replay</code>.</p>
+<pre id="out">준비 중…</pre>
+<script type="module">
+import { Vision } from '../src/vision.js';
+import { Tracker } from '../src/tracker.js';
+import { StickBridge } from '../src/occlusion.js';
+
+const q = new URLSearchParams(location.search);
+const DIR = q.get('dir') || '/퍽드리블 오류모음/';
+const ONLY = q.get('only') || '';
+const LIMIT = Number(q.get('limit')) || Infinity;
+const out = document.getElementById('out');
+const R = (window.__replay = { done: false, n: 0, total: 0, clips: [], errors: [], totals: null });
+
+const SURE_FAR = 0.08; // 직접 본 확실한 측정이 추적 자리에서 이만큼(바닥 폭) 넘게 떨어져 있으면 '보이는데 딴 자리'
+
+async function list() {
+  const html = await (await fetch(DIR)).text();
+  return [...new Set([...html.matchAll(/href="([^"]+\.json)"/g)].map((m) => decodeURIComponent(m[1]).split('/').pop()))]
+    .filter((n) => !ONLY || n.includes(ONLY)).sort().slice(0, LIMIT);
+}
+const loadImg = (src) => new Promise((res) => {
+  if (!src) { res(null); return; }
+  const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+});
+
+/** 장면 하나를 처음부터 다시 돌린다 (게임의 main.js loop 와 같은 순서: 인식 → 바닥 좌표 → 블레이드로 잇기 → 추적) */
+async function replay(name) {
+  const clip = await (await fetch(DIR + encodeURIComponent(name))).json();
+  const m = clip.meta || {}, st = m.settings || {};
+  const PW = m.src?.PW || st.procWidth || 240, PH = m.src?.PH || Math.round((PW * 9) / 16);
+  const full = document.createElement('canvas'); full.width = PW * 2; full.height = PH * 2;
+  const fx = full.getContext('2d', { willReadFrequently: true });
+  const vision = new Vision(PW); vision.mirror = false; vision.setSourceSize(full.width, full.height);
+  const tracker = new Tracker(), bridge = new StickBridge();
+  const settings = { ...st, floorMode: st.manualQuad ? 'manual' : st.floorMode || 'full', debug: false };
+  const s = full.width / vision.PW;
+  const rec = { lost: 0, sure: 0, bridged: 0, doubt: 0 };
+  const now = { lost: 0, sure: 0, bridged: 0, doubt: 0, seen: 0, sureFar: 0, ms: 0 };
+  const ev = [];
+  let frames = 0, prevJ = 0, prevState = 'lost';
+  for (let i = 0; i < clip.frames.length; i++) {
+    const f = clip.frames[i], c = f.c;
+    const im = await loadImg(f.img);
+    if (!im || !c) continue;
+    frames++;
+    fx.fillStyle = '#808080'; fx.fillRect(0, 0, full.width, full.height);
+    fx.drawImage(im, c[0] * s, c[1] * s, (c[2] - c[0]) * s, (c[3] - c[1]) * s);
+    const t0 = performance.now();
+    const res = vision.process(full, settings);
+    now.ms += performance.now() - t0;
+    const mp = res.floor?.mapping;
+    const toUV = (obj) => {
+      if (!mp || !obj) return null;
+      const [u, v] = mp.toUV(obj.x, obj.y);
+      return u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05 ? { u: Math.min(1, Math.max(0, u)), v: Math.min(1, Math.max(0, v)) } : null;
+    };
+    let meas;
+    if (settings.controller === 'stick') meas = toUV(res.stick);
+    else if (settings.stickModel) {
+      const pu = toUV(res.puck);
+      if (pu && res.puck.doubtful) pu.doubtful = true;
+      meas = bridge.step(pu, toUV(res.stick), f.t);
+      if (meas?.bridged && mp) { const [bx, by] = mp.toPx(meas.u, meas.v); vision.holdPuckAt(bx, by); }
+    } else {
+      meas = toUV(res.puck);
+      if (meas && res.puck.doubtful) meas.doubtful = true;
+    }
+    tracker.update(meas, f.t);
+    // 녹화 때의 인식 (프레임마다 담긴 요약)
+    const r = f.r || {}, k = r.k || [];
+    if (k[2] === 'l') rec.lost++;
+    if (k[3]) rec.sure++;
+    if (k[4]) rec.bridged++;
+    if (r.p?.[3]) rec.doubt++;
+    // 지금 인식
+    if (tracker.state === 'lost') now.lost++;
+    if (tracker.confident) now.sure++;
+    if (tracker.bridged) now.bridged++;
+    if (res.puck?.doubtful) now.doubt++;
+    const direct = meas && !meas.doubtful && !meas.bridged;
+    if (direct) now.seen++;
+    if (direct && tracker.pos && Math.hypot(tracker.pos.x - meas.u, tracker.pos.y - meas.v) > SURE_FAR) { now.sureFar++; if (ev.length < 60) ev.push({ i, t: f.t, e: 'far', meas: [+meas.u.toFixed(3), +meas.v.toFixed(3)], pos: [+tracker.pos.x.toFixed(3), +tracker.pos.y.toFixed(3)] }); }
+    if (tracker.jumps > prevJ && ev.length < 60) ev.push({ i, t: f.t, e: 'jump', pos: tracker.pos ? [+tracker.pos.x.toFixed(3), +tracker.pos.y.toFixed(3)] : null, puck: res.puck ? [+res.puck.x.toFixed(1), +res.puck.y.toFixed(1), +res.puck.area.toFixed(1), res.puck.doubtful ? 1 : 0] : null });
+    if (prevState !== 'lost' && tracker.state === 'lost' && ev.length < 60) ev.push({ i, t: f.t, e: 'lost' });
+    prevJ = tracker.jumps; prevState = tracker.state;
+  }
+  const recJumps = (clip.marks || []).filter((x) => x.reason === 'jump').length;
+  return {
+    name, mode: m.mode || '', reasons: clip.reasons, frames, PW,
+    puckTol: st.puckTol ?? st.tol ?? null, stick: !!st.stickModel, controller: st.controller || 'puck',
+    rec: { ...rec, jumps: recJumps }, now: { ...now, ms: +(now.ms / Math.max(1, frames)).toFixed(2), jumps: tracker.jumps, resights: tracker.resights, fastMoves: tracker.fastMoves }, ev,
+  };
+}
+
+function sum(list) {
+  const t = { clips: list.length, frames: 0, rec: {}, now: {} };
+  for (const c of list) {
+    t.frames += c.frames;
+    for (const side of ['rec', 'now']) for (const [k, v] of Object.entries(c[side])) if (k !== 'ms') t[side][k] = (t[side][k] || 0) + v;
+  }
+  const pct = (v) => +((100 * v) / Math.max(1, t.frames)).toFixed(1);
+  t.pct = { recLost: pct(t.rec.lost), nowLost: pct(t.now.lost), recSure: pct(t.rec.sure), nowSure: pct(t.now.sure), nowBridged: pct(t.now.bridged) };
+  return t;
+}
+
+(async () => {
+  try {
+    const names = await list();
+    R.total = names.length;
+    for (const name of names) {
+      out.textContent = `${R.n + 1} / ${R.total} · ${name}`;
+      try { R.clips.push(await replay(name)); } catch (e) { R.errors.push({ name, error: String(e?.message || e) }); }
+      R.n++;
+    }
+    R.totals = sum(R.clips);
+    out.textContent = JSON.stringify(R.totals, null, 1) + '\n\n' + R.clips.map((c) => `${c.name}  ${c.mode}  프레임 ${c.frames}  놓침 ${c.rec.lost}→${c.now.lost}  확실 ${c.rec.sure}→${c.now.sure}  튐 ${c.rec.jumps}→${c.now.jumps}  보이는데 딴 자리 ${c.now.sureFar}`).join('\n');
+  } catch (e) { R.errors.push({ error: String(e?.message || e) }); out.textContent = `실패: ${e?.message || e}`; }
+  R.done = true;
+})();
+</script>
+</html>

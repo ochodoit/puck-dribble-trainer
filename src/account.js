@@ -2,6 +2,7 @@
 // 로그인: 아이디 + 비밀번호(8자 이상, 영문+숫자). 랭킹에 보이는 이름은 따로 정하는 별명. 프로필: 국가, 팀 이름, 나이(연령대 자동 계산).
 
 import { cleanActivity, addActivity } from './activity.js';
+import { badNick } from './nick-guard.js';
 import { refOf, ABILITY_MIN_GROUP } from './ability.js';
 import { clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf, needsGuardian, CLIP_SLOTS, CLIP_LIST_MAX, CLIP_KEEP_DAYS, CLIP_OFF_MSG } from './clip-report.js';
 
@@ -10,6 +11,8 @@ import { clipConsent, chooseSlot, clipHead, makeRev, validClipReport, clipTextOf
  * (개인정보 보호법 제22조의2). 프로필의 guardianOk = true 로 남기고 firestore.rules 가 같은 조건을 검사한다.
  * 나이 기준은 장면 보내기와 같은 clip-report.js needsGuardian
  */
+/** 욕설·성적인 말·혐오 표현이 든 별명 (nick-guard.js): 아이들이 보는 첫 화면 1위판·랭킹에 뜨므로 가입할 때 막는다 */
+export const BAD_NICK_MSG = '쓸 수 없는 별명입니다 (다른 사람이 불쾌할 수 있는 말)';
 export const GUARDIAN_MSG = '만 14세 미만은 보호자가 함께 읽고 동의해야 가입할 수 있어요 (보호자 동의 칸에 체크)';
 export const GUARDIAN_EDIT_MSG = '만 14세 미만으로 바꾸려면 보호자가 함께 읽고 동의해야 해요 (보호자 동의 칸에 체크)';
 /**
@@ -350,6 +353,7 @@ export function validateProfile({ loginId, password, nick, country, team, age, n
   if (idErr) return idErr;
   if (!NICK_RE.test(String(nick || '').trim())) return '별명은 2~12자 (한글·영문·숫자·_-.)';
   if (RESERVED_NICK_RE.test(String(nick).trim())) return '쓸 수 없는 별명입니다 (운영자로 보이는 이름)';
+  if (badNick(nick)) return BAD_NICK_MSG;
   const sameErr = validateLoginId(loginId, nick);
   if (sameErr) return sameErr;
   const pwErr = validatePassword(password, { id: loginId, nick });
@@ -611,6 +615,12 @@ export class LocalAccountStore {
     const codes = this._codes();
     delete codes[normCode(code)];
     this._set(this.CODES, codes);
+  }
+
+  /** 운영자: 랭킹 기록 하나 지우기 (욕설 같은 별명·이상한 기록을 공개 화면에서 내림. 그 회원이 다시 하면 새로 올라온다) */
+  async deleteScore(mode, uid) {
+    this._needAdmin();
+    this._set(this.SCORES, this._scores().filter((s) => !(s.mode === mode && s.uid === uid)));
   }
 
   /** 운영자: 개발자에게 온 의견 하나 지우기 (그 멤버의 '의견 보냄' 기록도 함께 사라짐) */

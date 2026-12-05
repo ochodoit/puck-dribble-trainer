@@ -786,6 +786,17 @@ export const EN = {
   '내 순위: {0#}위 / {1#}명 (최고 {2#}점)': 'My rank: #{0} of {1} (best {2})',
   '이 조건에 내 기록이 없습니다': 'You have no record for this filter',
   '로그인하면 내 순위가 표시됩니다': 'Log in to see your rank',
+  // 이번 달 팀 순위 (src/team-rank.js)
+  '랭킹 종류': 'Ranking type',
+  '선수 순위': 'Players',
+  '이번 달 팀 순위': 'Teams this month',
+  '챌린지 게임 6가지(1분·보통)에서 이번 달에 뛴 팀원마다 가장 좋은 점수로, 팀에서 잘한 5명을 더해요. 2명 이상 뛴 팀만 올라가요. 팀 이름의 띄어쓰기·대소문자가 달라도 같은 팀으로 봐요.': 'Each teammate who played this month counts their best score across the six challenge games (1 min, Normal), and the team’s top five add up. Teams need two or more players. Team names match even if spaces or capitals differ.',
+  '뛴 선수': 'Played',
+  '이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.': 'No teams on the board yet this month. Two players with the same team name put a team on it.',
+  '로그인하면 우리 팀 순위가 보여요': 'Log in to see your team’s rank',
+  '우리 팀 {0#}위 / {1#}팀 · 이번 달 {2#}명 뛰었어요': 'Your team: #{0} of {1} · {2} played this month',
+  '우리 팀은 아직 순위에 없어요 · 이번 달에 팀원 2명 이상이 챌린지 게임을 하면 올라가요': 'Your team isn’t on the board yet · it gets on once two or more teammates play a challenge game this month',
+  '팀 순위를 불러오지 못했습니다: {0}': 'Could not load team standings: {0}',
 
   // ---------- 커뮤니티 ----------
   '글 종류': 'Post type',

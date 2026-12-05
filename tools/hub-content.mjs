@@ -92,6 +92,15 @@ export const HUB = {
     topNew: '새 1위',
     topAnon: '선수',
     topAges: { U8: '7세 이하', U10: '8~9세', U12: '10~11세', U14: '12~13세', U16: '14~15세' },
+    // 이번 달 팀 순위 (src/team-rank.js · week-top.js showMonthTeams): 챌린지 6개 게임, 잘한 5명 합, 2명 이상. 팀 이름·인원·점수만.
+    // teamPlayers 의 {n} = 이번 달에 뛴 팀원 수. teamMore 는 /play/?rank=teams (랭킹 창의 팀 순위)
+    teamTitle: '이번 달 팀 순위',
+    teamNote: '챌린지 게임 6가지에서 팀마다 잘한 5명의 점수를 더해요. 이번 달에 2명 이상 뛴 팀만 올라요.',
+    teamEmpty: '이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.',
+    teamFail: '지금은 팀 순위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.',
+    teamPlayers: '{n}명 뛰었어요',
+    teamHow: '가입할 때 팀 이름을 똑같이 적으면 한 팀이 돼요 (띄어쓰기·대소문자는 상관없어요). 별명은 나오지 않고 팀 이름·인원·점수만 보여요.',
+    teamMore: '팀 순위 모두 보기',
     readsTitle: '읽을거리',
     readsText: '집에서 하는 연습, 스틱 고르기, 지상훈련. 한국 선수와 부모를 위해 직접 조사해 썼어요.',
     readsMore: '칼럼 모두 보기',
@@ -169,6 +178,13 @@ export const HUB = {
     topNew: 'New No. 1',
     topAnon: 'Player',
     topAges: { U8: '7 & under', U10: 'Ages 8–9', U12: 'Ages 10–11', U14: 'Ages 12–13', U16: 'Ages 14–15' },
+    teamTitle: 'Team standings this month',
+    teamNote: 'Across the six challenge games, each team’s top five players add up. Teams need two or more players this month.',
+    teamEmpty: 'No teams on the board yet this month. Two players with the same team name put a team on it.',
+    teamFail: 'Couldn’t load the team standings right now. You can still take the challenge.',
+    teamPlayers: '{n} played',
+    teamHow: 'Type the same team name at sign-up and you’re on one team (spaces and capitals don’t matter). No nicknames, just team names, player counts and scores.',
+    teamMore: 'See all team standings',
     readsTitle: 'Read',
     readsText: 'Drills at home, stick sizing, off-ice training. Researched for players and parents in the USA and Canada.',
     readsMore: 'All articles',
@@ -246,6 +262,13 @@ export const HUB = {
     topNew: '新しい1位',
     topAnon: '選手',
     topAges: { U8: '7歳以下', U10: '8〜9歳', U12: '10〜11歳', U14: '12〜13歳', U16: '14〜15歳' },
+    teamTitle: '今月のチーム順位',
+    teamNote: 'チャレンジの6ゲームで、チームごとに上位5人のスコアを合計します。今月2人以上プレーしたチームだけが載ります。',
+    teamEmpty: '今月のチーム順位はまだありません。同じチーム名で2人がプレーすると、最初のチームになります。',
+    teamFail: '今はチーム順位を読み込めませんでした。チャレンジはそのままできます。',
+    teamPlayers: '{n}人がプレー',
+    teamHow: '登録のときに同じチーム名を入れると、ひとつのチームになります（スペースや大文字・小文字は区別しません）。ニックネームは出ず、表示されるのはチーム名・人数・スコアだけです。',
+    teamMore: 'チーム順位をすべて見る',
     readsTitle: '読みもの',
     readsText: '自宅でのハンドリング練習、スティックの長さ、陸トレ。日本のプレーヤーと保護者のために調べて書きました。',
     readsMore: 'コラム一覧',
@@ -360,7 +383,10 @@ export const COLUMNS_PAGE = {
   ja: { empty: '最初のコラムを準備しています。', nav: 'コラム', title: 'アイスホッケーコラム：陸上ハンドリング・自宅練習・子どものホッケー', description: '日本のプレーヤーと保護者のためのアイスホッケーコラム。自宅でできる陸上ハンドリング練習、練習スペースづくり、子どものホッケーの始め方。', h1: 'アイスホッケーコラム', lead: '日本でホッケーをするプレーヤーと保護者のために、調べて書いたコラムです。ほかの言語のコラムは、その国の読者向けに別に書いています。', updated: '更新', read: '分で読めます', cta: 'ゲームですぐ練習する', answer: 'ポイント', toc: '目次', faq: 'よくある質問', sources: '参考資料', related: 'ほかのコラム', crumb: 'コラム' },
 };
 
-/** 이번 주 챌린지: ISO 주 번호로 돌아가며 (src/hub.js 와 같은 순서). 이름은 게임 이름(site-content GAMES) */
+/**
+ * 이번 주 챌린지: ISO 주 번호로 돌아가며 (src/hub.js 와 같은 순서). 이름은 게임 이름(site-content GAMES).
+ * 이번 달 팀 순위의 게임 목록(src/team-rank.js CHALLENGE_MODES)과 같아야 한다 (test/harness.html 'TR1' 검사)
+ */
 export const WEEKLY_MODES = ['arcade', 'quick', 'obstacle', 'wide', 'reaction', 'figure8'];
 
 /**

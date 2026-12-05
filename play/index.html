@@ -506,6 +506,17 @@
     <div id="panel-rank" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>랭킹</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">닫기</button></header>
+        <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
+        <div id="rank-view" class="seg rank-view" role="group" aria-label="랭킹 종류">
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">선수 순위</button>
+          <button type="button" data-rank-view="teams" aria-pressed="false">이번 달 팀 순위</button>
+        </div>
+        <div id="rank-teams" class="hidden">
+          <p class="muted rank-note rank-team-how">챌린지 게임 6가지(1분·보통)에서 이번 달에 뛴 팀원마다 가장 좋은 점수로, 팀에서 잘한 5명을 더해요. 2명 이상 뛴 팀만 올라가요. 팀 이름의 띄어쓰기·대소문자가 달라도 같은 팀으로 봐요.</p>
+          <p id="rank-team-me" class="muted"></p>
+          <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>팀</th><th>뛴 선수</th><th>점수</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
+        </div>
+        <div id="rank-players">
         <div class="rank-filters">
           <select id="rank-mode"></select>
           <select id="rank-time" aria-label="게임 시간"></select>
@@ -527,6 +538,7 @@
         </div>
         <p id="rank-me" class="muted"></p>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>별명</th><th>팀</th><th>국가</th><th>연령</th><th>점수</th></tr></thead><tbody id="rank-body"></tbody></table></div>
+        </div>
       </div>
     </div>
 

@@ -131,6 +131,8 @@ export function buildHub(h) {
         </figure>`;
     const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
     for (const id of WEEKLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
+    for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamHow', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
+    if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
     const body = `    <section class="h-hero" aria-labelledby="hero-h">
       ${rinkPhoto(false)}
@@ -177,6 +179,13 @@ export function buildHub(h) {
           <p class="h-top-fail" data-top-fail hidden>${esc(u.topFail)}</p>
           <p class="h-sr" data-top-say aria-live="polite"></p>
           <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li data-top="${g}" data-age="${esc(`${g} ${age}`)}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>—</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
+        </div>
+        <div class="h-teams" id="teams" data-teams data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
+          <div class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3><small>${esc(u.teamNote)}</small></div>
+          <p class="h-teams-empty" data-teams-empty hidden>${esc(u.teamEmpty)}</p>
+          <p class="h-top-fail" data-teams-fail hidden>${esc(u.teamFail)}</p>
+          <ol class="h-teams-list" data-teams-list hidden></ol>
+          <p class="h-teams-foot"><span>${esc(u.teamHow)}</span><a href="${play}?rank=teams">${esc(u.teamMore)} →</a></p>
         </div>
       </div>
     </section>

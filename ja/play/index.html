@@ -506,6 +506,17 @@
     <div id="panel-rank" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>ランキング</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">閉じる</button></header>
+        <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
+        <div id="rank-view" class="seg rank-view" role="group" aria-label="ランキングの種類">
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">選手</button>
+          <button type="button" data-rank-view="teams" aria-pressed="false">今月のチーム</button>
+        </div>
+        <div id="rank-teams" class="hidden">
+          <p class="muted rank-note rank-team-how">チャレンジの6ゲーム（1分・ふつう）で今月プレーしたチームメイトそれぞれのベストスコアのうち、上位5人を合計します。2人以上プレーしたチームだけが載ります。チーム名のスペースや大文字・小文字が違っても同じチームとして扱います。</p>
+          <p id="rank-team-me" class="muted"></p>
+          <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>チーム</th><th>プレー人数</th><th>スコア</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
+        </div>
+        <div id="rank-players">
         <div class="rank-filters">
           <select id="rank-mode"></select>
           <select id="rank-time" aria-label="ゲーム時間"></select>
@@ -527,6 +538,7 @@
         </div>
         <p id="rank-me" class="muted"></p>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>ニックネーム</th><th>チーム</th><th>国</th><th>年代</th><th>スコア</th></tr></thead><tbody id="rank-body"></tbody></table></div>
+        </div>
       </div>
     </div>
 

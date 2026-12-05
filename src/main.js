@@ -14,6 +14,7 @@ import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, cle
 import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, betaState, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, LOTTERY_WINNERS, lotteryPool, drawLottery, couponUntil, passName, EXT_PASS } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { shownNick } from './nick-guard.js';
+import { findTeam } from './team-rank.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
 import { initMe } from './me-ui.js';
@@ -127,6 +128,7 @@ function init() {
   bindUI();
   app.invite = readInvite();
   const accountReady = setupAuth();
+  if (readRankLink() === 'teams') accountReady.then(() => openRank(null, 'teams')).catch(() => {});
   app.communityStore = accountReady.then(() => createCommunityStore(app.account));
   setupCommunity();
   setupFeedback();
@@ -181,6 +183,7 @@ async function setupAuth() {
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
   els.btnRank.addEventListener('click', () => openRank());
+  $$('#rank-view button').forEach((b) => b.addEventListener('click', () => { setRankView(b.dataset.rankView); (app.rankView === 'teams' ? renderTeamRank : renderRank)(); }));
   [els.rankMode, els.rankAge, els.rankScope, $('#rank-time'), $('#rank-variant'), $('#rank-level')].forEach((e) => e.addEventListener('change', () => renderRank()));
   // 운영자: 랭킹 기록 지우기 (욕설 같은 별명·이상한 기록을 첫 화면 1위판·랭킹에서 내림)
   els.rankBody.addEventListener('click', async (e) => {
@@ -492,14 +495,61 @@ function rankFilters() {
   return f;
 }
 
-async function openRank(modeId) {
+/** 랭킹 창: modeId 게임으로 맞춰 연다. view 'teams' 면 이번 달 팀 순위부터 */
+async function openRank(modeId, view = 'players') {
   if (modeId) els.rankMode.value = modeId;
   else if (game.mode.id !== 'free') els.rankMode.value = game.mode.id;
   $('#rank-time').value = String(game.playSeconds);
   $('#rank-variant').value = settings.invisible ? 'inv' : '';
   $('#rank-level').value = settings.difficulty;
+  setRankView(view);
   open(els.panelRank);
-  await renderRank();
+  await (app.rankView === 'teams' ? renderTeamRank() : renderRank());
+}
+
+/** 랭킹 창 보기: 'players' (선수 순위) · 'teams' (이번 달 팀 순위) */
+function setRankView(view) {
+  app.rankView = view === 'teams' ? 'teams' : 'players';
+  $$('#rank-view button').forEach((b) => { const on = b.dataset.rankView === app.rankView; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  $('#rank-players').classList.toggle('hidden', app.rankView === 'teams');
+  $('#rank-teams').classList.toggle('hidden', app.rankView !== 'teams');
+}
+
+/** 팀 순위 링크 ?rank=teams (첫 화면 '팀 순위 모두 보기', 코치가 팀에 보내는 링크). 읽고 나서 주소에서는 지운다 */
+function readRankLink() {
+  try {
+    const u = new URL(location.href);
+    const v = u.searchParams.get('rank');
+    if (!v) return null;
+    u.searchParams.delete('rank');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+    return v === 'teams' ? 'teams' : 'players';
+  } catch { return null; }
+}
+
+/**
+ * 이번 달 팀 순위 (src/team-rank.js): 챌린지 6개 게임 · 팀원마다 가장 좋은 점수 · 잘한 5명 합 · 2명 이상 뛴 팀만.
+ * 보이는 건 팀 이름·뛴 인원·점수뿐 (별명 없음). 팀 이름은 사용자가 쓴 글이라 번역하지 않는다 (data-ugc).
+ * 내 팀 줄은 강조하고 위에 한 줄로 '우리 팀 ○위'
+ */
+async function renderTeamRank() {
+  if (!app.account) return;
+  const body = $('#rank-team-body'), meLine = $('#rank-team-me');
+  body.innerHTML = '<tr><td colspan="4" class="muted">불러오는 중…</td></tr>';
+  meLine.textContent = '';
+  const u = app.account.current();
+  try {
+    const rows = await app.account.teamBoard();
+    const mine = u?.team ? findTeam(rows, u.team) : null;
+    body.innerHTML = rows.length ? rows.slice(0, 100).map((r) => `<tr class="${r === mine ? 'me' : ''} ${r.rank <= 3 ? 'top' + num(r.rank) : ''}">
+      <td>${num(r.rank)}</td><td data-ugc>${esc(r.name)}</td><td>${num(r.players)}명</td><td>${num(r.score)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.</td></tr>';
+    meLine.textContent = !u ? '로그인하면 우리 팀 순위가 보여요'
+      : mine ? `우리 팀 ${mine.rank}위 / ${rows.length}팀 · 이번 달 ${mine.players}명 뛰었어요`
+        : '우리 팀은 아직 순위에 없어요 · 이번 달에 팀원 2명 이상이 챌린지 게임을 하면 올라가요';
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="4" class="error">팀 순위를 불러오지 못했습니다: ${esc(err.message || err)}</td></tr>`;
+  }
 }
 
 async function renderRank() {

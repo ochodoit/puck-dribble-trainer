@@ -25,7 +25,7 @@ import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAg
 import { initCommunity } from './community-ui.js';
 import { memberStats } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
-import { makeCard, shareCard, shareLink } from './share-card.js';
+import { makeCard, shareCard, shareLink, CARD_SIZES } from './share-card.js';
 import { initOps } from './ops-ui.js';
 import { initInstall } from './install.js';
 import { createVisibility } from './visibility.js';
@@ -923,6 +923,7 @@ function setupVisionAdmin() {
   if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
   $('#btn-result-card').addEventListener('click', onShareCard);
+  setupCardSize();
   // 다시 오게: 매주 화·목 저녁 연습 알림 (.ics, 이메일·개인정보 없이) · 소식 받기는 그 언어 허브의 동의 폼으로
   $('#btn-result-cal').addEventListener('click', () => import('./hub.js').then((h) => h.downloadIcs(tr('하키 스틱핸들링 15분 연습'), `https://puck-trainer.com${langUrl(getLang(), { search: '', hash: '' }, 'play')}`)));
   $('#result-news').addEventListener('click', (e) => { e.currentTarget.href = `${langUrl(getLang(), { search: '', hash: '' }, '')}#news`; track('news_link', { from: 'result' }); });
@@ -2860,9 +2861,38 @@ function showResult(result, isBest) {
 /** 카드에 넣지 않는 결과 숫자: 감점·추적률·시간처럼 자랑이 아닌 것 */
 const CARD_SKIP = new Set(['점수', '충돌', '콘 충돌', '퍽 추적률', '게임 시간', '레벨']);
 
+/** 카드 크기 고르기 (card 4:5 = 피드·카톡, story 9:16 = 스토리·쇼츠·틱톡): 이 기기에서 마지막에 고른 크기를 기억한다 */
+const CARD_SIZE_KEY = 'puck-trainer.cardSize.v1';
+/** 통계(share_card 의 size)에 보내는 값: 비율만 */
+const CARD_RATIO = { card: '4:5', story: '9:16' };
+
+function setupCardSize() {
+  try { const s = localStorage.getItem(CARD_SIZE_KEY); app.cardSize = CARD_SIZES.includes(s) ? s : CARD_SIZES[0]; } catch { app.cardSize = CARD_SIZES[0]; }
+  $$('#card-size button').forEach((b) => b.addEventListener('click', () => {
+    app.cardSize = b.dataset.size;
+    try { localStorage.setItem(CARD_SIZE_KEY, app.cardSize); } catch { /* 사생활 보호 모드: 이번 방문만 */ }
+    paintCardSize();
+  }));
+  paintCardSize();
+}
+
+/** 지금 공유할 크기: 고른 크기 (그 그림을 못 만들었으면 만든 쪽) */
+const cardPick = () => (app.card?.[app.cardSize] ? app.cardSize : CARD_SIZES.find((s) => app.card?.[s]) || app.cardSize || CARD_SIZES[0]);
+
+/** 크기 단추 (못 만든 크기는 누를 수 없게) · 그 크기가 맞는 곳 한 줄 */
+function paintCardSize() {
+  const pick = cardPick();
+  $$('#card-size button').forEach((b) => {
+    const on = b.dataset.size === pick;
+    b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on));
+    b.disabled = !!app.card && !app.card[b.dataset.size];
+  });
+  $$('#result-card [data-size-hint]').forEach((el) => el.classList.toggle('hidden', el.dataset.sizeHint !== pick));
+}
+
 /**
- * 카메라로 끝까지 한 판(체험·대결·중지·자유 연습·0점 빼고)이면 결과 화면이 열릴 때 카드 그림을 미리 만들어 두고 [결과 이미지 공유] 를 보인다.
- * 아이폰 사파리는 버튼을 누른 그 순간에만 공유 시트를 열어 주므로, 누른 뒤에 그리면 늦다
+ * 카메라로 끝까지 한 판(체험·대결·중지·자유 연습·0점 빼고)이면 결과 화면이 열릴 때 두 크기(4:5 카드·9:16 스토리)의 그림을 미리 만들어 두고
+ * [크기 고르기] + [결과 카드 공유] 를 보인다. 아이폰 사파리는 버튼을 누른 그 순간에만 공유 시트를 열어 주므로, 누른 뒤에 그리면 늦다
  */
 function prepareCard(result, isBest, title) {
   const row = $('#result-card');
@@ -2877,21 +2907,27 @@ function prepareCard(result, isBest, title) {
   const data = {
     title: tr(title), modeName: tr(m.name), sub, score, isBest, stats, modeId: m.id, level,
     tier: { easy: 'Rookie', normal: 'Pro', hard: 'All-Star' }[level], code: m.id.slice(0, 3),
-    link: shareLink({ modeId: m.id, seconds, level, score }),
   };
-  makeCard(data).then((blob) => {
-    if (!blob || app.lastResult !== result) return; // 그새 다음 판이 끝남
-    app.card = { ...data, blob };
+  // 크기마다 같은 기록 + 같은 도전 링크(세로 카드만 utm_content=story)
+  Promise.all(CARD_SIZES.map((size) => {
+    const d = { ...data, size, link: shareLink({ modeId: m.id, seconds, level, score, size }) };
+    return makeCard(d, size).then((blob) => (blob ? { ...d, blob } : null), () => null);
+  })).then((made) => {
+    if (app.lastResult !== result) return; // 그새 다음 판이 끝남
+    const cards = Object.fromEntries(made.filter(Boolean).map((c) => [c.size, c]));
+    if (!Object.keys(cards).length) return;
+    app.card = cards;
+    paintCardSize();
     row.classList.remove('hidden');
-  }).catch(() => {});
+  });
 }
 
 async function onShareCard() {
-  const c = app.card;
+  const c = app.card?.[cardPick()];
   if (!c) return;
   const how = await shareCard(c);
   if (how === 'download') toast('이미지를 저장했어요 · 공유 글과 링크도 복사했어요', 4000);
-  if (how !== 'cancel') track('share_card', { mode: c.modeId, method: how });
+  if (how !== 'cancel') track('share_card', { mode: c.modeId, method: how, size: CARD_RATIO[c.size] });
 }
 
 // =============== 커뮤니티 ===============

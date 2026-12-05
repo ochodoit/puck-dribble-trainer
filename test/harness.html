@@ -3011,6 +3011,96 @@
       function CR_needs13() { return validateProfile({ loginId: 'kidplayer', nick: '꼬마', ...G, age: 13 }) === AC.GUARDIAN_MSG && validateProfile({ loginId: 'kidplayer', nick: '꼬마', ...G, age: 14 }) === null; }
     }
 
+    // RC) 결과 공유 카드 두 크기 (src/share-card.js): 4:5 카드(1080×1350)는 예전 그대로, 9:16 세로 카드(1080×1920)는 스토리·쇼츠·틱톡용.
+    //     세로 카드의 위·아래 250px(그 앱들의 버튼이 덮는 자리)에는 바탕 무늬만 있고 글자·QR·카드가 없다. QR 은 같은 도전 링크(+utm_content=story).
+    //     별명은 두 크기 모두 넣지 않는다 (data 에 있어도)
+    {
+      const SC = await import('../src/share-card.js');
+      const qrcode = (await import('../src/vendor/qrcode.mjs')).default;
+      const data = { title: '아케이드 · 1분', modeName: '아케이드', sub: '1분 · 보통', score: 1234, isBest: true, level: 'normal', tier: 'Pro', code: 'arc', modeId: 'arcade',
+        stats: [['최고 연속', '12'], ['피한 퍽', '40'], ['코인', '7']], nick: '꼬마선수' };
+      const linkOf = (size) => SC.shareLink({ modeId: 'arcade', seconds: 60, level: 'normal', score: 1234, size }, 'ko');
+      // 그리는 글자를 모두 적어 두는 문서: 변환(도장 회전 등)을 적용한 실제 자리의 위·아래·왼쪽·오른쪽 끝
+      const recDoc = (texts) => ({
+        fonts: document.fonts,
+        createElement: (tag) => {
+          const cv = document.createElement(tag), get = cv.getContext.bind(cv);
+          cv.getContext = (kind) => {
+            const ctx = get(kind);
+            if (ctx.__rec) return ctx;
+            const fill = ctx.fillText.bind(ctx); ctx.__rec = true;
+            ctx.fillText = (str, x, y, ...rest) => {
+              const m = ctx.getTransform(), mt = ctx.measureText(str), ax = m.a * x + m.c * y + m.e, ay = m.b * x + m.d * y + m.f;
+              texts.push({ str: String(str), top: ay - mt.actualBoundingBoxAscent, bottom: ay + mt.actualBoundingBoxDescent, left: ax - mt.actualBoundingBoxLeft, right: ax + mt.actualBoundingBoxRight });
+              return fill(str, x, y, ...rest);
+            };
+            return ctx;
+          };
+          return cv;
+        },
+      });
+      const tStory = [], tCard = [];
+      const story = await SC.drawCard({ ...data, link: linkOf('story') }, 'story', recDoc(tStory));
+      const card = await SC.drawCard({ ...data, link: linkOf('card') }, 'card', recDoc(tCard));
+      const blobS = await SC.makeCard({ ...data, link: linkOf('story') }, 'story'), blobC = await SC.makeCard({ ...data, link: linkOf('card') }, 'card');
+      const bmS = await createImageBitmap(blobS), bmC = await createImageBitmap(blobC);
+      check('RC1 card sizes: the story card is a 1080x1920 PNG (9:16); the 4:5 card stays 1080x1350',
+        story.width === 1080 && story.height === 1920 && bmS.width === 1080 && bmS.height === 1920 && blobS.type === 'image/png'
+        && card.width === 1080 && card.height === 1350 && bmC.width === 1080 && bmC.height === 1350 && SC.STORY_W * 16 === SC.STORY_H * 9 && SC.CARD_SIZES.join() === 'card,story',
+        { story: [bmS.width, bmS.height], card: [bmC.width, bmC.height] });
+
+      // RC2 픽셀: 위·아래 250px 띠는 잉크 바탕 + 옅은 줄무늬뿐 (종이색 카드·흰 QR·글자 같은 밝은 점이 하나도 없다). 바탕은 끝까지 꽉 참 (투명 없음)
+      const S = SC.STORY_SAFE, L = SC.cardLayout('story'), sctx2 = story.getContext('2d');
+      const bandMax = (y, h) => { const d = sctx2.getImageData(0, y, L.W, h).data; let max = 0, clear = 0; for (let i = 0; i < d.length; i += 4) { max = Math.max(max, d[i], d[i + 1], d[i + 2]); if (d[i + 3] < 255) clear++; } return { max, clear }; };
+      const topBand = bandMax(0, S), botBand = bandMax(L.H - S, S);
+      const foil = sctx2.getImageData(L.W / 2, L.cy + 8, 1, 1).data; // 띠 바로 안쪽에서 카드의 밝은 포일 테두리가 시작한다 (빈 자리를 너무 남기지 않게)
+      check('RC2 story safe zone (pixels): the top and bottom 250px hold only the dark striped background, no card, text or QR; the card starts just inside',
+        S === 250 && topBand.max < 90 && botBand.max < 90 && topBand.clear === 0 && botBand.clear === 0 && L.cy >= S && L.cy - S < 60 && Math.max(foil[0], foil[1], foil[2]) > 150,
+        { topBand, botBand, cy: L.cy, cardBottom: L.cy + L.ch });
+
+      // RC3 글자: 세로 카드에 그린 글자(로고·점수·도전 문구·날짜 등)는 모두 위·아래 250px 안쪽, 좌우는 캔버스 안. QR 자리도 안쪽
+      const outside = tStory.filter((t) => t.str.trim() && (t.top < S || t.bottom > L.H - S || t.left < 0 || t.right > L.W));
+      const has = (list, s) => list.some((t) => t.str === s);
+      check('RC3 story safe zone (text): every text line and the QR sit inside the 250px top/bottom margins',
+        tStory.length >= 12 && !outside.length && has(tStory, '1234') && has(tStory, tr('이 기록 깨러 가기 →')) && has(tStory, 'puck-trainer.com') && has(tStory, tr('최고 기록!'))
+        && L.qr.y >= S && L.qr.y + L.qr.s <= L.H - S && L.qr.x >= 0 && L.qr.x + L.qr.s <= L.W
+        && Math.min(...tStory.map((t) => t.top)) >= S && Math.max(...tStory.map((t) => t.bottom)) <= L.H - S,
+        { n: tStory.length, outside, top: Math.min(...tStory.map((t) => t.top)), bottom: Math.max(...tStory.map((t) => t.bottom)) });
+
+      // RC4 QR: 카드 위 QR 칸을 읽어 같은 링크로 만든 QR 과 칸마다 비교. 세로 = 도전 링크 + utm_content=story, 4:5 = 예전 링크 그대로 (ch 는 같음)
+      const qrBad = (cv, lay, text) => {
+        const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+        const n = qr.getModuleCount(), cell = lay.qr.s / (n + 4), d = cv.getContext('2d').getImageData(lay.qr.x, lay.qr.y, lay.qr.s, lay.qr.s).data;
+        let bad = 0;
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const i = (Math.floor((r + 2.5) * cell) * lay.qr.s + Math.floor((c + 2.5) * cell)) * 4; if ((d[i] < 128) !== qr.isDark(r, c)) bad++; }
+        return bad;
+      };
+      const uS = new URL(linkOf('story')), uC = new URL(linkOf('card'));
+      const badS = qrBad(story, L, linkOf('story')), badC = qrBad(card, SC.cardLayout('card'), linkOf('card')), badCross = qrBad(story, L, linkOf('card'));
+      check('RC4 QR link: the story card QR encodes the challenge link (+utm_content=story), the 4:5 card QR the unchanged link; both carry the same ch',
+        badS === 0 && badC === 0 && badCross > 20
+        && uS.origin + uS.pathname === 'https://puck-trainer.com/play/' && uS.searchParams.get('ch') === 'arcade.60.normal.1234' && uS.searchParams.get('ch') === uC.searchParams.get('ch')
+        && uS.searchParams.get('utm_content') === 'story' && !uC.searchParams.has('utm_content') && uS.searchParams.get('utm_source') === 'share_card'
+        && linkOf('card') === 'https://puck-trainer.com/play/?ch=arcade.60.normal.1234&utm_source=share_card&utm_medium=social&utm_campaign=result_arcade'
+        && SC.shareLink({ modeId: 'arcade', seconds: 60, level: 'normal', score: 1234, size: 'story' }, 'ja').startsWith('https://puck-trainer.com/ja/play/?ch=arcade.60.normal.1234'),
+        { badS, badC, badCross, story: linkOf('story') });
+
+      // RC5 별명: data 에 별명이 있어도 두 크기 모두 그리지 않는다 (어린이 선수 보호: 그림·숫자만)
+      check('RC5 no nickname on either card size', !tStory.concat(tCard).some((t) => t.str.includes('꼬마선수')) && tCard.length >= 12);
+
+      // RC6 공유: 공유 시트가 있으면 9:16 이미지를 puck-trainer-story.png 로 + 도전 링크, 없으면 같은 이름으로 저장 (4:5 는 예전 이름)
+      const sent = [], saved = [];
+      const navShare = { canShare: () => true, share: async (d) => { sent.push(d); } };
+      const fakeDoc = { createElement: () => ({ click() { saved.push(this.download); }, remove() {} }), body: { appendChild() {} } };
+      const how1 = await SC.shareCard({ blob: blobS, title: data.title, score: 1234, link: linkOf('story'), size: 'story' }, navShare);
+      const how2 = await SC.shareCard({ blob: blobS, title: data.title, score: 1234, link: linkOf('story'), size: 'story' }, { clipboard: { writeText: async () => {} } }, fakeDoc);
+      const how3 = await SC.shareCard({ blob: blobC, title: data.title, score: 1234, link: linkOf('card'), size: 'card' }, { clipboard: { writeText: async () => {} } }, fakeDoc);
+      check('RC6 share: the share sheet gets puck-trainer-story.png + the challenge link; without one the image is saved under the same name (4:5 keeps puck-trainer-card.png)',
+        how1 === 'share' && sent[0]?.files[0].name === 'puck-trainer-story.png' && sent[0].files[0].type === 'image/png' && sent[0].text.includes(linkOf('story'))
+        && how2 === 'download' && how3 === 'download' && saved.join() === 'puck-trainer-story.png,puck-trainer-card.png',
+        { how1, how2, how3, saved });
+    }
+
     // 9) 성능: 240x180 프레임 처리 시간
     settings.debug = true;
     const t0 = performance.now();

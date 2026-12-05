@@ -535,8 +535,18 @@
       <div class="modal-card">
         <header><h2 id="result-title">Result</h2><button class="btn btn-ghost btn-close" data-close="panel-result">Close</button></header>
         <div id="result-body" class="result-body"></div>
-        <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음 -->
-        <p id="result-card" class="result-card hidden"><button type="button" id="btn-result-card" class="btn">Share result card</button></p>
+        <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음. 크기: 카드 4:5 (피드·카톡) · 스토리 9:16 (스토리·쇼츠·틱톡) -->
+        <div id="result-card" class="result-card hidden">
+          <div class="result-card-row">
+            <div id="card-size" class="seg" role="radiogroup" aria-label="Card size">
+              <button type="button" role="radio" data-size="card">Card 4:5</button>
+              <button type="button" role="radio" data-size="story">Story 9:16</button>
+            </div>
+            <button type="button" id="btn-result-card" class="btn">Share result card</button>
+          </div>
+          <small class="result-card-hint" data-size-hint="card">Fits an Instagram post or a chat message</small>
+          <small class="result-card-hint hidden" data-size-hint="story">Tall size that fills Instagram Stories, YouTube Shorts and TikTok</small>
+        </div>
         <!-- 다시 오게: 연습 알림(캘린더 파일, 이메일 없이) · 소식 받기(허브의 동의 폼) -->
         <p class="result-return"><button type="button" id="btn-result-cal" class="link-btn">Add the next practice reminder to my calendar</button> · <a id="result-news" href="/#news" target="_blank" rel="noopener">Get updates by email</a></p>
         <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">Recognition felt off</button></p>

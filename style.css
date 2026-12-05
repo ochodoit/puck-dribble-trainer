@@ -439,6 +439,11 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .result-rank { margin: 14px 0 0; font-size: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* 결과 화면 '인식이 이상했어요': 작게, 오른쪽 (카메라 판에서만) */
 .result-card { margin: 12px 0 0; text-align: center; }
+/* 결과 카드: [카드 4:5 | 스토리 9:16] + [결과 카드 공유] 한 줄 (좁으면 두 줄), 아래에 그 크기가 맞는 곳 한 줄 */
+.result-card-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; }
+.result-card .seg button { white-space: nowrap; }
+.result-card .seg button:disabled { opacity: 0.35; cursor: default; }
+.result-card-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
 .result-return { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--ink-soft); }
 .challenge-card b { color: var(--red); }
 .result-report { margin: 6px 0 0; text-align: right; }

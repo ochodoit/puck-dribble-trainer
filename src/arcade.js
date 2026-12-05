@@ -201,7 +201,7 @@ export class Arcade {
     }
     this.pickups = this.pickups.filter((p) => !p.taken && p.y - p.r < this.aspect + 0.05);
 
-    this.instruction = '코인은 먹고, 빨간 퍽은 좌우로 쳐서 피하기';
+    this.instruction = '코인은 먹고, 빨간 퍽은 좌우로 움직여 피하기';
   }
 
   _updateCountdown(dt, tracked) {

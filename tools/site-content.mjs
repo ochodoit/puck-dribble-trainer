@@ -92,7 +92,7 @@ export const PAGES = [
       title: '집에서 하는 하키 스틱핸들링 훈련 가이드 | 퍽 드리블 트레이너',
       description: '휴대폰 카메라와 퍽 하나로 집에서 아이스하키 스틱핸들링 훈련하기. 카메라 높이, 퍽 색, 큰 화면 연결, 처음 세팅, 15분 루틴까지.',
       h1: '집에서 하는 하키 스틱핸들링 훈련 가이드',
-      lead: '카메라를 세우고 바닥 네 모서리를 맞추면 준비가 끝나요.',
+      lead: '카메라를 세우고 바닥 네 모서리를 맞춰요. 퍽을 가운데 원에 3초 두면 등록이 끝나요.',
       // 맨 위 두 갈래: [제목, 한 줄, 가는 곳(섹션 id)]
       paths: [['처음 설정하기', '5분이면 끝나요', 'setup'], ['퍽이 잘 안 잡혀요', '대부분 카메라 높이나 퍽 색 문제예요', 'camera']],
       howto: { name: '퍽 드리블 트레이너 처음 세팅하기', steps: ['기기 세우기', '카메라 켜기', '영역 맞추기', '퍽 등록', '움직여 보기', '게임 시작'] },
@@ -194,7 +194,7 @@ export const PAGES = [
       title: 'How to Train Hockey Stickhandling at Home | Puck Dribble Trainer',
       description: 'Practice hockey stickhandling at home with a phone camera and a puck: camera height, puck color, big screens, first setup and a 15-minute routine.',
       h1: 'How to train hockey stickhandling at home',
-      lead: 'Stand up the camera and fit the four corners of the floor, and you are ready to play.',
+      lead: 'Stand up the camera and fit the four corners of the floor. Hold the puck in the center circle for 3 seconds and it is registered.',
       paths: [['First-time setup', 'Done in about 5 minutes', 'setup'], ['The puck isn’t tracked well', 'Usually the camera height or the puck color', 'camera']],
       howto: { name: 'Set up Puck Dribble Trainer', steps: ['Stand the device up', 'Turn on the camera', 'Fit the area', 'Register the puck', 'Test move', 'Start a game'] },
       guide: {
@@ -344,7 +344,7 @@ export const PAGES = [
       description: '퍽 드리블 트레이너는 무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기·바닥·나이·랭킹·회원가입에 대한 답을 모았습니다.',
       h1: '자주 묻는 질문',
       lead: '시작하기 전에 많이 묻는 질문이에요. 세팅 방법은 [사용 가이드](/guide/)에서 그림과 함께 보세요.',
-      quick: [['무료인가요?', '네. 7가지 게임 모두 무료예요.', 2], ['가입해야 하나요?', '아니요. 가입 없이 바로 해요. 랭킹에 올릴 때만 무료 가입.', 3], ['카메라 영상이 저장되나요?', '아니요. 기본적으로 이 기기 안에서만 처리하고 저장·전송하지 않아요.', 5]],
+      quick: [['무료인가요?', '네. 7가지 게임 모두 무료예요.', 2], ['가입해야 하나요?', '게임은 가입 없이 바로 할 수 있어요. 랭킹 등록과 커뮤니티 글쓰기는 무료 회원 기능이에요.', 3], ['카메라 영상이 저장되나요?', '아니요. 기본적으로 이 기기 안에서만 처리하고 저장·전송하지 않아요.', 5]],
       faq: [
         ['퍽 드리블 트레이너는 무엇인가요?', '@DEF'],
         ['무료인가요?', '네. 7가지 게임 모두 누구나 무료로 플레이하고, 회원가입도 무료예요.'],
@@ -378,7 +378,7 @@ export const PAGES = [
       description: 'Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and signing up.',
       h1: 'Frequently asked questions',
       lead: 'Short answers to what people ask before they start. For setup, see the [guide](/en/guide/) with pictures.',
-      quick: [['Is it free?', 'Yes. All 7 games are free.', 2], ['Do I have to sign up?', 'No. Start right away; sign up (free) only for the leaderboards.', 3], ['Is the camera video saved?', 'No. By default it is processed only on this device, never saved or sent.', 5]],
+      quick: [['Is it free?', 'Yes. All 7 games are free.', 2], ['Do I have to sign up?', 'You can play right away without an account. Leaderboards and community posts are free member features.', 3], ['Is the camera video saved?', 'No. By default it is processed only on this device, never saved or sent.', 5]],
       faq: [
         ['What is Puck Dribble Trainer?', '@DEF'],
         ['Is it free?', 'Yes. Anyone can play all 7 games for free, and signing up is free too.'],

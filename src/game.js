@@ -6,7 +6,7 @@ import { C } from './theme.js';
 // timed: 제한 시간(1·3·5분 선택) 동안의 점수로 겨루는 모드. 목숨 없음 — 충돌은 감점.
 export const MODES = [
   { id: 'arcade', name: '아케이드', en: 'Arcade', duration: 0, timed: true, levels: true,
-    desc: '내려오는 퍽을 좌우로 쳐서 피하고 코인을 모으세요.' },
+    desc: '내 퍽을 좌우로 움직여 빨간 퍽을 피하고 코인을 모아요.' },
   { id: 'obstacle', name: '퍽 피하기', en: 'Dodge', duration: 0, timed: true, levels: true,
     desc: '네 변에서 날아오는 빨간 퍽을 피하세요.' },
   { id: 'wide', name: '와이드 드리블', en: 'Wide Dribble', duration: 0, timed: true, stages: 3,
@@ -14,7 +14,7 @@ export const MODES = [
   { id: 'figure8', name: '8자 드리블', en: 'Figure 8', duration: 45, levels: true,
     desc: '두 콘 사이를 8자로 돌며 게이트 통과.' },
   { id: 'quick', name: '퀵 핸즈', en: 'Quick Hands', duration: 0, timed: true, stages: 3,
-    desc: '플레이어 기준 3시·12시·9시 방향 박스에서 차례로 빠르게 좌우로.' },
+    desc: '오른쪽 → 앞쪽 → 왼쪽. 세 구역에서 퍽을 빠르게 좌우로 움직여요.' },
   { id: 'reaction', name: '반응 타겟', en: 'Reaction Target', duration: 30, levels: true,
     desc: '나타나는 타겟으로 최대한 빨리 이동.' },
   { id: 'free', name: '자유 연습', en: 'Free Practice', duration: 0, levels: true,

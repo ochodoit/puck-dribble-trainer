@@ -45,8 +45,11 @@ const url = (p) => SITE + p;
 const answer = (lang, a) => (a === '@DEF' ? DEF[lang] : a);
 
 // ---------- <head> 검색 정보 ----------
-/** alternates: false = 다른 언어판이 없는 페이지(언어마다 따로 쓴 칼럼) — hreflang 을 내지 않는다. ogType: 'article' 등 */
-function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [], alternates = true, ogType = 'website', image = OG[lang] }) {
+/**
+ * alternates: false = 다른 언어판이 없는 페이지(언어마다 따로 쓴 칼럼) — hreflang 을 내지 않는다. ogType: 'article' 등
+ * image: 공유 미리보기 그림(1200×630) 주소, imageAlt: 그 그림 설명 (주면 twitter:image:alt 도 낸다. 칼럼은 글마다 표지 그림)
+ */
+function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [], alternates = true, ogType = 'website', image = OG[lang], imageAlt }) {
   const t = ogTitle || title;
   return [
     `<title>${esc(title)}</title>`,
@@ -63,13 +66,14 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [],
     `<meta property="og:image" content="${url(image)}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    `<meta property="og:image:alt" content="${esc(NAME[lang])}" />`,
+    `<meta property="og:image:alt" content="${esc(imageAlt || NAME[lang])}" />`,
     `<meta property="og:locale" content="${LOCALE[lang]}" />`,
     ...LANGS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LOCALE[l]}" />`),
     '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:title" content="${esc(t)}" />`,
     `<meta name="twitter:description" content="${esc(description)}" />`,
     `<meta name="twitter:image" content="${url(image)}" />`,
+    ...(imageAlt ? [`<meta name="twitter:image:alt" content="${esc(imageAlt)}" />`] : []),
     ...extra,
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`,
   ].join('\n  ');

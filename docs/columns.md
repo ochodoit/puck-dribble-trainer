@@ -32,7 +32,7 @@ export const COLUMNS = [
 ```
 Cover image (표지 사진) — every column has its own photo, plus a share image made from it:
 - `img/columns/<lang>/<slug>.webp`: the photo alone, 1200×630, shown at the top of the article under the date line, with its alt
-  text and, for AI-made photos, a small "AI로 만든 이미지 / AI-generated image / AI生成画像" note under it.
+  text (no caption under it).
 - `img/columns/<lang>/<slug>.png`: share preview (og:image, twitter:image, Article JSON-LD `image`): a paper panel on the left with the
   kicker 칼럼/Article/コラム, the h1 and the Puck Dribble Trainer logo, a red bar, and the same photo on the right with the puck-trainer.com pill.
 - Photo style (same for every column so the set looks like one brand): photorealistic editorial photo, soft daylight, warm cream
@@ -40,7 +40,7 @@ Cover image (표지 사진) — every column has its own photo, plus a share ima
   16:9 with the subject in the right two-thirds, no text/logos/numbers, people only from behind/the side (no faces, no real person).
   The full prompt sentence is `PHOTO_STYLE` in tools/columns/covers.mjs; the 2026-12 set was made with ChatGPT images
   ("Create one image now … Scene: <scene> Style: <PHOTO_STYLE>"), one scene per article.
-- Adding a column: make the photo, save it as `<folder>/<lang>/<slug>.png`, add `'<lang>/<slug>': { ai: true, alt: '…' }` to PHOTOS in
+- Adding a column: make the photo, save it as `<folder>/<lang>/<slug>.png`, add `'<lang>/<slug>': { alt: '…' }` to PHOTOS in
   tools/columns/covers.mjs (alt = what the photo shows, in the column's language; optional `focus` = where the share image crops the
   photo, 0–100 %, default 62), then `node tools/make-column-images.mjs --photos <folder> <slug>` and `node tools/build-site.mjs`.
 - After changing an `h1`: `node tools/make-column-images.mjs <slug>` (re-makes only the share png from the existing webp photo).

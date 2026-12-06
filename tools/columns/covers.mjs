@@ -2,32 +2,28 @@
 // - alt: 사진에 보이는 것 그대로 (그 글의 언어로). 본문 위 그림의 alt 이고, 공유 그림(png) 설명에도 들어간다
 // - cropY: 본문 위 사진(webp)을 만들 때 세로로 자르는 기준 % (50 = 위아래 똑같이, 100 = 위쪽만 잘라냄). 없으면 50
 // - focus: 공유 그림(png)에서 사진을 오른쪽 칸(660px)에 자를 때 가로 위치 % (0 = 왼쪽 끝, 100 = 오른쪽 끝). 없으면 62
-// - ai: true = AI 로 만든 사진 (그림 아래 'AI로 만든 이미지' 표시). 직접 찍은 사진이면 false
 // 사진 만드는 법·스타일 문장은 docs/columns.md (Cover image)
 export const PHOTOS = {
-  'ko/stickhandling-practice-at-home': { ai: true, alt: '거실 바닥 타일 위에서 아이가 하키 스틱으로 빨간 공을 다루는 모습' },
-  'ko/off-ice-training-youth-hockey': { ai: true, alt: '체육관 바닥에 놓인 사다리 위에서 유소년 선수가 발놀림 훈련을 하는 모습, 옆에 빨간 콘과 하키 스틱' },
-  'ko/youth-hockey-stick-size': { ai: true, cropY: 100, alt: '아이 앞에 세운 하키 스틱의 길이를 어른이 줄자로 재는 모습, 스틱 날은 빨간색' },
-  'ko/where-to-learn-ice-hockey-kids': { ai: true, alt: '동네 아이스링크에서 빨간 재킷을 입은 코치가 어린이 체험 수업을 하는 모습' },
-  'ko/ice-hockey-starting-age': { ai: true, cropY: 100, alt: '빨간 헬멧을 쓴 어린아이가 부모 손을 잡고 링크로 들어서는 뒷모습' },
-  'ko/youth-ice-hockey-cost': { ai: true, alt: '빨간 하키 가방에 스케이트·헬멧·장갑·정강이 보호대가 담겨 있고 옆에 스틱이 놓인 모습' },
-  'en/stick-handling-drills-at-home': { ai: true, alt: 'A kid stickhandling a red puck on a dryland tile in a garage' },
-  'en/off-ice-hockey-training-for-kids-at-home': { ai: true, alt: 'A young player doing a skating-stride drill with a resistance band next to a small net and red cones in a backyard' },
-  'en/how-to-stickhandle-with-your-head-up': { ai: true, alt: 'Over-the-shoulder view of a young player looking ahead while the stick blade controls a red puck' },
-  'en/off-season-hockey-training-at-home-canada': { ai: true, alt: 'A kid stickhandling a red ball on a summer driveway, with a bike, a soccer ball and a baseball glove nearby' },
-  'en/youth-hockey-cost': { ai: true, alt: 'A parent loading a red hockey bag into a car trunk with hockey sticks in a rink parking lot at dawn' },
-  'en/my-kid-didnt-make-the-hockey-team': { ai: true, alt: 'A parent with an arm around their child on a rink lobby bench, a red hockey bag at their feet' },
-  'en/youth-hockey-skills-by-age': { ai: true, alt: 'Three hockey sticks and three pairs of skates lined up from small to large against a cream wall' },
-  'ja/rikujo-handling-menu': { ai: true, alt: '床のマットの上で、スティックで赤いボールを8の字に動かす子どもの足元' },
-  'ja/stick-nagasa-kodomo': { ai: true, focus: 12, alt: '子ども用スティックのシャフトに鉛筆で切る位置の印を付ける大人の手と、メジャーとのこぎり' },
-  'ja/rikutore-renshu-keikaku': { ai: true, alt: '体育館で縄跳びをするジュニア選手と、そばに置いたスティック・スライドボード・赤いコーン' },
-  'ja/chugaku-zenchu-chiiki-ikou': { ai: true, alt: '夕方、ホッケーバッグとスティックを担いで地域のリンクへ向かう中学生2人の後ろ姿' },
-  'ja/hiyou-kodomo': { ai: true, alt: 'リンクの売店でスケートの刃を研磨する手元と、棚で順番を待つ子ども用スケート' },
-  'ja/bougu-oya-mikeiken': { ai: true, focus: 100, alt: 'ロッカールームのベンチに着る順に並べた子ども用防具一式と、赤いフルフェイスヘルメット' },
+  'ko/stickhandling-practice-at-home': { alt: '거실 바닥 타일 위에서 아이가 하키 스틱으로 빨간 공을 다루는 모습' },
+  'ko/off-ice-training-youth-hockey': { alt: '체육관 바닥에 놓인 사다리 위에서 유소년 선수가 발놀림 훈련을 하는 모습, 옆에 빨간 콘과 하키 스틱' },
+  'ko/youth-hockey-stick-size': { cropY: 100, alt: '아이 앞에 세운 하키 스틱의 길이를 어른이 줄자로 재는 모습, 스틱 날은 빨간색' },
+  'ko/where-to-learn-ice-hockey-kids': { alt: '동네 아이스링크에서 빨간 재킷을 입은 코치가 어린이 체험 수업을 하는 모습' },
+  'ko/ice-hockey-starting-age': { cropY: 100, alt: '빨간 헬멧을 쓴 어린아이가 부모 손을 잡고 링크로 들어서는 뒷모습' },
+  'ko/youth-ice-hockey-cost': { alt: '빨간 하키 가방에 스케이트·헬멧·장갑·정강이 보호대가 담겨 있고 옆에 스틱이 놓인 모습' },
+  'en/stick-handling-drills-at-home': { alt: 'A kid stickhandling a red puck on a dryland tile in a garage' },
+  'en/off-ice-hockey-training-for-kids-at-home': { alt: 'A young player doing a skating-stride drill with a resistance band next to a small net and red cones in a backyard' },
+  'en/how-to-stickhandle-with-your-head-up': { alt: 'Over-the-shoulder view of a young player looking ahead while the stick blade controls a red puck' },
+  'en/off-season-hockey-training-at-home-canada': { alt: 'A kid stickhandling a red ball on a summer driveway, with a bike, a soccer ball and a baseball glove nearby' },
+  'en/youth-hockey-cost': { alt: 'A parent loading a red hockey bag into a car trunk with hockey sticks in a rink parking lot at dawn' },
+  'en/my-kid-didnt-make-the-hockey-team': { alt: 'A parent with an arm around their child on a rink lobby bench, a red hockey bag at their feet' },
+  'en/youth-hockey-skills-by-age': { alt: 'Three hockey sticks and three pairs of skates lined up from small to large against a cream wall' },
+  'ja/rikujo-handling-menu': { alt: '床のマットの上で、スティックで赤いボールを8の字に動かす子どもの足元' },
+  'ja/stick-nagasa-kodomo': { focus: 12, alt: '子ども用スティックのシャフトに鉛筆で切る位置の印を付ける大人の手と、メジャーとのこぎり' },
+  'ja/rikutore-renshu-keikaku': { alt: '体育館で縄跳びをするジュニア選手と、そばに置いたスティック・スライドボード・赤いコーン' },
+  'ja/chugaku-zenchu-chiiki-ikou': { alt: '夕方、ホッケーバッグとスティックを担いで地域のリンクへ向かう中学生2人の後ろ姿' },
+  'ja/hiyou-kodomo': { alt: 'リンクの売店でスケートの刃を研磨する手元と、棚で順番を待つ子ども用スケート' },
+  'ja/bougu-oya-mikeiken': { focus: 100, alt: 'ロッカールームのベンチに着る順に並べた子ども用防具一式と、赤いフルフェイスヘルメット' },
 };
-
-/** AI 로 만든 사진 아래 작은 글 (글의 언어로) */
-export const AI_NOTE = { ko: 'AI로 만든 이미지', en: 'AI-generated image', ja: 'AI生成画像' };
 
 /** 사진 스타일 (그림 요청 끝에 붙이는 문장, 모든 표지에 같게: 브랜드 종이 #F4F1EA · 먹 #161616 · 빨강 #E03C31 하나) */
 export const PHOTO_STYLE = [

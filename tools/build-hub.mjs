@@ -12,7 +12,6 @@
 import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, WEEKLY_MODES, HERO_VIDEO } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
 import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
-import { PHOTOS, AI_NOTE } from './columns/covers.mjs';
 import { icon, gameArt } from './guide-art.mjs';
 import { ABILITIES } from '../src/ability.js';
 
@@ -262,7 +261,7 @@ ${localBlock(lang)}`;
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
     <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(p.updated)} ${esc(dateText(lang, c.updated || c.published))}</time> · ${lang === 'en' ? `${readMin(c)} ${esc(p.read)}` : lang === 'ja' ? `${readMin(c)}${esc(p.read)}` : `${readMin(c)}${esc(p.read)}`}</p>
-    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" />${PHOTOS[`${lang}/${c.slug}`]?.ai ? `<figcaption>${esc(AI_NOTE[lang])}</figcaption>` : ''}</figure>
+    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
     ${c.jump ? `<p class="col-jump"><a href="#s${c.jump[0]}">${esc(c.jump[1])} ↓</a></p>` : ''}
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>

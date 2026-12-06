@@ -161,6 +161,10 @@ html:lang(ko) .h-h2, html:lang(ja) .h-h2 { font-weight: 900; letter-spacing: -0.
 /* ---- ③ 7가지 게임 = 6가지 능력: 육각형 꼭짓점마다 그 능력을 키우는 게임 (build-hub.mjs hexBlock) ----
    판은 정사각형 (SVG 100 × 100, 가운데 50·50, 육각형 반지름 27), 게임 카드는 반지름 40 자리. 누르면 위의 미리 해 보기가 그 게임으로 바뀐다 */
 .h-games { background: var(--paper); padding: 48px 0 120px; }
+/* 고개 들고 하기 한 줄 (hub-content headUp): 게임 소개 아래, 빨간 세로줄로 눈에 띄게 */
+.h-headup { margin: 28px 0 0; max-width: 46em; padding: 2px 0 2px 14px; border-left: 3px solid var(--red); font-size: 16px; line-height: 1.6; color: var(--ink-soft); }
+.h-headup b { color: var(--ink); font-weight: 700; }
+.h-headup a { color: var(--ink); font-weight: 600; white-space: nowrap; text-decoration-color: var(--red); text-underline-offset: 5px; }
 .h-hex-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin: 36px 0 0; align-items: center; }
 @media (min-width: 900px) { .h-hex-wrap { grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: 56px; } }
 .h-hex { position: relative; width: 100%; max-width: 600px; margin: 0 auto; aspect-ratio: 1 / 1; }

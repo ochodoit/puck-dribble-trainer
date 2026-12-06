@@ -31,7 +31,7 @@ export const HUB = {
     cta: '게임 시작하기',
     ctaHow: '준비 방법 보기',
     // 시작 단추 아래 안심 한 줄: [설치, 카메라 영상, 자세히(FAQ 링크)] ('가입 없이'는 위 소개 글에). 예외(회원이 직접 보내는 인식 오류 장면)는 FAQ 에 있어 '기본적으로'
-    safe: ['설치 없이 브라우저에서 바로 시작해요.', '카메라 영상은 기본적으로 이 기기 안에서만 처리돼요.', '자세히'],
+    safe: ['설치 없이 브라우저에서 바로 시작해요.', '카메라는 아이가 아니라 바닥을 비춰요. 영상은 기본적으로 이 기기 안에서만 처리돼요.', '자세히'],
     demoLabel: '7가지 게임 미리 해 보기: 마우스나 손가락으로 퍽을 움직여요',
     // 첫 화면의 미리 해 보기 (src/hub-demo.js): [마우스일 때, 터치일 때] 시작 단추 · 게임 고르기 · 끝난 화면
     tryStart: ['마우스로 체험하기', '손가락으로 체험하기'],
@@ -63,6 +63,8 @@ export const HUB = {
     ],
     gamesTitle: '7가지 게임, 6가지 능력',
     gamesText: '게임마다 키워 주는 능력이 달라요. 게임을 마치면 또래와 내 기록을 비교할 수 있어요.',
+    // 고개 들고 하기 (게임 소개 아래 한 줄): [굵은 머리말, 설명, 사용 가이드 #headsup 링크 글자]. 설정의 '내 퍽 투명도'는 모든 게임에 적용 (README 헤드업 훈련)
+    headUp: ['고개 들고 하기', '7가지 게임 모두 설정에서 화면 속 내 퍽을 흐리게 할 수 있어요. 흐릴수록 손 감각으로 다루게 되고, 자연스럽게 고개가 들려요.', '방법 보기'],
     // 능력치 육각형 (src/ability.js 의 ABILITIES 순서: 스피드·반응·컨트롤·와이드·시야·센스). 그림의 내 능력치는 예시
     hexNames: { speed: '스피드', react: '반응', control: '컨트롤', wide: '와이드', vision: '시야', sense: '센스' },
     // 능력 이름의 한 줄 뜻 (육각형 옆 목록). 그 능력을 키우는 게임의 skills 에서 골랐다 (site-content.mjs GAMES)
@@ -130,7 +132,7 @@ export const HUB = {
     lead: 'Move a real puck with your stick and your phone camera follows it. 7 games, free, no sign-up.',
     cta: 'Start playing',
     ctaHow: 'See how to set up',
-    safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],
+    safe: ['Nothing to install.', 'The camera films the floor, not your child. Video stays on this device by default.', 'Details'],
     demoLabel: 'Try all 7 games: move the puck with your mouse or finger',
     tryStart: ['Try it with your mouse', 'Try it with your finger'],
     tryModes: 'Pick a game',
@@ -156,6 +158,7 @@ export const HUB = {
     ],
     gamesTitle: '7 games, 6 skills',
     gamesText: 'Each game builds a different skill. Finish a game and compare your score with players your age.',
+    headUp: ['Keep your head up', 'In all 7 games, you can fade your own puck on screen in Settings. The fainter it gets, the more you play by feel, and your head comes up naturally.', 'How it works'],
     hexNames: { speed: 'Speed', react: 'Reaction', control: 'Control', wide: 'Wide', vision: 'Vision', sense: 'Sense' },
     hexGloss: { speed: 'Fast wrists, short touches', react: 'Move the moment you see it', control: 'Keep the puck through turns', wide: 'Take the puck out wide', vision: 'See pucks coming and slip past', sense: 'Quick reads to find open space' },
     hexLabel: 'Example skill hexagon: 6 games build 6 skills',
@@ -215,7 +218,7 @@ export const HUB = {
     lead: 'スティックでパックを動かすと、スマホのカメラが追いかけます。登録不要。7つのゲームがすべて無料で遊べます。',
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
-    safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラ映像は基本的に端末内だけで処理します。', '詳しく'],
+    safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラが映すのはお子さんではなく床です。映像は基本的に端末内だけで処理します。', '詳しく'],
     demoLabel: '7つのゲームをお試し：マウスや指でパックを動かせます',
     tryStart: ['マウスで試す', '指で試す'],
     tryModes: 'ゲームを選ぶ',
@@ -241,6 +244,7 @@ export const HUB = {
     ],
     gamesTitle: '7つのゲーム、6つの能力',
     gamesText: 'ゲームごとに伸ばせる能力が違います。ゲームを終えると、同じ年代の人と自分の記録を比べられます。',
+    headUp: ['顔を上げてプレー', '7つのゲームすべてで、設定から画面の自分のパックを薄くできます。薄くするほど手の感覚で扱うようになり、自然と顔が上がります。', 'やり方を見る'],
     hexNames: { speed: 'スピード', react: '反応', control: 'コントロール', wide: 'ワイド', vision: '視野', sense: 'センス' },
     hexGloss: { speed: '手首を速く、短いタッチ', react: '見えたらすぐ動く', control: 'ターンしてもパックを守る', wide: 'パックを体の外まで大きく', vision: '来るパックを先に見てよける', sense: '一瞬の判断で空いた場所へ' },
     hexLabel: '能力値の六角形の例：6つのゲームが6つの能力を伸ばす',

@@ -365,17 +365,24 @@ function setAuthTab(tab) {
   $('#auth-code-row').classList.toggle('hidden', !reg || !$('#auth-code').value.trim());
 }
 
-/** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음) */
-function showForgot(on) {
+/** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음).
+ *  열 때마다 공식 인스타 주소를 새로 읽는다 (앱을 열 때 못 읽었거나 운영자가 바꿨을 수 있음) */
+async function showForgot(on) {
   const box = $('#auth-forgot-box');
   box.classList.toggle('hidden', !on);
   $('#auth-forgot').setAttribute('aria-expanded', String(on));
   if (!on) return;
-  const sns = instaId(app.site?.snsAccount);
-  $('#auth-forgot-dm').innerHTML = sns
-    ? `<a class="btn btn-primary" href="${esc(instaDmLink(sns))}" target="_blank" rel="noopener">인스타 DM 보내기</a> <span data-ugc>@${esc(sns)}</span>`
-    : '<span class="muted">공식 인스타 주소를 아직 정하지 않았습니다. 가입 코드를 받은 곳으로 문의해 주세요.</span>';
   track('forgot_password');
+  const paint = (final) => {
+    const sns = instaId(app.site?.snsAccount);
+    $('#auth-forgot-dm').innerHTML = sns
+      ? `<a class="btn btn-primary" href="${esc(instaDmLink(sns))}" target="_blank" rel="noopener">인스타 DM 보내기</a> <span data-ugc>@${esc(sns)}</span>`
+      : final ? '<span class="muted">공식 인스타 주소를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</span>' : '';
+  };
+  paint(false);
+  const cfg = await app.account?.getSiteConfig().catch(() => null);
+  if (cfg) app.site = { ...app.site, ...cfg };
+  if (!box.classList.contains('hidden')) paint(true);
 }
 
 async function onAuthSubmit(e) {
@@ -1163,7 +1170,8 @@ function setupAdmin() {
     if (tab === 'ads') ops.refresh();
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
-  const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
+  // 창을 열 때는 늘 새로 읽는다 (지금 상태를 보려고 여는 것 — 예전에도 열 때마다 읽었다). 바로 이어서 여는 회원 현황은 이 데이터를 다시 쓴다
+  const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => renderAdmin(true));
   $('#btn-admin').addEventListener('click', openAdmin);

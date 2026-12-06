@@ -29,14 +29,14 @@ const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream',
 const newCtx = async (opts) => {
   const c = await browser.newContext({ locale: 'ko-KR', ...opts });
   await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export const firebaseConfig = null;\n' }));
+  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" })); // App Check 사이트 키도 (앱이 같이 읽음 — 빠지면 모듈을 못 읽어 테스트가 시작도 못 한다)
   await c.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
   return c;
 };
 let failed = false;
 /** 카메라 시작 직후의 준비 과정(1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 창)을 건너뛰어 대기 화면으로 */
 const skipSetup = async (page, touch = false) => {
-  await page.waitForSelector('#area-step:not(.hidden)', { timeout: 8000 });
+  await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 }); // 긴 전체 실행 끝 무렵엔 카메라 시작이 8초를 넘길 때가 있다
   if (touch) await page.tap('#area-done'); else await page.click('#area-done');
   await page.waitForSelector('#setup-bar:not(.hidden)');
   await page.keyboard.press('Escape');
@@ -73,19 +73,22 @@ const skipSetup = async (page, touch = false) => {
   const noGate = (await page.$('#pin-form')) === null && await page.isVisible('#btn-camera');
   console.log(`${noGate ? 'PASS' : 'FAIL'} no access-code gate: camera button is on the first screen`);
   if (!noGate) failed = true;
-  // 가입 코드 없이는 정회원 가입이 안 됨
-  const fillReg = async (pw = 'puck2026', pw2 = pw) => {
+  // 2026-12-05 부터 가입 코드는 필요 없다. 대신 만 14세 미만은 보호자 동의 칸을 체크해야 가입된다 (11살 번개손)
+  const fillReg = async (pw = 'puck2026', pw2 = pw, guardian = true) => {
     await page.fill('#auth-id', 'Bungae11'); await page.fill('#auth-pin', pw); await page.fill('#auth-pin2', pw2); await page.fill('#auth-nick', '번개손');
     await page.selectOption('#auth-country', 'KR'); await page.fill('#auth-team', '서울 유스'); await page.fill('#auth-age', '11'); await page.fill('#auth-number', '87');
     await page.click('#auth-stick [data-stick="L"]');
+    if (guardian) await page.check('#auth-guardian'); else await page.uncheck('#auth-guardian');
   };
   await page.click('.auth-tabs .tab[data-tab="register"]');
-  await fillReg();
+  await fillReg('puck2026', 'puck2026', false);
+  const guardianShown = await page.isVisible('#auth-guardian');
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
   await page.waitForSelector('#auth-error:not(.hidden)');
-  const noCodeErr = (await page.textContent('#auth-error')).trim();
-  console.log(`${noCodeErr === '가입 코드가 필요합니다' && await page.isHidden('#auth-logged') ? 'PASS' : 'FAIL'} sign-up without a code is refused (${noCodeErr})`);
-  if (noCodeErr !== '가입 코드가 필요합니다') failed = true;
+  const noGuardianErr = (await page.textContent('#auth-error')).trim();
+  const guardianOk = guardianShown && noGuardianErr.includes('보호자') && await page.isHidden('#auth-logged');
+  console.log(`${guardianOk ? 'PASS' : 'FAIL'} an under-14 sign-up without guardian consent is refused (no sign-up code needed) (${noGuardianErr})`);
+  if (!guardianOk) failed = true;
   // 초대 링크(?c=코드): 마감된 코드는 안내만, 베타 링크는 회원가입 칸을 열고 코드를 채움. 주소의 ?c= 는 지움
   await page.evaluate(() => { const a = window.__puckTrainer.account; a._putCode('OLDCODE1', { type: 'one', expiresAt: Date.now() - 1000 }); a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); });
   const inviteState = () => page.evaluate(() => ({ bad: document.querySelector('#invite-card').classList.contains('bad'), title: document.querySelector('#invite-title').textContent, sub: document.querySelector('#invite-sub').textContent,
@@ -407,7 +410,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForTimeout(300);
   // 인식 미리보기: 설정 창 안에서 인식 해상도 그대로 그려지고, 쓰이지 않는 바닥 밝기·채도 칸과 화면 마스크 스위치는 없다
   const adv = await page.evaluate(() => { const c = document.querySelector('#mask-preview'), d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return { w: c.width, pw: window.__puckTrainer.vision.PW, drawn: d[3] === 255, gone: !document.querySelector('#set-whiteV') && !document.querySelector('#set-whiteC') && !document.querySelector('#set-debug'), hints: document.querySelectorAll('.settings-adv .hint').length }; });
-  const advOk = adv.w === adv.pw && adv.drawn && adv.gone && adv.hints === 6;
+  const advOk = adv.w === adv.pw && adv.drawn && adv.gone && adv.hints === 7; // 7 = 칸별 안내 6 + 자동 맞춤 상태 줄(#tune-status, 2026-11-27)
   console.log(`${advOk ? 'PASS' : 'FAIL'} detection fine-tuning: live preview inside settings, hint per control, unused floor sliders removed (${JSON.stringify(adv)})`);
   if (!advOk) failed = true;
   // 인식 세부 조정에 지금 인식 상태(fps·ms·영역을 읽는 해상도)가 바로 보인다
@@ -459,36 +462,23 @@ const skipSetup = async (page, touch = false) => {
   // 로그아웃 후 로그인
   await page.click('#btn-settings'); await page.click('#btn-settings-logout'); await page.click('[data-close="panel-settings"]');
   const loggedOut = await page.evaluate(() => !window.__puckTrainer.account.current());
-  // 게스트 결과: 정회원이었다면 몇 위 + 친구 초대 / 보호자가 공식 계정 DM으로 코드 요청 (SNS 영상 조건 없음)
+  // 게스트 결과 (2026-12-05 부터 코드 없이 누구나 무료): 정회원이었다면 몇 위 + '가입 코드는 필요 없어요' + [무료로 가입하기]
+  //  -> 결과 창이 닫히고 회원가입 칸이 열린다. 인스타 DM 으로 코드를 받는 단계·SNS 영상 조건은 없다
   await page.evaluate(() => localStorage.setItem('puck-trainer.site.v1', JSON.stringify({ hashtag: '퍽챌린지', snsAccount: 'puck.official' })));
   const guestEnd = (score) => page.evaluate((s) => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: s, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', s]] }); }, score);
   const guestBox = () => page.evaluate(() => ({ text: document.querySelector('#result-guest').textContent, dm: document.querySelector('#guest-dm')?.getAttribute('href') || '', join: !!document.querySelector('#guest-join'), rank: !document.querySelector('#result-rank').classList.contains('hidden') }));
   await guestEnd(9);
   await page.waitForSelector('#result-guest:not(.hidden)');
-  const guest = await guestBox();
-  const guestOk = guest.text.includes('정회원이었다면 지금 전체 2위 / 2명') && guest.text.includes('보호자가 공식 인스타 DM으로 가입 코드를 요청') && guest.text.includes('보호자와 함께')
-    && !/SNS|영상|#퍽챌린지/.test(guest.text) && guest.dm === 'https://ig.me/m/puck.official' && !guest.join && !guest.rank;
-  console.log(`${guestOk ? 'PASS' : 'FAIL'} guest result: would-be rank + invite link or a parent DMs the official account for a code, no social video required (${guest.dm} ${guest.text.slice(0, 60)}…)`);
-  if (!guestOk) failed = true;
-  await page.click('[data-close="panel-result"]');
-  // 공개 가입 코드(오픈베타)를 걸면 결과 화면에 [정회원 가입하기] -> 회원가입 칸이 열리고 코드가 채워짐. 1회용 코드를 걸면 버튼이 안 나옴
-  await page.evaluate(() => localStorage.setItem('puck-trainer.site.v1', JSON.stringify({ snsAccount: 'puck.official', joinCode: 'BETA2026' })));
-  await guestEnd(8);
   await page.waitForSelector('#guest-join');
-  const joinBox = await guestBox();
+  const guest = await guestBox();
   await page.click('#guest-join');
   await page.waitForSelector('#panel-login:not(.hidden)');
-  const joinForm = await page.evaluate(() => ({ result: !document.querySelector('#panel-result').classList.contains('hidden'), tab: document.querySelector('.auth-tabs .tab.active')?.dataset.tab, code: document.querySelector('#auth-code').value }));
+  const joinForm = await page.evaluate(() => ({ result: !document.querySelector('#panel-result').classList.contains('hidden'), tab: document.querySelector('.auth-tabs .tab.active')?.dataset.tab }));
   await page.click('[data-close="panel-login"]');
-  await page.evaluate(() => { window.__puckTrainer.account._putCode('ONEUSE22', { type: 'one', maxUses: 1, expiresAt: null }); localStorage.setItem('puck-trainer.site.v1', JSON.stringify({ snsAccount: 'puck.official', joinCode: 'ONEUSE22' })); });
-  await guestEnd(7);
-  await page.waitForFunction(() => !document.querySelector('#result-guest').classList.contains('hidden') && document.querySelector('#guest-dm'));
-  const oneBox = await guestBox();
-  await page.click('[data-close="panel-result"]');
-  await page.evaluate(() => { localStorage.setItem('puck-trainer.site.v1', JSON.stringify({ snsAccount: 'puck.official' })); const k = 'puck-trainer.codes.v1', c = JSON.parse(localStorage.getItem(k)); delete c.ONEUSE22; localStorage.setItem(k, JSON.stringify(c)); }); // 아래 운영자 코드 목록 수가 그대로이게
-  const guestJoinOk = joinBox.join && joinBox.text.includes('지금은 누구나 정회원으로 가입할 수 있어요') && !joinBox.dm && !joinForm.result && joinForm.tab === 'register' && joinForm.code === 'BETA-2026' && !oneBox.join && !!oneBox.dm;
-  console.log(`${guestJoinOk ? 'PASS' : 'FAIL'} guest result: public open-beta code shows [Join as a member], which opens sign-up with the code filled; a one-time code is never shown (${JSON.stringify({ joinForm, one: oneBox.join })})`);
-  if (!guestJoinOk) failed = true;
+  const guestOk = loggedOut && guest.text.includes('정회원이었다면 지금 전체 2위 / 2명') && guest.text.includes('가입 코드는 필요 없어요') && guest.text.includes('보호자와 함께')
+    && !/SNS|영상|#퍽챌린지|DM/.test(guest.text) && !guest.dm && guest.join && !guest.rank && !joinForm.result && joinForm.tab === 'register';
+  console.log(`${guestOk ? 'PASS' : 'FAIL'} guest result: would-be rank + free sign-up with no code ([Join for free] opens sign-up), no DM code request or social video (${JSON.stringify({ text: guest.text.slice(0, 60), joinForm })})`);
+  if (!guestOk) failed = true;
   // 운영자 화면 (관리자 별명, 2026-12-06 정리): 한눈에·의견·인식 기록·운영자 설정·예전 가입 코드 다섯 칸.
   // 코드 만들기·베타 종료일·이용권·의견 추첨은 없고, 예전 코드는 칸을 열 때만 읽어 끄기·지우기만
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a.register({ loginId: 'opsadmin', password: 'ops12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'BETA2026' , stick: 'L' }); });
@@ -668,12 +658,14 @@ const skipSetup = async (page, touch = false) => {
   await page.click('[data-close="panel-me"]');
   const p2 = await context.newPage();
   await p2.goto(`${base}/play/index.html`);
+  await p2.waitForFunction(() => window.__puckTrainer?.account); // 계정 저장소가 준비된 뒤에 (바로 부르면 아직 없음)
   await p2.evaluate(() => window.__puckTrainer.account.logout()); // 같은 브라우저: 로그인 기록을 지우고 초대 링크로
   await p2.goto(myInv.link);
   await p2.waitForSelector('#invite-card:not(.hidden)');
   const card2 = await p2.evaluate(() => ({ title: document.querySelector('#invite-title').textContent, sub: document.querySelector('#invite-sub').textContent, code: document.querySelector('#auth-code').value }));
   await p2.fill('#auth-id', 'friend01'); await p2.fill('#auth-pin', 'friend123'); await p2.fill('#auth-pin2', 'friend123'); await p2.fill('#auth-nick', '친구1');
   await p2.selectOption('#auth-country', 'KR'); await p2.fill('#auth-team', '서울 유스'); await p2.fill('#auth-age', '12');
+  await p2.check('#auth-guardian'); // 만 14세 미만: 보호자 동의
   await p2.click('#auth-stick [data-stick="R"]');
   await p2.evaluate(() => document.querySelector('#auth-form').requestSubmit());
   await p2.waitForSelector('#auth-logged:not(.hidden)');
@@ -761,6 +753,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#panel-login:not(.hidden)');
   const fgHidden = await page.evaluate(() => document.querySelector('#auth-forgot-box').classList.contains('hidden'));
   await page.click('#auth-forgot');
+  await page.waitForSelector('#auth-forgot-dm a'); // 열 때 공식 인스타 주소를 새로 읽어 그린다
   const forgot = await page.evaluate(() => ({ open: !document.querySelector('#auth-forgot-box').classList.contains('hidden'), exp: document.querySelector('#auth-forgot').getAttribute('aria-expanded'),
     text: document.querySelector('#auth-forgot-box').textContent, dm: document.querySelector('#auth-forgot-dm a')?.getAttribute('href') || '' }));
   await page.fill('#auth-id', 'bungae11'); await page.fill('#auth-pin', 'abcd-efgh-2345');
@@ -783,18 +776,18 @@ const skipSetup = async (page, touch = false) => {
     && tSame === '지금(임시) 비밀번호와 다른 비밀번호를 정하세요' && tDone.who.includes('번개손') && tDone.toast.includes('새 비밀번호로 바꿨습니다') && !tDone.flag && tDone.cur === 'bungae11';
   console.log(`${tOk ? 'PASS' : 'FAIL'} forgot password -> Instagram DM guide; temp password login asks only for a new password (not the temp one), then logs in (${JSON.stringify({ fgHidden, forgot: { ...forgot, text: forgot.text.slice(0, 30) }, tForm, tSame, tDone })})`);
   if (!tOk) failed = true;
-  // 베타 종료일이 지난 무료 정회원(번개손): 결과가 랭킹에 안 올라가고 안내 + 프로필 줄에 '베타 종료'
+  // 2026-12-05 부터 계속 무료: 예전 베타 종료일(betaEndsAt)이 지나도 정회원(번개손) 기록은 그대로 랭킹에 오르고, '베타 종료' 표시·DM 안내가 없다
   await page.evaluate(() => { const k = 'puck-trainer.site.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), betaEndsAt: Date.now() - 1000 })); });
   await page.evaluate(() => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: 99, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', 99]] }); });
-  await page.waitForSelector('#result-guest:not(.hidden)');
-  const lapsed = await page.evaluate(() => ({ text: document.querySelector('#result-guest').textContent, rank: !document.querySelector('#result-rank').classList.contains('hidden'),
+  await page.waitForSelector('#result-rank:not(.hidden)');
+  const freeRes = await page.evaluate(() => ({ guest: !document.querySelector('#result-guest').classList.contains('hidden'), rank: document.querySelector('#result-rank').textContent.trim().slice(0, 40),
     best: JSON.parse(localStorage.getItem('puck-trainer.scores-ranked.v1')).filter((x) => x.mode === 'wide@60' && x.nick === '번개손').map((x) => x.score) }));
   await page.click('[data-close="panel-result"]');
   await page.click('#btn-settings'); await page.click('[data-close="panel-settings"]');
   const chip3 = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
-  const lapsedOk = lapsed.text.includes('베타 기간이 끝나 정회원 기간이 끝났습니다') && lapsed.text.includes('인스타 DM') && !lapsed.rank && !lapsed.best.includes(99) && chip3.includes('베타 종료');
-  console.log(`${lapsedOk ? 'PASS' : 'FAIL'} beta ended: free member's score not ranked, notice + Instagram DM, profile says beta ended (${JSON.stringify({ ...lapsed, text: lapsed.text.slice(0, 40), chip3 })})`);
-  if (!lapsedOk) failed = true;
+  const freeOk = !freeRes.guest && freeRes.rank.includes('위') && Math.max(...freeRes.best) >= 99 && !chip3;
+  console.log(`${freeOk ? 'PASS' : 'FAIL'} free forever: an old beta end date in the past does not end membership (score ranked, no 'beta ended' chip or DM notice) (${JSON.stringify({ ...freeRes, chip3 })})`);
+  if (!freeOk) failed = true;
   await page.evaluate(() => { const k = 'puck-trainer.site.v1'; const c = JSON.parse(localStorage.getItem(k)); delete c.betaEndsAt; localStorage.setItem(k, JSON.stringify(c)); });
   // 8자 드리블 방향: 게임 화면에서 고르면(오른쪽 먼저 · 반시계 = 오른쪽 콘을 아래로) 저장되고, 고른 방향의 코스가 미리 보인다
   await page.click('#btn-mode');
@@ -1059,24 +1052,24 @@ const skipSetup = async (page, touch = false) => {
   await page.goto(`${base}/play/index.html`);
   await tick();
   const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
-  ok(root.lang === 'ko' && root.cam === '카메라 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
+  ok(root.lang === 'ko' && root.cam === '카메라 켜고 시작하기' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
   await page.goto(`${base}/en/play/`);
   await tick();
-  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.lead').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-code').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(first.lang === 'en' && /stickhandling/.test(first.lead) && first.cam === 'Start camera' && first.ph === 'e.g. K7MP-Q2XD' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
+  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-code').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
+  ok(first.lang === 'en' && /camera can see/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. K7MP-Q2XD' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
-  const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.lead').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(ko.lang === 'ko' && /스틱 ?핸들링/.test(ko.lead) && ko.cam === '카메라 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
+  const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
+  ok(ko.lang === 'ko' && ko.lead.includes('카메라에 퍽이 보이게') && ko.cam === '카메라 켜고 시작하기' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/play/'), page.click('.lang-row [data-lang="en"]')]); await tick();
   await page.reload(); await tick();
-  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Start camera'), 'English address stays English after reload');
+  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Turn on camera and start'), 'English address stays English after reload');
   await page.goto(`${base}/play/index.html?c=ace1-2345`);
   await page.waitForURL((u) => new URL(u).pathname === '/en/play/'); await tick();
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.evaluate(() => { const a = window.__puckTrainer.account; a._putCode('ACE12345', { type: 'one' }); a._putCode('TEAMBETA', { type: 'beta', maxUses: 0 }); });
   await page.click('.auth-tabs .tab[data-tab="register"]');
-  await page.fill('#auth-id', 'aceplayer'); await page.fill('#auth-pin', 'ace12345'); await page.fill('#auth-pin2', 'ace12345'); await page.fill('#auth-nick', 'Ace'); await page.fill('#auth-code', 'ace1-2345');
+  await page.fill('#auth-id', 'aceplayer'); await page.fill('#auth-pin', 'ace12345'); await page.fill('#auth-pin2', 'ace12345'); await page.fill('#auth-nick', 'Ace'); // 가입 코드 없이 (2026-12-05 부터 누구나 무료 가입)
   await page.selectOption('#auth-country', 'US'); await page.fill('#auth-team', 'Blades'); await page.fill('#auth-age', '25');
   await page.click('#auth-stick [data-stick="R"]');
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
@@ -1144,7 +1137,7 @@ const skipSetup = async (page, touch = false) => {
   const resel = await page.evaluate(() => document.querySelectorAll('#comm-detail .detail-board li').length);
   ok(unsel.sel === 0 && /Tap a post to see/.test(unsel.empty || '') && resel === 1, 'tapping a post toggles its top 5 panel', JSON.stringify({ unsel, resel }));
   // 다른 선수가 같은 코스로 기록을 갈아치움
-  await page.evaluate(async () => { const a = window.__puckTrainer.account; a.logout(); await a.register({ loginId: 'beeplayer', password: 'bee12345', nick: 'Bee', country: 'CA', team: 'Hive', age: 12, code: 'TEAMBETA' , stick: 'L' }); });
+  await page.evaluate(async () => { const a = window.__puckTrainer.account; a.logout(); await a.register({ loginId: 'beeplayer', password: 'bee12345', nick: 'Bee', country: 'CA', team: 'Hive', age: 12, guardian: true, code: 'TEAMBETA' , stick: 'L' }); });
   await page.click('#comm-list .post[data-id="starter-wide"] [data-act="practice"]'); await tick(200);
   const holder = await page.evaluate(() => window.__puckTrainer.app.challenge.holder);
   const run2 = await finish(Array(9).fill(1));
@@ -1180,6 +1173,7 @@ const skipSetup = async (page, touch = false) => {
   const cancelled = await page.evaluate(() => ({ ch: window.__puckTrainer.app.challenge, toast: document.querySelector('#toast').textContent }));
   ok(cancelled.ch === null && /challenge cancelled/.test(cancelled.toast), 'changing the course cancels the challenge', cancelled.toast);
   // 기록 자랑: 아케이드를 끝까지 -> 결과 화면에서 공유 -> '나도 연습하기'
+  // 점수 기준 통일(364f47e) 뒤로 글·도전 기록에는 원점수(1230·1500·900)가 저장되고, 화면에는 환산 점수(660·805·483)가 보인다
   const playArcade = async (score) => {
     await page.click('#btn-start'); await tick(300);
     await page.evaluate((s) => { const g = window.__puckTrainer.game; g.score = s; if (g.arcade) g.arcade.score = s; g.stop('time'); }, score);
@@ -1195,8 +1189,8 @@ const skipSetup = async (page, touch = false) => {
   const recPv = await page.evaluate(() => ({ active: document.querySelector('#comm-type .active')?.dataset.type, pv: document.querySelector('#comm-preview').textContent.replace(/\s+/g, ' ').trim(), replace: !!document.querySelector('#comm-preview .replace-note'), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Finally!'); await page.click('#comm-submit'); await tick(250);
   const rec = await page.evaluate(() => { const p = document.querySelector('#comm-list .post'); return { cls: p.className, score: p.querySelector('.post-score b').textContent, sub: p.querySelector('.post-score span').textContent, act: p.querySelector('.post-foot [data-act="mode"]').textContent, sum: p.querySelector('.post-sum').textContent.replace(/\s+/g, ' ').trim(), detail: document.querySelector('#comm-detail .detail-rule')?.textContent.replace(/\s+/g, ' ').trim() }; });
-  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade · 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '1230' && rec.sub === 'Arcade · 1 min' && rec.act === 'Try it too'
-    && /^0 challenged\s*#1\s*Bee\s*1230 pts\s*Age 12 & under\s*Top 5 ›$/.test(rec.sum) && /^Only age 12 and under get on the board/.test(rec.detail || ''),
+  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade · 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '660' && rec.sub === 'Arcade · 1 min' && rec.act === 'Try it too'
+    && /^0 challenged\s*#1\s*Bee\s*660 pts\s*Age 12 & under\s*Top 5 ›$/.test(rec.sum) && /^Only age 12 and under get on the board/.test(rec.detail || ''),
   'record brag from the result screen shows challengers, leader and age limit', JSON.stringify({ shareBtn, recPv, rec }));
   // 종류 거르기
   await page.click('#comm-filter [data-filter="course"]'); await tick(200);
@@ -1227,14 +1221,14 @@ const skipSetup = async (page, touch = false) => {
   const bragId = (await bragPosts())[0].id;
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const took = await page.evaluate(() => ({ mode: window.__puckTrainer.game.mode.id, closed: document.querySelector('#panel-community').classList.contains('hidden'), toast: document.querySelector('#toast').textContent, hud: document.querySelector('#hud-instruction').textContent }));
-  ok(took.mode === 'arcade' && took.closed && /^Arcade · 1 min — beat 1230 points! · your own post/.test(took.toast) && /Challenge · Bee · 1230 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
+  ok(took.mode === 'arcade' && took.closed && /^Arcade · 1 min — beat 660 points! · your own post/.test(took.toast) && /Challenge · Bee · 660 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
   // 기록 자랑은 모드마다 하나: 더 높은 점수로 다시 자랑하면 그 글이 바뀐다 (응원은 그대로)
   const own = await playArcade(1500);
   await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(300);
   const replPv = await page.evaluate(() => ({ note: document.querySelector('#comm-preview .replace-note')?.textContent.replace(/\s+/g, ' ').trim(), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Even better'); await page.click('#comm-submit'); await tick(300);
   const replaced = { toast: await page.textContent('#toast'), posts: await bragPosts(), first: await page.evaluate(() => document.querySelector('#comm-list .post h3').textContent) };
-  ok(/your own brag/.test(own.msg) && own.btn === 'Share record' && /^You already have a brag for this mode Finally! 1230 pts/.test(replPv.note || '') && replPv.submit === 'Replace my brag'
+  ok(/your own brag/.test(own.msg) && own.btn === 'Share record' && /^You already have a brag for this mode Finally! 660 pts/.test(replPv.note || '') && replPv.submit === 'Replace my brag'
     && /Brag updated with the new record/.test(replaced.toast) && replaced.posts.length === 1 && replaced.posts[0].id === bragId && replaced.posts[0].score === 1500 && replaced.posts[0].cheers === 0 && replaced.first === 'Even better',
   'only one brag per mode: posting again replaces it', JSON.stringify({ own, replPv, replaced }));
   // 나이 규칙: 글쓴이(12세)보다 많은 선수는 플레이만, 같거나 어린 선수만 도전 기록에 오른다
@@ -1242,7 +1236,7 @@ const skipSetup = async (page, touch = false) => {
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const oldToast = await page.textContent('#toast');
   const oldRun = await playArcade(2000);
-  await page.evaluate(async () => { const a = window.__puckTrainer.account; a.logout(); await a.register({ loginId: 'kidplayer', password: 'kid12345', nick: 'Kid', country: 'KR', team: 'Cubs', age: 10, code: 'TEAMBETA' , stick: 'L' }); });
+  await page.evaluate(async () => { const a = window.__puckTrainer.account; a.logout(); await a.register({ loginId: 'kidplayer', password: 'kid12345', nick: 'Kid', country: 'KR', team: 'Cubs', age: 10, guardian: true, code: 'TEAMBETA' , stick: 'L' }); });
   await page.click('#btn-share-2'); await page.waitForSelector('#panel-community:not(.hidden)'); await tick(200);
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const kidRun = await playArcade(900);
@@ -1257,7 +1251,7 @@ const skipSetup = async (page, touch = false) => {
   const stored = (await bragPosts())[0];
   ok(/records only for age 12 and under/.test(oldToast) && /only players aged 12 and under get on this board \(you: 30\)/.test(oldRun.msg) && oldRun.btn2 === 'View challenge board'
     && /Challenge board #2 of 2/.test(kidRun.msg) && board.selected === bragId && /^1\s*challenged$/.test(board.count) && board.rows.length === 2
-    && /^1\s*Bee\s*Author\s*1500 pts$/.test(board.rows[0]) && /^2\s*Kid\s*900 pts$/.test(board.rows[1]) && board.me === 'Kid' && board.sum === '1 challenged' && stored.records.join() === 'Kid:900',
+    && /^1\s*Bee\s*Author\s*805 pts$/.test(board.rows[0]) && /^2\s*Kid\s*483 pts$/.test(board.rows[1]) && board.me === 'Kid' && board.sum === '1 challenged' && stored.records.join() === 'Kid:900',
   'age rule: older players only practice, younger players get on the top 5', JSON.stringify({ oldToast, oldRun, kidRun, board, stored }));
   await page.click('[data-close="panel-community"]');
   // 글쓰기는 로그인 필요
@@ -1508,7 +1502,7 @@ const skipSetup = async (page, touch = false) => {
   // 저장 안 된 페이지는 '인터넷 연결이 필요해요' 안내. 이 검사만 자기 서버를 쓴다 (꺼야 하니까. Firebase 설정은 null 로)
   const srv = http.createServer(async (req, res) => {
     const path = decodeURIComponent(req.url.split('?')[0]);
-    if (path === '/src/firebase-config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end('export const firebaseConfig = null;\n'); }
+    if (path === '/src/firebase-config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end("export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n"); }
     const file = join(ROOT, path.endsWith('/') ? path + 'index.html' : path);
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' }); res.end(data); } catch { res.writeHead(404); res.end('not found'); }
@@ -1521,15 +1515,15 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${b2}/?sw=1`);
+  await page.goto(`${b2}/play/?sw=1`); // 게임은 /play/ (첫 주소 / 는 하키 허브, 2026-12-05)
   await page.waitForFunction(() => window.__puckTrainer?.account);
   // 서비스 워커가 페이지를 맡고 첫 화면 파일을 다 저장할 때까지 기다린다 (최대 15초)
   let saved = 0;
   for (let i = 0; i < 60 && !saved; i++) {
     saved = await page.evaluate(async () => {
       if (!navigator.serviceWorker.controller) return 0;
-      const c = await caches.open('puck-trainer-v1');
-      const need = ['/', '/style.css', '/src/main.js', '/src/install.js', '/src/game.js', '/src/i18n-en.js', '/manifest.webmanifest'];
+      const c = await caches.open('puck-trainer-v2');
+      const need = ['/play/', '/style.css', '/src/main.js', '/src/install.js', '/src/game.js', '/src/i18n-en.js', '/manifest.webmanifest'];
       const got = await Promise.all(need.map((p) => c.match(location.origin + p)));
       return got.every(Boolean) ? (await c.keys()).length : 0;
     }).catch(() => 0);
@@ -1537,7 +1531,7 @@ const skipSetup = async (page, touch = false) => {
   }
   srv.close(); srv.closeAllConnections();
   const down = await page.request.get(`${b2}/`).then(() => 'up', () => 'down');
-  await page.goto(`${b2}/?sw=1&c=TEST-CODE`);
+  await page.goto(`${b2}/play/?sw=1&c=TEST-CODE`);
   await page.waitForFunction(() => window.__puckTrainer?.account, null, { timeout: 10000 }).catch(() => {});
   const off = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent || '', app: !!window.__puckTrainer, ctrl: !!navigator.serviceWorker.controller }));
   let trial = false;

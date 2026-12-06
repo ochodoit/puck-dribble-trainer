@@ -163,7 +163,7 @@ export const EN = {
   '운영자가 확인한 뒤 임시 비밀번호를 DM으로 보내 드려요.': 'After checking, the operator sends you a temporary password by DM.',
   '임시 비밀번호로 로그인하면 바로 새 비밀번호를 정하게 됩니다.': 'Log in with the temporary password and you will set a new one right away.',
   '어린이 회원은 보호자가 대신 보내 주세요. 운영자는 DM으로 비밀번호를 먼저 묻지 않아요.': 'For young players, a parent or guardian should send it. The operator will never ask for your password first.',
-  '공식 인스타 주소를 아직 정하지 않았습니다. 가입 코드를 받은 곳으로 문의해 주세요.': 'The official Instagram account is not set yet. Contact whoever gave you your sign-up code.',
+  '공식 인스타 주소를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.': 'Could not load the official Instagram account. Please tap again in a moment.',
   '임시 비밀번호로 로그인했어요. 나만 아는 새 비밀번호를 정해야 시작할 수 있어요.': 'You logged in with a temporary password. Set a new password only you know to continue.',
   '아이디:': 'ID:',
   '새 비밀번호 정하기': 'Set new password',

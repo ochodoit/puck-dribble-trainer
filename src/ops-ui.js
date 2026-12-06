@@ -5,13 +5,13 @@
 // 온라인(Firebase) 저장소에서만 동작한다
 
 const COUNTRIES = [['KR', '대한민국'], ['JP', '일본'], ['US', '미국'], ['CA', '캐나다'], ['*', '모든 나라']];
-const LANGS = [['*', '모든 언어'], ['ko', '한국어'], ['en', 'English'], ['ja', '日本語']];
+const LANGS = [['*', '모든 언어'], ['ko', '한국어', 'ko'], ['en', 'English', 'en'], ['ja', '日本語', 'ja']]; // 언어 이름은 그 언어로 (번역하지 않음: 첫 화면 언어 단추와 같게)
 
 export function initOps({ $, esc, toast, app, isAdmin }) {
   const root = $('#adm-tab-ads');
   let areas = [];
   const store = () => (isAdmin(app.account?.current()) && typeof app.account?.listAds === 'function' ? app.account : null);
-  const opt = (list, v) => list.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const opt = (list, v) => list.map(([k, t, l]) => `<option value="${k}"${k === v ? ' selected' : ''}${l ? ` lang="${l}" data-ugc` : ''}>${esc(t)}</option>`).join('');
 
   root.innerHTML = `
     <section class="adm-sec">

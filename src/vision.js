@@ -412,6 +412,17 @@ export class Vision {
     }
     // 스틱은 고른 덩어리(블레이드 테이프)만: 샤프트·바닥에 점처럼 섞인 테이프 색은 미리보기에도 칠하지 않는다
     if (sm) this._finishBlob(stickMask, sbb, W);
+    // 블레이드 둘레에서 지운 퍽 색 줄(자루 아래쪽·스틱 그림자), 퍽 넓이 배수: 인식 점검(src/sep-check.js)이 '자루가 퍽과 비슷한 색'인지 보는 재료.
+    // 블레이드 테두리를 블레이드 크기만큼 넓힌 곳 안에서만 센다 (영역 테두리 선·바닥 줄무늬처럼 스틱과 먼 줄은 빼고)
+    result.shaftCut = 0;
+    if (result.stick && this.thinRemoved > 0) {
+      const [bx0, by0, bx1, by1] = result.stick.bbox, pad = Math.max(bx1 - bx0, by1 - by0);
+      const hx0 = Math.max(0, Math.floor((bx0 - pad - lift.ax) * roi.sx)), hx1 = Math.min(W - 1, Math.ceil((bx1 + pad - lift.ax) * roi.sx));
+      const hy0 = Math.max(0, Math.floor((by0 - pad - lift.ay) * roi.sy)), hy1 = Math.min(H - 1, Math.ceil((by1 + pad - lift.ay) * roi.sy));
+      let n = 0;
+      for (let y = hy0; y <= hy1; y++) for (let x = hx0, i = y * W + x; x <= hx1; x++, i++) n += this.cutMask[i];
+      result.shaftCut = +(n / (pm.area * hiArea)).toFixed(2);
+    }
 
     // ---- 5) 퍽 블롭 선택 ----
     const expArea = calibrated ? pm.area : Math.max(6, 0.785 * Math.pow(floorW * 0.03, 2));
@@ -1337,6 +1348,25 @@ export class Vision {
       else if (m === 2) { o[p] = 24; o[p + 1] = 196; o[p + 2] = 72; }
       else { o[p] = 140 + s[p] * 0.42; o[p + 1] = 140 + s[p + 1] * 0.42; o[p + 2] = 140 + s[p + 2] * 0.42; } // 바탕은 흐리게
       o[p + 3] = 255;
+    }
+    return true;
+  }
+
+  /**
+   * 시작 준비(2/3 퍽·스틱 등록, 3/3 움직여 보기)에 게임 화면 위에 겹쳐 그리는 인식 칠하기: out(PW×PH ImageData)에
+   * 퍽(빨강)·등록한 스틱 테이프(초록)로 잡힌 자리, 퍽 색이지만 가는 줄이라 퍽으로 보지 않은 자리(회색: 스틱 자루·그림자·바닥 선)를 칠하고
+   * 나머지는 투명. 카메라 영상은 그 아래에 그대로 보인다. 영역을 아직 안 읽었으면 false
+   */
+  paintSetupOverlay(out, withStick) {
+    const { PW, PH } = this;
+    if (!this.roi || out.width !== PW || out.height !== PH) return false;
+    const o = out.data, pk = this.puckMask, st = this.stickMask, cut = this.cutMask;
+    for (let y = 0, p = 0; y < PH; y++) for (let x = 0; x < PW; x++, p += 4) {
+      const i = this._roiIndex(x, y); // 마스크는 읽은 해상도라 처리 픽셀 가운데 점으로 본다 (_maskAt 과 같게)
+      if (i >= 0 && pk[i]) { o[p] = 232; o[p + 1] = 38; o[p + 2] = 38; o[p + 3] = 190; }
+      else if (i >= 0 && withStick && st[i]) { o[p] = 24; o[p + 1] = 196; o[p + 2] = 72; o[p + 3] = 190; }
+      else if (i >= 0 && cut[i]) { o[p] = 120; o[p + 1] = 124; o[p + 2] = 134; o[p + 3] = 170; }
+      else o[p + 3] = 0;
     }
     return true;
   }

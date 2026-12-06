@@ -139,6 +139,16 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; font-variation-setti
 #app.setting-up .hud, #app.setting-up .controls, #app.setting-up .status,
 #app.area-editing .hud, #app.area-editing .controls, #app.area-editing .status { display: none; }
 #app.setting-up .btn-flip, #app.area-editing .btn-flip { top: auto; bottom: calc(var(--safe-bottom) + 14px); }
+/* 시작 준비 2/3·3/3: 화면 위 인식 칠하기 색 설명 (빨강 퍽 · 초록 스틱 테이프 · 회색 무시) — 왼쪽 아래, 누르기는 통과 */
+.sep-legend { position: absolute; left: calc(var(--safe-left) + 14px); bottom: calc(var(--safe-bottom) + 14px); z-index: 4; margin: 0; pointer-events: none;
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; max-width: calc(100% - 100px);
+  background: rgba(244, 241, 234, 0.92); border: var(--line) solid var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
+.sep-legend .lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.sep-legend .lg::before { content: ""; width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.sep-legend .lg-puck::before { background: rgb(232, 38, 38); }
+.sep-legend .lg-stick::before { background: rgb(24, 196, 72); }
+.sep-legend .lg-skip::before { background: rgb(120, 124, 134); }
+@media (orientation: portrait) and (max-width: 600px) { .sep-legend { bottom: calc(var(--safe-bottom) + 50px); } }
 /* 세로 휴대폰: 가로로 돌리라는 작은 띠 */
 .rotate-hint { display: none; }
 @media (orientation: portrait) and (max-width: 600px) {
@@ -398,6 +408,23 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 /* 인식 자동 맞춤: 버튼 + 지금 값 한 줄 (그리드 두 칸을 다 씀) */
 .tune-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .tune-row .btn { padding: 8px 16px; min-height: 38px; }
+/* 인식 점검 카드 (시작 준비 끝 · 설정 창 '인식 점검 다시 보기'): 네 줄 — 이름 · 판정 · 고칠 방법 */
+.sep-card { width: min(560px, 100%); }
+.sc-head { margin: 4px 0 12px; font-weight: 700; font-size: 15px; color: var(--red); }
+.sc-head.good { color: var(--ink); }
+.sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sc-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; padding: 10px 14px; border: var(--line) solid var(--ink); border-radius: 14px; background: var(--paper); }
+.sc-item .sc-label { font-weight: 600; }
+.sc-item .sc-grade { justify-self: end; font-size: 13px; border-radius: 999px; padding: 2px 10px; background: var(--paper-2); }
+.sc-item .sc-note { grid-column: 1 / -1; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+/* 노랑은 수집 아이템 전용이라 쓰지 않는다: 좋아요 = 옅게, 보통 = 검정, 고쳐 주세요 = 빨강 */
+.sc-item.sc-good .sc-grade { background: transparent; border: var(--line) solid var(--mute); color: var(--ink-soft); }
+.sc-item.sc-fair .sc-grade { background: var(--ink); color: var(--paper); }
+.sc-item.sc-bad .sc-grade { background: var(--red); color: var(--paper); }
+.sc-item.sc-first { border-width: 2.5px; border-color: var(--red); }
+.sc-place { margin: 12px 0 0; }
+.sc-reason { margin: 12px 0 0; }
+.sc-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-adv summary::after { content: "+"; font-family: var(--display); font-size: 22px; line-height: 1; }
 .settings-adv[open] summary::after { content: "–"; }
 .settings-adv .settings-grid { padding-bottom: 6px; }

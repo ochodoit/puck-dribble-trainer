@@ -39,7 +39,7 @@ export class Renderer {
   /**
    * vision: Vision 결과, puck: Tracker, game: Game, procSize: {PW,PH}, now: ms
    */
-  draw({ vision, puck, game, procSize, now, showCandidates, idleHold = 0, calib = null, areaEditing = false, areaDragging = false, cover = null, setupTest = null, peek = false, pick = null }) {
+  draw({ vision, puck, game, procSize, now, showCandidates, idleHold = 0, calib = null, areaEditing = false, areaDragging = false, cover = null, setupTest = null, peek = false, pick = null, overlay = null }) {
     const { ctx, canvas } = this;
     this.peek = peek; // 설정의 투명도 슬라이더를 끄는 동안: 게임 전이어도 플레이 중처럼 (내 퍽 투명도 적용)
     const W = canvas.width, H = canvas.height;
@@ -54,6 +54,8 @@ export class Renderer {
       g.addColorStop(0, `rgba(${col},${cover.alpha})`); g.addColorStop(0.62, `rgba(${col},${cover.alpha})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
     }
+    // 시작 준비의 인식 칠하기 (빨강 퍽 · 초록 스틱 테이프 · 회색 퍽으로 안 보는 자루·그림자): 처리 해상도 그림을 화면 크기로 — 영상과 같은 좌표
+    if (overlay) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(overlay, 0, 0, W, H); ctx.restore(); }
     const floor = vision?.floor;
     const mapping = floor?.mapping;
     const uvToC = (u, v) => { const [px, py] = mapping.toPx(u, v); return toC(px, py); };
@@ -594,11 +596,11 @@ export class Renderer {
       : calib.status === 'blocked' ? '퍽을 원 밖으로 뺐다가 다시'
       : calib.status === 'refresh' ? '등록된 퍽 다시 인식 중 — 가만히'
       : calib.status === 'too_big' ? '너무 커요 — 카메라에서 더 멀리'
-      : calib.status === 'ok' ? '퍽 등록 중 — 가만히'
+      : calib.status === 'ok' ? (calib.target === 'stick' ? '스틱 등록 중 — 가만히' : '퍽 등록 중 — 가만히')
       : calib.sample?.scattered ? '바닥 무늬만 보여요 — 물체를 원 안에'
       : (calib.target === 'stick' ? '스틱 테이프를 원 안에' : calib.registered ? '등록된 퍽을 원 안에' : '퍽을 원 안에');
     pill(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch ? { bg: C.red, fg: C.paper, border: null } : starting ? { bg: C.ink, fg: C.paper, border: null } : {});
-    const sub = calib.manual ? '배경과 다른 색이면 무엇이든'
+    const sub = calib.manual ? (calib.target === 'stick' ? '날(테이프 감은 곳)만 원 안에 · 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
       : starting ? '움직이면 취소됩니다'
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'

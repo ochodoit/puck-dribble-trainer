@@ -201,7 +201,7 @@
           <ol class="tips">
             <li><span><b>Set up</b> — Stand the device 1–1.5 m high, looking down at the floor at an angle.</span></li>
             <li><span><b>Area</b> — Drag the four corners onto the floor.</span></li>
-            <li><span><b>Register puck</b> — Hold the puck (a ball or lid works too) in the center circle for 3 s.</span></li>
+            <li><span><b>Puck &amp; stick</b> — Hold the puck (a ball or cap works too), then the stick blade (tape), in the center circle for 3 s each.</span></li>
             <li><span><b>Test move</b> — Take the puck to the four corner targets.</span></li>
             <li><span><b>Start</b> — Pick a game and hold the puck in the circle for 3 s to start.</span></li>
           </ol>
@@ -289,11 +289,14 @@
           <button id="area-done" class="btn btn-primary">Done</button>
         </div>
       </div>
+      <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게). 건너뛰기 단추는 없다 -->
       <div id="setup-bar" class="area-bar hidden">
-        <b class="setup-step">2 / 3 Puck</b>
-        <span class="area-hint">Puck in the center circle for 3 s</span>
+        <b id="setup-title" class="setup-step">2 / 3 Puck</b>
+        <span id="setup-hint" class="area-hint">Puck in the center circle for 3 s</span>
         <div class="area-actions">
           <button id="setup-back" class="btn btn-ghost">Redo area</button>
+          <button id="setup-repuck" class="btn btn-ghost hidden">Redo puck</button>
+          <button id="setup-touch" class="btn btn-ghost hidden">Set by tap</button>
           <button id="setup-skip" class="btn btn-ghost hidden">Use registered puck</button>
         </div>
       </div>
@@ -303,10 +306,13 @@
         <b id="test-count" class="test-count">0 / 4</b>
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">Redo puck</button>
+          <button id="test-restick" class="btn btn-ghost">Redo stick</button>
           <button id="test-area" class="btn btn-ghost">Redo area</button>
           <button id="test-skip" class="btn btn-ghost">Skip</button>
         </div>
       </div>
+      <!-- 시작 준비 2/3·3/3: 화면 위 인식 칠하기 설명 (빨강 퍽 · 초록 등록한 스틱 테이프 · 회색 퍽 색이지만 퍽으로 안 보는 자루·그림자) -->
+      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-puck">Puck</span><span class="lg lg-stick">Stick tape</span><span class="lg lg-skip">Ignored (shaft, shadows)</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">Turn sideways for a wider view</p>
 
@@ -410,7 +416,7 @@
           <div class="settings-grid">
             <p class="adv-intro">Once you register the puck (and stick) and finish the 3/3 test move, the values below are set automatically for your floor, lighting and camera. In the preview, red is the puck and green the stick. If only the puck is red, leave it.</p>
             <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
-            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">Auto-tune from the current view</button><small class="hint" id="tune-status"></small></div>
+            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">Auto-tune from the current view</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">View detection check</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
             <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>Detection preview · red puck · green stick · circle = where the puck was found</figcaption></figure>
             <label>Puck color tolerance <output id="out-puckTol"></output>
@@ -450,6 +456,21 @@
         <div class="row">
           <button id="btn-reset-settings" class="btn btn-ghost">Reset settings</button>
           <button id="btn-reset-scores" class="btn btn-ghost">Clear records</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 인식 점검 (시작 준비 3/3 끝 · 설정 › 인식 세부 조정에서 다시 보기): 퍽·스틱·바닥이 잘 구분되는지 네 항목 (src/sep-check.js) -->
+    <div id="panel-sepcheck" class="panel modal hidden">
+      <div class="modal-card sep-card">
+        <header><h2>Detection check</h2></header>
+        <p id="sc-head" class="sc-head"></p>
+        <ul id="sc-list" class="sc-list"></ul>
+        <p id="sc-place" class="muted sc-place hidden"></p>
+        <p class="muted sc-reason">The clearer the difference, the less the puck gets lost and the more accurate your score</p>
+        <div class="row sc-actions">
+          <button type="button" id="sc-go" class="btn btn-primary">Start as is</button>
+          <button type="button" id="sc-redo" class="btn btn-ghost">Change and check again</button>
         </div>
       </div>
     </div>

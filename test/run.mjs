@@ -34,14 +34,14 @@ const newCtx = async (opts) => {
   return c;
 };
 let failed = false;
-/** 카메라 시작 직후의 준비 과정(1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 창)을 건너뛰어 대기 화면으로 */
+/** 카메라 시작 직후의 준비 과정(1/3 영역 -> 2/3 퍽·스틱 등록 -> 3/3 움직여 보기 -> 모드 창)을 건너뛰어 대기 화면으로 */
 const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 }); // 긴 전체 실행 끝 무렵엔 카메라 시작이 8초를 넘길 때가 있다
   if (touch) await page.tap('#area-done'); else await page.click('#area-done');
   await page.waitForSelector('#setup-bar:not(.hidden)');
   await page.keyboard.press('Escape');
-  // 등록된 퍽이 있으면 3/3 움직여 보기가 이어진다 -> Esc 로 건너뛰기
-  if (await page.evaluate(() => window.__puckTrainer?.app.setup === 'test')) await page.keyboard.press('Escape');
+  // 등록된 퍽이 있으면 스틱 등록, 등록된 스틱이 있으면 3/3 움직여 보기가 이어진다 -> Esc 로 하나씩 건너뛰기
+  for (let i = 0; i < 3 && await page.evaluate(() => ['puck', 'stick', 'test'].includes(window.__puckTrainer?.app.setup)); i++) await page.keyboard.press('Escape');
   await page.waitForSelector('#panel-mode:not(.hidden)');
   if (touch) await page.tap('[data-close="panel-mode"]'); else await page.click('[data-close="panel-mode"]');
 };
@@ -1079,12 +1079,16 @@ const skipSetup = async (page, touch = false) => {
   ok((await leftover()).length === 0, 'no Korean left on the English first screen', JSON.stringify(await leftover()));
   await page.click('#btn-camera');
   await page.waitForFunction(() => window.__puckTrainer.app.started && window.__puckTrainer.app.lastVision, null, { timeout: 15000 });
-  // 시작 준비(플레이 공간 -> 퍽 등록) 화면도 영어
+  // 시작 준비(플레이 공간 -> 퍽 등록 -> 스틱 등록) 화면도 영어. 스틱 없이 Esc 로 끝내면 뜨는 안내도
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 8000 }); await tick(150);
   const setupLeft = await leftover();
+  await page.evaluate(() => { window.__puckTrainer.settings.puckModel = { r: 20, g: 24, b: 39, area: 60 }; });
   await page.click('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)'); await tick(150);
   setupLeft.push(...(await leftover()));
-  await page.keyboard.press('Escape'); await page.waitForSelector('#panel-mode:not(.hidden)');
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick'); await tick(150);
+  setupLeft.push(...(await leftover()));
+  await page.keyboard.press('Escape'); await page.waitForSelector('#panel-mode:not(.hidden)'); await tick(150);
+  setupLeft.push(...(await leftover()));
   await page.click('[data-close="panel-mode"]');
   ok(setupLeft.length === 0, 'start setup screens are in English', JSON.stringify(setupLeft));
   await page.evaluate(() => { window.__puckTrainer.settings.autoStart = false; });
@@ -1348,7 +1352,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 8000 });
   // 등록된 퍽이 있으면 2/3 에서 '등록된 퍽 쓰기'가 보이고, 화면을 터치해도 준비가 취소되지 않는다
-  await page.evaluate(() => { window.__puckTrainer.settings.puckModel = { r: 20, g: 24, b: 39, area: 60 }; });
+  await page.evaluate(() => { const s = window.__puckTrainer.settings; s.puckModel = { r: 20, g: 24, b: 39, area: 60 }; s.stickModel = { r: 249, g: 115, b: 22, area: 120 }; });
   await page.tap('#area-done');
   await page.waitForSelector('#setup-bar:not(.hidden)');
   const skipShown = await page.isVisible('#setup-skip');
@@ -1356,27 +1360,44 @@ const skipSetup = async (page, touch = false) => {
   await page.mouse.click(vb.x + vb.width * 0.3, vb.y + vb.height * 0.6); await tick(150);
   const stillPuck = await page.evaluate(() => window.__puckTrainer.app.setup === 'puck' && window.__puckTrainer.app.calib.manual);
   ok(skipShown && stillPuck, 'puck step: "use registered puck" shown, tapping the screen does not cancel setup');
-  // 2/3 '영역 다시' -> 1/3, 다시 완료 -> 2/3, '등록된 퍽 쓰기' -> 3/3 움직여 보기
+  // 2/3 '영역 다시' -> 1/3, 다시 완료 -> 2/3 퍽, '등록된 퍽 쓰기' -> 2/3 스틱 (필수: 화면에 건너뛰기 없음), '등록된 스틱 쓰기' -> 3/3 움직여 보기
   await page.tap('#setup-back'); await page.waitForSelector('#area-step:not(.hidden)');
   const backArea = await page.evaluate(() => window.__puckTrainer.app.setup === 'area' && window.__puckTrainer.app.areaEditing && !window.__puckTrainer.app.calib.manual);
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
+  const legendPuck = await page.isVisible('#sep-legend');
+  await page.tap('#setup-skip'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
+  const stickUi = await page.evaluate(() => ({ title: document.querySelector('#setup-title').textContent, hint: document.querySelector('#setup-hint').textContent, calib: window.__puckTrainer.app.calib.manual && window.__puckTrainer.app.calib.target,
+    btns: [...document.querySelectorAll('#setup-bar button')].filter((b) => b.offsetParent !== null).map((b) => b.id).join(','), skip: document.querySelector('#setup-skip').textContent, legend: !document.querySelector('#sep-legend').classList.contains('hidden') }));
+  ok(legendPuck && stickUi.title === '2 / 3 스틱 등록' && /스틱 날/.test(stickUi.hint) && stickUi.calib === 'stick' && stickUi.btns === 'setup-repuck,setup-touch,setup-skip' && stickUi.skip === '등록된 스틱 쓰기' && stickUi.legend,
+    'after the puck comes stick tape registration (center circle, tap to set, no skip button unless a stick is registered); the red/green/grey legend shows', JSON.stringify(stickUi));
   await page.tap('#setup-skip'); await page.waitForSelector('#test-bar:not(.hidden)');
   const t0 = await page.evaluate(() => ({ count: document.querySelector('#test-count').textContent, cls: document.querySelector('#app').classList.contains('setting-up'), hud: getComputedStyle(document.querySelector('#hud')).display, mode: !document.querySelector('#panel-mode').classList.contains('hidden') }));
   ok(backArea && t0.count === '0 / 4' && t0.cls && t0.hud === 'none' && !t0.mode, 'setup steps go back and forth; registered puck leads to the 3/3 test step (0 / 4, HUD hidden, no mode window yet)', JSON.stringify(t0));
-  // '퍽 다시' -> 2/3 퍽 등록, Esc -> 3/3 다시
+  // '퍽 다시' -> 2/3 퍽 등록, Esc -> 스틱 등록, Esc -> 3/3 다시. '스틱 다시' -> 스틱 등록만, Esc -> 3/3
   await page.tap('#test-repuck'); await page.waitForSelector('#setup-bar:not(.hidden)');
   const repuck = await page.evaluate(() => window.__puckTrainer.app.setup === 'puck' && window.__puckTrainer.app.calib.manual);
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
   await page.keyboard.press('Escape'); await page.waitForSelector('#test-bar:not(.hidden)');
-  ok(repuck, '"redo puck" in the test step goes back to puck registration');
+  await page.tap('#test-restick'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
+  const restick = await page.evaluate(() => window.__puckTrainer.app.calib.manual && window.__puckTrainer.app.calib.target === 'stick' && !document.querySelector('#setup-bar').classList.contains('hidden'));
+  await page.keyboard.press('Escape'); await page.waitForSelector('#test-bar:not(.hidden)');
+  ok(repuck && restick, '"redo puck" in the test step goes back to puck then stick registration; "redo stick" goes back to stick registration only');
   // 퍽 추적 끊김 -> 안내, 네 모서리 표적을 차례로 -> 4 / 4 -> 모드 창
   await tick(1600);
   const lostHint = await page.textContent('#test-hint');
   const forceUV = (u, v) => page.evaluate(([uu, vv]) => { const t = window.__puckTrainer.tracker; const orig = Object.getPrototypeOf(t).update; t.update = function (meas, now) { return orig.call(this, { u: uu, v: vv }, now); }; }, [u, v]);
   const counts = [];
+  // 스틱 테이프를 퍽과 거의 같은 색으로 바꿔 두면 끝에 인식 점검 카드가 뜬다 ('퍽 ↔ 스틱' 고쳐 주세요)
+  await page.evaluate(() => { window.__puckTrainer.settings.stickModel = { r: 22, g: 26, b: 40, area: 120 }; });
   for (const [u, v] of [[0.5, 0.5], [0.14, 0.16], [0.86, 0.14], [0.85, 0.86], [0.16, 0.85]]) { await forceUV(u, v); await tick(350); counts.push(await page.textContent('#test-count')); }
-  await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
+  await page.waitForSelector('#panel-sepcheck:not(.hidden)', { timeout: 3000 });
+  const card = await page.evaluate(() => ({ head: document.querySelector('#sc-head').textContent, rows: [...document.querySelectorAll('#sc-list .sc-item')].map((li) => li.className.replace('sc-item ', '') + ':' + li.querySelector('.sc-label').textContent),
+    tape: document.querySelector('#sc-list .sc-item:nth-child(2) .sc-note').textContent, go: document.querySelector('#sc-go').textContent, redo: !document.querySelector('#sc-redo').classList.contains('hidden'), mode: !document.querySelector('#panel-mode').classList.contains('hidden') }));
+  await page.tap('#sc-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
   const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden') }));
   ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then the mode window opens', JSON.stringify({ lostHint, counts, done }));
+  ok(card.rows.length === 4 && /퍽 ↔ 바닥$/.test(card.rows[0]) && /^sc-bad.*퍽 ↔ 스틱$/.test(card.rows[1]) && /테이프/.test(card.tape) && /^먼저 고쳐 볼 것 · /.test(card.head) && card.go === '이대로 시작' && card.redo && !card.mode,
+    'end of setup: detection check card (four rows; tape the puck color = fix this) before the mode window; "start as is" opens it', JSON.stringify(card));
   // 시작 준비 직후 모드 창: 마지막 표적(왼쪽 앞) 자리 = 아케이드 카드 위. 가운데 칸(puck)에 한 번 두기 전에는 퍽으로 고르지 않는다
   // (카드를 벗어났다 돌아와 2초 넘게 있어도 아케이드가 골라져 시작되지 않음). 가운데 칸에 오면 그때부터 고를 수 있다
   const need0 = await page.evaluate(() => ({ need: document.querySelector('#mode-list .mode-wait').classList.contains('need'), flag: window.__puckTrainer.app.modeNeedCenter }));
@@ -1415,6 +1436,20 @@ const skipSetup = async (page, touch = false) => {
   await page.evaluate(() => document.querySelector('#btn-reset-scores').click()); await tick(150);
   const kept = await page.evaluate(() => localStorage.getItem('puck-trainer.scores.v1'));
   ok(!st.floor && !st.diff && st.adv && /최고 기록/.test(asked) && /arcade@60/.test(kept || ''), 'settings: no area/difficulty fields, detection tuning folded, clearing scores asks first', JSON.stringify({ st, asked, kept }));
+  // 인식 세부 조정: '자동 맞춤' 줄은 자동이 고른 값, 슬라이더로 바꾸면 '손으로 바꾼 값' 을 따로. '인식 점검 다시 보기' -> 카드 (닫으면 설정 창)
+  await page.evaluate(() => { document.querySelector('.settings-adv').open = true; });
+  const tuneLine = await page.evaluate(() => {
+    const a = window.__puckTrainer.app.autoTune, el = document.querySelector('#set-puckTol'), before = document.querySelector('#tune-status').textContent;
+    el.value = String(a.puck.tol === 60 ? 70 : 60); el.dispatchEvent(new Event('input'));
+    const after = document.querySelector('#tune-status').textContent;
+    el.value = String(a.puck.tol); el.dispatchEvent(new Event('input'));
+    return { before, after, back: document.querySelector('#tune-status').textContent, tol: a.puck.tol };
+  });
+  await page.tap('#btn-sepcheck'); await page.waitForSelector('#panel-sepcheck:not(.hidden)');
+  const again = await page.evaluate(() => ({ rows: document.querySelectorAll('#sc-list .sc-item').length, go: document.querySelector('#sc-go').textContent, settings: !document.querySelector('#panel-settings').classList.contains('hidden') }));
+  await page.tap('#sc-go'); await page.waitForSelector('#panel-settings:not(.hidden)');
+  ok(tuneLine.before.includes(`퍽 ${tuneLine.tol}`) && !/손으로/.test(tuneLine.before) && /손으로 바꾼 값 쓰는 중: 퍽 (60|70)/.test(tuneLine.after) && !/손으로/.test(tuneLine.back) && again.rows === 4 && again.go === '닫기' && !again.settings,
+    'settings: the auto-tune line shows the tuned value and a separate hand-set value when a slider moves; "view detection check" reopens the card, closing it returns to settings', JSON.stringify({ tuneLine, again }));
   await page.tap('[data-close="panel-settings"]');
   // 휴대폰 가로(TV 미러링) 보정 창: 버튼이 창 밖으로 나가지 않는다
   await page.tap('#btn-calib'); await page.waitForSelector('#panel-calib:not(.hidden)');

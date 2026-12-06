@@ -7,7 +7,8 @@
 <canvas id="arcade" width="1280" height="720"></canvas>
 <script type="module">
   import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, darkCut, stickSizeUnknown, stickArea } from '../src/vision.js';
-  import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX } from '../src/autotune.js';
+  import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX, NOISE_HIGH } from '../src/autotune.js';
+  import { sepCheck, SEP_ORDER, SHAFT_CUT_MIN } from '../src/sep-check.js';
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
   import { placementCheck } from '../src/placement.js';
@@ -1927,6 +1928,25 @@
       check('AT9 settings keep the auto-tune basis and the dark-room camera choice', sv.puckModel.need === 61 && sv.puckModel.bgDist === 300 && sv.stickModel.need === 40 && sv.camDark === true && old.puckModel.need === 0 && old.camDark === false,
         { puck: sv.puckModel, camDark: sv.camDark });
     }
+    // SEP) 인식 점검 (src/sep-check.js): 3/3 끝 네 항목 (퍽↔바닥·퍽↔스틱·밝기·영역 안 물건) 과 '먼저 고칠 것'
+    {
+      const g = (c, key) => c.items.find((i) => i.key === key).grade;
+      const ok = sepCheck({ luma: 160, noise: 1, stickFrames: 200, shaftFrames: 10 });
+      const dark = sepCheck({ luma: 80, noise: 4, stickFrames: 200, shaftFrames: 10 }), darkFloor = sepCheck({ luma: 80, noise: 1 }), dim = sepCheck({ luma: 90, noise: NOISE_HIGH * 0.8 });
+      const shaft = sepCheck({ luma: 160, noise: 1, stickFrames: 200, shaftFrames: 120 }), few = sepCheck({ luma: 160, noise: 1, stickFrames: 10, shaftFrames: 10 });
+      const tape = sepCheck({ clash: true, puckStatus: 'narrow', stickFrames: 200, shaftFrames: 120 }), none = sepCheck({ stick: false });
+      const junk = sepCheck({ puckStatus: 'same', luma: 80, noise: 4 });
+      check('SEP1 all good: four items in order with label, grade and note; nothing to fix',
+        ok.allGood && ok.first === null && ok.items.map((i) => i.key).join() === SEP_ORDER.join() && ok.items.every((i) => i.grade === 'good' && i.label && i.gradeLabel && i.note), ok);
+      check('SEP2 lighting: dark and grainy = fix (same rule as the 30 fps switch); dark but clean = good (a dark floor); dim and a bit grainy = fair',
+        g(dark, 'light') === 'bad' && dark.first === 'light' && g(darkFloor, 'light') === 'good' && g(dim, 'light') === 'fair', { dark: g(dark, 'light'), darkFloor: g(darkFloor, 'light'), dim: g(dim, 'light') });
+      check('SEP3 stick: puck-colored shaft cut in most frames = fair; too few frames to judge = good; tape the puck color = fix; no tape registered = fair',
+        g(shaft, 'stick') === 'fair' && shaft.first === 'stick' && g(few, 'stick') === 'good' && g(tape, 'stick') === 'bad' && g(none, 'stick') === 'fair' && !none.allGood,
+        { shaft: g(shaft, 'stick'), few: g(few, 'stick'), tape: g(tape, 'stick'), none: g(none, 'stick') });
+      check('SEP4 what to fix first: cheapest first (light, clutter, tape, then the puck)',
+        tape.first === 'stick' && g(tape, 'floor') === 'fair' && junk.first === 'light' && g(junk, 'clutter') === 'bad' && sepCheck({ puckStatus: 'narrow' }).first === 'floor',
+        { tape: tape.first, junk: junk.first });
+    }
     // SH) 스틱은 테이프만, 퍽은 퍽만 읽는다: 퍽과 같은 색(검정) 샤프트, 스틱·날의 그림자, 사람 그림자는 퍽으로 칠하지 않고(미리보기 빨강·추적),
     //     샤프트에 섞인 테이프 색 점은 스틱으로 칠하지 않는다(초록). 고치기 전: 샤프트 전체와 그림자 줄·날 그림자가 빨강, 테이프 색 점이 초록
     {
@@ -1946,7 +1966,7 @@
           c.beginPath(); c.moveTo(sh0.x, sh0.y); c.lineTo(sh1.x, sh1.y); c.stroke();
           c.fillStyle = shade(o.shadow); c.beginPath(); c.roundRect(BS.x0, BS.y0, BS.w, BS.h, 10); c.fill();
         }
-        c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 20; c.lineCap = 'round';                    // 샤프트 (퍽과 같은 검정)
+        c.strokeStyle = o.shaftRgb || 'rgb(24,24,26)'; c.lineWidth = 20; c.lineCap = 'round';       // 샤프트 (보통은 퍽과 같은 검정)
         c.beginPath(); c.moveTo(heel.x, heel.y); c.lineTo(top.x, top.y); c.stroke();
         c.fillStyle = 'rgb(249,115,22)'; c.beginPath(); c.roundRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0, 8); c.fill();
         if (o.specks) for (const t of [0.5, 0.65, 0.8]) c.fillRect(heel.x + (top.x - heel.x) * t - 6, heel.y + (top.y - heel.y) * t - 6, 12, 12); // 샤프트 그림 (테이프 색)
@@ -2007,6 +2027,25 @@
         colorFrac(r1.c.shaft) > 0.9 && colorFrac(r1.c.shadow) > 0.9 && frac(r1.c.shaft) < 0.03 && frac(r1.c.shadow) < 0.03 && frac(r1.c.puck) > 0.9 && r1.at !== null && r1.at < 1.5
         && frac(r1.c.blade) > 0.85 && r1.c.stickOut === 0 && r1.stickAt !== null && r1.stickAt < 3,
         { shaft: [frac(r1.c.shaft), colorFrac(r1.c.shaft)], shadow: [frac(r1.c.shadow), colorFrac(r1.c.shadow)], puck: frac(r1.c.puck), at: r1.at, blade: frac(r1.c.blade), stickOut: r1.c.stickOut, stickAt: r1.stickAt, cut: r1.v.shadow, thin: r1.v.thinRemoved });
+      // SH19 시작 준비 화면 칠하기: 퍽 빨강, 날 테이프 초록, 퍽 색 샤프트는 회색(퍽으로 안 봄), 바닥은 안 칠함.
+      //      인식 점검 재료 shaftCut(블레이드 둘레에서 지운 퍽 색 줄, 퍽 넓이 배수): 검정 샤프트는 기준을 넘고, 파랑 샤프트(퍽과 다른 색)는 0
+      {
+        const img = new ImageData(r1.v.PW, r1.v.PH), painted = r1.v.paintSetupOverlay(img, true);
+        const kind = (X, Y) => {
+          const n = { red: 0, green: 0, grey: 0, none: 0 }, d = img.data;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const p = ((Math.floor(Y * k) + dy) * img.width + Math.floor(X * k) + dx) * 4;
+            n[!d[p + 3] ? 'none' : d[p] === 232 ? 'red' : d[p + 1] === 196 ? 'green' : 'grey']++;
+          }
+          return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+        };
+        const mid = { x: heel.x + (top.x - heel.x) * 0.35, y: heel.y + (top.y - heel.y) * 0.35 };
+        const got = { puck: kind(900, 420), blade: kind((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2), shaft: kind(mid.x, mid.y), floor: kind(1100, 150) };
+        const rb = run(mkS({ shaftRgb: 'rgb(40,90,200)' }));
+        check('SH19 setup overlay: puck red, blade tape green, puck-colored shaft grey (ignored), floor clear; shaftCut flags a black shaft, not a blue one',
+          painted && got.puck === 'red' && got.blade === 'green' && got.shaft === 'grey' && got.floor === 'none' && r1.r.shaftCut >= SHAFT_CUT_MIN && rb.r.shaftCut < SHAFT_CUT_MIN && !!rb.r.stick && rb.at !== null && rb.at < 1.5,
+          { painted, got, cut: r1.r.shaftCut, blue: rb.r.shaftCut, blueAt: rb.at });
+      }
       // SH2 아주 진한 그림자 (바닥의 30% — 밝기로는 못 가름): 가늘고 긴 모양으로 지운다 (그림자 줄·날 그림자).
       //     뒤꿈치에서 샤프트와 그림자가 붙어 퍽만큼 두꺼워진 곳은 남는다 (그림자의 5% 남짓: 퍽 구멍 메우기가 그 안의 잡음 구멍도 메워서)
       const r2 = run(mkS({ shadow: 0.3 }), { shadow: true });

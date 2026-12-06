@@ -201,7 +201,7 @@
           <ol class="tips">
             <li><span><b>設置</b> — 端末を1〜1.5mの高さに立てて、床を斜めに見下ろすように置きます。</span></li>
             <li><span><b>エリア</b> — 4つの角をドラッグして床に合わせます。</span></li>
-            <li><span><b>パック登録</b> — パック（ボールやフタでもOK）を真ん中の円に3秒置きます。</span></li>
+            <li><span><b>パック・スティック登録</b> — パック（ボール・フタもOK）、次にスティックのブレード（テープ）を真ん中の円に3秒ずつ置きます。</span></li>
             <li><span><b>動作チェック</b> — 4つの角のターゲットにパックを動かしてみます。</span></li>
             <li><span><b>スタート</b> — ゲームを選んでパックを円に3秒置くとスタートします。</span></li>
           </ol>
@@ -289,11 +289,14 @@
           <button id="area-done" class="btn btn-primary">完了</button>
         </div>
       </div>
+      <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게). 건너뛰기 단추는 없다 -->
       <div id="setup-bar" class="area-bar hidden">
-        <b class="setup-step">2 / 3 パック登録</b>
-        <span class="area-hint">パックを真ん中の円に3秒</span>
+        <b id="setup-title" class="setup-step">2 / 3 パック登録</b>
+        <span id="setup-hint" class="area-hint">パックを真ん中の円に3秒</span>
         <div class="area-actions">
           <button id="setup-back" class="btn btn-ghost">エリアをやり直す</button>
+          <button id="setup-repuck" class="btn btn-ghost hidden">パックをやり直す</button>
+          <button id="setup-touch" class="btn btn-ghost hidden">タップで指定</button>
           <button id="setup-skip" class="btn btn-ghost hidden">登録済みのパックを使う</button>
         </div>
       </div>
@@ -303,10 +306,13 @@
         <b id="test-count" class="test-count">0 / 4</b>
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">パックをやり直す</button>
+          <button id="test-restick" class="btn btn-ghost">スティックをやり直す</button>
           <button id="test-area" class="btn btn-ghost">エリアをやり直す</button>
           <button id="test-skip" class="btn btn-ghost">スキップ</button>
         </div>
       </div>
+      <!-- 시작 준비 2/3·3/3: 화면 위 인식 칠하기 설명 (빨강 퍽 · 초록 등록한 스틱 테이프 · 회색 퍽 색이지만 퍽으로 안 보는 자루·그림자) -->
+      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-puck">パック</span><span class="lg lg-stick">スティックテープ</span><span class="lg lg-skip">無視（シャフト・影）</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">横向きにすると画面が広くなります</p>
 
@@ -410,7 +416,7 @@
           <div class="settings-grid">
             <p class="adv-intro">パックとスティックを登録して3/3の動作チェックを終えると、この家の床・照明・カメラに合わせて下の値が自動で決まります。プレビューの赤はパック、緑はスティックです。パックだけが赤ければ、そのままにしてください。</p>
             <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
-            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">今の映像で自動調整</button><small class="hint" id="tune-status"></small></div>
+            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">今の映像で自動調整</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">認識チェックをもう一度見る</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
             <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>認識プレビュー · 赤＝パック · 緑＝スティック · 丸＝パックとして選んだ位置</figcaption></figure>
             <label>パックの色の許容差 <output id="out-puckTol"></output>
@@ -450,6 +456,21 @@
         <div class="row">
           <button id="btn-reset-settings" class="btn btn-ghost">設定をリセット</button>
           <button id="btn-reset-scores" class="btn btn-ghost">記録をリセット</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 인식 점검 (시작 준비 3/3 끝 · 설정 › 인식 세부 조정에서 다시 보기): 퍽·스틱·바닥이 잘 구분되는지 네 항목 (src/sep-check.js) -->
+    <div id="panel-sepcheck" class="panel modal hidden">
+      <div class="modal-card sep-card">
+        <header><h2>認識チェック</h2></header>
+        <p id="sc-head" class="sc-head"></p>
+        <ul id="sc-list" class="sc-list"></ul>
+        <p id="sc-place" class="muted sc-place hidden"></p>
+        <p class="muted sc-reason">見分けがはっきりするほどパックを見失わず、スコアが正確になります</p>
+        <div class="row sc-actions">
+          <button type="button" id="sc-go" class="btn btn-primary">このままスタート</button>
+          <button type="button" id="sc-redo" class="btn btn-ghost">変えてもう一度チェック</button>
         </div>
       </div>
     </div>

@@ -201,7 +201,7 @@
           <ol class="tips">
             <li><span><b>세우기</b> — 기기를 1~1.5m 높이에 세워 바닥을 비스듬히 내려다보게 둡니다.</span></li>
             <li><span><b>영역</b> — 네 모서리를 끌어 바닥에 맞춥니다.</span></li>
-            <li><span><b>퍽 등록</b> — 퍽(공·뚜껑도 OK)을 가운데 원에 3초 둡니다.</span></li>
+            <li><span><b>퍽·스틱 등록</b> — 퍽(공·뚜껑도 OK), 그다음 스틱 날(테이프)을 가운데 원에 3초씩 둡니다.</span></li>
             <li><span><b>움직여 보기</b> — 네 모서리 표적에 퍽을 가져가 봅니다.</span></li>
             <li><span><b>시작</b> — 게임을 고르고 퍽을 원에 3초 두면 시작합니다.</span></li>
           </ol>
@@ -289,11 +289,14 @@
           <button id="area-done" class="btn btn-primary">완료</button>
         </div>
       </div>
+      <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게). 건너뛰기 단추는 없다 -->
       <div id="setup-bar" class="area-bar hidden">
-        <b class="setup-step">2 / 3 퍽 등록</b>
-        <span class="area-hint">퍽을 가운데 원에 3초</span>
+        <b id="setup-title" class="setup-step">2 / 3 퍽 등록</b>
+        <span id="setup-hint" class="area-hint">퍽을 가운데 원에 3초</span>
         <div class="area-actions">
           <button id="setup-back" class="btn btn-ghost">영역 다시</button>
+          <button id="setup-repuck" class="btn btn-ghost hidden">퍽 다시</button>
+          <button id="setup-touch" class="btn btn-ghost hidden">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
         </div>
       </div>
@@ -303,10 +306,13 @@
         <b id="test-count" class="test-count">0 / 4</b>
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">퍽 다시</button>
+          <button id="test-restick" class="btn btn-ghost">스틱 다시</button>
           <button id="test-area" class="btn btn-ghost">영역 다시</button>
           <button id="test-skip" class="btn btn-ghost">건너뛰기</button>
         </div>
       </div>
+      <!-- 시작 준비 2/3·3/3: 화면 위 인식 칠하기 설명 (빨강 퍽 · 초록 등록한 스틱 테이프 · 회색 퍽 색이지만 퍽으로 안 보는 자루·그림자) -->
+      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-puck">퍽</span><span class="lg lg-stick">스틱 테이프</span><span class="lg lg-skip">무시 (자루·그림자)</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">가로로 돌리면 화면이 넓어져요</p>
 
@@ -410,7 +416,7 @@
           <div class="settings-grid">
             <p class="adv-intro">퍽·스틱을 등록하고 3/3 움직여 보기를 마치면 이 집의 바닥·조명·카메라에 맞춰 아래 값이 자동으로 정해져요. 미리보기의 빨강은 퍽, 초록은 스틱이에요. 퍽만 빨가면 그대로 두세요.</p>
             <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
-            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">지금 영상으로 자동 맞추기</button><small class="hint" id="tune-status"></small></div>
+            <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">지금 영상으로 자동 맞추기</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">인식 점검 다시 보기</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
             <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>인식 미리보기 · 빨강 퍽 · 초록 스틱 · 동그라미 = 퍽으로 고른 자리</figcaption></figure>
             <label>퍽 색 허용 오차 <output id="out-puckTol"></output>
@@ -450,6 +456,21 @@
         <div class="row">
           <button id="btn-reset-settings" class="btn btn-ghost">설정 초기화</button>
           <button id="btn-reset-scores" class="btn btn-ghost">기록 초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 인식 점검 (시작 준비 3/3 끝 · 설정 › 인식 세부 조정에서 다시 보기): 퍽·스틱·바닥이 잘 구분되는지 네 항목 (src/sep-check.js) -->
+    <div id="panel-sepcheck" class="panel modal hidden">
+      <div class="modal-card sep-card">
+        <header><h2>인식 점검</h2></header>
+        <p id="sc-head" class="sc-head"></p>
+        <ul id="sc-list" class="sc-list"></ul>
+        <p id="sc-place" class="muted sc-place hidden"></p>
+        <p class="muted sc-reason">구분이 잘 될수록 퍽을 놓치지 않아 점수가 정확해져요</p>
+        <div class="row sc-actions">
+          <button type="button" id="sc-go" class="btn btn-primary">이대로 시작</button>
+          <button type="button" id="sc-redo" class="btn btn-ghost">바꾸고 다시 점검</button>
         </div>
       </div>
     </div>

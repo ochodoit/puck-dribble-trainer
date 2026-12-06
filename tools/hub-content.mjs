@@ -123,7 +123,7 @@ export const HUB = {
   },
   en: {
     nav: 'Hockey home',
-    title: 'Off-Ice Hockey Training and Stick Handling Game | Puck Dribble Trainer',
+    title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
     description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],

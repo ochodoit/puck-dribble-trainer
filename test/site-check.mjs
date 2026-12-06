@@ -11,6 +11,7 @@ export async function checkSite() {
   const { staleFiles, translateHtml, pathOf, LANGS, SHARED_SLUGS } = await import('../tools/build-site.mjs');
   const { COLUMNS, COVER, coverPath, COVER_LIST } = await import('../tools/columns/index.mjs');
   let covers = {}; try { covers = JSON.parse(await readFile(join(ROOT, COVER_LIST), 'utf8')); } catch { /* 없음: 아래에서 칼럼마다 실패 */ }
+  const { PHOTOS } = await import('../tools/columns/covers.mjs');
   const { SITE, PAGES, DEF, VERIFY, UPDATED } = await import('../tools/site-content.mjs');
   const logs = [];
   let ok = true;
@@ -50,10 +51,13 @@ export async function checkSite() {
       if (og !== SITE + coverPath(c) || get(/<meta name="twitter:image" content="([^"]+)"/) !== og || art?.image?.url !== og) problems.push(`cover not this column's own (og ${og})`);
       if (!img || !webp) problems.push(`cover <img> (webp file, width/height, alt) ${coverPath(c, 'webp')}`);
       if (covers[`${c.lang}/${c.slug}`] !== c.h1) problems.push('cover made for another title: node tools/make-column-images.mjs ' + c.slug);
+      // 표지 사진 설명: tools/columns/covers.mjs 에 그 글의 사진 alt 가 있고, 본문 위 그림의 alt 가 그것
+      const ph = PHOTOS[`${c.lang}/${c.slug}`];
+      if (!ph?.alt || img?.[1] !== ph.alt.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')) problems.push('cover photo alt missing in tools/columns/covers.mjs');
     }
     if (problems.length) bad.push(`${p.file}: ${problems.join(', ')}`);
   }
-  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English and Japanese pages have no Korean text; each column has its own cover image made for its title`, bad.length === 0, bad);
+  check(`SEO2 ${pages.length} pages: title, description, canonical, hreflang pairs, share image, JSON-LD, definition; English and Japanese pages have no Korean text; each column has its own cover photo (with alt) and a share image made for its title`, bad.length === 0, bad);
 
   const home = await readFile(join(ROOT, 'index.html'), 'utf8');
   const faq = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(await readFile(join(ROOT, 'faq/index.html'), 'utf8'))[1]);

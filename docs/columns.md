@@ -30,15 +30,23 @@ export const COLUMNS = [
   },
 ];
 ```
-Cover image (표지 그림) — no field to fill in; it is made from `h1`:
-- Every column has its own 1200×630 cover: `img/columns/<lang>/<slug>.png` (share preview: og:image, twitter:image,
-  Article JSON-LD `image`) and `img/columns/<lang>/<slug>.webp` (shown at the top of the article, under the date line).
-  Design = tools/make-og.mjs (paper, ink, red): kicker 칼럼/Article/コラム, the h1, the Puck Dribble Trainer logo, puck-trainer.com, the stick-and-puck drawing.
-- After adding a column or changing its `h1`: `node tools/make-column-images.mjs <slug>` (no slug = all columns), then `node tools/build-site.mjs`.
-  It needs Playwright (like make-og.mjs). The script records the title each cover was made for in `img/columns/covers.json`;
-  `node test/site-check.mjs` (SEO2) fails when a column has no cover or the cover shows an old title.
-- The alt text / og:image:alt is written automatically from the h1 (`coverAlt` in tools/columns/index.mjs). Keep `h1` short enough
-  to read on a cover: up to ~45 characters (ko/ja) or ~80 characters (en) fits in three lines.
+Cover image (표지 사진) — every column has its own photo, plus a share image made from it:
+- `img/columns/<lang>/<slug>.webp`: the photo alone, 1200×630, shown at the top of the article under the date line, with its alt
+  text and, for AI-made photos, a small "AI로 만든 이미지 / AI-generated image / AI生成画像" note under it.
+- `img/columns/<lang>/<slug>.png`: share preview (og:image, twitter:image, Article JSON-LD `image`): a paper panel on the left with the
+  kicker 칼럼/Article/コラム, the h1 and the Puck Dribble Trainer logo, a red bar, and the same photo on the right with the puck-trainer.com pill.
+- Photo style (same for every column so the set looks like one brand): photorealistic editorial photo, soft daylight, warm cream
+  (#F4F1EA) and charcoal (#161616) grade, exactly ONE signal-red (#E03C31) object (a ball, puck, cone, bag, helmet, tape or jacket),
+  16:9 with the subject in the right two-thirds, no text/logos/numbers, people only from behind/the side (no faces, no real person).
+  The full prompt sentence is `PHOTO_STYLE` in tools/columns/covers.mjs; the 2026-12 set was made with ChatGPT images
+  ("Create one image now … Scene: <scene> Style: <PHOTO_STYLE>"), one scene per article.
+- Adding a column: make the photo, save it as `<folder>/<lang>/<slug>.png`, add `'<lang>/<slug>': { ai: true, alt: '…' }` to PHOTOS in
+  tools/columns/covers.mjs (alt = what the photo shows, in the column's language; optional `focus` = where the share image crops the
+  photo, 0–100 %, default 62), then `node tools/make-column-images.mjs --photos <folder> <slug>` and `node tools/build-site.mjs`.
+- After changing an `h1`: `node tools/make-column-images.mjs <slug>` (re-makes only the share png from the existing webp photo).
+  It needs Playwright (like make-og.mjs). The script records the title each share image was made for in `img/columns/covers.json`;
+  `node test/site-check.mjs` (SEO2) fails when a column has no photo, no alt in covers.mjs, or a share image with an old title.
+  Keep `h1` short enough for the share image: up to ~45 characters (ko/ja) or ~80 characters (en).
 
 Inline markup inside strings: **bold**, [link text](url). Internal links you may use (language-appropriate prefix):
 - game: /play/ (ko) · /en/play/ · /ja/play/

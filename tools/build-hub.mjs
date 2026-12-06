@@ -11,7 +11,8 @@
 // 화면에서 움직이는 부분(폼 보내기·광고 고르기·캘린더 파일·이번 주 게임)은 src/hub.js. 글자는 모두 여기서 정적으로 넣는다 (검색엔진이 읽게)
 import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, WEEKLY_MODES, HERO_VIDEO } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
-import { COLUMNS, COVER, coverPath, coverAlt } from './columns/index.mjs';
+import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
+import { PHOTOS, AI_NOTE } from './columns/covers.mjs';
 import { icon, gameArt } from './guide-art.mjs';
 import { ABILITIES } from '../src/ability.js';
 
@@ -261,7 +262,7 @@ ${localBlock(lang)}`;
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
     <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(p.updated)} ${esc(dateText(lang, c.updated || c.published))}</time> · ${lang === 'en' ? `${readMin(c)} ${esc(p.read)}` : lang === 'ja' ? `${readMin(c)}${esc(p.read)}` : `${readMin(c)}${esc(p.read)}`}</p>
-    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
+    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" />${PHOTOS[`${lang}/${c.slug}`]?.ai ? `<figcaption>${esc(AI_NOTE[lang])}</figcaption>` : ''}</figure>
     ${c.jump ? `<p class="col-jump"><a href="#s${c.jump[0]}">${esc(c.jump[1])} ↓</a></p>` : ''}
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
@@ -277,15 +278,15 @@ ${localBlock(lang)}`;
     const ld = { '@context': 'https://schema.org', '@graph': [ORG,
       { '@type': 'Article', '@id': `${url(path)}#article`, headline: c.h1, description: c.description, inLanguage: lang, datePublished: c.published, dateModified: c.updated || c.published,
         author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` }, mainEntityOfPage: url(path),
-        image: { '@type': 'ImageObject', url: url(coverPath(c)), width: COVER.width, height: COVER.height, caption: coverAlt(c) }, keywords: (c.keywords || []).join(', '),
+        image: { '@type': 'ImageObject', url: url(coverPath(c)), width: COVER.width, height: COVER.height, caption: shareAlt(c) }, keywords: (c.keywords || []).join(', '),
         isPartOf: { '@id': `${SITE}/#website` }, ...(c.sources?.length ? { citation: c.sources.map(([, u]) => u) } : {}) },
       { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) }, { '@type': 'ListItem', position: 2, name: p.crumb, item: url(pathOf(lang, 'columns')) }, { '@type': 'ListItem', position: 3, name: c.h1, item: url(path) }] },
       ...(c.faq?.length ? [{ '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }] : [])] };
     const full = `${c.title} | ${SITE_NAME[lang]}`;
     const title = full.length <= 68 ? full : c.title;
-    // 글마다 표지 그림 (공유 미리보기·구글 디스커버). max-image-preview:large: 디스커버·검색에서 큰 그림으로 보여도 된다는 표시
+    // 글마다 표지 그림: 공유 미리보기·구글 디스커버는 제목+사진 png, 본문 위는 사진 webp. max-image-preview:large: 디스커버·검색에서 큰 그림으로 보여도 된다는 표시
     const head = seoHead({ lang, slug: `columns/${c.slug}`, title, description: c.description, ld, alternates: false, ogType: 'article',
-      image: coverPath(c), imageAlt: coverAlt(c), extra: ['<meta name="robots" content="max-image-preview:large" />'] })
+      image: coverPath(c), imageAlt: shareAlt(c), extra: ['<meta name="robots" content="max-image-preview:large" />'] })
       + `\n  <meta property="article:published_time" content="${c.published}" />\n  <meta property="article:modified_time" content="${c.updated || c.published}" />`;
     files[`${path.slice(1)}index.html`] = shell(lang, { head, body, slug: `columns/${c.slug}`, langPath: (l) => pathOf(l, 'columns') });
   }

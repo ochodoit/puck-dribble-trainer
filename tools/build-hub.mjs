@@ -137,6 +137,7 @@ export function buildHub(h) {
     for (const id of MONTHLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
     for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamHow', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
+    if (!Array.isArray(u.headUp) || u.headUp.length !== 3 || u.headUp.some((s) => !s)) throw new Error(`hub-content ${lang}.headUp 은 [머리말, 설명, 링크 글자]`);
     const reads = byLang[lang].slice(0, 3);
     const body = `    <section class="h-hero" aria-labelledby="hero-h">
       ${rinkPhoto(false)}
@@ -166,6 +167,7 @@ export function buildHub(h) {
     <section class="h-games" aria-labelledby="games-h">
       <div class="h-in">
         <div class="h-head"><h2 id="games-h" class="h-h2">${esc(u.gamesTitle)}</h2><p>${esc(u.gamesText)}</p><a class="h-more" href="${pathOf(lang, 'games')}">${esc(u.gamesMore)} →</a></div>
+        <p class="h-headup"><b>${esc(u.headUp[0])}</b> ${esc(u.headUp[1])} <a href="${pathOf(lang, 'guide')}#headsup">${esc(u.headUp[2])}</a></p>
         ${hexBlock(lang, u)}
       </div>
     </section>

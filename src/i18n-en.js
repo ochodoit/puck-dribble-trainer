@@ -8,7 +8,9 @@ export const EN = {
   '카메라가 연습할 바닥을 비추게 해 주세요': 'Point your camera at your practice area',
   '휴대폰이나 노트북을 세워 바닥을 비춰 주세요. 비스듬히도, 거치대로 바로 위에서도 돼요.': 'Stand up your phone or laptop and point it at the floor. Angled or straight down from a stand both work.',
   '가입 없이 7가지 게임을 할 수 있어요.': 'Play all 7 games without signing up.',
-  '카메라 영상은 기본적으로 이 기기에서만 처리해요': 'Your camera video is processed on this device by default',
+  '카메라는 아이가 아니라 바닥을 비춰요. 영상은 기본적으로 이 기기에서만 처리해요': 'The camera films the floor, not your child. Video is processed on this device by default',
+  '비스듬히 세우면 발이 같이 보일 수 있어요. 바닥만 보이게 하려면 카메라를 더 아래로 향하게 하거나 바로 위에 두세요.':
+    'If the camera is angled, your feet may show too. To keep only the floor in view, tilt it further down or put it straight overhead.',
   '자세히': 'Details',
   '퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면.':
     'It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.',

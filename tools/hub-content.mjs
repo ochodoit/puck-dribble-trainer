@@ -10,7 +10,7 @@
 //  CA CASL(명시적 동의·발신자 표시·연락처·수신 거부)
 // 러시아는 대상에서 뺀다 (2026-12-05 결정: 개인정보 현지 저장 의무법 152-FZ)
 
-export const CONSENT_VER = '2026-12-05b'; // b: 동의 문구의 서비스 이름을 '퍽 드리블 트레이너'로
+export const CONSENT_VER = '2026-12-06'; // 12-06: 나라별 동의 항목을 화면 언어로 보여 줌 (내용은 같음). 12-05b: 서비스 이름을 '퍽 드리블 트레이너'로
 /** 소식 받기에서 고를 수 있는 나라 (그 밖 = OTHER: 가장 엄격한 문구) */
 export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 
@@ -43,7 +43,7 @@ export const HUB = {
     demoWhat: { arcade: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요.', obstacle: '네 변에서 날아오는 빨간 퍽을 피해요.', wide: '좌우 끝의 빨간 구역에 퍽을 차례로 넣어요.', figure8: '두 콘 사이를 8자로 돌며 게이트를 지나요.', quick: '박스 안에서 최대한 빠르게 좌우로 터치해요.', reaction: '나타나는 타겟으로 최대한 빨리 퍽을 가져가요.', free: '번호 순서대로 코스를 세 바퀴 돌아요.' },
     // 0점으로 끝났을 때 큰 0 대신: [마우스일 때, 터치일 때]
     tryZero: ['마우스를 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?', '화면에 손가락을 댄 채로 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?'],
-    tryNote: '여기서는 마우스나 손가락이 퍽이에요. 진짜 게임에서는 카메라가 바닥의 퍽을 따라가요.',
+    tryNote: '체험은 마우스나 손가락으로, 실제 연습은 스틱과 퍽으로 해요.',
     tryDone: '미리 해 보기 끝!',
     tryPts: '점',
     tryLaps: '바퀴',
@@ -57,9 +57,9 @@ export const HUB = {
     howTitle: '준비는 세 걸음',
     howMore: '자세한 준비 방법',
     steps: [
-      ['camera', '카메라 세우기', '휴대폰이나 노트북을 1~1.5m 높이에, 바닥을 내려다보게.'],
+      ['camera', '카메라 세우기', '카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요.'],
       ['area', '바닥 영역 맞추기', '화면에서 플레이할 바닥의 네 모서리를 맞춰요.'],
-      ['circle', '퍽을 원에 3초', '퍽을 가운데 원에 3초 두면 등록 끝. 공이나 병뚜껑도 돼요.'],
+      ['circle', '퍽·스틱을 원에 3초', '퍽, 그다음 스틱 날(테이프)을 가운데 원에 3초씩 두면 등록 끝. 퍽 대신 공이나 병뚜껑도 돼요.'],
     ],
     gamesTitle: '7가지 게임, 6가지 능력',
     gamesText: '게임마다 키워 주는 능력이 달라요. 게임을 마치면 또래와 내 기록을 비교할 수 있어요.',
@@ -85,7 +85,8 @@ export const HUB = {
     topTitle: '나이대별 1위',
     topLive: '실시간',
     topNote: '누가 1위를 깨면 바로 바뀌어요. 보이는 건 별명·등번호·팀뿐이에요.',
-    topEmpty: '아직 없어요',
+    topEmpty: '아직 등록된 기록이 없어요',
+    topLoading: '불러오는 중…', // 읽기 전 (못 읽으면 '—' + topFail)
     // 다섯 나이대가 다 비면 한 줄(topAll), 못 읽으면 topFail, 1위가 바뀌면 화면 읽기 프로그램에 '새 1위', 거른 별명은 topAnon (src/nick-guard.js)
     topAll: '이번 주 1위는 아직 아무도 없어요. 한 판이면 첫 기록이 됩니다.',
     topFail: '지금은 1위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.',
@@ -124,7 +125,7 @@ export const HUB = {
     nav: 'Hockey home',
     title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
     description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
-    eyebrow: 'Hockey stick handling · at home',
+    eyebrow: 'Hockey stickhandling · at home',
     h1: ['Your floor', 'is the rink', '.'],
     lead: 'Move a real puck with your stick and your phone camera follows it. 7 games, free, no sign-up.',
     cta: 'Start playing',
@@ -135,9 +136,9 @@ export const HUB = {
     tryModes: 'Pick a game',
     tryMore: 'more',
     tryBack: 'Back to the skills hexagon',
-    demoWhat: { arcade: 'Dodge the falling red pucks side to side and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the red zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
+    demoWhat: { arcade: 'Move your puck left and right to dodge the red pucks and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the red zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
     tryZero: ['Move your mouse and the puck follows. Give it another go?', 'Keep your finger on the screen and move it. The puck follows. Give it another go?'],
-    tryNote: 'Here your mouse or finger is the puck. In the real game, your camera follows a real puck on the floor.',
+    tryNote: 'Try it with your mouse or finger; real practice is with a stick and puck.',
     tryDone: 'Preview over!',
     tryPts: 'pts',
     tryLaps: 'laps',
@@ -149,9 +150,9 @@ export const HUB = {
     howTitle: 'Set up in three steps',
     howMore: 'Full setup guide',
     steps: [
-      ['camera', 'Stand up the camera', 'Phone or laptop 3–5 ft high, looking down at the floor.'],
-      ['area', 'Fit the floor area', 'Drag the four corners on screen to match the floor you play on.'],
-      ['circle', 'Puck in the circle', 'Hold the puck in the center circle for 3 seconds and it is registered. A ball or bottle cap works too.'],
+      ['camera', 'Position your camera', 'Set a phone or laptop 3–5 ft high so the camera looks down at the floor.'],
+      ['area', 'Mark your practice area', 'Drag the four corners on screen to match the floor you play on.'],
+      ['circle', 'Puck and stick in the circle', 'Hold the puck, then the stick blade (tape), in the center circle for 3 seconds each. A ball or bottle cap works instead of a puck.'],
     ],
     gamesTitle: '7 games, 6 skills',
     gamesText: 'Each game builds a different skill. Finish a game and compare your score with players your age.',
@@ -172,7 +173,8 @@ export const HUB = {
     topTitle: 'No. 1 in each age group',
     topLive: 'Live',
     topNote: 'Changes the moment someone takes the top spot. Only nickname, jersey number and team are shown.',
-    topEmpty: 'Nobody yet',
+    topEmpty: 'No record yet',
+    topLoading: 'Loading…',
     topAll: 'No one has set a record this week yet. One round is all it takes to be first.',
     topFail: 'Couldn’t load the leaders right now. You can still take the challenge.',
     topNew: 'New No. 1',
@@ -208,9 +210,9 @@ export const HUB = {
     nav: 'ホッケーホーム',
     title: 'アイスホッケー自宅練習コラムと無料ハンドリングゲーム | パックドリブルトレーナー',
     description: '自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。',
-    eyebrow: 'アイスホッケー · 自宅でハンドリング練習',
+    eyebrow: 'アイスホッケー · 自宅でパックハンドリング練習',
     h1: ['床があれば、', 'リンク', 'になる。'],
-    lead: 'スティックでパックを動かすと、スマホのカメラが追いかけます。登録なしで7つのゲームを無料で遊べます。',
+    lead: 'スティックでパックを動かすと、スマホのカメラが追いかけます。登録不要。7つのゲームがすべて無料で遊べます。',
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
     safe: ['インストール不要、ブラウザですぐ', 'カメラ映像は基本的にこの端末の中だけで処理します', '詳しく'],
@@ -221,7 +223,7 @@ export const HUB = {
     tryBack: '能力値の六角形に戻る',
     demoWhat: { arcade: '落ちてくる赤いパックを左右によけて、コインを集めます。', obstacle: '四方から飛んでくる赤いパックをよけます。', wide: '左右の端の赤いゾーンへ、順番にパックを運びます。', figure8: '2つのコーンの間を8の字に回って、ゲートを通ります。', quick: 'ボックスの中で、できるだけ速く左右にタッチします。', reaction: '現れたターゲットへ、できるだけ速くパックを運びます。', free: '番号の順にコースを3周します。' },
     tryZero: ['マウスを動かすと、パックがついてきます。もう一度やってみる？', '画面に指をつけたまま動かすと、パックがついてきます。もう一度やってみる？'],
-    tryNote: 'ここではマウスや指がパックの代わり。本番ではカメラが床の本物のパックを追いかけます。',
+    tryNote: 'お試しはマウスや指で、本番の練習はスティックとパックで。',
     tryDone: 'お試し終了！',
     tryPts: '点',
     tryLaps: '周',
@@ -233,9 +235,9 @@ export const HUB = {
     howTitle: '準備は3ステップ',
     howMore: '詳しい準備のしかた',
     steps: [
-      ['camera', 'カメラを立てる', 'スマホやノートパソコンを1〜1.5mの高さに、床を見下ろすように。'],
-      ['area', 'エリアを合わせる', '画面で、プレーする床の四すみを合わせます。'],
-      ['circle', 'パックを円に3秒', 'パックを中央の円に3秒置けば登録完了。ボールやペットボトルのキャップでもOK。'],
+      ['camera', 'カメラを設置する', 'カメラが床を映すように、スマホやノートパソコンを1〜1.5mの高さに置きます。'],
+      ['area', 'エリアを合わせる', '画面上の4つの目印を、練習スペースの四隅に合わせます。'],
+      ['circle', 'パック・スティックを円に3秒', 'パック、次にスティックのブレード（テープ）を中央の円に3秒ずつ置けば登録完了。パックの代わりにボールやペットボトルのキャップでもOK。'],
     ],
     gamesTitle: '7つのゲーム、6つの能力',
     gamesText: 'ゲームごとに伸ばせる能力が違います。ゲームを終えると、同じ年代の人と自分の記録を比べられます。',
@@ -256,7 +258,8 @@ export const HUB = {
     topTitle: '年代別1位',
     topLive: 'ライブ',
     topNote: '誰かが1位を塗り替えると、すぐに変わります。表示されるのはニックネーム・背番号・チームだけです。',
-    topEmpty: 'まだいません',
+    topEmpty: 'まだ記録がありません',
+    topLoading: '読み込み中…',
     topAll: '今週の1位はまだいません。1回のプレーで最初の記録になれます。',
     topFail: '今は1位を読み込めませんでした。チャレンジはそのままできます。',
     topNew: '新しい1位',
@@ -352,7 +355,7 @@ export const NEWS = {
     calendarText: 'A 15-minute practice every Tuesday and Thursday evening, as a calendar reminder (no email, stays on this device)',
     calTitle: '15-minute stickhandling practice',
     follow: 'Follow on Instagram',
-    consent: null, // 영어 화면도 나라별 문구는 ko.consent 의 US·CA·OTHER (영어)와 KR·JP 를 그대로 쓴다
+    consent: null, // 나라별 동의 항목은 ko.consent (그 나라 말 원문)와 CONSENT_TR (화면 언어로 옮긴 것) — consentFor
   },
   ja: {
     title: 'お知らせを受け取る',
@@ -373,8 +376,79 @@ export const NEWS = {
     consent: null,
   },
 };
-/** 나라별 동의 문구: 나라의 말로 (KR=한국어, JP=일본어, 그 밖=영어). 화면 언어와 상관없이 그 나라 법에 맞는 문구 */
-export const consentFor = (country) => NEWS.ko.consent[country] || NEWS.ko.consent.OTHER;
+/** 나라별 동의 문구 원문의 언어 (ko.consent): KR=한국어, JP=일본어, 그 밖=영어 */
+const CONSENT_LANG = { KR: 'ko', JP: 'ja', US: 'en', CA: 'en', OTHER: 'en' };
+/**
+ * 나라별 동의 항목을 다른 화면 언어로 옮긴 것. 항목(무엇에 동의하는지)은 사는 나라의 법을 따르고, 글은 화면 언어로
+ * (한국에 사는 영어·일본어 사용자도 읽을 수 있게, 2026-12-06 리뷰). 원문(ko.consent)을 고치면 여기도 같이 고치고 CONSENT_VER 를 올린다
+ */
+const CONSENT_TR = {
+  KR: {
+    en: [
+      ['privacy', '[Required] Consent to the collection and use of personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (weekly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe (re-confirmed every 2 years). You may refuse, but then you cannot receive updates.'],
+      ['marketing', '[Required] I agree to receive advertising emails (including events and local clinic offers). Every email has an unsubscribe link.'],
+      ['age', '[Required] I am 14 or older. Children under 14: please have a parent or guardian sign up with their own email.'],
+    ],
+    ja: [
+      ['privacy', '[必須] 個人情報の収集・利用に同意します — 項目：メールアドレス・国・言語／目的：パックドリブルトレーナーのお知らせ（今週のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保有期間：配信停止まで（2年ごとに再確認）。同意しないこともできますが、その場合はお知らせを受け取れません。'],
+      ['marketing', '[必須] 広告を含むメール（イベント・地域の講習会の案内を含む）の受信に同意します。各メールに配信停止リンクがあります。'],
+      ['age', '[必須] 14歳以上です。14歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
+    ],
+  },
+  JP: {
+    ko: [
+      ['privacy', '[필수] 개인정보 취급에 동의합니다 — 항목: 이메일, 나라, 언어 · 이용 목적: 퍽 드리블 트레이너 소식(주간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 발송 · 보관 기간: 수신을 끊을 때까지'],
+      ['marketing', '[필수] 광고·홍보가 담긴 이메일(이벤트·지역 특강 안내 등) 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 끊을 수 있어요.'],
+      ['age', '[필수] 16세 이상입니다. 16세 미만은 보호자가 보호자 이메일로 신청해 주세요.'],
+    ],
+    en: [
+      ['privacy', '[Required] I agree to the handling of my personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (weekly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe'],
+      ['marketing', '[Required] I agree to receive emails that include advertising (such as events and local clinic offers). I can stop them at any time from the unsubscribe link in each email.'],
+      ['age', '[Required] I am 16 or older. Under 16: please have a parent or guardian sign up with their own email.'],
+    ],
+  },
+  US: {
+    ko: [
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
+      ['marketing', '[필수] 네, 소식·주간 챌린지·지역 하키 혜택을 이메일로 받겠습니다. 어느 메일에서든 언제든 구독을 해지할 수 있어요.'],
+      ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
+    ],
+    ja: [
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
+      ['marketing', '[必須] はい、お知らせ・今週のチャレンジ・地域のホッケー特典をメールで受け取ります。どのメールからでも、いつでも配信を停止できます。'],
+      ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
+    ],
+  },
+  CA: {
+    ko: [
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너(ochodoit)가 내 이메일·나라·언어를 저장하는 데 동의합니다. 연락처는 개인정보 처리방침에 있어요.'],
+      ['marketing', '[필수] 네, 퍽 드리블 트레이너(ochodoit)가 보내는 소식·주간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 동의를 철회할 수 있어요.'],
+      ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
+    ],
+    ja: [
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナー（ochodoit）がメールアドレス・国・言語を保存することに同意します。連絡先はプライバシーポリシーに記載しています。'],
+      ['marketing', '[必須] はい、パックドリブルトレーナー（ochodoit）からのお知らせ・今週のチャレンジ・地域のホッケー特典のメール受信に同意します。各メールの配信停止リンクから、いつでも同意を取り消せます。'],
+      ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
+    ],
+  },
+  OTHER: {
+    ko: [
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
+      ['marketing', '[필수] 네, 소식·주간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 언제든 구독을 해지할 수 있어요.'],
+      ['age', '[필수] 16세 이상이거나, 내 이메일로 신청하는 보호자입니다.'],
+    ],
+    ja: [
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
+      ['marketing', '[必須] はい、お知らせ・今週のチャレンジ・地域のホッケー特典のメール受信に同意します。いつでも配信を停止できます。'],
+      ['age', '[必須] 16歳以上、または自分のメールアドレスで登録する保護者です。'],
+    ],
+  },
+};
+/** 나라별 동의 문구 (항목은 그 나라 법, 글은 화면 언어 lang). 화면 언어가 원문 언어면 원문 그대로 */
+export const consentFor = (country, lang) => {
+  const cc = NEWS.ko.consent[country] ? country : 'OTHER';
+  return lang === CONSENT_LANG[cc] ? NEWS.ko.consent[cc] : CONSENT_TR[cc][lang];
+};
 
 /** 칼럼 목록 페이지 */
 export const COLUMNS_PAGE = {

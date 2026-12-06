@@ -35,7 +35,10 @@ export const weekKey = (modeId) => rankKey(modeId, 60, false, 'normal');
 export const whoOf = (d, anon) => `${shownNick(String(d.nick || '').slice(0, 12), anon)}${Number.isInteger(d.number) ? ` #${d.number}` : ''}`;
 
 export async function watchWeekTop(root, modeId) {
-  if (!firebaseConfig) return;
+  if (!firebaseConfig) { // 순위를 읽을 곳이 없으면 '불러오는 중'에 멈추지 않게 '—'
+    root.querySelectorAll('li.is-loading').forEach((li) => { li.querySelector('[data-nick]').textContent = '—'; li.classList.remove('is-loading'); });
+    return;
+  }
   const key = weekKey(modeId);
   const rows = new Map([...root.querySelectorAll('[data-top]')].map((li) => [li.dataset.top, li]));
   const { F, db } = await hubDb();
@@ -55,6 +58,7 @@ export async function watchWeekTop(root, modeId) {
     const li = rows.get(group);
     if (!li) return;
     const nick = li.querySelector('[data-nick]'), team = li.querySelector('[data-team]'), score = li.querySelector('[data-score]');
+    li.classList.remove('is-loading');
     li.classList.toggle('is-empty', !d);
     if (!d) { nick.textContent = root.dataset.empty; team.textContent = ''; score.textContent = ''; shown.set(group, ''); return; }
     const sig = `${d.uid}|${d.score}`;
@@ -74,7 +78,11 @@ export async function watchWeekTop(root, modeId) {
     subs = [...rows.keys()].map((g) => F.onSnapshot(
       F.query(col, F.where('ags', '>=', rankIdx(g, 0)), F.where('ags', '<=', rankIdx(g, SCORE_MAX)), F.orderBy('ags', 'desc'), F.limit(1)),
       (snap) => { show(g, snap.empty ? null : snap.docs[0].data()); $('[data-top-fail]').hidden = true; settle(); },
-      () => { $('[data-live]').hidden = true; $('[data-top-fail]').hidden = false; }, // 읽지 못하면 '—' 그대로 + 한 줄 안내 (도전하기는 그대로)
+      () => { // 읽지 못하면 '불러오는 중' 칸을 '—' 로 + 한 줄 안내 (도전하기는 그대로)
+        $('[data-live]').hidden = true; $('[data-top-fail]').hidden = false;
+        root.querySelectorAll('li.is-loading [data-nick]').forEach((n) => { n.textContent = '—'; });
+        root.querySelectorAll('li.is-loading').forEach((li) => li.classList.remove('is-loading'));
+      },
     ));
   };
   const stop = () => { subs.forEach((un) => un()); subs = []; };

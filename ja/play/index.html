@@ -72,7 +72,7 @@
         </div>
         <!-- 준비 안내와 시작 단추를 먼저: 무엇을 준비하나 → 카메라 켜기 → 가입 없이 → 영상 처리 → 카메라 없이 체험 -->
         <section class="ready" aria-labelledby="ready-h">
-          <h2 id="ready-h" class="ready-h">カメラにパックが映るように準備しましょう</h2>
+          <h2 id="ready-h" class="ready-h">カメラで練習スペースを映してください</h2>
           <p class="ready-sub">スマホやノートパソコンを立てて、パックを動かす床を映してください。</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 주 챌린지·칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
@@ -80,7 +80,7 @@
             <span id="challenge-sub"></span>
           </div>
           <button id="btn-camera" class="btn btn-primary btn-big">カメラをオンにしてはじめる</button>
-          <p class="ready-free">登録なしで7つのゲームを遊べます。</p>
+          <p class="ready-free">登録不要。7つのゲームがすべて無料で遊べます。</p>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
@@ -358,7 +358,7 @@
             <button type="button" id="btn-mode-settings" class="btn btn-ghost">設定</button>
             <button class="btn btn-ghost btn-close" data-close="panel-mode">閉じる</button>
           </div></header>
-        <p class="pick-hint"><b class="pick-main">遊びたいゲームを押してください</b> <span id="mode-pick-hint" class="muted">パックで選ぶときは、カードの真ん中に2秒</span></p>
+        <p class="pick-hint"><b class="pick-main">遊びたいゲームを押してください</b> <span id="mode-pick-hint" class="muted hidden">パックで選ぶときは、カードの真ん中に2秒</span></p>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
         <p class="muted rank-note">ランキングは時間・難易度ごとに別々（8の字・リアクションターゲット・フリー練習は、かんたんなほどターゲットが大きくなります）</p>

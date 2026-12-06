@@ -123,7 +123,9 @@ html:lang(ja) .h-title { font-size: clamp(42px, 6vw, 80px); }
 .h-try-back:hover { background: var(--yellow); }
 .h-try-what { margin: 16px 0 0; min-height: 4.6em; }
 .h-try-what b { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.55; color: rgba(244, 241, 234, 0.9); }
-.h-try-what small { display: block; margin-top: 6px; font-size: 13px; line-height: 1.55; color: rgba(244, 241, 234, 0.68); }
+.h-try-what small { display: block; margin-top: 6px; font-size: 14px; line-height: 1.55; color: rgba(244, 241, 234, 0.86); }
+/* 이번 주 1위: 읽기 전 '불러오는 중' 은 옅게 (기록 없음 '아직 기록이 없어요' 와 구별) */
+.h-top-list li.is-loading [data-nick] { opacity: 0.55; font-weight: 600; }
 
 /* ---- 공통: 종이색 구간의 제목 ---- */
 .h-h2 { font-family: var(--hd); font-weight: 800; font-size: clamp(34px, 4.8vw, 58px); line-height: 1.04; letter-spacing: -0.04em; margin: 0; text-wrap: balance; }

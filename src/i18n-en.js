@@ -5,7 +5,7 @@ export const EN = {
   // ---------- 첫 화면 ----------
   '퍽 드리블 트레이너': 'Puck Dribble Trainer',
   '스틱과 퍽 일러스트': 'Stick and puck illustration',
-  '카메라에 퍽이 보이게 준비해 주세요': 'Get the puck where the camera can see it',
+  '카메라가 연습할 바닥을 비추게 해 주세요': 'Point your camera at your practice area',
   '휴대폰이나 노트북을 세우고, 퍽을 움직일 바닥을 비춰 주세요.': 'Stand up your phone or laptop and point it at the floor where you will move the puck.',
   '가입 없이 7가지 게임을 할 수 있어요.': 'Play all 7 games without signing up.',
   '카메라 영상은 기본적으로 이 기기에서만 처리해요': 'Your camera video is processed on this device by default',

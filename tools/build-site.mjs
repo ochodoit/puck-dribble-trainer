@@ -22,7 +22,7 @@ const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icon
 const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 /** 머리 메뉴의 칼럼·게임 이름 */
 const COLUMNS_NAV = { ko: '칼럼', en: 'Articles', ja: 'コラム' }; // 영어: 사용 가이드(Setup guide)와 헷갈리지 않게
-const PLAY_NAV = { ko: '게임 하기', en: 'Play', ja: 'ゲーム' };
+const PLAY_NAV = { ko: '게임 시작', en: 'Play', ja: 'ゲーム' }; // ko: 옆 '7가지 게임'(소개 페이지)과 구별되게 실행은 '게임 시작' (2026-12-06 리뷰)
 /** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
 const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
 /** 가격 표시 통화 (무료라 0 이지만 검색엔진이 지역에 맞게 읽도록) */
@@ -193,6 +193,10 @@ async function localGame(koHtml, lang) {
 const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'";
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,700..900&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&family=Poppins:wght@400;500;600&display=swap';
 
+/** 다른 페이지에서 바로 가는 표의 줄: 개인정보 처리방침의 '소식 받기' 줄 = #email (구독 양식의 개인정보 링크가 여기로) */
+const ROW_IDS = [[/^(소식 받기|Email updates|お知らせメール)/, 'email']];
+const rowId = (label) => { const hit = ROW_IDS.find(([re]) => re.test(String(label))); return hit ? ` id="${hit[1]}"` : ''; };
+
 function block(b) {
   if (typeof b === 'string') return `<p>${md(b)}</p>`;
   const [tag, items] = b;
@@ -200,7 +204,7 @@ function block(b) {
   if (tag === 'table') {
     const { caption, head, rows } = items;
     // 칸마다 data-label(머리글): 좁은 화면에서는 줄마다 카드로 쌓고 칸 앞에 머리글을 붙여 읽는다 (pages.css)
-    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td data-label="${esc(plain(head[i]))}">${md(x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${rowId(r[0])}>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td data-label="${esc(plain(head[i]))}">${md(x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   if (tag === 'h3') return `<h3>${md(items)}</h3>`;
   if (tag === 'tip') return `<p class="tip">${md(items)}</p>`;
@@ -328,6 +332,8 @@ function contentPage(lang, page) {
     for (const [q, , n] of p.quick) if (!p.faq?.[n - 1]) throw new Error(`${page.slug} ${lang}: quick '${q}' 의 faq ${n}번 질문이 없음`);
     parts.splice(2, 0, `    <ul class="faq-quick">${p.quick.map(([q, a, n]) => `<li><a href="#q${n}"><b>${esc(q)}</b><span>${esc(a)}</span></a></li>`).join('')}</ul>`);
   }
+  // 허브 첫 화면의 카메라 안내 '자세히'는 FAQ 5번(카메라 영상 질문, #q5)으로 바로 간다 (src: build-hub.mjs h-safe) — 순서가 바뀌면 알린다
+  if (page.slug === 'faq' && !/카메라 영상|camera video|カメラ映像/.test(p.faq?.[4]?.[0] || '')) throw new Error(`faq ${lang}: 5번 질문이 카메라 영상 질문이 아님 (허브 '자세히' 링크 #q5)`);
   if (p.faq) parts.push('    <div class="faq">' + p.faq.map(([q, a], i) => `<section class="qa" id="q${i + 1}"><h2>${esc(q)}</h2><p>${md(answer(lang, a))}</p></section>`).join('') + '</div>');
   parts.push(`    <p class="cta"><a class="btn" href="${pathOf(lang, 'play')}">${esc(u.start)}</a></p>`);
   const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page) });

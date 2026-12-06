@@ -15,7 +15,7 @@
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
 ## The 7 games
-- **Arcade** (아케이드): Dodge the falling red pucks side to side and collect coins. Every change of direction (a touch) scores. 1, 3 or 5 minutes. Trains: Side-to-side stickhandling · seeing the play while handling the puck · quick decisions.
+- **Arcade** (아케이드): Move your puck left and right to dodge the red pucks and collect coins. Every change of direction (a touch) scores. 1, 3 or 5 minutes. Trains: Side-to-side stickhandling · seeing the play while handling the puck · quick decisions.
 - **Dodge** (퍽 피하기): Avoid red pucks flying in from all four sides. More come as time goes on. Trains: 360° puck control · stops and changes of direction · reading danger.
 - **Wide Dribble** (와이드 드리블): Three drills in a row that take the puck all the way to each side. A touch counts when the puck enters a red zone drawn on your floor. Trains: Wide stickhandling · reach · rhythm.
 - **Figure 8** (8자 드리블): Take the puck through the gates in a figure 8 around two cones. You pick the first cone and the direction. Trains: Forehand–backhand transitions · protecting the puck · keeping control through turns.
@@ -36,7 +36,7 @@
 - [아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴](https://puck-trainer.com/columns/stickhandling-practice-at-home/) (ko, KR)
 - [아이스하키 지상훈련, 유소년은 이렇게: 나이별 핵심과 30분 구성 예시](https://puck-trainer.com/columns/off-ice-training-youth-hockey/) (ko, KR)
 - [아이스하키 스틱 길이·플렉스 고르는 법: 어린이 사이즈표와 레프트·라이트](https://puck-trainer.com/columns/youth-hockey-stick-size/) (ko, KR)
-- [아이 아이스하키 어디서 배우나: 우리 동네 링크·클럽 찾는 법](https://puck-trainer.com/columns/where-to-learn-ice-hockey-kids/) (ko, KR)
+- [우리 아이, 아이스하키 어디서 배울까? 우리 동네 링크·클럽 찾는 법](https://puck-trainer.com/columns/where-to-learn-ice-hockey-kids/) (ko, KR)
 - [아이스하키 몇 살에 시작? 4살·7살·초5, 늦었을까](https://puck-trainer.com/columns/ice-hockey-starting-age/) (ko, KR)
 - [아이스하키 비용, 어디에 얼마나 드나: 월회비·장비·레슨·대관·원정](https://puck-trainer.com/columns/youth-ice-hockey-cost/) (ko, KR)
 - [Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat](https://puck-trainer.com/en/columns/stick-handling-drills-at-home/) (en, US,CA)
@@ -47,7 +47,7 @@
 - [My Kid Didn’t Make the Hockey Team: What to Say, What It Means, What’s Next](https://puck-trainer.com/en/columns/my-kid-didnt-make-the-hockey-team/) (en, US,CA)
 - [Is My Kid Where They’re Supposed to Be? Hockey Skills by Age, 8U to 14U](https://puck-trainer.com/en/columns/youth-hockey-skills-by-age/) (en, US,CA)
 - [自宅でできるアイスホッケーのハンドリング練習メニュー](https://puck-trainer.com/ja/columns/rikujo-handling-menu/) (ja, JP)
-- [子供のアイスホッケースティック、長さと選び方の目安](https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/) (ja, JP)
+- [子どものアイスホッケースティック、長さと選び方の目安](https://puck-trainer.com/ja/columns/stick-nagasa-kodomo/) (ja, JP)
 - [氷上時間が少ないときのアイスホッケー練習計画](https://puck-trainer.com/ja/columns/rikutore-renshu-keikaku/) (ja, JP)
 - [中学からのアイスホッケー、全中の終了と部活動の地域移行で何が変わる？](https://puck-trainer.com/ja/columns/chugaku-zenchu-chiiki-ikou/) (ja, JP)
 - [子どものアイスホッケー、費用はいくら？月謝・リンク代・遠征費・防具の内訳](https://puck-trainer.com/ja/columns/hiyou-kodomo/) (ja, JP)

@@ -108,6 +108,9 @@ let community = null;   // 커뮤니티 화면 (initCommunity 반환값)
 const autoCal = new AutoCalibrator(3);
 // init() 안에서 바로 쓰므로 init() 호출보다 위에 둔다 (const는 선언 전에 못 씀)
 const INVITE_KEY = 'puck-trainer.invite.v1';
+// 게임 고르기 안내 (renderModeList -> paintPickHint 가 init() 안에서 쓴다)
+const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
+const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
 // 설정 창의 슬라이더 (바닥 밝기·채도는 뺐다: 영역을 네 모서리로 정한 뒤로는 인식에 쓰이지 않는다)
 const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'puckTransparency'];
 
@@ -2395,17 +2398,23 @@ function updateResultChoice(dt) {
  * (결과 화면에서 퍽을 오른쪽에 둔 채 넘어왔을 때 엉뚱한 카드가 바로 선택되는 것을 방지).
  * 시작 준비 직후(modeNeedCenter)에는 퍽을 가운데 칸(퍽 대기)에 한 번 둔 뒤에야 고른다 (가운데 칸이 빨갛게 표시되고 안내가 바뀜)
  */
-const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
-const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
+/**
+ * 모드 창 제목 옆 '퍽으로 고를 때는…' 안내: 카메라로 퍽을 보고 있을 때만. 카메라 없이 체험(마우스·손가락)·카메라 켜기 전에는
+ * '해 보고 싶은 게임을 누르세요' 한 줄만 (첫 체험에서 퍽을 꺼내야 하나 헷갈리지 않게, 2026-12-06 리뷰). 창을 열 때도 바로 맞춘다
+ */
+function paintPickHint() {
+  const hintEl = $('#mode-pick-hint');
+  hintEl.classList.toggle('hidden', !settings.autoStart || !!app.mouseMode || !app.started);
+  const hintKey = app.modeNeedCenter ? 'center' : 'card';
+  if (hintEl.dataset.k !== hintKey) { hintEl.dataset.k = hintKey; hintEl.textContent = app.modeNeedCenter ? PICK_HINT_CENTER : PICK_HINT; }
+}
 function updateModeChoice(dt) {
   const c = app.calib; c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset();
   $('#btn-replace-puck').classList.add('hidden');
   const cursor = $('#mode-cursor');
   const enabled = settings.autoStart;
-  const hintEl = $('#mode-pick-hint'), waitCell = $('#mode-list .mode-wait');
-  hintEl.classList.toggle('hidden', !enabled || !!app.mouseMode); // 마우스·손가락으로 할 때는 누르면 되니 퍽으로 고르는 안내는 숨김
-  const hintKey = app.modeNeedCenter ? 'center' : 'card';
-  if (hintEl.dataset.k !== hintKey) { hintEl.dataset.k = hintKey; hintEl.textContent = app.modeNeedCenter ? PICK_HINT_CENTER : PICK_HINT; }
+  const waitCell = $('#mode-list .mode-wait');
+  paintPickHint();
   waitCell?.classList.toggle('need', enabled && !!app.modeNeedCenter);
   if (!app.modePick) app.modePick = { key: null, hold: 0, tick: -1, armAt: performance.now() + 800, blocked: undefined };
   const mp = app.modePick;
@@ -3302,6 +3311,7 @@ function timeLabel(m, seconds) {
 
 function renderModeList() {
   const scores = loadScores();
+  paintPickHint();
   els.modeList.innerHTML = '';
   $$('#time-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.min) === settings.playMinutes));
   $$('#level-seg button').forEach((b) => b.classList.toggle('active', b.dataset.level === settings.difficulty));

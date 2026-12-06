@@ -41,19 +41,22 @@ export function buildHub(h) {
   const colPath = (c) => pathOf(c.lang, `columns/${c.slug}`);
   const dateText = (lang, d) => { const [y, m, dd] = d.split('-').map(Number); return lang === 'en' ? new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : lang === 'ja' ? `${y}年${m}月${dd}日` : `${y}년 ${m}월 ${dd}일`; };
   const textOf = (c) => { const out = []; const walk = (v) => { if (typeof v === 'string') out.push(plain(v)); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; walk([c.lead, c.sections, c.faq]); return out.join(' '); };
+  // 칼럼 날짜 줄: 읽는 시간임을 밝힌다 (훈련 시간도 분으로 쓰는 사이트라, 2026-12-06 리뷰)
+  const metaDate = (lang, d) => (lang === 'en' ? `Updated ${d}` : lang === 'ja' ? `${d}更新` : `${d} 업데이트`);
+  const metaRead = (lang, n) => (lang === 'en' ? `${n} min read` : lang === 'ja' ? `${n}分で読めます` : `읽는 데 ${n}분`);
   const readMin = (c) => { const t = textOf(c); return Math.max(2, Math.round(c.lang === 'en' ? t.split(/\s+/).length / 220 : t.replace(/\s/g, '').length / 550)); };
   for (const c of COLUMNS) articles.push({ path: colPath(c), lang: c.lang, market: c.market, title: c.h1, description: c.description, published: c.published, updated: c.updated || c.published });
 
-  // ---- 소식 받기 폼 (나라별 동의 문구는 그 나라 법에 맞춘 것, src/hub.js 가 고른 나라의 칸만 보인다) ----
+  // ---- 소식 받기 폼: 사는 나라가 동의 항목(그 나라 법)을, 화면 언어가 글의 언어를 정한다. src/hub.js 가 고른 나라의 칸만 보인다 ----
   const newsForm = (lang, source, topic = 'news') => {
     const n = NEWS[lang], def = { ko: 'KR', en: 'US', ja: 'JP' }[lang];
-    // 나라별 동의 문구는 그 나라 말 그대로 (법에 맞춘 문구라 번역하지 않음: lang·data-ugc)
-    const consent = NEWS_COUNTRIES.map((cc) => `<fieldset class="consent" data-country="${cc}" lang="${{ KR: 'ko', JP: 'ja' }[cc] || 'en'}" data-ugc${cc === def ? '' : ' hidden'}><legend class="sr">${esc(n.countries[cc])}</legend>${consentFor(cc).map(([k, t]) => `<label class="check"><input type="checkbox" name="${k}" value="1" required /><span>${esc(t)}</span></label>`).join('')}</fieldset>`).join('');
+    // 한국에 사는 영어·일본어 사용자도 읽을 수 있게: 한국 동의 항목도 영어 화면에선 영어로 (2026-12-06)
+    const consent = NEWS_COUNTRIES.map((cc) => `<fieldset class="consent" data-country="${cc}"${cc === def ? '' : ' hidden'}><legend class="sr">${esc(n.countries[cc])}</legend>${consentFor(cc, lang).map(([k, t]) => `<label class="check"><input type="checkbox" name="${k}" value="1" required /><span>${esc(t)}</span></label>`).join('')}</fieldset>`).join('');
     return `<form class="news-form" data-news data-source="${source}" data-topic="${topic}" data-lang="${lang}" data-ver="${CONSENT_VER}" novalidate>
         <div class="news-row"><label>${esc(n.email)}<input type="email" name="email" autocomplete="email" maxlength="120" required /></label>
         <label>${esc(n.country)}<select name="country">${NEWS_COUNTRIES.map((cc) => `<option value="${cc}"${cc === def ? ' selected' : ''}>${esc(n.countries[cc])}</option>`).join('')}</select></label></div>
         ${consent}
-        <p class="privacy-link"><a href="${pathOf(lang, 'privacy')}">${esc({ ko: '개인정보 처리방침의 소식 받기 항목', en: 'Privacy policy: email updates', ja: 'プライバシーポリシー（お知らせメール）' }[lang])}</a></p>
+        <p class="privacy-link"><a href="${pathOf(lang, 'privacy')}#email">${esc({ ko: '개인정보 처리방침의 소식 받기 항목', en: 'Privacy policy: email updates', ja: 'プライバシーポリシー（お知らせメール）' }[lang])}</a></p>
         <button type="submit" class="btn">${esc(n.submit)}</button>
         <p class="news-done" hidden>${esc(n.done)}</p>
         <p class="news-error" hidden>${esc(n.error)}</p>
@@ -73,7 +76,7 @@ export function buildHub(h) {
     </section>`;
   };
   const columnCards = (lang, list) => list.length
-    ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ul>`
+    ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
   // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 주 → 읽을거리 → 처음 분위기로 마무리) ----
@@ -143,7 +146,7 @@ export function buildHub(h) {
           <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
           <p class="h-lead">${esc(u.lead)}</p>
           <p class="h-cta"><a class="h-btn" data-cta="hero" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
-          <p class="h-safe"><b>${esc(u.safe[0])}</b><span aria-hidden="true"> · </span>${esc(u.safe[1])}<span aria-hidden="true">&nbsp;·&nbsp;</span><a href="${pathOf(lang, 'faq')}">${esc(u.safe[2])}</a></p>
+          <p class="h-safe"><b>${esc(u.safe[0])}</b><span aria-hidden="true"> · </span>${esc(u.safe[1])}<span aria-hidden="true">&nbsp;·&nbsp;</span><a href="${pathOf(lang, 'faq')}#q5">${esc(u.safe[2])}</a></p>
         </div>
         ${screen ? `<figure class="h-try h-film"><div class="h-screen">${screen}</div><figcaption class="h-film-cap">${esc(u.filmCap)}</figcaption></figure>` : tryBox}
       </div>
@@ -168,10 +171,12 @@ export function buildHub(h) {
     </section>
     <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
-        <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name>${esc(weekNames[WEEKLY_MODES[0]])}</span></h2>
-        <p class="h-week-time" data-week-time>${esc(u.weekTime[WEEKLY_MODES[0]])}</p></div>
+        <!-- 이번 주 게임은 방문자의 날짜로 src/hub.js 가 고른다. 그 전에는 제목만 ('이번 주 챌린지'): 첫 게임(아케이드)을 잠깐 보였다가
+             다른 게임으로 바뀌지 않게, 게임 이름·시간·도전 링크는 정해진 뒤 한꺼번에 보인다 (2026-12-06 리뷰) -->
+        <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name></span></h2>
+        <p class="h-week-time" data-week-time hidden></p></div>
         <div><p class="h-week-text">${esc(u.weekText)}</p>
-        <p><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}?ch=${WEEKLY_MODES[0]}.60.normal">${esc(u.weekCta)} →</a></p></div>
+        <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
         <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
@@ -179,7 +184,7 @@ export function buildHub(h) {
           <p class="h-top-all" data-top-all hidden>${esc(u.topAll)}</p>
           <p class="h-top-fail" data-top-fail hidden>${esc(u.topFail)}</p>
           <p class="h-sr" data-top-say aria-live="polite"></p>
-          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li data-top="${g}" data-age="${esc(`${g} ${age}`)}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>—</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
+          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li class="is-loading" data-top="${g}" data-age="${esc(`${g} ${age}`)}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>${esc(u.topLoading)}</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
         </div>
         <div class="h-teams" id="teams" data-teams data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
           <div class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3><small>${esc(u.teamNote)}</small></div>
@@ -254,24 +259,30 @@ ${localBlock(lang)}`;
   for (const c of COLUMNS) {
     const lang = c.lang, p = COLUMNS_PAGE[lang], path = colPath(c);
     const ids = c.sections.map((s, i) => `s${i + 1}`);
-    const others = byLang[lang].filter((x) => x.slug !== c.slug).slice(0, 3);
+    // 관련 글: 글이 고른 것(related, 예: 위로가 먼저인 부모 글은 다른 부모 글) 먼저, 나머지는 목록 순서
+    const picked = (c.related || []).map((s) => byLang[lang].find((x) => x.slug === s)).filter(Boolean);
+    const others = [...picked, ...byLang[lang].filter((x) => x.slug !== c.slug && !picked.includes(x))].slice(0, 3);
     const game = c.game ? GAMES.find((g) => g.id === c.game) : null;
     if (c.jump && !(c.jump[0] >= 1 && c.jump[0] <= c.sections.length)) throw new Error(`칼럼 ${c.slug}: jump 섹션 번호가 없음`);
+    for (const s of c.related || []) if (!byLang[lang].some((x) => x.slug === s)) throw new Error(`칼럼 ${c.slug}: related ${s} 없음`);
+    const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b> — ${esc(game[lang].skills)}</p>` : '';
+    const ctaBlock = `<aside class="col-cta">${ctaHead}<p><a class="btn" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(c.cta || p.cta)}</a></p></aside>`;
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
-    <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(p.updated)} ${esc(dateText(lang, c.updated || c.published))}</time> · ${lang === 'en' ? `${readMin(c)} ${esc(p.read)}` : lang === 'ja' ? `${readMin(c)}${esc(p.read)}` : `${readMin(c)}${esc(p.read)}`}</p>
-    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
+    <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(metaDate(lang, dateText(lang, c.updated || c.published)))}</time> · ${esc(metaRead(lang, readMin(c)))}</p>
     ${c.jump ? `<p class="col-jump"><a href="#s${c.jump[0]}">${esc(c.jump[1])} ↓</a></p>` : ''}
+    <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
     <nav class="col-toc" aria-label="${esc(p.toc)}"><p>${esc(p.toc)}</p><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></nav>
 ${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b) => `    ${block(b)}`).join('\n')}</section>`).join('\n')}
-    ${game ? `<aside class="col-cta"><p><b>${esc(game[lang].name)}</b> — ${esc(game[lang].skills)}</p><p><a class="btn" href="${pathOf(lang, 'play')}?ch=${game.id}.60.normal">${esc(c.cta || p.cta)}</a></p></aside>` : `<aside class="col-cta"><p><a class="btn" href="${pathOf(lang, 'play')}">${esc(c.cta || p.cta)}</a></p></aside>`}
+    ${c.ctaAfter ? '' : ctaBlock}
     ${c.faq?.length ? `<section id="faq" class="faq"><h2>${esc(p.faq)}</h2>${c.faq.map(([q, a]) => `<section class="qa"><h3>${esc(q)}</h3><p>${md(a)}</p></section>`).join('')}</section>` : ''}
     <section class="sources"><h2>${esc(p.sources)}</h2><ol>${c.sources.map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener" target="_blank">${esc(n)}</a></li>`).join('')}</ol></section>
     </article>
     ${others.length ? `<section class="related"><h2>${esc(p.related)}</h2>${columnCards(lang, others)}</section>` : ''}
+    ${c.ctaAfter ? ctaBlock : ''}
     <section class="hub-news" id="news"><h2>${esc(NEWS[lang].title)}</h2><p>${esc(NEWS[lang].text)}</p>${newsForm(lang, 'column')}</section>
 ${localBlock(lang)}`;
     const ld = { '@context': 'https://schema.org', '@graph': [ORG,

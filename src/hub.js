@@ -122,17 +122,20 @@ export function isoWeek(d = new Date()) {
 function initWeek(root) {
   const modes = root.dataset.modes.split(','), names = JSON.parse(root.dataset.names || '{}');
   const id = modes[isoWeek() % modes.length];
+  // 게임 이름·시간·도전 링크를 한꺼번에 (정적 HTML 에는 제목만 — 처음에 다른 게임이 잠깐 보이지 않게)
   root.querySelector('[data-week-name]').textContent = names[id] || id;
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;
   const time = root.querySelector('[data-week-time]'), times = JSON.parse(root.dataset.times || '{}');
-  if (time && times[id]) time.textContent = times[id];
+  if (time && times[id]) { time.textContent = times[id]; time.hidden = false; }
+  const go = root.querySelector('[data-week-go]');
+  if (go) go.hidden = false;
   // 나이대별 1위 (실시간) + 이번 달 팀 순위: 노란 띠가 화면 가까이 오면 그때 Firestore 를 불러 읽는다 (안 내려 보면 읽기 0건)
   const top = root.querySelector('[data-week-top]'), teams = root.querySelector('[data-teams]');
   if (top && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      const topFail = () => { top.querySelector('[data-top-fail]').hidden = false; };
+      const topFail = () => { top.querySelector('[data-top-fail]').hidden = false; markTopFail(top); };
       const teamFail = () => { if (!teams) return; teams.querySelector('[data-teams-fail]').hidden = false; teams.removeAttribute('aria-busy'); };
       import('./week-top.js').then((m) => {
         m.watchWeekTop(top, id).catch(topFail);
@@ -141,6 +144,12 @@ function initWeek(root) {
     }, { rootMargin: '300px' });
     io.observe(top);
   }
+}
+
+/** 나이대별 1위를 못 읽었을 때: 아직 '불러오는 중'인 칸은 '—' 로 ('아직 등록된 기록이 없어요'와 헷갈리지 않게) */
+export function markTopFail(top) {
+  top.querySelectorAll('li.is-loading [data-nick]').forEach((n) => { n.textContent = '—'; });
+  top.querySelectorAll('li.is-loading').forEach((li) => li.classList.remove('is-loading'));
 }
 
 // ---------- 캘린더 (.ics) ----------

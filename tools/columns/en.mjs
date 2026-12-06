@@ -9,6 +9,7 @@ export const COLUMNS = [
     keywords: ['stick handling drills at home', 'stickhandling drills at home', 'stickhandling drills off ice', 'how to get better at stickhandling', 'puck handling drills at home'],
     title: 'Stick Handling Drills at Home: A 15-Minute Daily Routine',
     description: 'Stick handling drills at home that carry over to the ice: a 15-minute routine with a ball or puck, the gear and surface you need, and how to progress.',
+    cardText: 'A 15-minute routine with a ball or puck that carries over to the ice, plus the surface you need.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat',
     jump: [4, 'Jump to the 15-minute routine'],
     lead: 'The best stick handling drills at home are short, focused and done almost every day: soft-hands touches, wide reaches, figure 8s and an obstacle weave, with your head up as often as you can manage. A USA Hockey American Development Model (ADM) article puts it plainly: players can see big gains with as little as 15–20 minutes a day of focused practice. Below is a routine that fits that window, the setup you need, and the mistakes that waste your reps.',
@@ -111,6 +112,7 @@ export const COLUMNS = [
     keywords: ['off ice hockey training for kids', 'hockey drills for kids at home', 'hockey training at home for kids', 'dryland hockey training', 'stickhandling drills for kids'],
     title: 'Off-Ice Hockey Training for Kids at Home: A Parent’s Guide',
     description: 'Off-ice hockey training for kids at home: a safe setup, stickhandling and dryland drills from USA Hockey and Hockey Canada material, and how often to do them.',
+    cardText: 'A safe home setup, drills from USA Hockey and Hockey Canada material, and how often to do them.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'Off-Ice Hockey Training for Kids at Home: Setup, Drills and How Often',
     lead: 'Off-ice hockey training for kids works best as short, playful sessions that mix stickhandling with simple movement skills — not as a scaled-down adult workout. Hockey Canada’s at-home series suggests doing skill work off the ice every second day, with a warm-up and cool-down in every session, and USA Hockey’s 10U/12U dryland plan pairs stickhandling with balance, jumping and agility. Here is how to set that up safely at home.',
     answer: 'For kids, off-ice hockey training at home should be short, fun sessions — stickhandling with a ball plus balance, jumping and agility games — done about every second day on a safe, non-slippery floor, with a warm-up and cool-down each time.',
@@ -213,6 +215,7 @@ export const COLUMNS = [
     keywords: ['how to stickhandle with your head up', 'heads up stickhandling', 'stickhandling with head up', 'how to get better at stickhandling', 'stick handling game'],
     title: 'How to Stickhandle With Your Head Up: Drills That Build Feel',
     description: 'How to stickhandle with your head up: build feel on the blade first, then use peripheral vision. A step-by-step progression with drills you can do at home.',
+    cardText: 'Build feel on the blade first, then use your peripheral vision, step by step with drills for home.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'How to Stickhandle With Your Head Up (Without Losing the Puck)',
     lead: 'To stickhandle with your head up, you first have to know where the puck is on your blade by feel, then gradually take your eyes off it while keeping it in your peripheral vision. Trying to “just look up” before you have that feel usually means losing the puck. The progression below goes in the right order: feel, then glance, then real heads-up work with something to look at.',
     answer: 'You learn to stickhandle with your head up by first building feel for where the puck sits on the heel, middle and toe of the blade, then practicing with the puck in your peripheral vision while your eyes are on something else, using drills that make looking down cost you.',
@@ -293,6 +296,7 @@ export const COLUMNS = [
     keywords: ['off season hockey training', 'summer hockey training', 'is spring hockey worth it', 'off ice hockey training at home', 'hockey evaluations'],
     title: 'Off-Season Hockey Training at Home: A Spring and Summer Plan',
     description: 'Off-season hockey training for Canadian minor hockey players: Hockey Canada’s advice on rest and other sports, a spring-to-fall plan and a garage routine.',
+    cardText: 'How much to rest, why other sports help, and a spring-to-fall plan with a garage routine.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'Off-Season Hockey Training at Home: A Spring and Summer Plan for Canadian Players',
     lead: 'Hockey Canada’s off-season advice comes down to three steps: take a real break, play other sports, then isolate one or two skills — like stickhandling in the garage — before the new season. This column turns that into a plan you can follow from the end of the minor hockey season to fall evaluations, whether or not your player is in spring hockey.',
     answer: 'A sensible off-season plan for Canadian minor hockey players is a real break after the season, other sports through spring and summer, then short at-home skill sessions — such as stickhandling every second day — building toward fall evaluations, in line with Hockey Canada’s advice.',
@@ -390,6 +394,7 @@ export const COLUMNS = [
     keywords: ['youth hockey cost per year', 'how much does youth hockey cost', 'how much does aaa hockey cost', 'why is hockey so expensive', 'is hockey a rich kid sport', 'usa hockey registration cost'],
     title: 'How Much Does Youth Hockey Cost Per Year? 2026 US vs Canada',
     description: 'How much youth hockey costs per year in the US and Canada: 2026 fees, reported AAA team costs, where the money goes, and practical ways to pay less.',
+    cardText: 'What a season costs in 2026, where the money goes, and practical ways to pay less.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'How Much Does Youth Hockey Cost? A 2026 Guide for US and Canadian Parents',
     jump: [5, 'Jump to ways to lower the cost'],
     lead: 'There is no single price, but there is a good starting point: in the Aspen Institute’s Project Play parent survey, families with a child in ice hockey spent an average of **$2,583 USD a year** — the most of 21 sports. Competitive levels cost more. AAA team fees at two Calgary associations were reported at **$4,435 and $6,248 CAD** for 2024-25, before tournament and travel “cash calls,” and hockey prep schools charge tens of thousands. Below is where the money goes, how it changes by level and country, and how to spend less.',
@@ -497,8 +502,13 @@ export const COLUMNS = [
     keywords: ["my kid didn't make the hockey team", 'my kid got cut from hockey team', 'is aaa hockey worth it', 'aaa vs aa hockey', 'house league vs rep hockey', 'what to do before hockey tryouts'],
     title: 'My Kid Didn’t Make the Hockey Team: What Now? Is AAA Worth It?',
     description: 'My kid didn’t make the hockey team — now what? What to say on the ride home, how to read a cut, AAA vs AA vs house league, and the tryout rules to know.',
+    cardText: 'What to say on the ride home, how to read a cut, and what next season can look like.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'My Kid Didn’t Make the Hockey Team: What to Say, What It Means, What’s Next',
     jump: [5, 'Jump to the next-season checklist'],
+    // 위로가 먼저인 글: 관련 부모 글을 먼저, 훈련 게임은 그 뒤에 아이의 마음을 존중하는 한 줄과 함께 (2026-12-06 리뷰)
+    related: ['youth-hockey-skills-by-age', 'youth-hockey-cost', 'off-season-hockey-training-at-home-canada'],
+    ctaAfter: true,
+    ctaLead: 'When your player feels ready to get back on the stick, a few minutes of play at home is an easy way to start.',
     lead: 'If your kid didn’t make the hockey team, the first job isn’t fixing anything — it’s getting through the ride home without making it worse. Then read the result for what it is: one evaluation over a few skates, in a system where birth month, growth and roster spots all play a part. This guide covers what to say, how to read a cut, what AAA, AA and house league mean in the US and Canada, and a calm checklist for the next tryouts, which start in spring in both countries.',
     answer: 'When your kid doesn’t make the hockey team, keep the ride home short and kind, wait a day before analyzing anything, ask the coach for one or two specific things to work on, and choose next season’s level by where your child will play, practise and enjoy the game — not by the letter on the jersey.',
     sections: [
@@ -587,7 +597,7 @@ export const COLUMNS = [
       ['Ontario Minor Hockey Association — The Conversations to Have (And Not) on the Car Ride Home (2026)', 'https://www.omha.net/news_article/show/1330088'],
     ],
     game: 'obstacle',
-    cta: 'Work on 360° puck control in Dodge',
+    cta: 'Play Dodge at home',
   },
 
   // ───────────────────────────────────────────── 7
@@ -599,6 +609,7 @@ export const COLUMNS = [
     keywords: ['hockey skills by age', 'how to tell if your kid is good at hockey', 'how to get my kid better at hockey', 'youth hockey development by age', 'relative age effect hockey'],
     title: 'Hockey Skills by Age: Is My Kid Where They’re Supposed to Be?',
     description: 'Hockey skills by age from 8U to 14U (U9 to U15): what USA Hockey and Hockey Canada stress at each stage, why kids develop at different rates, and how to help.',
+    cardText: 'What USA Hockey and Hockey Canada stress at each age from 8U to 14U, and how to help.', // 칼럼 목록 카드: 독자가 얻을 답 한 문장 (검색 설명 description 대신)
     h1: 'Is My Kid Where They’re Supposed to Be? Hockey Skills by Age, 8U to 14U',
     jump: [2, 'Jump to the skills-by-age table'],
     lead: 'There’s no official pass/fail checklist for a 9- or 12-year-old hockey player. What USA Hockey and Hockey Canada do publish is what each age should be working on — and both point the same way: roughly ages 9 to 12 are the prime window for skill. USA Hockey also notes that kids the same age can be nearly a foot apart in height. So the better question isn’t “is my kid as good as the others?” but “is my kid getting better at the things that matter at this age?” Here’s what those things are.',

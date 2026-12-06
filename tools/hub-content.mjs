@@ -23,7 +23,7 @@ export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 export const HUB = {
   ko: {
     nav: '하키 홈',
-    title: '아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 드리블 트레이너',
+    title: '아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | Puck Dribble Trainer',
     description: '집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.',
     eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],
@@ -123,7 +123,7 @@ export const HUB = {
   },
   en: {
     nav: 'Hockey home',
-    title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
+    title: 'Off-Ice Hockey Training and Stick Handling Game | Puck Dribble Trainer',
     description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],

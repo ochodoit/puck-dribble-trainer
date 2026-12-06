@@ -30,8 +30,8 @@ export const VERIFY = {
   indexnow: 'adc596214f1816d3cd9de83acad9a56b',
 };
 
-/** 공식 인스타그램 (운영자 화면의 게스트 안내에 설정된 계정) */
-export const SAME_AS = ['https://www.instagram.com/puck_trainer/'];
+/** 공식 프로필: 인스타그램(운영자 화면의 게스트 안내에 설정된 계정)과 소스 저장소. Organization sameAs 로 나간다 */
+export const SAME_AS = ['https://www.instagram.com/puck_trainer/', 'https://github.com/ochodoit/puck-dribble-trainer'];
 
 /** 한 줄 정의 — 첫 화면·안내 페이지 아래(바닥글)·구조화 데이터·llms.txt 에 똑같이 쓴다 (AI 검색이 인용하기 쉽게).
  *  안내 페이지 맨 위에는 쓰지 않는다: 페이지마다 같은 소개로 시작하면 찍어 낸 글처럼 보이므로, 도입(lead)은 그 페이지에 온 이유에 바로 답한다 */

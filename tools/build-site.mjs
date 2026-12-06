@@ -59,7 +59,8 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [],
     ...(alternates ? [`<link rel="alternate" hreflang="x-default" href="${url(pathOf('ko', slug))}" />`] : []),
     `<link rel="alternate" type="application/rss+xml" href="${url('/rss.xml')}" />`,
     `<meta property="og:type" content="${ogType}" />`,
-    `<meta property="og:site_name" content="${esc(NAME[lang])}" />`,
+    // 사이트 이름은 모든 언어에서 하나 (구글 사이트 이름: 첫 화면의 WebSite 이름, og:site_name, title 이 같아야 함)
+    `<meta property="og:site_name" content="${esc(NAME.en)}" />`,
     `<meta property="og:title" content="${esc(t)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url(pathOf(lang, slug))}" />`,
@@ -177,7 +178,7 @@ async function localGame(koHtml, lang) {
   // 홈 화면에 추가했을 때의 앱 이름
   h = h.replace('<meta name="apple-mobile-web-app-title" content="퍽 드리블" />', `<meta name="apple-mobile-web-app-title" content="${lang === 'ja' ? 'パックドリブル' : 'Puck Dribble'}" />`);
   // 제목(h1) 안의 한국어 이름은 넣지 않는다 (제목은 로고의 Puck Dribble Trainer)
-  h = h.replace(/<span class="lockup-ko" data-ugc>[^<]*<\/span>/, '');
+  h = h.replace(/<span class="lockup-ko" data-ugc>[^<]*<\/span> ?/, '');
   if (lang === 'ja') h = h.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, jaFonts);
   h = translateHtml(h, tr);
   // 안내 페이지 링크는 그 언어판으로, 언어 안내는 한국어 쪽으로 (화면에서는 main.js 가 브라우저 언어에 맞춰 바꿈)

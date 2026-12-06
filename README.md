@@ -1,4 +1,16 @@
-# 🏒 퍽 드리블 트레이너
+# 🏒 Puck Dribble Trainer (퍽 드리블 트레이너)
+
+**Puck Dribble Trainer** is a free web game that uses the camera on your phone, iPad or laptop to track your puck and stick, so you can train ice hockey stickhandling at home. There is no app to install: it runs in the browser.
+
+- **Play now:** [puck-trainer.com/en/play](https://puck-trainer.com/en/play/) (English), [puck-trainer.com/play](https://puck-trainer.com/play/) (한국어), [puck-trainer.com/ja/play](https://puck-trainer.com/ja/play/) (日本語)
+- **Website:** [puck-trainer.com](https://puck-trainer.com/) with stickhandling guides and hockey training articles
+- **7 games:** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice
+- **Free and private:** the camera video is processed on your device (see the [privacy policy](https://puck-trainer.com/en/privacy/))
+- Any puck, ball or bottle cap that stands out from the floor works. A white pad or a plain mat works best.
+
+퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다. [puck-trainer.com](https://puck-trainer.com/)
+
+## 개발 메모
 
 아이패드 카메라로 **흰 바닥(연습판)·스틱·퍽을 실시간 인식**해 화면에 겹쳐 보여주고,
 장애물 피하기와 스틱핸들링 트레이닝을 진행하는 웹 앱입니다. 프레임워크·외부 라이브러리 없이

@@ -365,7 +365,7 @@ export const COLUMNS = [
       ],
       ['Where a camera game fits in the off-season',
         'When the rink is closed and friends are away, a screen can make garage reps feel like play. Our free browser game [Puck Dribble Trainer](/en/play/) uses a phone, iPad or laptop camera to track a real puck — or a ball or bottle cap that contrasts with the floor — and turns stickhandling into seven games. [Free Practice](/en/games/#free) lets you build your own course and time every lap, which suits the circuit idea above. Leaderboards are split by age group (U8 to U18, adult, senior), country and team, so Canadian players can compare with each other. There’s no app to install, and the video stays on your device.',
-        'For tracking, set the camera 1–1.5 m high looking down at the floor at an angle, and use a puck or ball whose colour clearly differs from the floor. A grey garage floor and a black puck are a poor match; an orange ball or a coloured training puck works better. The [setup guide](/en/guide/#puck) has more on picking a puck.',
+        'For tracking, set the camera 1–1.5 m high looking down at the floor (at an angle, or straight down from a stand), and use a puck or ball whose colour clearly differs from the floor. A grey garage floor and a black puck are a poor match; an orange ball or a coloured training puck works better. The [setup guide](/en/guide/#puck) has more on picking a puck.',
       ],
     ],
     faq: [

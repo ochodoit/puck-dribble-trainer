@@ -57,7 +57,7 @@ export const HUB = {
     howTitle: '준비는 세 걸음',
     howMore: '자세한 준비 방법',
     steps: [
-      ['camera', '카메라 세우기', '카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요.'],
+      ['camera', '카메라 세우기', '카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요. 비스듬히 내려다봐도, 거치대로 바로 위에서 바닥만 보이게 해도 돼요.'],
       ['area', '바닥 영역 맞추기', '화면에서 플레이할 바닥의 네 모서리를 맞춰요.'],
       ['circle', '퍽·스틱을 원에 3초', '퍽, 그다음 스틱 날(테이프)을 가운데 원에 3초씩 두면 등록 끝. 퍽 대신 공이나 병뚜껑도 돼요.'],
     ],
@@ -150,7 +150,7 @@ export const HUB = {
     howTitle: 'Set up in three steps',
     howMore: 'Full setup guide',
     steps: [
-      ['camera', 'Position your camera', 'Set a phone or laptop 3–5 ft high so the camera looks down at the floor.'],
+      ['camera', 'Position your camera', 'Set a phone or laptop 3–5 ft high so the camera looks down at the floor. An angled view works, and so does a stand that looks straight down.'],
       ['area', 'Mark your practice area', 'Drag the four corners on screen to match the floor you play on.'],
       ['circle', 'Puck and stick in the circle', 'Hold the puck, then the stick blade (tape), in the center circle for 3 seconds each. A ball or bottle cap works instead of a puck.'],
     ],
@@ -235,7 +235,7 @@ export const HUB = {
     howTitle: '準備は3ステップ',
     howMore: '詳しい準備のしかた',
     steps: [
-      ['camera', 'カメラを設置する', 'カメラが床を映すように、スマホやノートパソコンを1〜1.5mの高さに置きます。'],
+      ['camera', 'カメラを設置する', 'カメラが床を映すように、スマホやノートパソコンを1〜1.5mの高さに置きます。斜めに見下ろしても、スタンドで真上から床だけを映してもOKです。'],
       ['area', 'エリアを合わせる', '画面上の4つの目印を、練習スペースの四隅に合わせます。'],
       ['circle', 'パック・スティックを円に3秒', 'パック、次にスティックのブレード（テープ）を中央の円に3秒ずつ置けば登録完了。パックの代わりにボールやペットボトルのキャップでもOK。'],
     ],

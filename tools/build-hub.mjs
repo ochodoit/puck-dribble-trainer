@@ -1,6 +1,6 @@
 // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록(areas.json) 만들기. tools/build-site.mjs 가 부른다 (h = 그쪽의 도구 모음).
 //  - 허브 /, /en/, /ja/ : 한 편의 이야기처럼 — ① 첫 문장 + 사용 장면(바닥의 진짜 퍽이 화면의 퍽을 움직임, src/hub-demo.js) ② 준비 세 걸음
-//    ③ 7가지 게임 ④ 이번 주 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
+//    ③ 7가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
 //    지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 보인다. 모양은 hub.css
 //  - /news/ : 소식 받기 (나라별 동의), ?topic=recording 이면 레코딩 공개 알림
 //  - 칼럼 /columns/<slug>/ (한국어), /en/columns/…, /ja/columns/… : 언어(시장)마다 따로 쓴 글. 번역이 아니라서 hreflang 으로 묶지 않는다.
@@ -8,8 +8,8 @@
 //    글마다 표지 그림(img/columns/<lang>/<slug>.png·.webp, tools/make-column-images.mjs): 공유 미리보기·구조화 데이터는 png, 본문 위 대표 그림은 webp
 //  - /unsubscribe/ : 소식 받기 해지 (주소의 ?id=…, 검색엔진에 내지 않음)
 //  - /areas.json : 지역 광고에 쓰는 도시 목록 (운영자 화면의 광고 만들기에서 위치를 고를 때도 씀)
-// 화면에서 움직이는 부분(폼 보내기·광고 고르기·캘린더 파일·이번 주 게임)은 src/hub.js. 글자는 모두 여기서 정적으로 넣는다 (검색엔진이 읽게)
-import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, WEEKLY_MODES, HERO_VIDEO } from './hub-content.mjs';
+// 화면에서 움직이는 부분(폼 보내기·광고 고르기·캘린더 파일·이번 달 게임)은 src/hub.js. 글자는 모두 여기서 정적으로 넣는다 (검색엔진이 읽게)
+import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, MONTHLY_MODES, HERO_VIDEO } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
 import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
 import { icon, gameArt } from './guide-art.mjs';
@@ -79,7 +79,7 @@ export function buildHub(h) {
     ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
-  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 주 → 읽을거리 → 처음 분위기로 마무리) ----
+  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
   // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 alt 비움. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
   const rinkPhoto = (lazy) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;
   // 능력치 육각형 (게임 6개 = 능력 6개, src/ability.js). 판 크기 100 × 100, 가운데 (50, 50), 반지름 27. 게임 카드는 반지름 40 자리 (hub.css 의 .hx-n0~5)
@@ -133,8 +133,8 @@ export function buildHub(h) {
           <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${i >= MODES_FIRST ? ' class="is-extra"' : ''}><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}<button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+${GAMES.length - MODES_FIRST}</span>${esc(u.tryMore)}</button></div>
           <figcaption class="h-try-what"><b data-try-what>${esc(demoWhat(GAMES[0].id))}</b><small>${esc(u.tryNote)}</small></figcaption>
         </figure>`;
-    const weekNames = Object.fromEntries(WEEKLY_MODES.map((id) => [id, gameName(lang, id)]));
-    for (const id of WEEKLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
+    const weekNames = Object.fromEntries(MONTHLY_MODES.map((id) => [id, gameName(lang, id)]));
+    for (const id of MONTHLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
     for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamHow', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
@@ -169,9 +169,9 @@ export function buildHub(h) {
         ${hexBlock(lang, u)}
       </div>
     </section>
-    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${WEEKLY_MODES.join(',')}" data-play="${play}">
+    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${MONTHLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
-        <!-- 이번 주 게임은 방문자의 날짜로 src/hub.js 가 고른다. 그 전에는 제목만 ('이번 주 챌린지'): 첫 게임(아케이드)을 잠깐 보였다가
+        <!-- 이번 달 게임은 방문자의 날짜로 src/hub.js 가 고른다. 그 전에는 제목만 ('이번 달 챌린지'): 첫 게임(아케이드)을 잠깐 보였다가
              다른 게임으로 바뀌지 않게, 게임 이름·시간·도전 링크는 정해진 뒤 한꺼번에 보인다 (2026-12-06 리뷰) -->
         <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name></span></h2>
         <p class="h-week-time" data-week-time hidden></p></div>

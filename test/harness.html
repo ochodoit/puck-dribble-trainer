@@ -3151,12 +3151,20 @@
       const S = (key, raw) => shownScore(key, raw);
       const A = challengeKey('arcade'), R = challengeKey('reaction'), F8 = challengeKey('figure8'), Q = challengeKey('quick');
       const since = monthStart(new Date(2026, 11, 15, 12)), inM = since + 5 * 864e5, before = since - 864e5;
-      // TR1 게임 목록: 첫 화면 이번 주 챌린지(tools/hub-content.mjs WEEKLY_MODES)와 같은 순서, 랭킹 키는 1분·보통
-      const { WEEKLY_MODES } = await import('../tools/hub-content.mjs');
-      check('TR1 team standings use the six weekly challenge games (same order as the home page) on their 1 min · Normal boards, this calendar month',
-        JSON.stringify(CHALLENGE_MODES) === JSON.stringify(WEEKLY_MODES) && CHALLENGE_MODES.map(challengeKey).join(' ') === 'arcade@60 quick@60 obstacle@60 wide@60 reaction figure8'
+      // TR1 게임 목록: 첫 화면 이번 달 챌린지(tools/hub-content.mjs MONTHLY_MODES)와 같은 순서, 랭킹 키는 1분·보통
+      const { MONTHLY_MODES } = await import('../tools/hub-content.mjs');
+      check('TR1 team standings use the six monthly challenge games (same order as the home page) on their 1 min · Normal boards, this calendar month',
+        JSON.stringify(CHALLENGE_MODES) === JSON.stringify(MONTHLY_MODES) && CHALLENGE_MODES.map(challengeKey).join(' ') === 'arcade@60 quick@60 obstacle@60 wide@60 reaction figure8'
         && TEAM_TOP === 5 && TEAM_MIN === 2 && monthStart(new Date(2026, 11, 31, 23, 59)) === new Date(2026, 11, 1).getTime() && monthId(new Date(2026, 0, 9)) === '2026-01',
-        { CHALLENGE_MODES, WEEKLY_MODES });
+        { CHALLENGE_MODES, MONTHLY_MODES });
+      // CM1 이번 달 챌린지 (src/hub.js monthGame): 한 달 안에서는 같은 게임, 1일에 다음 게임. 2026년 12월 = 퀵 핸즈(주간 마지막 게임 이어 감), 2027년 1월 = 장애물, 6달마다 한 바퀴
+      const { monthGame } = await import('../src/hub.js');
+      const mg = (y, m, d = 1, h = 0) => monthGame(MONTHLY_MODES, new Date(y, m, d, h));
+      const year27 = [0, 1, 2, 3, 4, 5].map((i) => mg(2027, i));
+      check('CM1 monthly challenge: same game all month, next game on the 1st; Dec 2026 = Quick Hands, Jan 2027 = Obstacle, each game once every 6 months',
+        mg(2026, 11, 1) === 'quick' && mg(2026, 11, 31, 23) === 'quick' && mg(2027, 0, 1) === 'obstacle' && mg(2027, 4, 20) === 'arcade'
+        && mg(2027, 6) === mg(2027, 0) && new Set(year27).size === 6,
+        { dec: mg(2026, 11, 6), year27 });
       // TR2 팀 묶기: 띄어쓰기·대소문자·전각·기호만 다르면 같은 팀, 글자가 다르면 다른 팀
       check('TR2 team grouping ignores spaces, capitals, full-width letters and punctuation only',
         teamKey('서울 유스') === teamKey('서울유스') && teamKey(' 서울  유스 ') === teamKey('서울유스') && teamKey('Boston Jr.') === teamKey('boston jr')
@@ -3224,7 +3232,7 @@
       check('TR8 cache lasts 10 minutes within the same month; dropping clears it; only the month, time and team rows are stored',
         JSON.stringify(fresh) === JSON.stringify(rows) && stale === null && back === null && sameMonth !== null && newMonth === null && cachedTeams(ms, t1 + 1) === null
         && Object.keys(saved).sort().join(',') === 'at,month,rows' && saved.month === '2026-12' && cachedTeams({ getItem: () => '{bad' }, t0) === null);
-      // TR9 첫 화면: 세 언어 모두 이번 주 챌린지 띠 안에 팀 순위 칸 + /play/?rank=teams 링크, 영어·일본어 칸에 한국어 없음.
+      // TR9 첫 화면: 세 언어 모두 이번 달 챌린지 띠 안에 팀 순위 칸 + /play/?rank=teams 링크, 영어·일본어 칸에 한국어 없음.
       //    기억해 둔 순위로 그리면 (읽기 없이) 위 5팀만, 팀 이름은 글자로만 (HTML 로 끼어들지 못함), 비면 안내 한 줄
       const hubs = {};
       for (const [lang, path] of [['ko', '../index.html'], ['en', '../en/index.html'], ['ja', '../ja/index.html']]) {
@@ -3244,7 +3252,7 @@
       saveTeams([]);
       await showMonthTeams(box);
       const emptyOk = box.querySelector('[data-teams-list]').hidden && !box.querySelector('[data-teams-empty]').hidden && !box.querySelectorAll('[data-teams-list] li').length;
-      check('TR9 home page (ko/en/ja) shows team standings in the weekly challenge band; from the cache: top 5, names as text only, empty note when none',
+      check('TR9 home page (ko/en/ja) shows team standings in the monthly challenge band; from the cache: top 5, names as text only, empty note when none',
         hubOk && drawn && emptyOk && !window.__teamXss, { hubOk, drawn, emptyOk, lis: lis.map((li) => li.textContent) });
       dropTeams();
       box.remove();

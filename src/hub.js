@@ -1,5 +1,5 @@
 // 하키 허브·칼럼 페이지에서 움직이는 부분 (글자는 tools/hub-content.mjs → 정적 HTML 에 이미 들어 있다. 여기서는 글자를 만들지 않는다)
-//  - 이번 주 챌린지: ISO 주 번호로 게임을 돌린다 (월요일마다)
+//  - 이번 달 챌린지: 매달 1일(기기 시각)에 다음 게임으로 (예전엔 매주 월요일, 2026-12-06 부터 달마다)
 //  - 내 주변 하키 소식(지역 광고): Firestore ads 를 읽어 [나라 전체] 또는 [도시 중심 + 반경] 이 맞는 것만 보인다.
 //    위치는 ① 사람이 고른 지역 ② '내 주변 소식 보기'로 받은 브라우저 위치(이 기기 안에서만 쓰고 저장·전송하지 않음, 가까운 도시로만 기억)
 //    ③ 시간대·브라우저 언어로 어림한 나라 순서로 정한다. 정확한 위치가 없으면 나라 전체 광고만
@@ -110,18 +110,19 @@ function saveArea(a) { try { localStorage.setItem(AREA_KEY, JSON.stringify(a)); 
 let areasCache = null;
 const areas = async () => (areasCache ||= fetch('/areas.json').then((r) => r.json()).catch(() => []));
 
-// ---------- 이번 주 ----------
-/** ISO 주 번호 (월요일 시작) */
-export function isoWeek(d = new Date()) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const day = t.getUTCDay() || 7;
-  t.setUTCDate(t.getUTCDate() + 4 - day);
-  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+// ---------- 이번 달 챌린지 ----------
+/**
+ * 이번 달 챌린지 순번: 달이 바뀔 때마다 1 씩 (기기 시각으로 매달 1일 0시). 게임 = MONTHLY_MODES[순번 % 6].
+ * 2026년 12월 = 1 (퀵 핸즈): 매주 바꾸던 때 마지막으로 보이던 게임을 12월 끝까지 이어 가고, 2027년 1월 장애물부터 차례로
+ */
+export function challengeMonth(d = new Date()) {
+  return (d.getFullYear() - 2026) * 12 + d.getMonth() - 10;
 }
+/** 이번 달 챌린지 게임 (modes = MONTHLY_MODES 순서) */
+export const monthGame = (modes, d = new Date()) => modes[((challengeMonth(d) % modes.length) + modes.length) % modes.length];
 function initWeek(root) {
   const modes = root.dataset.modes.split(','), names = JSON.parse(root.dataset.names || '{}');
-  const id = modes[isoWeek() % modes.length];
+  const id = monthGame(modes);
   // 게임 이름·시간·도전 링크를 한꺼번에 (정적 HTML 에는 제목만 — 처음에 다른 게임이 잠깐 보이지 않게)
   root.querySelector('[data-week-name]').textContent = names[id] || id;
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;

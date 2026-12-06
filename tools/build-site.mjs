@@ -1,5 +1,5 @@
 // 검색엔진·AI 검색용 정적 파일 만들기 (내용은 tools/site-content.mjs, 허브·칼럼은 tools/hub-content.mjs·tools/columns/, 만드는 코드는 tools/build-hub.mjs).
-//   - 첫 화면(/, /en/, /ja/) = 하키 허브: 칼럼·이번 주 챌린지·도구(게임, 레코딩)·지역 소식(광고)·소식 받기 (2026-12-05 부터)
+//   - 첫 화면(/, /en/, /ja/) = 하키 허브: 칼럼·이번 달 챌린지·도구(게임, 레코딩)·지역 소식(광고)·소식 받기 (2026-12-05 부터)
 //   - 게임 = /play/ (play/index.html 이 원본). <!-- seo:start --> ~ <!-- seo:end --> 에 제목·설명·canonical·hreflang·공유 미리보기·구조화 데이터
 //   - en/play/index.html, ja/play/index.html : 영어·일본어 게임 화면. play/index.html 을 그 언어 사전(src/i18n-en.js, src/i18n-ja.js)으로 미리 번역해 둔 것
 //   - 칼럼: /columns/<slug>/ (한국어), /en/columns/…, /ja/columns/… — 언어마다 따로 쓴 글이라 서로 hreflang 으로 묶지 않는다

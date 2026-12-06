@@ -10,13 +10,13 @@
 //  CA CASL(명시적 동의·발신자 표시·연락처·수신 거부)
 // 러시아는 대상에서 뺀다 (2026-12-05 결정: 개인정보 현지 저장 의무법 152-FZ)
 
-export const CONSENT_VER = '2026-12-06'; // 12-06: 나라별 동의 항목을 화면 언어로 보여 줌 (내용은 같음). 12-05b: 서비스 이름을 '퍽 드리블 트레이너'로
+export const CONSENT_VER = '2026-12-06b'; // 12-06b: 챌린지가 주간에서 월간으로 (문구의 '월간 챌린지' -> '월간 챌린지'). 12-06: 나라별 동의 항목을 화면 언어로 보여 줌 (내용은 같음). 12-05b: 서비스 이름을 '퍽 드리블 트레이너'로
 /** 소식 받기에서 고를 수 있는 나라 (그 밖 = OTHER: 가장 엄격한 문구) */
 export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 
 /**
  * 하키 허브 첫 화면 (2026-12-05 다시 디자인). 이야기 순서: ① 첫 문장 + 사용 장면(바닥의 퍽 = 화면의 점) ② 준비 세 걸음
- * ③ 7가지 게임 ④ 이번 주 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음 분위기로 마무리 (레코딩 곧 공개 · 소식 받기).
+ * ③ 7가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음 분위기로 마무리 (레코딩 곧 공개 · 소식 받기).
  * 첫 화면에는 한 가지 행동(게임 시작하기)만. 지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 나타난다.
  * h1: [앞 줄, 강조 단어, 뒤] — 강조 단어는 빨간 필기체
  */
@@ -76,19 +76,19 @@ export const HUB = {
     // 점수 계산법 (육각형 옆)
     hexHow: '능력치는 같은 나이대 1등을 100으로 놓고 매겨요.',
     gamesMore: '게임 모두 보기',
-    weekTitle: '이번 주 챌린지',
-    weekText: '한 판 최고 기록에 도전하세요. 매주 월요일에 게임이 바뀌어요.',
-    // 이번 주 게임의 한 판 시간 (src/game.js MODES: 시간제 1분 · 와이드·퀵 핸즈는 1분씩 3번 · 8자 45초 · 반응 타겟 30초). 키 = WEEKLY_MODES
+    weekTitle: '이번 달 챌린지',
+    weekText: '한 판 최고 기록에 도전하세요. 매달 1일에 게임이 바뀌어요.',
+    // 이번 달 게임의 한 판 시간 (src/game.js MODES: 시간제 1분 · 와이드·퀵 핸즈는 1분씩 3번 · 8자 45초 · 반응 타겟 30초). 키 = MONTHLY_MODES
     weekTime: { arcade: '1분', quick: '3분 · 구역마다 1분', obstacle: '1분', wide: '3분 · 훈련마다 1분', reaction: '30초', figure8: '45초' },
     weekCta: '도전하기',
-    // 이번 주 게임의 나이대별 1위 (src/week-top.js, 실시간). 공개 랭킹의 별명·등번호·팀·점수만
+    // 이번 달 게임의 나이대별 1위 (src/week-top.js, 실시간). 공개 랭킹의 별명·등번호·팀·점수만
     topTitle: '나이대별 1위',
     topLive: '실시간',
     topNote: '누가 1위를 깨면 바로 바뀌어요. 보이는 건 별명·등번호·팀뿐이에요.',
     topEmpty: '아직 등록된 기록이 없어요',
     topLoading: '불러오는 중…', // 읽기 전 (못 읽으면 '—' + topFail)
     // 다섯 나이대가 다 비면 한 줄(topAll), 못 읽으면 topFail, 1위가 바뀌면 화면 읽기 프로그램에 '새 1위', 거른 별명은 topAnon (src/nick-guard.js)
-    topAll: '이번 주 1위는 아직 아무도 없어요. 한 판이면 첫 기록이 됩니다.',
+    topAll: '이 게임 1위는 아직 아무도 없어요. 한 판이면 첫 기록이 됩니다.',
     topFail: '지금은 1위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.',
     topNew: '새 1위',
     topAnon: '선수',
@@ -108,7 +108,7 @@ export const HUB = {
     closeTitle: ['오늘 ', '15분', '이면 충분해요.'],
     closeText: '퍽 하나와 카메라 하나. 다음 연습 땐 손이 조금 더 빨라져 있을 거예요.',
     recording: ['하키플레이 레코딩', '곧 공개', '경기·연습 영상을 기록하고 다시 보는 서비스를 준비하고 있어요.', '공개되면 알림 받기'],
-    news: ['소식 받기', '이번 주 챌린지와 새 칼럼을 이메일로'],
+    news: ['소식 받기', '이번 달 챌린지와 새 칼럼을 이메일로'],
     follow: '인스타그램',
     guideLink: '사용 가이드',
     localTitle: '내 주변 하키 소식',
@@ -166,8 +166,8 @@ export const HUB = {
     hexMine: 'Sign up free to see your own stats under My info on the game screen.',
     hexHow: 'Skill points use the best player your age as 100.',
     gamesMore: 'See all games',
-    weekTitle: 'This week’s challenge',
-    weekText: 'One round, your best score. A new game every Monday.',
+    weekTitle: 'This month’s challenge',
+    weekText: 'One round, your best score. A new game on the 1st of every month.',
     weekTime: { arcade: '1 min', quick: '3 min · 1 min per zone', obstacle: '1 min', wide: '3 min · 1 min per drill', reaction: '30 sec', figure8: '45 sec' },
     weekCta: 'Take the challenge',
     topTitle: 'No. 1 in each age group',
@@ -175,7 +175,7 @@ export const HUB = {
     topNote: 'Changes the moment someone takes the top spot. Only nickname, jersey number and team are shown.',
     topEmpty: 'No record yet',
     topLoading: 'Loading…',
-    topAll: 'No one has set a record this week yet. One round is all it takes to be first.',
+    topAll: 'No one has set a record in this game yet. One round is all it takes to be first.',
     topFail: 'Couldn’t load the leaders right now. You can still take the challenge.',
     topNew: 'New No. 1',
     topAnon: 'Player',
@@ -193,7 +193,7 @@ export const HUB = {
     closeTitle: ['Fifteen', 'minutes', ' is enough.'],
     closeText: 'One puck, one camera. Your hands will be a little quicker next time.',
     recording: ['Hockey play recording', 'Coming soon', 'Record your games and practices and watch them back.', 'Tell me when it’s ready'],
-    news: ['Get updates', 'Weekly challenges and new guides by email'],
+    news: ['Get updates', 'Monthly challenges and new guides by email'],
     follow: 'Instagram',
     guideLink: 'Setup guide',
     localTitle: 'Hockey near you',
@@ -251,8 +251,8 @@ export const HUB = {
     hexMine: '自分の能力値は、無料登録するとゲーム画面の「マイページ」で見られます。',
     hexHow: '能力値は、同じ年代の1位を100として計算します。',
     gamesMore: 'ゲーム一覧',
-    weekTitle: '今週のチャレンジ',
-    weekText: '1回のプレーで自己ベストに挑戦。毎週月曜日にゲームが変わります。',
+    weekTitle: '今月のチャレンジ',
+    weekText: '1回のプレーで自己ベストに挑戦。毎月1日にゲームが変わります。',
     weekTime: { arcade: '1分', quick: '3分・ゾーンごとに1分', obstacle: '1分', wide: '3分・ドリルごとに1分', reaction: '30秒', figure8: '45秒' },
     weekCta: 'チャレンジする',
     topTitle: '年代別1位',
@@ -260,7 +260,7 @@ export const HUB = {
     topNote: '誰かが1位を塗り替えると、すぐに変わります。表示されるのはニックネーム・背番号・チームだけです。',
     topEmpty: 'まだ記録がありません',
     topLoading: '読み込み中…',
-    topAll: '今週の1位はまだいません。1回のプレーで最初の記録になれます。',
+    topAll: 'このゲームの1位はまだいません。1回のプレーで最初の記録になれます。',
     topFail: '今は1位を読み込めませんでした。チャレンジはそのままできます。',
     topNew: '新しい1位',
     topAnon: '選手',
@@ -278,7 +278,7 @@ export const HUB = {
     closeTitle: ['今日は', '15分', 'で十分。'],
     closeText: 'パックひとつとカメラひとつ。次の練習では、手が少し速くなっているはず。',
     recording: ['ホッケープレー・レコーディング', '近日公開', '試合や練習の動画を記録して見返せるサービスを準備しています。', '公開されたら知らせる'],
-    news: ['お知らせを受け取る', '今週のチャレンジと新着コラムをメールで'],
+    news: ['お知らせを受け取る', '今月のチャレンジと新着コラムをメールで'],
     follow: 'Instagram',
     guideLink: '使い方ガイド',
     localTitle: '近くのホッケー情報',
@@ -297,9 +297,9 @@ export const HUB = {
 export const NEWS = {
   ko: {
     title: '소식 받기',
-    pageTitle: '퍽 드리블 트레이너 소식 받기: 주간 챌린지·새 칼럼 이메일',
-    pageDesc: '이번 주 챌린지, 새 아이스하키 칼럼, 내 지역 하키 특강 소식을 이메일로 받아 보세요. 동의한 내용만 보내고 언제든 끊을 수 있어요.',
-    text: '이번 주 챌린지, 새 칼럼, 내 지역 하키 특강 소식을 이메일로 보내 드려요. 약 2주에 한 번 보내요. 이메일 아래에서 언제든 구독을 해지할 수 있어요.',
+    pageTitle: '퍽 드리블 트레이너 소식 받기: 월간 챌린지·새 칼럼 이메일',
+    pageDesc: '이번 달 챌린지, 새 아이스하키 칼럼, 내 지역 하키 특강 소식을 이메일로 받아 보세요. 동의한 내용만 보내고 언제든 끊을 수 있어요.',
+    text: '이번 달 챌린지, 새 칼럼, 내 지역 하키 특강 소식을 이메일로 보내 드려요. 약 2주에 한 번 보내요. 이메일 아래에서 언제든 구독을 해지할 수 있어요.',
     email: '이메일',
     country: '사는 나라',
     countries: { KR: '대한민국', JP: '일본', US: '미국', CA: '캐나다', OTHER: '그 밖의 나라' },
@@ -313,37 +313,37 @@ export const NEWS = {
     follow: '인스타그램 팔로우',
     consent: {
       KR: [
-        ['privacy', '[필수] 개인정보 수집·이용 동의 — 항목: 이메일, 나라, 언어 · 목적: 퍽 드리블 트레이너 소식(주간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 안내 · 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.'],
+        ['privacy', '[필수] 개인정보 수집·이용 동의 — 항목: 이메일, 나라, 언어 · 목적: 퍽 드리블 트레이너 소식(월간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 안내 · 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.'],
         ['marketing', '[필수] 광고성 정보(이벤트·지역 특강 안내 포함) 이메일 수신에 동의합니다. 메일마다 수신 거부 링크가 있어요.'],
         ['age', '[필수] 만 14세 이상입니다. 만 14세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
       ],
       JP: [
-        ['privacy', '[必須] 個人情報の取扱いに同意します — 項目：メールアドレス・国・言語／利用目的：パックドリブルトレーナーのお知らせ（今週のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保存期間：配信停止まで'],
+        ['privacy', '[必須] 個人情報の取扱いに同意します — 項目：メールアドレス・国・言語／利用目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保存期間：配信停止まで'],
         ['marketing', '[必須] 広告・宣伝を含むメール（イベント・地域の講習会の案内など）の受信に同意します。各メールの配信停止リンクからいつでも停止できます。'],
         ['age', '[必須] 16歳以上です。16歳未満の方は、保護者の方が保護者のメールアドレスで登録してください。'],
       ],
       US: [
         ['privacy', '[Required] I agree that Puck Dribble Trainer stores my email, country and language to send these updates (see the privacy policy).'],
-        ['marketing', '[Required] Yes, email me news, weekly challenges and local hockey offers. I can unsubscribe at any time from any email.'],
+        ['marketing', '[Required] Yes, email me news, monthly challenges and local hockey offers. I can unsubscribe at any time from any email.'],
         ['age', '[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.'],
       ],
       CA: [
         ['privacy', '[Required] I agree that Puck Dribble Trainer (ochodoit) stores my email, country and language to send these updates. Contact details are in the privacy policy.'],
-        ['marketing', '[Required] Yes, I consent to receive emails from Puck Dribble Trainer (ochodoit) with news, weekly challenges and local hockey offers. I can withdraw consent at any time using the unsubscribe link in every email.'],
+        ['marketing', '[Required] Yes, I consent to receive emails from Puck Dribble Trainer (ochodoit) with news, monthly challenges and local hockey offers. I can withdraw consent at any time using the unsubscribe link in every email.'],
         ['age', '[Required] I am 13 or older. Kids under 13: please ask a parent to sign up with the parent’s email.'],
       ],
       OTHER: [
         ['privacy', '[Required] I agree that Puck Dribble Trainer stores my email, country and language to send these updates (see the privacy policy).'],
-        ['marketing', '[Required] Yes, I consent to receive emails with news, weekly challenges and local hockey offers. I can unsubscribe at any time.'],
+        ['marketing', '[Required] Yes, I consent to receive emails with news, monthly challenges and local hockey offers. I can unsubscribe at any time.'],
         ['age', '[Required] I am 16 or older, or I am a parent signing up with my own email.'],
       ],
     },
   },
   en: {
     title: 'Get updates',
-    pageTitle: 'Puck Dribble Trainer Updates: Weekly Challenges and New Hockey Guides',
-    pageDesc: 'Get weekly stickhandling challenges, new hockey guides and clinics near you by email. Only what you agree to, and you can unsubscribe any time.',
-    text: 'Weekly challenges, new articles and hockey clinics near you, by email. About twice a month. Unsubscribe any time from the link in each email.',
+    pageTitle: 'Puck Dribble Trainer Updates: Monthly Challenges and New Hockey Guides',
+    pageDesc: 'Get a monthly stickhandling challenge, new hockey guides and clinics near you by email. Only what you agree to, and you can unsubscribe any time.',
+    text: 'Monthly challenges, new articles and hockey clinics near you, by email. About twice a month. Unsubscribe any time from the link in each email.',
     email: 'Email',
     country: 'Country',
     countries: { KR: 'South Korea', JP: 'Japan', US: 'United States', CA: 'Canada', OTHER: 'Other country' },
@@ -359,9 +359,9 @@ export const NEWS = {
   },
   ja: {
     title: 'お知らせを受け取る',
-    pageTitle: 'パックドリブルトレーナーのお知らせ：今週のチャレンジと新着コラム',
-    pageDesc: '今週のチャレンジ、新着のアイスホッケーコラム、近くの講習会の情報をメールでお届けします。同意した内容だけを送り、いつでも停止できます。',
-    text: '今週のチャレンジ、新着コラム、近くのホッケー講習会の情報をメールでお届けします。月2回ほどお送りします。各メールの下のリンクから、いつでも配信を停止できます。',
+    pageTitle: 'パックドリブルトレーナーのお知らせ：今月のチャレンジと新着コラム',
+    pageDesc: '今月のチャレンジ、新着のアイスホッケーコラム、近くの講習会の情報をメールでお届けします。同意した内容だけを送り、いつでも停止できます。',
+    text: '今月のチャレンジ、新着コラム、近くのホッケー講習会の情報をメールでお届けします。月2回ほどお送りします。各メールの下のリンクから、いつでも配信を停止できます。',
     email: 'メールアドレス',
     country: 'お住まいの国',
     countries: { KR: '韓国', JP: '日本', US: 'アメリカ', CA: 'カナダ', OTHER: 'その他の国' },
@@ -385,24 +385,24 @@ const CONSENT_LANG = { KR: 'ko', JP: 'ja', US: 'en', CA: 'en', OTHER: 'en' };
 const CONSENT_TR = {
   KR: {
     en: [
-      ['privacy', '[Required] Consent to the collection and use of personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (weekly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe (re-confirmed every 2 years). You may refuse, but then you cannot receive updates.'],
+      ['privacy', '[Required] Consent to the collection and use of personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe (re-confirmed every 2 years). You may refuse, but then you cannot receive updates.'],
       ['marketing', '[Required] I agree to receive advertising emails (including events and local clinic offers). Every email has an unsubscribe link.'],
       ['age', '[Required] I am 14 or older. Children under 14: please have a parent or guardian sign up with their own email.'],
     ],
     ja: [
-      ['privacy', '[必須] 個人情報の収集・利用に同意します — 項目：メールアドレス・国・言語／目的：パックドリブルトレーナーのお知らせ（今週のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保有期間：配信停止まで（2年ごとに再確認）。同意しないこともできますが、その場合はお知らせを受け取れません。'],
+      ['privacy', '[必須] 個人情報の収集・利用に同意します — 項目：メールアドレス・国・言語／目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保有期間：配信停止まで（2年ごとに再確認）。同意しないこともできますが、その場合はお知らせを受け取れません。'],
       ['marketing', '[必須] 広告を含むメール（イベント・地域の講習会の案内を含む）の受信に同意します。各メールに配信停止リンクがあります。'],
       ['age', '[必須] 14歳以上です。14歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   JP: {
     ko: [
-      ['privacy', '[필수] 개인정보 취급에 동의합니다 — 항목: 이메일, 나라, 언어 · 이용 목적: 퍽 드리블 트레이너 소식(주간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 발송 · 보관 기간: 수신을 끊을 때까지'],
+      ['privacy', '[필수] 개인정보 취급에 동의합니다 — 항목: 이메일, 나라, 언어 · 이용 목적: 퍽 드리블 트레이너 소식(월간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 발송 · 보관 기간: 수신을 끊을 때까지'],
       ['marketing', '[필수] 광고·홍보가 담긴 이메일(이벤트·지역 특강 안내 등) 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 끊을 수 있어요.'],
       ['age', '[필수] 16세 이상입니다. 16세 미만은 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     en: [
-      ['privacy', '[Required] I agree to the handling of my personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (weekly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe'],
+      ['privacy', '[Required] I agree to the handling of my personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe'],
       ['marketing', '[Required] I agree to receive emails that include advertising (such as events and local clinic offers). I can stop them at any time from the unsubscribe link in each email.'],
       ['age', '[Required] I am 16 or older. Under 16: please have a parent or guardian sign up with their own email.'],
     ],
@@ -410,36 +410,36 @@ const CONSENT_TR = {
   US: {
     ko: [
       ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
-      ['marketing', '[필수] 네, 소식·주간 챌린지·지역 하키 혜택을 이메일로 받겠습니다. 어느 메일에서든 언제든 구독을 해지할 수 있어요.'],
+      ['marketing', '[필수] 네, 소식·월간 챌린지·지역 하키 혜택을 이메일로 받겠습니다. 어느 메일에서든 언제든 구독을 해지할 수 있어요.'],
       ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     ja: [
       ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
-      ['marketing', '[必須] はい、お知らせ・今週のチャレンジ・地域のホッケー特典をメールで受け取ります。どのメールからでも、いつでも配信を停止できます。'],
+      ['marketing', '[必須] はい、お知らせ・今月のチャレンジ・地域のホッケー特典をメールで受け取ります。どのメールからでも、いつでも配信を停止できます。'],
       ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   CA: {
     ko: [
       ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너(ochodoit)가 내 이메일·나라·언어를 저장하는 데 동의합니다. 연락처는 개인정보 처리방침에 있어요.'],
-      ['marketing', '[필수] 네, 퍽 드리블 트레이너(ochodoit)가 보내는 소식·주간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 동의를 철회할 수 있어요.'],
+      ['marketing', '[필수] 네, 퍽 드리블 트레이너(ochodoit)가 보내는 소식·월간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 동의를 철회할 수 있어요.'],
       ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     ja: [
       ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナー（ochodoit）がメールアドレス・国・言語を保存することに同意します。連絡先はプライバシーポリシーに記載しています。'],
-      ['marketing', '[必須] はい、パックドリブルトレーナー（ochodoit）からのお知らせ・今週のチャレンジ・地域のホッケー特典のメール受信に同意します。各メールの配信停止リンクから、いつでも同意を取り消せます。'],
+      ['marketing', '[必須] はい、パックドリブルトレーナー（ochodoit）からのお知らせ・今月のチャレンジ・地域のホッケー特典のメール受信に同意します。各メールの配信停止リンクから、いつでも同意を取り消せます。'],
       ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   OTHER: {
     ko: [
       ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
-      ['marketing', '[필수] 네, 소식·주간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 언제든 구독을 해지할 수 있어요.'],
+      ['marketing', '[필수] 네, 소식·월간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 언제든 구독을 해지할 수 있어요.'],
       ['age', '[필수] 16세 이상이거나, 내 이메일로 신청하는 보호자입니다.'],
     ],
     ja: [
       ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
-      ['marketing', '[必須] はい、お知らせ・今週のチャレンジ・地域のホッケー特典のメール受信に同意します。いつでも配信を停止できます。'],
+      ['marketing', '[必須] はい、お知らせ・今月のチャレンジ・地域のホッケー特典のメール受信に同意します。いつでも配信を停止できます。'],
       ['age', '[必須] 16歳以上、または自分のメールアドレスで登録する保護者です。'],
     ],
   },
@@ -458,10 +458,10 @@ export const COLUMNS_PAGE = {
 };
 
 /**
- * 이번 주 챌린지: ISO 주 번호로 돌아가며 (src/hub.js 와 같은 순서). 이름은 게임 이름(site-content GAMES).
+ * 이번 달 챌린지: 매달 1일에 다음 게임으로 (src/hub.js challengeMonth, 이 순서대로). 이름은 게임 이름(site-content GAMES).
  * 이번 달 팀 순위의 게임 목록(src/team-rank.js CHALLENGE_MODES)과 같아야 한다 (test/harness.html 'TR1' 검사)
  */
-export const WEEKLY_MODES = ['arcade', 'quick', 'obstacle', 'wide', 'reaction', 'figure8'];
+export const MONTHLY_MODES = ['arcade', 'quick', 'obstacle', 'wide', 'reaction', 'figure8'];
 
 /**
  * 첫 화면 플레이 영상 (docs/video-seo-plan.md). 파일을 media/ 에 넣고 아래 값을 채우면 허브 맨 위 오른쪽에 영상과 VideoObject 구조화 데이터가 나가고,

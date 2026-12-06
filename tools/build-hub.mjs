@@ -146,7 +146,7 @@ export function buildHub(h) {
           <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
           <p class="h-lead">${esc(u.lead)}</p>
           <p class="h-cta"><a class="h-btn" data-cta="hero" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
-          <p class="h-safe"><b>${esc(u.safe[0])}</b><span aria-hidden="true"> · </span>${esc(u.safe[1])}<span aria-hidden="true">&nbsp;·&nbsp;</span><a href="${pathOf(lang, 'faq')}#q5">${esc(u.safe[2])}</a></p>
+          <p class="h-safe"><b>${esc(u.safe[0])}</b> ${esc(u.safe[1])} <a href="${pathOf(lang, 'faq')}#q5">${esc(u.safe[2])}</a></p>
         </div>
         ${screen ? `<figure class="h-try h-film"><div class="h-screen">${screen}</div><figcaption class="h-film-cap">${esc(u.filmCap)}</figcaption></figure>` : tryBox}
       </div>
@@ -265,12 +265,12 @@ ${localBlock(lang)}`;
     const game = c.game ? GAMES.find((g) => g.id === c.game) : null;
     if (c.jump && !(c.jump[0] >= 1 && c.jump[0] <= c.sections.length)) throw new Error(`칼럼 ${c.slug}: jump 섹션 번호가 없음`);
     for (const s of c.related || []) if (!byLang[lang].some((x) => x.slug === s)) throw new Error(`칼럼 ${c.slug}: related ${s} 없음`);
-    const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b> — ${esc(game[lang].skills)}</p>` : '';
+    const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b>: ${esc(game[lang].skills)}</p>` : '';
     const ctaBlock = `<aside class="col-cta">${ctaHead}<p><a class="btn" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(c.cta || p.cta)}</a></p></aside>`;
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
-    <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(metaDate(lang, dateText(lang, c.updated || c.published)))}</time> · ${esc(metaRead(lang, readMin(c)))}</p>
+    <p class="col-meta"><time datetime="${c.updated || c.published}">${esc(metaDate(lang, dateText(lang, c.updated || c.published)))}</time>${lang === 'ja' ? '（' : ' ('}${esc(metaRead(lang, readMin(c)))}${lang === 'ja' ? '）' : ')'}</p>
     ${c.jump ? `<p class="col-jump"><a href="#s${c.jump[0]}">${esc(c.jump[1])} ↓</a></p>` : ''}
     <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
     <p class="lead">${md(c.lead)}</p>
@@ -303,15 +303,15 @@ ${localBlock(lang)}`;
 
   // ---- 소식 받기 해지 (한 페이지에 세 언어) ----
   files['unsubscribe/index.html'] = shell('ko', {
-    head: '<meta name="robots" content="noindex" />\n  <title>소식 받기 해지 · Unsubscribe · 配信停止 — Puck Dribble Trainer</title>',
+    head: '<meta name="robots" content="noindex" />\n  <title>소식 받기 해지 | Unsubscribe | 配信停止 | Puck Dribble Trainer</title>',
     body: `    <section data-unsub>
       <h1>소식 받기 해지</h1>
       <p data-unsub-state="ready">아래 버튼을 누르면 이메일 소식 받기를 끊고, 저장된 이메일 주소를 지웁니다.</p>
       <p lang="en">Press the button to stop email updates and delete your saved email address.</p>
       <p lang="ja">ボタンを押すと、お知らせメールの配信を停止し、保存されたメールアドレスを削除します。</p>
-      <p><button type="button" class="btn" data-unsub-go>해지 · Unsubscribe · 配信停止</button></p>
-      <p data-unsub-done hidden><b>해지했어요 · Unsubscribed · 配信を停止しました</b></p>
-      <p data-unsub-error hidden>해지하지 못했어요. 메일의 링크를 다시 열거나 인스타그램 DM으로 알려 주세요 · Couldn’t unsubscribe. Open the link in the email again or message us on Instagram · 停止できませんでした。メールのリンクをもう一度開くか、InstagramのDMでお知らせください。</p>
+      <p><button type="button" class="btn" data-unsub-go>해지 / Unsubscribe / 配信停止</button></p>
+      <p data-unsub-done hidden><b>해지했어요.</b><br><b lang="en">Unsubscribed.</b><br><b lang="ja">配信を停止しました。</b></p>
+      <p data-unsub-error hidden>해지하지 못했어요. 메일의 링크를 다시 열거나 인스타그램 DM으로 알려 주세요.<br><span lang="en">Couldn’t unsubscribe. Open the link in the email again or message us on Instagram.</span><br><span lang="ja">停止できませんでした。メールのリンクをもう一度開くか、InstagramのDMでお知らせください。</span></p>
     </section>`,
     slug: 'unsubscribe',
     langPath: (l) => pathOf(l),

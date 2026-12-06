@@ -105,7 +105,7 @@ function pageLd(lang, page) {
   if (p.faq) graph.push({ '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(answer(lang, a)) } })) });
   if (p.howto) {
     const ol = p.guide?.setup?.steps || p.sections?.find(([, b]) => Array.isArray(b) && b[0] === 'ol')?.[1][1] || [];
-    graph.push({ '@type': 'HowTo', name: p.howto.name, step: p.howto.steps.map((name, i) => ({ '@type': 'HowToStep', position: i + 1, name, text: plain(ol[i] || name).replace(/^[^—]*—\s*/, '') })) });
+    graph.push({ '@type': 'HowTo', name: p.howto.name, step: p.howto.steps.map((name, i) => ({ '@type': 'HowToStep', position: i + 1, name, text: plain(String(ol[i] || name).replace(/^\*\*[^*]+\*\*\s*[—:：]?\s*/, '')) })) });
   }
   if (page.slug === 'games') graph.push({ '@type': 'ItemList', name: p.gamesTitle, itemListElement: GAMES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g[lang].name, description: g[lang].what })) });
   return { '@context': 'https://schema.org', '@graph': [ORG, ...graph] };
@@ -322,7 +322,7 @@ function contentPage(lang, page) {
     // 목표별로 고르기: 무엇부터 할지 한눈에 (게임 이름은 아래 카드로 가는 링크)
     const gname = (id) => GAMES.find((g) => g.id === id)[lang].name;
     parts.push(`    <h2>${esc(p.pickTitle)}</h2>`);
-    parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note, go]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(' · ')}${note ? ` <small>${esc(note)}</small>` : ''}${go ? ` <a class="pick-go" href="${pathOf(lang, 'play')}?ch=${go}">${esc(p.pickGo)} →</a>` : ''}</span></li>`).join('') + '</ul>');
+    parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note, go]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(', ')}${note ? ` <small>${esc(note)}</small>` : ''}${go ? ` <a class="pick-go" href="${pathOf(lang, 'play')}?ch=${go}">${esc(p.pickGo)} →</a>` : ''}</span></li>`).join('') + '</ul>');
     parts.push(`    <h2>${esc(p.gamesTitle)}</h2>`);
     parts.push('    <div class="games">' + GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${md(g[lang].what)}</p><p class="skills"><b>${esc(p.skillsLabel)}</b> ${esc(g[lang].skills)}</p></article>`).join('') + '</div>');
   }
@@ -341,7 +341,7 @@ function contentPage(lang, page) {
 }
 
 function notFound() {
-  const head = '<meta name="robots" content="noindex" />\n  <title>페이지를 찾을 수 없습니다 · Page not found — 퍽 드리블 트레이너</title>';
+  const head = '<meta name="robots" content="noindex" />\n  <title>페이지를 찾을 수 없습니다 | Page not found | 퍽 드리블 트레이너</title>';
   const body = `    <h1>페이지를 찾을 수 없습니다</h1>
     <p>주소가 바뀌었거나 없는 페이지입니다.</p>
     <p class="cta"><a class="btn" href="/">${esc(NAME.ko)} 첫 화면으로</a></p>
@@ -433,7 +433,7 @@ ${VERIFY.daum ? `
 
 function llms(hub) {
   const link = (lang, slug, label) => `[${label}](${url(pathOf(lang, slug))})`;
-  return `# ${NAME.en} (${NAME.ko} · ${NAME.ja})
+  return `# ${NAME.en} (${NAME.ko}, ${NAME.ja})
 
 > ${DEF.en}
 
@@ -453,9 +453,9 @@ ${DEF.ja}
 ${GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}): ${g.en.what} Trains: ${g.en.skills}.`).join('\n')}
 
 ## Pages
-- Hockey home: ${link('en', '', 'English')} · ${link('ko', '', '한국어')} · ${link('ja', '', '日本語')}
-- ${link('en', 'play', 'Play (English)')} · ${link('ko', 'play', '플레이 (한국어)')} · ${link('ja', 'play', 'プレイ（日本語）')}
-${PAGES.map((p) => `- ${link('en', p.slug, p.en.h1)} · ${link('ko', p.slug, p.ko.h1)} · ${link('ja', p.slug, p.ja.h1)}`).join('\n')}
+- Hockey home: ${link('en', '', 'English')}, ${link('ko', '', '한국어')}, ${link('ja', '', '日本語')}
+- ${link('en', 'play', 'Play (English)')}, ${link('ko', 'play', '플레이 (한국어)')}, ${link('ja', 'play', 'プレイ（日本語）')}
+${PAGES.map((p) => `- ${link('en', p.slug, p.en.h1)}, ${link('ko', p.slug, p.ko.h1)}, ${link('ja', p.slug, p.ja.h1)}`).join('\n')}
 
 ## Columns (written separately for each market, not translations)
 ${hub.articles.length ? hub.articles.map((a) => `- [${a.title}](${url(a.path)}) (${a.lang}, ${a.market})`).join('\n') : '- Coming soon'}

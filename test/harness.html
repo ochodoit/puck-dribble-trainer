@@ -557,7 +557,7 @@
         }
         const rows = wEnd ? Object.fromEntries(wEnd.items) : {};
         check('W5 ends after all 3 drills; result per drill', wEnd && wEnd.reason === 'time' && wEnd.score === 20 && wEnd.seconds === 60 && wEnd.rankKey === 'wide@60'
-          && rows['훈련 1 · 좌우 끝'] === 3 && rows['훈련 2 · 양 끝 짧은 터치'] === '6 · 1세트' && rows['훈련 3 · 양 끝과 가운데'] === '11 · 1세트' && !WIDE_DRILLS.some((d) => /\d/.test(d.label)) && rows['게임 시간'] === '1분 × 3', wEnd && wEnd.items);
+          && rows['훈련 1: 좌우 끝'] === 3 && rows['훈련 2: 양 끝 짧은 터치'] === '6 (1세트)' && rows['훈련 3: 양 끝과 가운데'] === '11 (1세트)' && !WIDE_DRILLS.some((d) => /\d/.test(d.label)) && rows['게임 시간'] === '1분 × 3', wEnd && wEnd.items);
       }
       // 추적을 잃으면 시계도 멈춤
       const g2b = new Game(null); g2b.setMode('arcade'); g2b.start(tp, { handsFree: true });
@@ -1011,7 +1011,7 @@
       const g3 = g8.stats.gates;
       check('F8 start: course preview before start in the chosen direction; fast pass through a small gate still counts', preview && g1 === 1 && g2 === 2 && g3 === 2, { preview, g1, g2, g3 });
       check('F8 start: puck held in the center circle for 3 s (3-2-1) starts at once; leaving resets; clock stopped', waiting && outside.t === 0 && outside.el === 0
-        && counting.t > 1.4 && counting.t < 1.6 && counting.gates === 0 && counting.el === 0 && counting.instr === '그대로 두세요 · 2' && reset === 0 && startedOk, { waiting, outside, counting, reset, el: g8.elapsed });
+        && counting.t > 1.4 && counting.t < 1.6 && counting.gates === 0 && counting.el === 0 && counting.instr === '그대로 두세요 (2)' && reset === 0 && startedOk, { waiting, outside, counting, reset, el: g8.elapsed });
       const elBefore = g8.elapsed, scoreBefore = g8.score;
       g8.setFigure8Dir('L-up');
       for (let i = 0; i < 30; i++) at(0.9, 0.2);
@@ -2713,9 +2713,10 @@
       setLang('en');
       const cases = [
         ['아케이드', 'Arcade'], ['3분', '3 min'], ['아케이드 · 1분 — Time up', 'Arcade · 1 min — Time up'],
-        ['성인 3위/10명', 'Adult #3 of 10'], ['평균 3.2s · 최고 2.1s', 'avg 3.2s · best 2.1s'], ['퍽 피하기 선택됨', 'Puck Dodge selected'],
+        ['성인 3위/10명', 'Adult #3 of 10'], ['평균 3.2s, 최고 2.1s', 'avg 3.2s, best 2.1s'], ['퍽 피하기 선택됨', 'Puck Dodge selected'],
+        ['아케이드, 1분. 시간 종료', 'Arcade, 1 min. Time up'], ['아케이드, 1분. 660점에 도전! 내 글이라 도전 기록에는 오르지 않습니다', 'Arcade, 1 min. Beat 660 points! Your own post, so it doesn’t count on the challenge board'],
         ['퍽 등록 완료 · rgb(1,2,3) · 크기 300px · 원 안에 3초 더 두면 시작', 'Puck registered · rgb(1,2,3) · size 300px · hold 3 s more in the circle to start'],
-        ['충돌 −100 · 1.5초 무적', 'Hit −100 · 1.5 s safe'], ['3번으로', 'Go to 3'], ['번개손', '번개손'], ['  시작  ', '  Start  '], ['Score', 'Score'],
+        ['충돌 −100, 1.5초 무적', 'Hit −100, 1.5 s safe'], ['3번으로', 'Go to 3'], ['번개손', '번개손'], ['  시작  ', '  Start  '], ['Score', 'Score'],
       ];
       const bad = cases.filter(([ko, en]) => tr(ko) !== en).map(([ko]) => [ko, tr(ko)]);
       check('L3 dictionary, patterns and segment-wise translation', bad.length === 0, bad);
@@ -3062,7 +3063,7 @@
     {
       const SC = await import('../src/share-card.js');
       const qrcode = (await import('../src/vendor/qrcode.mjs')).default;
-      const data = { title: '아케이드 · 1분', modeName: '아케이드', sub: '1분 · 보통', score: 1234, isBest: true, level: 'normal', tier: 'Pro', code: 'arc', modeId: 'arcade',
+      const data = { title: '아케이드, 1분', modeName: '아케이드', sub: '1분, 보통', score: 1234, isBest: true, level: 'normal', tier: 'Pro', code: 'arc', modeId: 'arcade',
         stats: [['최고 연속', '12'], ['피한 퍽', '40'], ['코인', '7']], nick: '꼬마선수' };
       const linkOf = (size) => SC.shareLink({ modeId: 'arcade', seconds: 60, level: 'normal', score: 1234, size }, 'ko');
       // 그리는 글자를 모두 적어 두는 문서: 변환(도장 회전 등)을 적용한 실제 자리의 위·아래·왼쪽·오른쪽 끝

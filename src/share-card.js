@@ -49,9 +49,10 @@ export function cardLayout(size = 'card') {
   };
 }
 
-/** 공유 글: "아케이드 · 1분 — 128 · 이 기록 깰 수 있어요?" (+ 링크는 따로) */
+/** 공유 글: "아케이드, 1분: 128. 이 기록 깰 수 있어요?" (+ 링크는 따로. 일본어는 ：와 。) */
 export function shareText({ title, score }) {
-  return `${title} — ${score} · ${tr('이 기록 깰 수 있어요?')}`;
+  const q = tr('이 기록 깰 수 있어요?');
+  return getLang() === 'ja' ? `${title}：${score}。${q}` : `${title}: ${score}. ${q}`;
 }
 
 const loadImage = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });

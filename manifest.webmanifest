@@ -1,7 +1,7 @@
 {
   "name": "퍽 드리블 트레이너",
   "short_name": "퍽 드리블",
-  "description": "카메라로 바닥·스틱·퍽을 인식하는 아이스하키 스틱핸들링 트레이닝 게임",
+  "description": "카메라로 바닥, 스틱, 퍽을 인식하는 아이스하키 스틱핸들링 트레이닝 게임",
   "start_url": "/play/",
   "scope": "/",
   "display": "fullscreen",

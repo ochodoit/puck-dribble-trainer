@@ -158,7 +158,7 @@ export function describeCameraError(err) {
     return '연결된 카메라를 찾지 못했습니다.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError' || name === 'TimeoutError') {
-    return `카메라를 열 수 없습니다. 다른 프로그램이 카메라를 쓰고 있을 가능성이 큽니다.\nZoom·Teams·카카오톡·카메라 앱·OBS 등을 완전히 종료하고(트레이 아이콘까지), 브라우저의 다른 탭에서 카메라를 쓰고 있지 않은지 확인한 뒤 "다시 시도"를 누르세요.${p.isWin ? '\n그래도 안 되면 Windows 설정 > 개인 정보 및 보안 > 카메라에서 접근을 켜고, 브라우저를 완전히 껐다 켜세요.' : ''}`;
+    return `카메라를 열 수 없습니다. 다른 프로그램이 카메라를 쓰고 있을 가능성이 큽니다.\nZoom, Teams, 카카오톡, 카메라 앱, OBS 등을 완전히 종료하고(트레이 아이콘까지), 브라우저의 다른 탭에서 카메라를 쓰고 있지 않은지 확인한 뒤 "다시 시도"를 누르세요.${p.isWin ? '\n그래도 안 되면 Windows 설정 > 개인 정보 및 보안 > 카메라에서 접근을 켜고, 브라우저를 완전히 껐다 켜세요.' : ''}`;
   }
   if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
     return `선택한 카메라를 쓸 수 없습니다.\n아래 목록에서 다른 카메라를 고른 뒤 다시 시도하세요.`;

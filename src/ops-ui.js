@@ -19,7 +19,7 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
       <p class="muted">허브와 칼럼의 '내 주변 하키 소식'에 보입니다. 반경 0 = 그 나라 전체, 반경을 주면 고른 도시 중심에서 그 거리 안의 방문자에게만(방문자가 지역을 고르거나 '내 주변 소식 보기'를 눌렀을 때). 기간은 그 날짜를 포함합니다.</p>
       <form id="ops-ad-form" class="ops-form">
         <input type="hidden" name="id" />
-        <label>제목<input name="title" maxlength="80" required placeholder="예: 겨울방학 스케이팅·스틱핸들링 특강" /></label>
+        <label>제목<input name="title" maxlength="80" required placeholder="예: 겨울방학 스케이팅과 스틱핸들링 특강" /></label>
         <label>내용<textarea name="body" maxlength="300" rows="2" placeholder="예: 12/26~1/9, 초등부, 장비 대여"></textarea></label>
         <label>링크 (https)<input name="url" maxlength="300" placeholder="https://…" /></label>
         <label>광고주<input name="sponsor" maxlength="40" placeholder="예: ○○ 아이스링크" /></label>
@@ -28,7 +28,7 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
           <label>화면 언어<select name="lang">${opt(LANGS, '*')}</select></label>
         </div>
         <div class="ops-row">
-          <label>도시 (중심)<select name="area"><option value="">— 나라 전체 —</option></select></label>
+          <label>도시 (중심)<select name="area"><option value="">(나라 전체)</option></select></label>
           <label>반경 km<input name="radiusKm" type="number" min="0" max="2000" step="5" value="0" /></label>
         </div>
         <div class="ops-row">
@@ -43,7 +43,7 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
     </section>
     <section class="adm-sec">
       <h3>소식 받기 신청</h3>
-      <p class="muted">허브·칼럼·게임 결과 화면에서 나라별 동의(개인정보·광고성 정보·나이)를 모두 체크한 신청만 저장됩니다. 발송은 Brevo·Mailchimp 같은 서비스에서: 아래 CSV 를 붙여 넣고, 첫 메일은 이중 확인으로 보내세요. 메일마다 수신 거부 링크와 보내는 사람(이름·연락처)을 넣어야 합니다.</p>
+      <p class="muted">허브, 칼럼, 게임 결과 화면에서 나라별 동의(개인정보, 광고성 정보, 나이)를 모두 체크한 신청만 저장됩니다. 발송은 Brevo나 Mailchimp 같은 서비스에서: 아래 CSV 를 붙여 넣고, 첫 메일은 이중 확인으로 보내세요. 메일마다 수신 거부 링크와 보내는 사람(이름과 연락처)을 넣어야 합니다.</p>
       <p><button type="button" id="ops-subs-refresh" class="btn">불러오기</button> <button type="button" id="ops-subs-csv" class="btn btn-ghost">CSV 복사</button></p>
       <div id="ops-subs" class="ops-list"></div>
     </section>`;
@@ -66,7 +66,7 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
     if (!ads.length) { box.innerHTML = '<p class="muted">아직 광고가 없습니다</p>'; return; }
     box.innerHTML = `<table class="adm-table"><thead><tr><th>제목</th><th>대상</th><th>기간</th><th>상태</th><th></th></tr></thead><tbody>${ads.map((a) => `<tr data-id="${esc(a.id)}">
       <td data-ugc><b>${esc(a.title)}</b><br><small>${esc(a.sponsor || '')}</small></td>
-      <td><span data-ugc>${esc(a.country)} · ${esc(a.city || '')}</span> ${a.radiusKm > 0 ? `${Number(a.radiusKm)} km` : '전국'}</td>
+      <td><span data-ugc>${esc(a.country)}${a.city ? `, ${esc(a.city)}` : ''}</span> ${a.radiusKm > 0 ? `${Number(a.radiusKm)} km` : '전국'}</td>
       <td data-ugc>${esc(a.start || '')} ~ ${esc(a.end || '')}</td>
       <td>${a.active === false ? '꺼짐' : '켜짐'}</td>
       <td><button type="button" class="btn btn-ghost" data-act="edit">고치기</button> <button type="button" class="btn btn-ghost" data-act="toggle">${a.active === false ? '켜기' : '끄기'}</button> <button type="button" class="btn btn-ghost" data-act="del">지우기</button></td></tr>`).join('')}</tbody></table>`;
@@ -111,10 +111,10 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
   const renderSubs = () => {
     const box = root.querySelector('#ops-subs');
     if (!subs.length) { box.innerHTML = '<p class="muted">아직 신청이 없습니다</p>'; return; }
-    const by = (k) => Object.entries(subs.reduce((m, x) => { const v = Array.isArray(x[k]) ? x[k].join('+') : x[k]; m[v] = (m[v] || 0) + 1; return m; }, {})).map(([v, n]) => `${esc(v)} ${n}`).join(' · ');
-    box.innerHTML = `<p>${subs.length}명 · 나라 <span data-ugc>${by('country')}</span> · 주제 <span data-ugc>${by('topics')}</span></p>
-      <table class="adm-table"><thead><tr><th>이메일</th><th>나라·언어</th><th>주제</th><th>동의</th><th>날짜</th><th></th></tr></thead><tbody>${subs.map((x) => `<tr data-id="${esc(x.id)}">
-      <td data-ugc>${esc(x.email)}</td><td data-ugc>${esc(x.country)} · ${esc(x.lang)}</td><td data-ugc>${esc((x.topics || []).join(', '))}</td><td data-ugc>${esc(x.consentVer || '')}</td><td>${day(x.at)}</td>
+    const by = (k) => Object.entries(subs.reduce((m, x) => { const v = Array.isArray(x[k]) ? x[k].join('+') : x[k]; m[v] = (m[v] || 0) + 1; return m; }, {})).map(([v, n]) => `${esc(v)} ${n}`).join(', ');
+    box.innerHTML = `<p>${subs.length}명. 나라 <span data-ugc>${by('country')}</span>. 주제 <span data-ugc>${by('topics')}</span></p>
+      <table class="adm-table"><thead><tr><th>이메일</th><th>나라/언어</th><th>주제</th><th>동의</th><th>날짜</th><th></th></tr></thead><tbody>${subs.map((x) => `<tr data-id="${esc(x.id)}">
+      <td data-ugc>${esc(x.email)}</td><td data-ugc>${esc(x.country)}/${esc(x.lang)}</td><td data-ugc>${esc((x.topics || []).join(', '))}</td><td data-ugc>${esc(x.consentVer || '')}</td><td>${day(x.at)}</td>
       <td><button type="button" class="btn btn-ghost" data-act="del">지우기</button></td></tr>`).join('')}</tbody></table>`;
   };
   const loadSubs = async () => { const s = store(); if (!s) return; subs = (await s.listSubscribers().catch(() => [])).sort((a, b) => (b.at || 0) - (a.at || 0)); renderSubs(); };

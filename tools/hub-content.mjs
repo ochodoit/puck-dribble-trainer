@@ -10,7 +10,7 @@
 //  CA CASL(명시적 동의·발신자 표시·연락처·수신 거부)
 // 러시아는 대상에서 뺀다 (2026-12-05 결정: 개인정보 현지 저장 의무법 152-FZ)
 
-export const CONSENT_VER = '2026-12-06b'; // 12-06b: 챌린지가 주간에서 월간으로 (문구의 '월간 챌린지' -> '월간 챌린지'). 12-06: 나라별 동의 항목을 화면 언어로 보여 줌 (내용은 같음). 12-05b: 서비스 이름을 '퍽 드리블 트레이너'로
+export const CONSENT_VER = '2026-12-06c'; // 12-06c: 동의 문구의 가운데점과 줄표를 마침표와 쉼표로 (내용은 같음, docs/writing-style.md). 12-06b: 챌린지가 주간에서 월간으로 (문구의 '월간 챌린지' -> '월간 챌린지'). 12-06: 나라별 동의 항목을 화면 언어로 보여 줌 (내용은 같음). 12-05b: 서비스 이름을 '퍽 드리블 트레이너'로
 /** 소식 받기에서 고를 수 있는 나라 (그 밖 = OTHER: 가장 엄격한 문구) */
 export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 
@@ -25,13 +25,13 @@ export const HUB = {
     nav: '하키 홈',
     title: '아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | 퍽 드리블 트레이너',
     description: '집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.',
-    eyebrow: '아이스하키 스틱핸들링 · 집에서',
+    eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],
     lead: '스틱으로 퍽을 움직이면 휴대폰 카메라가 따라가요. 가입 없이 7가지 게임을 무료로 즐겨요.',
     cta: '게임 시작하기',
     ctaHow: '준비 방법 보기',
     // 시작 단추 아래 안심 한 줄: [설치, 카메라 영상, 자세히(FAQ 링크)] ('가입 없이'는 위 소개 글에). 예외(회원이 직접 보내는 인식 오류 장면)는 FAQ 에 있어 '기본적으로'
-    safe: ['설치 없이 브라우저에서 바로', '카메라 영상은 기본적으로 이 기기 안에서만 처리돼요', '자세히'],
+    safe: ['설치 없이 브라우저에서 바로 시작해요.', '카메라 영상은 기본적으로 이 기기 안에서만 처리돼요.', '자세히'],
     demoLabel: '7가지 게임 미리 해 보기: 마우스나 손가락으로 퍽을 움직여요',
     // 첫 화면의 미리 해 보기 (src/hub-demo.js): [마우스일 때, 터치일 때] 시작 단추 · 게임 고르기 · 끝난 화면
     tryStart: ['마우스로 체험하기', '손가락으로 체험하기'],
@@ -59,7 +59,7 @@ export const HUB = {
     steps: [
       ['camera', '카메라 세우기', '카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요. 비스듬히도, 거치대로 바로 위에서도 돼요.'],
       ['area', '바닥 영역 맞추기', '화면에서 플레이할 바닥의 네 모서리를 맞춰요.'],
-      ['circle', '퍽·스틱을 원에 3초', '퍽, 그다음 스틱 날을 원에 3초씩 두면 끝. 퍽 대신 공도 돼요.'],
+      ['circle', '퍽과 스틱을 원에 3초', '퍽, 그다음 스틱 날을 원에 3초씩 두면 끝. 퍽 대신 공도 돼요.'],
     ],
     gamesTitle: '7가지 게임, 6가지 능력',
     gamesText: '게임마다 키워 주는 능력이 달라요. 게임을 마치면 또래와 내 기록을 비교할 수 있어요.',
@@ -79,12 +79,12 @@ export const HUB = {
     weekTitle: '이번 달 챌린지',
     weekText: '한 판 최고 기록에 도전하세요. 매달 1일에 게임이 바뀌어요.',
     // 이번 달 게임의 한 판 시간 (src/game.js MODES: 시간제 1분 · 와이드·퀵 핸즈는 1분씩 3번 · 8자 45초 · 반응 타겟 30초). 키 = MONTHLY_MODES
-    weekTime: { arcade: '1분', quick: '3분 · 구역마다 1분', obstacle: '1분', wide: '3분 · 훈련마다 1분', reaction: '30초', figure8: '45초' },
+    weekTime: { arcade: '1분', quick: '3분 (구역마다 1분)', obstacle: '1분', wide: '3분 (훈련마다 1분)', reaction: '30초', figure8: '45초' },
     weekCta: '도전하기',
     // 이번 달 게임의 나이대별 1위 (src/week-top.js, 실시간). 공개 랭킹의 별명·등번호·팀·점수만
     topTitle: '나이대별 1위',
     topLive: '실시간',
-    topNote: '1위가 바뀌면 바로 보여요. 별명·등번호·팀만 나와요.',
+    topNote: '1위가 바뀌면 바로 보여요. 별명, 등번호, 팀만 나와요.',
     topEmpty: '아직 등록된 기록이 없어요',
     topLoading: '불러오는 중…', // 읽기 전 (못 읽으면 '—' + topFail)
     // 다섯 나이대가 다 비면 한 줄(topAll), 못 읽으면 topFail, 1위가 바뀌면 화면 읽기 프로그램에 '새 1위', 거른 별명은 topAnon (src/nick-guard.js)
@@ -100,37 +100,37 @@ export const HUB = {
     teamEmpty: '아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 돼요.',
     teamFail: '지금은 팀 순위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.',
     teamPlayers: '{n}명 뛰었어요',
-    teamHow: '가입할 때 같은 팀 이름을 쓰면 한 팀이 돼요. 팀 이름·인원·점수만 보여요.',
+    teamHow: '가입할 때 같은 팀 이름을 쓰면 한 팀이 돼요. 팀 이름, 인원, 점수만 보여요.',
     teamMore: '팀 순위 모두 보기',
     readsTitle: '읽을거리',
     readsText: '집에서 하는 연습, 스틱 고르기, 지상훈련. 한국 선수와 부모를 위해 직접 조사해 썼어요.',
     readsMore: '칼럼 모두 보기',
     closeTitle: ['오늘 ', '15분', '이면 충분해요.'],
     closeText: '퍽 하나와 카메라 하나. 다음 연습 땐 손이 조금 더 빨라져 있을 거예요.',
-    recording: ['하키플레이 레코딩', '곧 공개', '경기·연습 영상을 기록하고 다시 보는 서비스를 준비하고 있어요.', '공개되면 알림 받기'],
+    recording: ['하키플레이 레코딩', '곧 공개', '경기와 연습 영상을 기록하고 다시 보는 서비스를 준비하고 있어요.', '공개되면 알림 받기'],
     news: ['소식 받기', '이번 달 챌린지와 새 칼럼을 이메일로'],
     follow: '인스타그램',
     guideLink: '사용 가이드',
     localTitle: '내 주변 하키 소식',
-    localText: '내 지역 특강·오픈클래스·대회 소식이에요. 위치는 이 기기에서만 쓰고 저장·전송하지 않아요.',
+    localText: '내 지역 특강, 오픈클래스, 대회 소식이에요. 위치는 이 기기에서만 쓰고 저장하거나 보내지 않아요.',
     localNear: '내 주변 소식 보기',
     localPick: '지역 고르기',
     localNone: '지금 이 지역에 올라온 소식이 없어요.',
     localAd: '광고',
-    localAskTitle: '링크장·아카데미 소식을 알리고 싶다면',
-    localAskText: '특강·오픈클래스·캠프를 원하는 지역(나라·도시·반경)의 방문자에게만 보여 드립니다. 공식 인스타그램 DM으로 문의해 주세요.',
+    localAskTitle: '링크장이나 아카데미 소식을 알리고 싶다면',
+    localAskText: '특강, 오픈클래스, 캠프를 원하는 지역(나라, 도시, 반경)의 방문자에게만 보여 드립니다. 공식 인스타그램 DM으로 문의해 주세요.',
     localAskCta: '광고 문의 (인스타 DM)',
   },
   en: {
     nav: 'Hockey home',
     title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
     description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
-    eyebrow: 'Hockey stickhandling · at home',
+    eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],
     lead: 'Move a real puck with your stick and your phone camera follows it. 7 games, free, no sign-up.',
     cta: 'Start playing',
     ctaHow: 'See how to set up',
-    safe: ['Nothing to install', 'Camera video stays on this device by default', 'Details'],
+    safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],
     demoLabel: 'Try all 7 games: move the puck with your mouse or finger',
     tryStart: ['Try it with your mouse', 'Try it with your finger'],
     tryModes: 'Pick a game',
@@ -168,7 +168,7 @@ export const HUB = {
     gamesMore: 'See all games',
     weekTitle: 'This month’s challenge',
     weekText: 'One round, your best score. A new game on the 1st of every month.',
-    weekTime: { arcade: '1 min', quick: '3 min · 1 min per zone', obstacle: '1 min', wide: '3 min · 1 min per drill', reaction: '30 sec', figure8: '45 sec' },
+    weekTime: { arcade: '1 min', quick: '3 min (1 min per zone)', obstacle: '1 min', wide: '3 min (1 min per drill)', reaction: '30 sec', figure8: '45 sec' },
     weekCta: 'Take the challenge',
     topTitle: 'No. 1 in each age group',
     topLive: 'Live',
@@ -210,12 +210,12 @@ export const HUB = {
     nav: 'ホッケーホーム',
     title: 'アイスホッケー自宅練習コラムと無料ハンドリングゲーム | パックドリブルトレーナー',
     description: '自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。',
-    eyebrow: 'アイスホッケー · 自宅でパックハンドリング練習',
+    eyebrow: 'アイスホッケーのパックハンドリングを自宅で',
     h1: ['床があれば、', 'リンク', 'になる。'],
     lead: 'スティックでパックを動かすと、スマホのカメラが追いかけます。登録不要。7つのゲームがすべて無料で遊べます。',
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
-    safe: ['インストール不要、ブラウザですぐ', 'カメラ映像は基本的に端末内だけで処理します', '詳しく'],
+    safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラ映像は基本的に端末内だけで処理します。', '詳しく'],
     demoLabel: '7つのゲームをお試し：マウスや指でパックを動かせます',
     tryStart: ['マウスで試す', '指で試す'],
     tryModes: 'ゲームを選ぶ',
@@ -237,7 +237,7 @@ export const HUB = {
     steps: [
       ['camera', 'カメラを設置する', 'スマホやノートパソコンを1〜1.5mの高さに置いて床を映します。斜めでも、スタンドで真上からでもOK。'],
       ['area', 'エリアを合わせる', '画面上の4つの目印を、練習スペースの四隅に合わせます。'],
-      ['circle', 'パック・スティックを円に3秒', 'パック、次にブレードを円に3秒ずつ置けば完了。ボールでもOK。'],
+      ['circle', 'パックとスティックを円に3秒', 'パック、次にブレードを円に3秒ずつ置けば完了。ボールでもOK。'],
     ],
     gamesTitle: '7つのゲーム、6つの能力',
     gamesText: 'ゲームごとに伸ばせる能力が違います。ゲームを終えると、同じ年代の人と自分の記録を比べられます。',
@@ -253,11 +253,11 @@ export const HUB = {
     gamesMore: 'ゲーム一覧',
     weekTitle: '今月のチャレンジ',
     weekText: '1回のプレーで自己ベストに挑戦。毎月1日にゲームが変わります。',
-    weekTime: { arcade: '1分', quick: '3分・ゾーンごとに1分', obstacle: '1分', wide: '3分・ドリルごとに1分', reaction: '30秒', figure8: '45秒' },
+    weekTime: { arcade: '1分', quick: '3分（ゾーンごとに1分）', obstacle: '1分', wide: '3分（ドリルごとに1分）', reaction: '30秒', figure8: '45秒' },
     weekCta: 'チャレンジする',
     topTitle: '年代別1位',
     topLive: 'ライブ',
-    topNote: '1位が変わるとすぐ反映。表示はニックネーム・背番号・チームだけです。',
+    topNote: '1位が変わるとすぐ反映。表示はニックネーム、背番号、チームだけです。',
     topEmpty: 'まだ記録がありません',
     topLoading: '読み込み中…',
     topAll: 'このゲームの1位はまだいません。1回で最初の記録に。',
@@ -270,7 +270,7 @@ export const HUB = {
     teamEmpty: 'まだありません。同じチーム名で2人がプレーすると最初のチームに。',
     teamFail: '今はチーム順位を読み込めませんでした。チャレンジはそのままできます。',
     teamPlayers: '{n}人がプレー',
-    teamHow: '登録時に同じチーム名を入れると同じチームに。表示はチーム名・人数・スコアだけです。',
+    teamHow: '登録時に同じチーム名を入れると同じチームに。表示はチーム名、人数、スコアだけです。',
     teamMore: 'チーム順位をすべて見る',
     readsTitle: '読みもの',
     readsText: '自宅練習、スティックの長さ、陸トレ。日本の選手と保護者のために調べて書きました。',
@@ -282,7 +282,7 @@ export const HUB = {
     follow: 'Instagram',
     guideLink: '使い方ガイド',
     localTitle: '近くのホッケー情報',
-    localText: '近くの講習会・オープンクラス・大会の情報です。位置情報は端末の中だけで使い、保存・送信しません。',
+    localText: '近くの講習会、オープンクラス、大会の情報です。位置情報は端末の中だけで使い、保存も送信もしません。',
     localNear: '近くの情報を見る',
     localPick: '地域を選ぶ',
     localNone: 'この地域の情報はまだありません。',
@@ -297,7 +297,7 @@ export const HUB = {
 export const NEWS = {
   ko: {
     title: '소식 받기',
-    pageTitle: '퍽 드리블 트레이너 소식 받기: 월간 챌린지·새 칼럼 이메일',
+    pageTitle: '퍽 드리블 트레이너 소식 받기: 월간 챌린지와 새 칼럼 이메일',
     pageDesc: '이번 달 챌린지, 새 아이스하키 칼럼, 내 지역 하키 특강 소식을 이메일로 받아 보세요. 동의한 내용만 보내고 언제든 끊을 수 있어요.',
     text: '이번 달 챌린지, 새 칼럼, 내 지역 특강 소식을 2주에 한 번쯤 보내 드려요. 언제든 해지할 수 있어요.',
     email: '이메일',
@@ -307,18 +307,18 @@ export const NEWS = {
     done: '신청했어요. 소식을 보내 드릴게요. 받고 싶지 않으면 메일 아래 링크로 언제든 끊을 수 있어요.',
     error: '신청하지 못했어요. 이메일 주소와 체크 칸을 확인하고 다시 해 보세요.',
     calendar: '연습 알림을 내 캘린더에 넣기',
-    calBtn: '화·목 연습 알림 추가', // 단추는 결과를 (제목과 같은 글자를 되풀이하지 않게)
-    calendarText: '매주 화·목 저녁 15분 연습을 캘린더 알림으로 (이메일 없이, 이 기기에만)',
+    calBtn: '화/목 연습 알림 추가', // 단추는 결과를 (제목과 같은 글자를 되풀이하지 않게)
+    calendarText: '매주 화요일과 목요일 저녁 15분 연습을 캘린더 알림으로 (이메일 없이, 이 기기에만)',
     calTitle: '하키 스틱핸들링 15분 연습',
     follow: '인스타그램 팔로우',
     consent: {
       KR: [
-        ['privacy', '[필수] 개인정보 수집·이용 동의 — 항목: 이메일, 나라, 언어 · 목적: 퍽 드리블 트레이너 소식(월간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 안내 · 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.'],
-        ['marketing', '[필수] 광고성 정보(이벤트·지역 특강 안내 포함) 이메일 수신에 동의합니다. 메일마다 수신 거부 링크가 있어요.'],
+        ['privacy', '[필수] 개인정보 수집·이용 동의. 항목: 이메일, 나라, 언어. 목적: 퍽 드리블 트레이너 소식(월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식) 안내. 보유 기간: 수신을 끊을 때까지(2년마다 다시 확인). 동의하지 않을 수 있으며, 그러면 소식을 받을 수 없어요.'],
+        ['marketing', '[필수] 광고성 정보(이벤트와 지역 특강 안내 포함) 이메일 수신에 동의합니다. 메일마다 수신 거부 링크가 있어요.'],
         ['age', '[필수] 만 14세 이상입니다. 만 14세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
       ],
       JP: [
-        ['privacy', '[必須] 個人情報の取扱いに同意します — 項目：メールアドレス・国・言語／利用目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保存期間：配信停止まで'],
+        ['privacy', '[必須] 個人情報の取扱いに同意します。項目：メールアドレス、国、言語。利用目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ、新着コラム、新サービス、地域のホッケー情報）の送信。保存期間：配信停止まで'],
         ['marketing', '[必須] 広告・宣伝を含むメール（イベント・地域の講習会の案内など）の受信に同意します。各メールの配信停止リンクからいつでも停止できます。'],
         ['age', '[必須] 16歳以上です。16歳未満の方は、保護者の方が保護者のメールアドレスで登録してください。'],
       ],
@@ -385,61 +385,61 @@ const CONSENT_LANG = { KR: 'ko', JP: 'ja', US: 'en', CA: 'en', OTHER: 'en' };
 const CONSENT_TR = {
   KR: {
     en: [
-      ['privacy', '[Required] Consent to the collection and use of personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe (re-confirmed every 2 years). You may refuse, but then you cannot receive updates.'],
+      ['privacy', '[Required] Consent to the collection and use of personal information. Items: email, country, language. Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news). Kept until: you unsubscribe (re-confirmed every 2 years). You may refuse, but then you cannot receive updates.'],
       ['marketing', '[Required] I agree to receive advertising emails (including events and local clinic offers). Every email has an unsubscribe link.'],
       ['age', '[Required] I am 14 or older. Children under 14: please have a parent or guardian sign up with their own email.'],
     ],
     ja: [
-      ['privacy', '[必須] 個人情報の収集・利用に同意します — 項目：メールアドレス・国・言語／目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ・新着コラム・新サービス・地域のホッケー情報）の送信／保有期間：配信停止まで（2年ごとに再確認）。同意しないこともできますが、その場合はお知らせを受け取れません。'],
+      ['privacy', '[必須] 個人情報の収集・利用に同意します。項目：メールアドレス、国、言語。目的：パックドリブルトレーナーのお知らせ（今月のチャレンジ、新着コラム、新サービス、地域のホッケー情報）の送信。保有期間：配信停止まで（2年ごとに再確認）。同意しないこともできますが、その場合はお知らせを受け取れません。'],
       ['marketing', '[必須] 広告を含むメール（イベント・地域の講習会の案内を含む）の受信に同意します。各メールに配信停止リンクがあります。'],
       ['age', '[必須] 14歳以上です。14歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   JP: {
     ko: [
-      ['privacy', '[필수] 개인정보 취급에 동의합니다 — 항목: 이메일, 나라, 언어 · 이용 목적: 퍽 드리블 트레이너 소식(월간 챌린지·새 칼럼·새 서비스·지역 하키 소식) 발송 · 보관 기간: 수신을 끊을 때까지'],
-      ['marketing', '[필수] 광고·홍보가 담긴 이메일(이벤트·지역 특강 안내 등) 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 끊을 수 있어요.'],
+      ['privacy', '[필수] 개인정보 취급에 동의합니다. 항목: 이메일, 나라, 언어. 이용 목적: 퍽 드리블 트레이너 소식(월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식) 발송. 보관 기간: 수신을 끊을 때까지'],
+      ['marketing', '[필수] 광고나 홍보가 담긴 이메일(이벤트, 지역 특강 안내 등) 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 끊을 수 있어요.'],
       ['age', '[필수] 16세 이상입니다. 16세 미만은 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     en: [
-      ['privacy', '[Required] I agree to the handling of my personal information — Items: email, country, language · Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news) · Kept until: you unsubscribe'],
+      ['privacy', '[Required] I agree to the handling of my personal information. Items: email, country, language. Purpose: sending Puck Dribble Trainer updates (monthly challenges, new articles, new services, local hockey news). Kept until: you unsubscribe.'],
       ['marketing', '[Required] I agree to receive emails that include advertising (such as events and local clinic offers). I can stop them at any time from the unsubscribe link in each email.'],
       ['age', '[Required] I am 16 or older. Under 16: please have a parent or guardian sign up with their own email.'],
     ],
   },
   US: {
     ko: [
-      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
-      ['marketing', '[필수] 네, 소식·월간 챌린지·지역 하키 혜택을 이메일로 받겠습니다. 어느 메일에서든 언제든 구독을 해지할 수 있어요.'],
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일, 나라, 언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
+      ['marketing', '[필수] 네, 소식과 월간 챌린지, 지역 하키 혜택을 이메일로 받겠습니다. 어느 메일에서든 언제든 구독을 해지할 수 있어요.'],
       ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     ja: [
-      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
-      ['marketing', '[必須] はい、お知らせ・今月のチャレンジ・地域のホッケー特典をメールで受け取ります。どのメールからでも、いつでも配信を停止できます。'],
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス、国、言語を保存することに同意します（プライバシーポリシー参照）。'],
+      ['marketing', '[必須] はい、お知らせ、今月のチャレンジ、地域のホッケー特典をメールで受け取ります。どのメールからでも、いつでも配信を停止できます。'],
       ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   CA: {
     ko: [
-      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너(ochodoit)가 내 이메일·나라·언어를 저장하는 데 동의합니다. 연락처는 개인정보 처리방침에 있어요.'],
-      ['marketing', '[필수] 네, 퍽 드리블 트레이너(ochodoit)가 보내는 소식·월간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 동의를 철회할 수 있어요.'],
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너(ochodoit)가 내 이메일, 나라, 언어를 저장하는 데 동의합니다. 연락처는 개인정보 처리방침에 있어요.'],
+      ['marketing', '[필수] 네, 퍽 드리블 트레이너(ochodoit)가 보내는 소식과 월간 챌린지, 지역 하키 혜택 이메일 수신에 동의합니다. 메일마다 있는 수신 거부 링크로 언제든 동의를 철회할 수 있어요.'],
       ['age', '[필수] 13세 이상입니다. 13세 미만 어린이는 보호자가 보호자 이메일로 신청해 주세요.'],
     ],
     ja: [
-      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナー（ochodoit）がメールアドレス・国・言語を保存することに同意します。連絡先はプライバシーポリシーに記載しています。'],
-      ['marketing', '[必須] はい、パックドリブルトレーナー（ochodoit）からのお知らせ・今月のチャレンジ・地域のホッケー特典のメール受信に同意します。各メールの配信停止リンクから、いつでも同意を取り消せます。'],
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナー（ochodoit）がメールアドレス、国、言語を保存することに同意します。連絡先はプライバシーポリシーに記載しています。'],
+      ['marketing', '[必須] はい、パックドリブルトレーナー（ochodoit）からのお知らせ、今月のチャレンジ、地域のホッケー特典のメール受信に同意します。各メールの配信停止リンクから、いつでも同意を取り消せます。'],
       ['age', '[必須] 13歳以上です。13歳未満のお子さまは、保護者の方が保護者のメールアドレスで登録してください。'],
     ],
   },
   OTHER: {
     ko: [
-      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일·나라·언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
-      ['marketing', '[필수] 네, 소식·월간 챌린지·지역 하키 혜택 이메일 수신에 동의합니다. 언제든 구독을 해지할 수 있어요.'],
+      ['privacy', '[필수] 이 소식을 보내기 위해 퍽 드리블 트레이너가 내 이메일, 나라, 언어를 저장하는 데 동의합니다 (개인정보 처리방침 참고).'],
+      ['marketing', '[필수] 네, 소식과 월간 챌린지, 지역 하키 혜택 이메일 수신에 동의합니다. 언제든 구독을 해지할 수 있어요.'],
       ['age', '[필수] 16세 이상이거나, 내 이메일로 신청하는 보호자입니다.'],
     ],
     ja: [
-      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス・国・言語を保存することに同意します（プライバシーポリシー参照）。'],
-      ['marketing', '[必須] はい、お知らせ・今月のチャレンジ・地域のホッケー特典のメール受信に同意します。いつでも配信を停止できます。'],
+      ['privacy', '[必須] これらのお知らせを送るために、パックドリブルトレーナーがメールアドレス、国、言語を保存することに同意します（プライバシーポリシー参照）。'],
+      ['marketing', '[必須] はい、お知らせ、今月のチャレンジ、地域のホッケー特典のメール受信に同意します。いつでも配信を停止できます。'],
       ['age', '[必須] 16歳以上、または自分のメールアドレスで登録する保護者です。'],
     ],
   },
@@ -452,9 +452,9 @@ export const consentFor = (country, lang) => {
 
 /** 칼럼 목록 페이지 */
 export const COLUMNS_PAGE = {
-  ko: { empty: '첫 칼럼을 준비하고 있어요.', nav: '칼럼', title: '아이스하키 칼럼: 스틱핸들링·집 훈련·유소년 하키 | 퍽 드리블 트레이너', description: '한국 하키 선수와 부모를 위해 쓴 아이스하키 칼럼. 집에서 하는 스틱핸들링 연습, 훈련 공간 만들기, 유소년 하키 시작하기.', h1: '아이스하키 칼럼', lead: '한국 선수와 부모를 위해 직접 조사해 쓴 글이에요.', updated: '업데이트', read: '분', cta: '게임으로 바로 연습하기', answer: '핵심 답', toc: '목차', faq: '자주 묻는 질문', sources: '참고한 자료', related: '다른 칼럼', crumb: '칼럼' },
+  ko: { empty: '첫 칼럼을 준비하고 있어요.', nav: '칼럼', title: '아이스하키 칼럼: 스틱핸들링, 집 훈련, 유소년 하키 | 퍽 드리블 트레이너', description: '한국 하키 선수와 부모를 위해 쓴 아이스하키 칼럼. 집에서 하는 스틱핸들링 연습, 훈련 공간 만들기, 유소년 하키 시작하기.', h1: '아이스하키 칼럼', lead: '한국 선수와 부모를 위해 직접 조사해 쓴 글이에요.', updated: '업데이트', read: '분', cta: '게임으로 바로 연습하기', answer: '핵심 답', toc: '목차', faq: '자주 묻는 질문', sources: '참고한 자료', related: '다른 칼럼', crumb: '칼럼' },
   en: { empty: 'Our first articles are on the way.', nav: 'Articles', title: 'Hockey Training Articles: Stick Handling & Off-Ice Training', description: 'Hockey training articles for players and parents in the USA and Canada: stick handling drills at home, off-ice training setups and practice plans.', h1: 'Hockey training articles', lead: 'Researched articles for hockey players and parents in the USA and Canada.', updated: 'Updated', read: 'min read', cta: 'Practice it as a game', answer: 'Quick answer', toc: 'Contents', faq: 'FAQ', sources: 'Sources', related: 'More articles', crumb: 'Articles' },
-  ja: { empty: '最初のコラムを準備しています。', nav: 'コラム', title: 'アイスホッケーコラム：陸上ハンドリング・自宅練習・子どものホッケー', description: '日本のプレーヤーと保護者のためのアイスホッケーコラム。自宅でできる陸上ハンドリング練習、練習スペースづくり、子どものホッケーの始め方。', h1: 'アイスホッケーコラム', lead: '日本の選手と保護者のために、調べて書いたコラムです。', updated: '更新', read: '分で読めます', cta: 'ゲームですぐ練習する', answer: 'ポイント', toc: '目次', faq: 'よくある質問', sources: '参考資料', related: 'ほかのコラム', crumb: 'コラム' },
+  ja: { empty: '最初のコラムを準備しています。', nav: 'コラム', title: 'アイスホッケーコラム：陸上ハンドリング、自宅練習、子どものホッケー', description: '日本のプレーヤーと保護者のためのアイスホッケーコラム。自宅でできる陸上ハンドリング練習、練習スペースづくり、子どものホッケーの始め方。', h1: 'アイスホッケーコラム', lead: '日本の選手と保護者のために、調べて書いたコラムです。', updated: '更新', read: '分で読めます', cta: 'ゲームですぐ練習する', answer: 'ポイント', toc: '目次', faq: 'よくある質問', sources: '参考資料', related: 'ほかのコラム', crumb: 'コラム' },
 };
 
 /**

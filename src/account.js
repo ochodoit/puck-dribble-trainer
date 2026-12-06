@@ -62,7 +62,7 @@ export const normLoginId = (s) => String(s ?? '').trim().toLowerCase();
 export const PW_MIN = 8;
 export function validateLoginId(id, nick = null) {
   const s = normLoginId(id);
-  if (!LOGIN_ID_RE.test(s)) return '아이디는 4~20자 (영문 소문자로 시작, 영문·숫자·_)';
+  if (!LOGIN_ID_RE.test(s)) return '아이디는 4~20자 (영문 소문자로 시작, 영문, 숫자, _)';
   if (nick != null && s === String(nick).trim().toLowerCase()) return '아이디는 별명과 다르게 정하세요 (별명은 랭킹에 공개됩니다)';
   return null;
 }
@@ -351,7 +351,7 @@ export function rankSummaryOf(rows, u) {
 export function validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian = false }) {
   const idErr = validateLoginId(loginId);
   if (idErr) return idErr;
-  if (!NICK_RE.test(String(nick || '').trim())) return '별명은 2~12자 (한글·영문·숫자·_-.)';
+  if (!NICK_RE.test(String(nick || '').trim())) return '별명은 2~12자 (한글, 영문, 숫자, _-.)';
   if (RESERVED_NICK_RE.test(String(nick).trim())) return '쓸 수 없는 별명입니다 (운영자로 보이는 이름)';
   if (badNick(nick)) return BAD_NICK_MSG;
   const sameErr = validateLoginId(loginId, nick);
@@ -363,7 +363,7 @@ export function validateProfile({ loginId, password, nick, country, team, age, n
   const a = Number(age);
   if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자';
   if (Number.isNaN(jerseyOf(number))) return '등번호는 0~99 사이 숫자';
-  if (!STICKS.includes(stick)) return '스틱(레프트·라이트)을 선택하세요';
+  if (!STICKS.includes(stick)) return '스틱(레프트나 라이트)을 선택하세요';
   if (needsGuardian(a) && !guardian) return GUARDIAN_MSG;
   return null;
 }
@@ -907,7 +907,7 @@ export function validateEdit({ team, age, number, stick } = {}) {
   if (team !== undefined && (!String(team).trim() || String(team).trim().length > 20)) return '팀 이름은 1~20자';
   if (age !== undefined) { const a = Number(age); if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자'; }
   if (number !== undefined && Number.isNaN(jerseyOf(number))) return '등번호는 0~99 사이 숫자';
-  if (stick !== undefined && !STICKS.includes(stick)) return '스틱(레프트·라이트)을 선택하세요';
+  if (stick !== undefined && !STICKS.includes(stick)) return '스틱(레프트나 라이트)을 선택하세요';
   return null;
 }
 

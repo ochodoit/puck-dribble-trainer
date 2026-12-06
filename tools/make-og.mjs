@@ -11,7 +11,7 @@ const SUB = {
   en: 'Hockey stickhandling training with your camera',
   ja: 'カメラでできるアイスホッケー・ハンドリング練習',
 };
-const TAG = { ko: '무료 · 앱 설치 없이 · 아이패드 · 휴대폰 · 노트북', en: 'Free · No app to install · iPad · Phone · Laptop', ja: '無料 · アプリ不要 · iPad · スマホ · ノートパソコン' };
+const TAG = { ko: '무료이고 앱 설치 없이 아이패드, 휴대폰, 노트북에서', en: 'Free with no app to install, on iPad, phone or laptop', ja: '無料・アプリ不要。iPad、スマホ、ノートパソコンで' };
 /** 부제·태그 글꼴 (일본어는 일본어 글꼴) */
 const SANS = { ko: '"Noto Sans KR"', en: '"Noto Sans KR"', ja: '"Noto Sans JP"' };
 

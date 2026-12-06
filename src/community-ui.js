@@ -55,12 +55,12 @@ export function initCommunity(host) {
   const stagesOf = (id) => host.modes.find((m) => m.id === id)?.stages || 0;
   const minLabel = (p) => (stagesOf(p.modeId) ? `${Math.round(p.seconds / 60)}분 × ${stagesOf(p.modeId)}` : `${Math.round(p.seconds / 60)}분`);
   const levelText = (p) => (postLevel(p) === 'normal' ? '' : levelLabel(postLevel(p)));
-  const modeLabel = (p) => [host.modeName(p.modeId), p.seconds ? minLabel(p) : '', levelText(p), p.invisible ? '투명' : ''].filter(Boolean).join(' · ');
+  const modeLabel = (p) => [host.modeName(p.modeId), p.seconds ? minLabel(p) : '', levelText(p), p.invisible ? '투명' : ''].filter(Boolean).join(', ');
   const jersey = (n) => (Number.isInteger(n) ? `<span class="jersey">#${n}</span>` : '');
 
   const who = (p) => {
     if (p.official) return '<b>Puck Dribble Trainer</b><span class="tag">예시 코스</span>';
-    const bits = [p.team ? `<span data-ugc>${esc(p.team)}</span>` : '', p.country ? `<span>${esc(host.countryLabel(p.country))}</span>` : '', p.ageGroup ? `<span>${esc(p.ageGroup)}</span>` : ''].filter(Boolean).join('<i>·</i>');
+    const bits = [p.team ? `<span data-ugc>${esc(p.team)}</span>` : '', p.country ? `<span>${esc(host.countryLabel(p.country))}</span>` : '', p.ageGroup ? `<span>${esc(p.ageGroup)}</span>` : ''].filter(Boolean).join('<i>/</i>');
     return `<b data-ugc>${esc(p.nick)}</b>${jersey(p.number)}${bits ? `<span class="who-more">${bits}</span>` : ''}<time>${timeAgo(p.at)}</time>`;
   };
 
@@ -84,20 +84,20 @@ export function initCommunity(host) {
     const bp = boardPost(p);
     const me = host.getUser();
     const tag = postTag(p);
-    const sub = p.type === 'record' ? modeLabel(p) : bp?.course ? `${num(bp.course.length)} 포인트 · ${num(bp.cycles)} 사이클` : '';
+    const sub = p.type === 'record' ? modeLabel(p) : bp?.course ? `${num(bp.course.length)} 포인트, ${num(bp.cycles)} 사이클` : '';
     const head = `<div class="detail-head"><span class="post-tag">${tag}</span><h4${p.official ? '' : ' data-ugc'}>${esc(bp && bp !== p ? bp.title : p.title)}</h4>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
     if (!bp) return `${head}<p class="post-empty">원본 코스 글을 찾을 수 없습니다 (지워졌을 수 있습니다)</p>`;
     const rows = boardFor(bp), n = challengerCount(bp);
     const limit = bp.type === 'record' ? postAge(bp) : null;
-    const ruleText = limit !== null ? `${limit}세 이하만 기록이 올라갑니다 — 글쓴이와 나이가 같거나 어린 선수. 나이가 많아도 연습은 할 수 있습니다.` : '누구나 기록이 올라갑니다.';
+    const ruleText = limit !== null ? `${limit}세 이하만 기록이 올라갑니다 (글쓴이와 나이가 같거나 어린 선수). 나이가 많아도 연습은 할 수 있습니다.` : '누구나 기록이 올라갑니다.';
     const rule = bp.type === 'record' ? `<p class="detail-rule">${ruleText}</p>` : '';
     const items = rows.slice(0, BOARD_TOP).map((r) => `<li class="${r.rank === 1 ? 'holder' : ''}${me && r.uid === me.id ? ' me' : ''}">
       <span class="rk">${r.rank}</span><b data-ugc>${esc(r.nick)}</b>${jersey(r.number)}${r.author ? '<em>글쓴이</em>' : '<em class="sp"></em>'}${bp.type === 'record'
         ? `<span class="t">${shownScore(bragKey(bp), num(r.score))}점</span><small></small>`
         : `<span class="t">평균 ${sec(r.avg)}</span><small>최고 ${sec(r.best)}</small>`}</li>`).join('');
-    const board = rows.length ? `<ol class="detail-board">${items}</ol>` : '<p class="post-empty">아직 기록이 없습니다 — 첫 기록의 주인공이 되어 보세요</p>';
+    const board = rows.length ? `<ol class="detail-board">${items}</ol>` : '<p class="post-empty">아직 기록이 없습니다. 첫 기록의 주인공이 되어 보세요</p>';
     const top = rows[0];
-    const taken = bp.type !== 'record' && top && !top.author && bp.record ? `<p class="post-taken"><span>글쓴이의 기록이 깨졌습니다 — 현재 1위</span> <b data-ugc>${esc(top.nick)}</b></p>` : '';
+    const taken = bp.type !== 'record' && top && !top.author && bp.record ? `<p class="post-taken"><span>글쓴이의 기록이 깨졌습니다. 현재 1위</span> <b data-ugc>${esc(top.nick)}</b></p>` : '';
     const act = p.type === 'record'
       ? '<button type="button" class="btn btn-primary" data-act="mode">나도 연습하기</button>'
       : '<button type="button" class="btn btn-primary" data-act="practice">이 코스 연습하기</button>';
@@ -116,7 +116,7 @@ export function initCommunity(host) {
     } else {
       const beat = p.type === 'beat' && p.ref
         ? `<p class="beat-line"><span>갈아치운 기록</span> <b data-ugc>${esc(p.ref.nick)}</b><strong>평균 ${sec(p.ref.avg)} → ${sec(p.record.avg)}</strong></p>` : '';
-      main = `<div class="course-box">${courseSvg(p.course)}<div class="post-meta"><span class="post-size">${num(p.course.length)} 포인트 · ${num(p.cycles)} 사이클</span>${beat}</div></div>`;
+      main = `<div class="course-box">${courseSvg(p.course)}<div class="post-meta"><span class="post-size">${num(p.course.length)} 포인트, ${num(p.cycles)} 사이클</span>${beat}</div></div>`;
     }
     const act = p.type === 'record'
       ? '<button type="button" class="btn btn-primary" data-act="mode">나도 연습하기</button>'
@@ -152,9 +152,9 @@ export function initCommunity(host) {
     const store = await host.getStore();
     const u = host.getUser();
     note.innerHTML = `<span>${store.kind === 'firebase'
-      ? '온라인 커뮤니티 — 모든 기기의 글과 기록이 함께 보입니다.'
-      : '아직 온라인 연결 전이라 글과 기록은 이 기기에만 저장됩니다 — 이 기기를 함께 쓰는 선수들끼리 볼 수 있어요.'}</span>${
-      u ? '' : ' <span>글쓰기·기록 등록은 로그인 후 가능합니다 (첫 화면에서 로그인).</span>'}`;
+      ? '온라인 커뮤니티: 모든 기기의 글과 기록이 함께 보입니다.'
+      : '아직 온라인 연결 전이라 글과 기록은 이 기기에만 저장됩니다. 이 기기를 함께 쓰는 선수들끼리 볼 수 있어요.'}</span>${
+      u ? '' : ' <span>글쓰기와 기록 등록은 로그인 후 가능합니다 (첫 화면에서 로그인).</span>'}`;
     paintBar();
     try {
       state.posts = await store.list({ type: state.filter, mode: state.mode, level: state.level, age: state.age, sort: state.sort });
@@ -192,7 +192,7 @@ export function initCommunity(host) {
       if (d.result) {
         const old = d.existing;
         // 기록 자랑은 모드(모드·시간·투명·난이도)마다 하나: 이미 있으면 그 글이 새 기록으로 바뀐다
-        const replace = old ? `<p class="replace-note"><span>이 모드의 내 자랑 글이 이미 있습니다</span> <b data-ugc>${esc(old.title)}</b> <strong>${shownScore(bragKey(old), Number(old.score))}점</strong> <span>— 올리면 그 글이 이 기록으로 바뀝니다 (응원·도전 기록은 그대로)</span></p>` : '';
+        const replace = old ? `<p class="replace-note"><span>이 모드의 내 자랑 글이 이미 있습니다</span> <b data-ugc>${esc(old.title)}</b> <strong>${shownScore(bragKey(old), Number(old.score))}점</strong> <span>(올리면 그 글이 이 기록으로 바뀝니다. 응원과 도전 기록은 그대로)</span></p>` : '';
         pv.innerHTML = `<div class="post-score"><b>${shownScore(bragKey(d.result), Number(d.result.score))}</b><span>${esc(modeLabel(d.result))}</span></div>${replace}`;
         if (old) $('#comm-submit').textContent = '자랑 글 바꾸기';
       } else { ok = false; pv.innerHTML = '<p class="muted">자랑할 기록이 아직 없습니다. 게임을 끝까지 플레이하면 결과 화면에서 바로 자랑할 수 있습니다.</p>'; }
@@ -200,10 +200,10 @@ export function initCommunity(host) {
     } else {
       const c = d.course;
       if (c && c.points.length >= 2) {
-        const rec = c.record ? `<span class="t">내 기록 · 평균 ${sec(c.record.avg)} · 최고 ${sec(c.record.best)}</span>`
-          : '<span class="muted">완주 기록이 아직 없습니다 — 자유 연습에서 이 코스를 끝까지 돌면 기록이 함께 올라갑니다.</span>';
+        const rec = c.record ? `<span class="t">내 기록, 평균 ${sec(c.record.avg)}, 최고 ${sec(c.record.best)}</span>`
+          : '<span class="muted">완주 기록이 아직 없습니다. 자유 연습에서 이 코스를 끝까지 돌면 기록이 함께 올라갑니다.</span>';
         const beat = d.type === 'beat' && d.ref ? `<p class="beat-line"><span>갈아치운 기록</span> <b data-ugc>${esc(d.ref.nick)}</b><strong>평균 ${sec(d.ref.avg)} → ${sec(c.record.avg)}</strong></p>` : '';
-        pv.innerHTML = `<div class="course-box">${courseSvg(c.points)}<div class="post-meta"><span class="post-size">${c.points.length} 포인트 · ${c.cycles} 사이클</span>${beat || rec}</div></div>`;
+        pv.innerHTML = `<div class="course-box">${courseSvg(c.points)}<div class="post-meta"><span class="post-size">${c.points.length} 포인트, ${c.cycles} 사이클</span>${beat || rec}</div></div>`;
       } else { ok = false; pv.innerHTML = '<p class="muted">공유할 코스가 없습니다. 자유 연습에서 번호를 2개 이상 놓아 코스를 만든 뒤 다시 열어 주세요.</p>'; }
       $('#comm-body').placeholder = d.type === 'beat' ? '한마디 (예: 다음 도전자 기다립니다!)' : '이 코스를 연습하면 뭐가 좋아지나요? (예: 백핸드 쪽 넓은 컨트롤, 빠른 방향 전환)';
     }

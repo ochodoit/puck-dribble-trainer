@@ -103,6 +103,11 @@ export async function checkSite() {
     && body.host === new URL(SITE).host && body.key === VERIFY.indexnow && body.keyLocation === `${SITE}/${VERIFY.indexnow}.txt`
     && /\n {2}indexnow:\n {4}needs: deploy\n/.test(yml) && /node tools\/indexnow\.mjs --all/.test(yml) && /node tools\/indexnow\.mjs \$\(git diff --name-only/.test(yml),
     { picked, keyFile });
+
+  // 글쓰기 기준 (docs/writing-style.md): 화면 글에 가운데점(·)과 문장 속 긴 줄표(—)가 없는지
+  const { styleViolations } = await import('./style-check.mjs');
+  const sty = await styleViolations();
+  check('STY1 writing style: no middle dots or dashes in visible text (node test/style-check.mjs --all)', sty.length === 0, sty.length ? `${sty.length}: ${sty.slice(0, 5).map((x) => `${x.where} ${x.hit}`).join(' | ')}` : '');
   return { ok, logs };
 }
 

@@ -9,7 +9,7 @@ export const PHOTOS = {
   'ko/youth-hockey-stick-size': { cropY: 100, alt: '아이 앞에 세운 하키 스틱의 길이를 어른이 줄자로 재는 모습, 스틱 날은 빨간색' },
   'ko/where-to-learn-ice-hockey-kids': { alt: '동네 아이스링크에서 빨간 재킷을 입은 코치가 어린이 체험 수업을 하는 모습' },
   'ko/ice-hockey-starting-age': { cropY: 100, alt: '빨간 헬멧을 쓴 어린아이가 부모 손을 잡고 링크로 들어서는 뒷모습' },
-  'ko/youth-ice-hockey-cost': { alt: '빨간 하키 가방에 스케이트·헬멧·장갑·정강이 보호대가 담겨 있고 옆에 스틱이 놓인 모습' },
+  'ko/youth-ice-hockey-cost': { alt: '빨간 하키 가방에 스케이트, 헬멧, 장갑, 정강이 보호대가 담겨 있고 옆에 스틱이 놓인 모습' },
   'en/stick-handling-drills-at-home': { alt: 'A kid stickhandling a red puck on a dryland tile in a garage' },
   'en/off-ice-hockey-training-for-kids-at-home': { alt: 'A young player doing a skating-stride drill with a resistance band next to a small net and red cones in a backyard' },
   'en/how-to-stickhandle-with-your-head-up': { alt: 'Over-the-shoulder view of a young player looking ahead while the stick blade controls a red puck' },

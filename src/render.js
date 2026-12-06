@@ -136,7 +136,7 @@ export class Renderer {
       for (const c of vision.puckCandidates) {
         const [x0, y0] = toC(c.minx, c.miny), [x1, y1] = toC(c.maxx + 1, c.maxy + 1);
         ctx.strokeStyle = C.red; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-        text(ctx, `${c.area} · ${c.score.toFixed(2)}`, x0, y0 - 3, fs * 0.6, { weight: 500, color: C.ink, align: 'left', baseline: 'bottom' });
+        text(ctx, `${c.area}, ${c.score.toFixed(2)}`, x0, y0 - 3, fs * 0.6, { weight: 500, color: C.ink, align: 'left', baseline: 'bottom' });
       }
     }
   }
@@ -162,8 +162,8 @@ export class Renderer {
     ctx.lineWidth = hair; ctx.strokeStyle = C.ink; ctx.strokeRect(f.x, f.y, f.w, f.h);
     if (label) text(ctx, label, f.x + W * 0.012, f.y + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     const flip = game.plane.flip;
-    if (topHint) text(ctx, flip ? '↑ 카메라쪽 · 밀기' : '↑ 몸쪽 · 당기기', f.x + f.w / 2, f.y + fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
-    text(ctx, flip ? '↓ 몸쪽 · 당기기' : '↓ 카메라쪽 · 밀기', f.x + f.w / 2, f.y + f.h - fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
+    if (topHint) text(ctx, flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기', f.x + f.w / 2, f.y + fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
+    text(ctx, flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기', f.x + f.w / 2, f.y + f.h - fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
     return { f, S, A, P, hair, fs, dpr };
   }
 
@@ -253,7 +253,7 @@ export class Renderer {
     });
     // 안내
     if (!game.running) {
-      const msg = pts.length ? `${pts[0].n}번에 퍽을 2초 두거나 시작을 누르세요 — 목표 ${game.course.cycles} 사이클` : '위의 번호를 끌어다 놓아 코스를 만드세요';
+      const msg = pts.length ? `${pts[0].n}번에 퍽을 2초 두거나 시작을 누르세요 (목표 ${game.course.cycles} 사이클)` : '위의 번호를 끌어다 놓아 코스를 만드세요';
       text(ctx, msg, f.x + f.w / 2, f.y + f.h * 0.55, fs, { weight: 600, color: C.inkSoft, halo: true });
     }
     this._fieldEffects(ctx, game, K, W, 0.05);
@@ -415,7 +415,7 @@ export class Renderer {
       // 범례
       const y = f.y + f.h * 0.3, r = fs * 0.55;
       ctx.beginPath(); ctx.arc(f.x + f.w / 2 - fs * 5.2, y, r, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
-      text(ctx, '사방에서 오는 빨간 퍽 — 피하기', f.x + f.w / 2 - fs * 5.2 + r * 1.8, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
+      text(ctx, '사방에서 오는 빨간 퍽 피하기', f.x + f.w / 2 - fs * 5.2 + r * 1.8, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
     }
     this._fieldEffects(ctx, game, K, W, 0.055);
     ctx.restore();
@@ -591,20 +591,20 @@ export class Renderer {
       text(ctx, '등록된 퍽', px, py + unit * 0.045, fs * 0.72, { weight: 600 });
     }
 
-    const label = starting ? `퍽 인식됨 — ${Math.max(1, Math.ceil(3 - idleHold))}초 후 시작`
+    const label = starting ? `퍽 인식됨, ${Math.max(1, Math.ceil(3 - idleHold))}초 후 시작`
       : mismatch ? '등록된 퍽과 다른 물체입니다'
       : calib.status === 'blocked' ? '퍽을 원 밖으로 뺐다가 다시'
-      : calib.status === 'refresh' ? '등록된 퍽 다시 인식 중 — 가만히'
-      : calib.status === 'too_big' ? '너무 커요 — 카메라에서 더 멀리'
-      : calib.status === 'ok' ? (calib.target === 'stick' ? '스틱 등록 중 — 가만히' : '퍽 등록 중 — 가만히')
-      : calib.sample?.scattered ? '바닥 무늬만 보여요 — 물체를 원 안에'
+      : calib.status === 'refresh' ? '등록된 퍽 다시 인식 중, 가만히'
+      : calib.status === 'too_big' ? '너무 커요. 카메라에서 더 멀리'
+      : calib.status === 'ok' ? (calib.target === 'stick' ? '스틱 등록 중, 가만히' : '퍽 등록 중, 가만히')
+      : calib.sample?.scattered ? '바닥 무늬만 보여요. 물체를 원 안에'
       : (calib.target === 'stick' ? '스틱 테이프를 원 안에' : calib.registered ? '등록된 퍽을 원 안에' : '퍽을 원 안에');
     pill(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch ? { bg: C.red, fg: C.paper, border: null } : starting ? { bg: C.ink, fg: C.paper, border: null } : {});
-    const sub = calib.manual ? (calib.target === 'stick' ? '날(테이프 감은 곳)만 원 안에 · 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
+    const sub = calib.manual ? (calib.target === 'stick' ? '날(테이프 감은 곳)만 원 안에. 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
       : starting ? '움직이면 취소됩니다'
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'
-      : calib.registered ? '3초 두면 시작' : '공 · 뚜껑 · 퍽 — 배경과 색만 다르면 됩니다';
+      : calib.registered ? '3초 두면 시작' : '공, 뚜껑, 퍽: 배경과 색만 다르면 됩니다';
     pill(ctx, sub, cx, cy + r + fs * 1.5, fs * 0.74, { weight: 500, border: null, alpha: 0.85 });
   }
 }

@@ -1,4 +1,6 @@
-# 칼럼 쓰는 법 (형식·품질 규칙) — tools/columns/{ko,en,ja}.mjs
+# 칼럼 쓰는 법 (형식과 품질 규칙): tools/columns/{ko,en,ja}.mjs
+
+**문장부호와 말투는 [docs/writing-style.md](writing-style.md) 를 먼저 따른다** (가운데점 `·` 과 문장 속 `—` 금지, 언어별 대신 쓸 것). `node test/style-check.mjs` 가 검사한다.
 
 Site: https://puck-trainer.com — becoming an ice-hockey info hub. Columns are written SEPARATELY per market
 (NOT translations): Korean columns for Korea (/columns/<slug>/), English for USA+Canada (/en/columns/<slug>/),

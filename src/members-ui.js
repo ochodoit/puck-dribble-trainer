@@ -127,7 +127,7 @@ export function initMembers(deps) {
       const u = r.u, jersey = u.number != null ? ` <span class="jersey">${deps.jerseyLabel(u.number)}</span>` : '';
       return `<tr data-uid="${esc(u.id)}" data-nick="${esc(u.nick)}" tabindex="0">`
         + `<td class="mem-no">${deps.memberNoLabel(u.memberNo)}</td><td><b data-ugc>${esc(u.nick)}</b>${jersey}</td><td data-ugc>${esc(u.team || '-')}</td><td>${esc(u.ageGroup || '-')}</td>`
-        + `<td class="mem-join">${joinHtml(u)}</td><td>${stateHtml(r)}</td><td>${esc(ago(r.idle))}</td><td class="num">${r.att30}/${r.span30}일 · ${r.rate30}%</td>`
+        + `<td class="mem-join">${joinHtml(u)}</td><td>${stateHtml(r)}</td><td>${esc(ago(r.idle))}</td><td class="num">${r.att30}/${r.span30}일, ${r.rate30}%</td>`
         + `<td class="num">${r.games}판</td><td class="num">${esc(hm(r.sec))}</td></tr>`;
     }).join('') : `<tr><td colspan="10" class="muted">${esc(tr('조건에 맞는 회원이 없습니다'))}</td></tr>`;
   }
@@ -150,12 +150,12 @@ export function initMembers(deps) {
   function renderProfile() {
     const r = view.detail, u = r.u;
     const jersey = u.number != null ? ` <span class="jersey">${deps.jerseyLabel(u.number)}</span>` : '';
-    const facts = [esc(deps.countryLabel(u.country)), esc(`${u.ageGroup} (${u.age}세)`), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(' · ');
+    const facts = [esc(deps.countryLabel(u.country)), esc(`${u.ageGroup} (${u.age}세)`), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(', ');
     const joined = u.joinedAt || u.createdAt ? `가입 ${dotYmd(dayKey(u.joinedAt || u.createdAt))}` : '';
     $('#mm-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
-      <p class="me-facts"><span data-ugc>${esc(u.team)}</span> · ${facts}</p>
-      <p class="me-facts muted">${[joined, esc(deps.joinLabel(u))].filter(Boolean).join(' · ')}</p>
-      <p class="me-facts muted">${u.loginId ? `로그인 아이디 <b data-ugc>${esc(u.loginId)}</b>` : '<span class="mem-tag">아이디 없음</span>'}${u.tempPw ? ' <span class="chip-temp">임시 비밀번호</span>' : ''}${u.feedbackAt ? ` · 의견 보냄 ${dotYmd(dayKey(u.feedbackAt))}` : ''}</p>
+      <p class="me-facts"><span data-ugc>${esc(u.team)}</span>, ${facts}</p>
+      <p class="me-facts muted">${[joined, esc(deps.joinLabel(u))].filter(Boolean).join(', ')}</p>
+      <p class="me-facts muted">${u.loginId ? `로그인 아이디 <b data-ugc>${esc(u.loginId)}</b>` : '<span class="mem-tag">아이디 없음</span>'}${u.tempPw ? ' <span class="chip-temp">임시 비밀번호</span>' : ''}${u.feedbackAt ? `, 의견 보냄 ${dotYmd(dayKey(u.feedbackAt))}` : ''}</p>
       ${u.admin ? '' : '<p class="mm-del"><button type="button" id="mm-delete" class="btn btn-ghost btn-del">회원 지우기</button></p>'}`;
   }
 
@@ -180,7 +180,7 @@ export function initMembers(deps) {
       if (!k) return '<td></td>';
       const d = days[k], n = d ? d.n : 0;
       const lv = !d ? '' : n >= 5 ? 'lv3' : n >= 2 ? 'lv2' : 'lv1';
-      const tip = d && n ? `${n}판 · ${Math.max(1, Math.round(d.s / 60))}분` : d ? tr('출석') : '';
+      const tip = d && n ? `${n}판, ${Math.max(1, Math.round(d.s / 60))}분` : d ? tr('출석') : '';
       const cls = [d ? 'on' : '', lv, k === today ? 'today' : ''].filter(Boolean).join(' ');
       return '<td class="' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + Number(k.slice(8)) + '</span></td>';
     };
@@ -193,7 +193,7 @@ export function initMembers(deps) {
     $('#mm-totals').innerHTML = [
       tile(`${t.games}판`, '플레이', `최근 7일 ${r.games7}판`),
       tile(esc(hm(t.sec)), '훈련 시간', `최근 7일 ${hm(r.sec7)}`),
-      tile(`${r.playDays}일`, '훈련한 날', r.playDays ? `하루 평균 ${hm(r.secPerDay)} · ${r.gamesPerDay}판` : ''),
+      tile(`${r.playDays}일`, '훈련한 날', r.playDays ? `하루 평균 ${hm(r.secPerDay)}, ${r.gamesPerDay}판` : ''),
       tile(dist, '이동 거리', `터치 ${t.touches}회`),
     ].join('');
     $('#mm-chart').innerHTML = dailyChart(r.daily);
@@ -209,7 +209,7 @@ export function initMembers(deps) {
     const bars = daily.map((d, i) => {
       const x = i * step + (step - bw) / 2, h = d.n ? Math.max(2, ((base - top) * d.n) / max) : 0, cx = i * step + step / 2;
       const label = (daily.length - 1 - i) % 7 === 0 ? '<text class="ax" x="' + cx + '" y="' + (H - 6) + '">' + Number(d.day.slice(5, 7)) + '/' + Number(d.day.slice(8)) + '</text>' : '';
-      const tip = d.n ? `<title>${d.day} · ${d.n}판 · ${Math.max(1, Math.round(d.s / 60))}분</title>` : '';
+      const tip = d.n ? `<title>${d.day}, ${d.n}판, ${Math.max(1, Math.round(d.s / 60))}분</title>` : '';
       const dot = !d.n && d.on ? '<circle cx="' + cx + '" cy="' + (base - 3) + '" r="2.2"/>' : '';
       return '<rect x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5">' + tip + '</rect>' + dot + label;
     }).join('');

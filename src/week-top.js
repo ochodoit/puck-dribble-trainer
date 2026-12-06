@@ -67,7 +67,7 @@ export async function watchWeekTop(root, modeId) {
     score.textContent = `${shownScore(key, d.score).toLocaleString()} ${root.dataset.pts}`;
     if (shown.get(group) && shown.get(group) !== sig) {
       li.classList.remove('is-new'); void li.offsetWidth; li.classList.add('is-new');
-      $('[data-top-say]').textContent = `${root.dataset.new} · ${li.dataset.age}: ${nick.textContent}, ${score.textContent}`;
+      $('[data-top-say]').textContent = `${root.dataset.new}${document.documentElement.lang === 'ja' ? '、' : ', '}${li.dataset.age}: ${nick.textContent}, ${score.textContent}`;
     }
     shown.set(group, sig);
   }

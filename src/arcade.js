@@ -293,7 +293,7 @@ export class Arcade {
     this.effects.push({ type: 'flash', t0: now, dur: 350, age: 0 });
     this._pop(this.avatar.x, this.avatar.y - PUCK_R * 2.5, `충돌 −${this._shown(pen)}`, C.red, 800, 'small');
     this.sfx?.hit?.();
-    this.instruction = `충돌 −${this._shown(pen)} · 1.5초 무적`;
+    this.instruction = `충돌 −${this._shown(pen)}, 1.5초 무적`;
   }
 
   _addScore(pts, x, y, label, color = C.inkSoft, style = 'small') {
@@ -340,7 +340,7 @@ export class Arcade {
     text(ctx, '플레이 영역', L + W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     text(ctx, `LV ${this.level + 1}`, Rr - W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'right', halo: false });
     // 방향 안내: 위 = 카메라 쪽으로 밀기, 아래 = 몸쪽으로 당기기 (flipY=false면 반대)
-    const up = this.flipY ? '↑ 카메라쪽 · 밀기' : '↑ 몸쪽 · 당기기', down = this.flipY ? '↓ 몸쪽 · 당기기' : '↓ 카메라쪽 · 밀기';
+    const up = this.flipY ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기', down = this.flipY ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기';
     text(ctx, up, L + W * 0.012, zt + fs * 2.1, fs * 0.74, { weight: 500, color: C.inkSoft, align: 'left', halo: false });
     text(ctx, down, L + W * 0.012, H - fs * 0.95, fs * 0.74, { weight: 500, color: C.inkSoft, align: 'left', halo: false });
 
@@ -363,7 +363,7 @@ export class Arcade {
       this._drawCircle(ctx, S, this.faceoff(), Math.min(1, this.hold / COUNTDOWN_S), hair);
       if (this.hold > 0) text(ctx, String(Math.ceil(COUNTDOWN_S - this.hold)), W / 2, zt - W * 0.12, W * 0.15, { family: F.display, weight: 900, halo: false });
       else text(ctx, '퍽을 원 안에 멈추세요', W / 2, zt - W * 0.085, W * 0.04, { family: F.display, weight: 900, halo: false });
-      text(ctx, 'Head up — 시선은 화면에', W / 2, zt - W * 0.035, fs, { weight: 500, color: C.inkSoft, halo: false });
+      text(ctx, 'Head up: 시선은 화면에', W / 2, zt - W * 0.035, fs, { weight: 500, color: C.inkSoft, halo: false });
       this._drawLegend(ctx, S, zt, fs);
     }
 
@@ -407,7 +407,7 @@ export class Arcade {
     if (this.paused && this.phase === 'play') {
       ctx.fillStyle = rgba(C.paper, 0.92); ctx.fillRect(0, 0, W, H);
       text(ctx, '퍽을 찾는 중', W / 2, H / 2 - W * 0.01, W * 0.05, { family: F.display, weight: 900, halo: false });
-      text(ctx, '퍽을 카메라에 보이게 두면 이어서 진행됩니다 · 시간은 멈춰 있습니다', W / 2, H / 2 + W * 0.04, fs, { weight: 500, color: C.inkSoft, halo: false });
+      text(ctx, '퍽을 카메라에 보이게 두면 이어서 진행됩니다. 시간은 멈춰 있습니다', W / 2, H / 2 + W * 0.04, fs, { weight: 500, color: C.inkSoft, halo: false });
     }
     ctx.restore();
   }

@@ -9,7 +9,7 @@ import { postTag } from './community-ui.js';
 import { shownScore } from './game.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-const STATE_LABEL = { kept: '정회원 (운영자 유지)', lapsed: '베타 종료 · 정회원 기간 끝남' };
+const STATE_LABEL = { kept: '정회원 (운영자 유지)', lapsed: '베타 종료, 정회원 기간 끝남' };
 
 /**
  * 게임(랭킹 키) 도구: 내 정보와 운영자 회원 기록 창이 같이 쓴다. deps: { MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel }
@@ -22,7 +22,7 @@ export function gameKeyTools(deps) {
   }
   const keyLabel = (key) => {
     const k = keyInfo(key), m = deps.MODES.find((x) => x.id === k.modeId);
-    return [m ? m.name : k.modeId, m?.timed ? deps.timeLabel(m, k.seconds) : '', k.level !== 'normal' ? deps.levelLabel(k.level) : '', k.invisible ? '투명' : ''].filter(Boolean).join(' · ');
+    return [m ? m.name : k.modeId, m?.timed ? deps.timeLabel(m, k.seconds) : '', k.level !== 'normal' ? deps.levelLabel(k.level) : '', k.invisible ? '투명' : ''].filter(Boolean).join(', ');
   };
   const LV_ORDER = { easy: 0, normal: 1, hard: 2 };
   const keyOrder = (key) => { const k = keyInfo(key); return deps.MODES.findIndex((x) => x.id === k.modeId) * 100000 + k.seconds * 10 + (k.invisible ? 5 : 0) + LV_ORDER[k.level]; };
@@ -127,7 +127,7 @@ export function initMe(deps) {
     clipBox.disabled = true;
     try {
       const r = await app.account.setClipConsent(on, { guardian: !!clipG?.checked });
-      toast(r.clipOk ? '장면 보내기를 켰어요 · 결과 화면에서 직접 눌러야 보내요' : r.deleted ? `장면 보내기를 껐어요 · 보낸 장면 ${r.deleted}개를 지웠어요` : '장면 보내기를 껐어요', 4000);
+      toast(r.clipOk ? '장면 보내기를 켰어요. 결과 화면에서 직접 눌러야 보내요' : r.deleted ? `장면 보내기를 껐어요. 보낸 장면 ${r.deleted}개를 지웠어요` : '장면 보내기를 껐어요', 4000);
       clipMsg('');
     } catch (err) {
       clipMsg(err.message || String(err));
@@ -165,17 +165,17 @@ export function initMe(deps) {
     const u = app.account.current();
     const st = app.account.memberState ? app.account.memberState() : 'beta';
     const end = app.site?.betaEndsAt;
-    const state = st === 'beta' ? (end ? `정회원 · ${deps.shortDate(end)}까지` : '정회원')
-      : st === 'coupon' ? `${passName(u)} · ${deps.shortDate(u.until)}까지` : STATE_LABEL[st] || '';
+    const state = st === 'beta' ? (end ? `정회원, ${deps.shortDate(end)}까지` : '정회원')
+      : st === 'coupon' ? `${passName(u)}, ${deps.shortDate(u.until)}까지` : STATE_LABEL[st] || '';
     const jersey = u.number != null ? ' <span class="jersey">' + deps.jerseyLabel(u.number) + '</span>' : '';
     const age = `${u.ageGroup} (${u.age}세)`;
-    const facts = [esc(deps.countryLabel(u.country)), esc(age), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(' · ');
+    const facts = [esc(deps.countryLabel(u.country)), esc(age), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(', ');
     const joined = u.joinedAt ? `가입 ${ymd(u.joinedAt)}` : '';
     $('#me-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
-      <p class="me-facts"><span data-ugc>${esc(u.team)}</span> · ${facts}</p>
-      <p class="me-facts muted">${[joined, esc(state)].filter(Boolean).join(' · ')}</p>
+      <p class="me-facts"><span data-ugc>${esc(u.team)}</span>, ${facts}</p>
+      <p class="me-facts muted">${[joined, esc(state)].filter(Boolean).join(', ')}</p>
       ${u.loginId ? `<p class="me-facts muted">로그인 아이디 <b data-ugc>${esc(u.loginId)}</b> (나만 보여요)</p>` : ''}
-      ${needsGuardian(u.age) && u.guardianOk !== true ? '<p class="me-facts me-guardian-note">만 14세 미만은 보호자 동의가 필요해요 · 프로필 수정에서 보호자와 함께 체크해 주세요</p>' : ''}`;
+      ${needsGuardian(u.age) && u.guardianOk !== true ? '<p class="me-facts me-guardian-note">만 14세 미만은 보호자 동의가 필요해요. 프로필 수정에서 보호자와 함께 체크해 주세요</p>' : ''}`;
   }
 
   function renderAttendance() {
@@ -197,7 +197,7 @@ export function initMe(deps) {
       const d = days[k], n = d ? d.n : 0;
       const lv = !d ? '' : n >= 5 ? 'lv3' : n >= 2 ? 'lv2' : 'lv1';
       let tip = '';
-      if (d && n) tip = `${n}판 · ${Math.max(1, Math.round(d.s / 60))}분`;
+      if (d && n) tip = `${n}판, ${Math.max(1, Math.round(d.s / 60))}분`;
       else if (d) tip = tr('출석');
       const cls = [d ? 'on' : '', lv, k === today ? 'today' : ''].filter(Boolean).join(' ');
       const titleAttr = tip ? ' title="' + esc(tip) + '"' : '';
@@ -248,7 +248,7 @@ export function initMe(deps) {
         const cell = body.querySelector(`tr[data-key="${CSS.escape(k)}"] .me-rank`);
         if (!cell) return;
         if (!r) { cell.textContent = '-'; return; }
-        cell.textContent = [`전체 ${r.world.rank}위/${r.world.total}명`, r.country ? `국가 ${r.country.rank}위` : '', r.team ? `팀 ${r.team.rank}위` : ''].filter(Boolean).join(' · ');
+        cell.textContent = [`전체 ${r.world.rank}위/${r.world.total}명`, r.country ? `국가 ${r.country.rank}위` : '', r.team ? `팀 ${r.team.rank}위` : ''].filter(Boolean).join(', ');
       }).catch(() => { const cell = body.querySelector(`tr[data-key="${CSS.escape(k)}"] .me-rank`); if (cell) cell.textContent = '-'; });
     }
   }
@@ -263,13 +263,13 @@ export function initMe(deps) {
     const tried = posts.filter((p) => p.course && p.uid !== u.id && (p.records || []).some((r) => r.uid === u.id));
     const tag = postTag;
     const mineRow = (p) => {
-      const info = [p.at ? ymd(p.at) : '', `응원 ${(p.cheers || []).length}`].filter(Boolean).join(' · ');
+      const info = [p.at ? ymd(p.at) : '', `응원 ${(p.cheers || []).length}`].filter(Boolean).join(', ');
       return `<li><span class="tag">${tag(p)}</span> <b data-ugc>${esc(p.title)}</b> <span class="muted">${info}</span></li>`;
     };
     const mineHtml = mine.length ? '<ul class="me-list">' + mine.map(mineRow).join('') + '</ul>' : '<p class="muted">아직 쓴 글이 없습니다</p>';
     const triedRow = (p) => {
       const board = deps.boardOf(p), me = board.find((r) => r.uid === u.id);
-      const info = me ? `${me.rank}위/${board.length}명 · 평균 ${me.avg.toFixed(1)}s · 최고 ${me.best.toFixed(1)}s` : '';
+      const info = me ? `${me.rank}위/${board.length}명, 평균 ${me.avg.toFixed(1)}s, 최고 ${me.best.toFixed(1)}s` : '';
       return `<li><b data-ugc>${esc(p.title)}</b> <span class="muted">${info}</span></li>`;
     };
     const triedHtml = tried.length ? '<ul class="me-list">' + tried.map(triedRow).join('') + '</ul>' : '<p class="muted">아직 도전한 코스가 없습니다</p>';
@@ -285,7 +285,7 @@ export function initMe(deps) {
     if (err) { box.innerHTML = '<p class="error">' + esc(err) + '</p>'; return; }
     if (!inv) { box.innerHTML = '<p class="muted">' + esc(tr('베타 기간이 끝나 초대 코드를 만들 수 없어요')) + '</p>'; return; }
     const left = Math.max(0, inv.maxUses - inv.uses), link = deps.inviteLink(inv.code);
-    const state = inv.status === 'ok' ? `${inv.uses}/${inv.maxUses}명 가입 · 남은 자리 ${left}명`
+    const state = inv.status === 'ok' ? `${inv.uses}/${inv.maxUses}명 가입, 남은 자리 ${left}명`
       : inv.status === 'full' ? `${inv.maxUses}명 모두 가입했어요` : '베타 기간이 끝나 쓸 수 없는 코드예요';
     box.innerHTML = `<div class="me-invite-code"><b>${esc(deps.codeLabel(inv.code))}</b> <span class="${inv.status === 'ok' ? '' : 'muted'}">${esc(state)}</span></div>`
       + (inv.status === 'ok' ? `<div class="adm-out"><input type="text" readonly value="${esc(link)}" aria-label="초대 링크" />`

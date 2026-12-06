@@ -61,11 +61,17 @@ else await loadLang(lang).catch(() => {});
 
 // ---- 사전 준비: {0} 자리표시자가 있는 키는 패턴으로 컴파일 (고정 글자가 많은 것부터 시도, 언어마다 처음 쓸 때 한 번) ----
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// {0} = 아무 글자(단, 조각 구분자 ' · ', ' — ', 줄바꿈은 넘지 않음), {0#} = 숫자(소수점·쉼표 포함)만
+// 이어 붙인 문구의 조각 구분자: 줄바꿈, 마침표(문장 둘), 쉼표(짧은 정보), 느낌표나 물음표 뒤 띄어쓰기,
+// 예전에 저장된 글(기록 자랑 제목 등)의 ' · ', ' — '. 화면 글에는 가운데점과 긴 줄표를 쓰지 않는다 (docs/writing-style.md)
+const SEP = '\\n|\\. |, |(?<=[!?]) | · | — ';
+const SEP_SPLIT = new RegExp(`(${SEP})`);
+// {0} = 아무 글자(단, 조각 구분자는 넘지 않음. 넘는 값은 조각으로 나눠도 안 될 때만 loose 로), {0#} = 숫자(소수점, 쉼표 포함)만
 const HOLE = /(\{\d#?\})/;
+const holeRe = (k, any) => new RegExp('^' + k.split(HOLE).map((part) => (/^\{\d#\}$/.test(part) ? '(\\d[\\d.,]*)' : /^\{\d\}$/.test(part) ? (any ? '(.+?)' : `((?:(?!${SEP}).)+?)`) : escRe(part))).join('') + '$');
 const compile = (dict) => Object.keys(dict).filter((k) => HOLE.test(k))
   .map((k) => ({
-    re: new RegExp('^' + k.split(HOLE).map((part) => (/^\{\d#\}$/.test(part) ? '(\\d[\\d.,]*)' : /^\{\d\}$/.test(part) ? '((?:(?! · | — |\\n).)+?)' : escRe(part))).join('') + '$'),
+    re: holeRe(k, false),
+    loose: /^\{\d/.test(k) ? null : holeRe(k, true), // 구분자를 넘는 값은 '도전: {0}' 처럼 고정 글자로 시작하는 키만
     order: [...k.matchAll(/\{(\d)#?\}/g)].map((m) => Number(m[1])),
     out: dict[k],
     weight: k.replace(/\{\d#?\}/g, '').length,
@@ -98,20 +104,73 @@ function translate(s) {
   if (!core) return s;
   const hit = lookup(core);
   if (hit !== null) return lead + hit + trail;
-  // 통째로 없으면 구분자(줄바꿈, ' · ', ' — ')로 나눠 조각별로
-  const parts = s.split(/(\n| · | — )/);
-  if (parts.length > 1) {
-    return parts.map((p, i) => (i % 2 || !HANGUL.test(p) ? p : translate(p))).join('');
-  }
+  // 통째로 없으면 구분자로 나눠 조각별로
+  const parts = core.split(SEP_SPLIT);
+  if (parts.length > 1) return lead + joinParts(parts) + trail;
   missing.add(core);
   return s;
 }
 
-function lookup(core) {
+// 구분자를 그 언어 문장부호로 (일본어: 。、, 느낌표 뒤 띄어쓰기 없음). 앞 조각이 이미 문장부호로 끝나면 마침표는 겹치지 않게
+const SEP_OUT = { ja: { '. ': '。', ', ': '、', ' ': '' } };
+const sepOut = (sep, before) => {
+  const o = SEP_OUT[lang]?.[sep] ?? sep;
+  return /^[.。]/.test(o) && /[.!?。！？]$/.test(before) ? o.slice(1) : o;
+};
+
+/**
+ * 구분자로 나뉜 조각(짝수 칸 = 글, 홀수 칸 = 구분자): 사전에 있는 가장 긴 이음부터 번역한다.
+ * 한 조각도 안 맞으면 자리표시자가 구분자를 넘는 패턴(쉼표가 든 글 제목, 오류 문구)으로 여러 조각을 묶어 본다
+ */
+function joinParts(parts) {
+  const last = parts.length - 1;
+  let out = '', cap = false;
+  for (let i = 0; i <= last;) {
+    let [t, j] = longestRun(parts, i, false);
+    // 뒤에 남은 조각에 한국어가 없으면(영어 오류 문구 등) 자리표시자가 끝까지 받는다: 그 글의 마침표, 쉼표는 그대로
+    if (t !== null && j < last && !HANGUL.test(parts.slice(j + 1).join(''))) {
+      const all = lookupPiece(parts.slice(i).join(''), true);
+      if (all !== null) [t, j] = [all, last];
+    }
+    if (t === null) [t, j] = longestRun(parts, i, true);
+    if (t === null) {
+      [t, j] = [parts[i], i];
+      if (HANGUL.test(t)) missing.add(t.trim());
+    }
+    if (cap) t = t.replace(/^\s*[a-z]/, (c) => c.toUpperCase()); // 영어: 문장 첫 글자는 대문자
+    out += t;
+    if (j < last) {
+      const sep = parts[j + 1];
+      out += sepOut(sep, out);
+      cap = lang === 'en' && (sep === '. ' || sep === ' ');
+    }
+    i = j + 2;
+  }
+  return out;
+}
+/** i 칸에서 시작해 사전에 있는 가장 긴 이음: [번역, 끝 칸]. loose 는 두 조각 이상을 자리표시자 하나로 묶을 때 */
+function longestRun(parts, i, loose) {
+  for (let j = parts.length - 1; j >= (loose ? i + 2 : i); j -= 2) {
+    const run = parts.slice(i, j + 1).join('');
+    if (!HANGUL.test(run)) continue;
+    const t = lookupPiece(run, loose);
+    if (t !== null) return [t, j];
+  }
+  return [null, i];
+}
+const lookupPiece = (p, loose = false) => {
+  const core = p.trim();
+  if (!core) return p;
+  const hit = lookup(core, loose);
+  return hit === null ? null : p.replace(core, () => hit);
+};
+
+function lookup(core, loose = false) {
   const d = dict();
-  if (Object.prototype.hasOwnProperty.call(d, core)) return d[core];
+  if (!loose && Object.prototype.hasOwnProperty.call(d, core)) return d[core];
   for (const p of patterns()) {
-    const m = p.re.exec(core);
+    const re = loose ? p.loose : p.re;
+    const m = re && re.exec(core);
     if (!m) continue;
     const args = [];
     p.order.forEach((n, i) => { args[n] = m[i + 1]; });
@@ -127,7 +186,9 @@ function arg(v) {
   const d = dict();
   if (Object.prototype.hasOwnProperty.call(d, t)) return v.replace(t, d[t]);
   const hit = lookup(t);
-  return hit !== null ? v.replace(t, hit) : v;
+  if (hit !== null) return v.replace(t, hit);
+  const parts = t.split(SEP_SPLIT); // 구분자를 넘어 들어온 값: 조각마다 (번역 못 한 조각은 원문 그대로)
+  return parts.length > 1 ? v.replace(t, () => joinParts(parts)) : v;
 }
 
 // ---- DOM ----

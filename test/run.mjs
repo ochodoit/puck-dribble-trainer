@@ -163,7 +163,7 @@ const skipSetup = async (page, touch = false) => {
   if (!(fpsNum > 0)) failed = true;
   // 화면 칩: 초당 인식 프레임 + 프레임당 인식 시간. 카메라에는 60fps 를 바란다 (가짜 카메라는 되는 만큼)
   const cam = await page.evaluate(() => { const t = document.querySelector('#video').srcObject?.getVideoTracks()[0]; const c = t?.getConstraints().frameRate; return { want: typeof c === 'number' ? c : c?.ideal, got: t?.getSettings().frameRate }; });
-  const chipOk = /^\d+ fps · \d+(\.\d)?ms$/.test(fps.trim()) && cam.want === 60 && cam.got > 0;
+  const chipOk = /^\d+ fps, \d+(\.\d)?ms$/.test(fps.trim()) && cam.want === 60 && cam.got > 0;
   console.log(`${chipOk ? 'PASS' : 'FAIL'} fps chip shows processing time, camera asked for 60fps (${fps.trim()}, ${JSON.stringify(cam)})`);
   if (!chipOk) failed = true;
   await page.click('#btn-mode');
@@ -229,7 +229,7 @@ const skipSetup = async (page, touch = false) => {
   const overMode = await page.evaluate(() => !document.querySelector('#panel-settings').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
   await page.click('[data-close="panel-settings"]');
   const backMode = await page.evaluate(() => document.querySelector('#panel-settings').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
-  const modeSetOk = modeBtns === '퍽·스틱 등록,설정,닫기' && calibOverMode && calibBack && overMode && backMode;
+  const modeSetOk = modeBtns === '퍽과 스틱 등록,설정,닫기' && calibOverMode && calibBack && overMode && backMode;
   console.log(`${modeSetOk ? 'PASS' : 'FAIL'} mode window has Register puck/stick and Settings left of Close; each opens over it and closing returns to the modes (${JSON.stringify({ modeBtns, calibOverMode, calibBack, overMode, backMode })})`);
   if (!modeSetOk) failed = true;
   // 자유 연습(8번 칸) 선택 -> 코스 편집: 번호 3, 1을 끌어다 놓기 -> 저장, 번호 순서 정렬
@@ -281,7 +281,7 @@ const skipSetup = async (page, touch = false) => {
   if (!(nextIs3 === '3' && lap.reached === 2 && lap.laps === 1)) failed = true;
   await page.waitForTimeout(250);
   const hudPlay = { score: (await page.textContent('#hud-score')).trim(), info: (await page.textContent('#hud-lives')).trim(), label: (await page.textContent('.hud-right .hud-label')).trim() };
-  const hudOk = hudPlay.score === '1/10' && /평균 \d+\.\ds · 최고 \d+\.\ds/.test(hudPlay.info) && hudPlay.label === '사이클';
+  const hudOk = hudPlay.score === '1/10' && /평균 \d+\.\ds, 최고 \d+\.\ds/.test(hudPlay.info) && hudPlay.label === '사이클';
   console.log(`${hudOk ? 'PASS' : 'FAIL'} course HUD shows cycle progress, average and fastest (${JSON.stringify(hudPlay)})`);
   if (!hudOk) failed = true;
   await page.screenshot({ path: join(ROOT, 'test', 'screenshot-course.png') });
@@ -415,7 +415,7 @@ const skipSetup = async (page, touch = false) => {
   if (!advOk) failed = true;
   // 인식 세부 조정에 지금 인식 상태(fps·ms·영역을 읽는 해상도)가 바로 보인다
   const live = (await page.textContent('#proc-live')).trim();
-  const liveOk = /^인식 \d+ fps, 프레임당 [\d.]+ms( · 카메라 \d+ fps)? · 영역 \d+×\d+px로 읽음 \(×\d\.\d\d\)$/.test(live);
+  const liveOk = /^인식 \d+ fps, 프레임당 [\d.]+ms(\. 카메라 \d+ fps)?\. 영역 \d+×\d+px로 읽음 \(×\d\.\d\d\)$/.test(live);
   console.log(`${liveOk ? 'PASS' : 'FAIL'} settings show live detection speed and area read size (${live})`);
   if (!liveOk) failed = true;
   await page.selectOption('#set-procWidth', '320');
@@ -672,7 +672,7 @@ const skipSetup = async (page, touch = false) => {
   const who2 = await p2.textContent('#auth-who');
   const used = await p2.evaluate(async (c) => (await window.__puckTrainer.account.checkCode(c)).uses, card2.code);
   await p2.close();
-  const invLinkOk = /\?c=[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(myInv.link) && myInv.text.includes('0/3명 가입 · 남은 자리 3명') && card2.title === 'test123님의 초대 링크예요'
+  const invLinkOk = /\?c=[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(myInv.link) && myInv.text.includes('0/3명 가입, 남은 자리 3명') && card2.title === 'test123님의 초대 링크예요'
     && card2.sub.includes('가입하면 바로 정회원') && card2.sub.includes('남은 자리 3명') && myInv.link.endsWith(card2.code) && who2.includes('친구1') && who2.includes('정회원 No.') && used === 1;
   console.log(`${invLinkOk ? 'PASS' : 'FAIL'} My info -> my invite link (3 people) -> a friend opens it, sees who invited them and joins as a member (${JSON.stringify({ myInv, card2, who2: who2.trim().slice(0, 40), used })})`);
   if (!invLinkOk) failed = true;
@@ -1114,7 +1114,7 @@ const skipSetup = async (page, touch = false) => {
   await page.click('#comm-list .post[data-id="starter-wide"] [data-act="practice"]');
   await tick(200);
   const ch = await page.evaluate(() => { const t = window.__puckTrainer; return { closed: document.querySelector('#panel-community').classList.contains('hidden'), mode: t.game.mode.id, pts: t.game.course.points.length, cycles: t.game.course.cycles, id: t.app.challenge?.id, hud: document.querySelector('#hud-instruction').textContent, toast: document.querySelector('#toast').textContent }; });
-  ok(ch.closed && ch.mode === 'free' && ch.pts === 2 && ch.cycles === 10 && ch.id === 'starter-wide' && /^Challenge · Side-to-side wide/.test(ch.hud) && /Challenge: 'Side-to-side wide'/.test(ch.toast), 'practice loads the shared course as a challenge', JSON.stringify(ch));
+  ok(ch.closed && ch.mode === 'free' && ch.pts === 2 && ch.cycles === 10 && ch.id === 'starter-wide' && /^Challenge: Side-to-side wide/.test(ch.hud) && /Challenge: 'Side-to-side wide'/.test(ch.toast), 'practice loads the shared course as a challenge', JSON.stringify(ch));
   // 완주: 마지막 한 사이클만 실제로 돌고 나머지는 기록을 채워 둔다
   const toUV = (p) => page.evaluate(([x, y]) => { const g = window.__puckTrainer.game; const t = window.__puckTrainer.tracker; const v = g.plane.flip ? 1 - y : y; const orig = Object.getPrototypeOf(t).update; t.update = function (m, now) { return orig.call(this, { u: x, v }, now); }; }, p);
   const finish = async (lapTimes) => {
@@ -1161,7 +1161,7 @@ const skipSetup = async (page, touch = false) => {
   const needBody = await page.evaluate(() => ({ err: document.querySelector('#comm-error').textContent, hidden: document.querySelector('#comm-error').classList.contains('hidden') }));
   await page.fill('#comm-body', 'Builds reach on the backhand side.'); await page.click('#comm-submit'); await tick(250);
   const mine = await page.evaluate(() => { const p = document.querySelector('#comm-list .post'); return { title: p.querySelector('h3').textContent, body: p.querySelector('.post-body').textContent, row: document.querySelector('#comm-detail .detail-board li')?.textContent.replace(/\s+/g, ' ').trim(), del: !!p.querySelector('[data-act="delete"]'), stored: JSON.parse(localStorage.getItem('puck-trainer.community.v1')).length }; });
-  ok(pv.active === 'course' && /2 points · 10 cycles/.test(pv.pv) && /My record · avg \d\.\ds · best/.test(pv.pv) && !needBody.hidden && /Describe what practicing/.test(needBody.err) && mine.title === 'My wide course' && /backhand/.test(mine.body) && /^1\s*Bee\s*Author\s*avg/.test(mine.row) && mine.del && mine.stored === 5,
+  ok(pv.active === 'course' && /2 points, 10 cycles/.test(pv.pv) && /My record, avg \d\.\ds, best/.test(pv.pv) && !needBody.hidden && /Describe what practicing/.test(needBody.err) && mine.title === 'My wide course' && /backhand/.test(mine.body) && /^1\s*Bee\s*Author\s*avg/.test(mine.row) && mine.del && mine.stored === 5,
     'sharing my course posts the note and my cycle record', JSON.stringify({ pv, needBody, mine }));
   // 응원 + 삭제(두 번 눌러야 삭제)
   await page.click('#comm-list .post [data-act="cheer"]'); await tick(150);
@@ -1175,7 +1175,7 @@ const skipSetup = async (page, touch = false) => {
   await page.click('[data-close="panel-community"]');
   await page.click('#cycles-inc'); await tick(100);
   const cancelled = await page.evaluate(() => ({ ch: window.__puckTrainer.app.challenge, toast: document.querySelector('#toast').textContent }));
-  ok(cancelled.ch === null && /challenge cancelled/.test(cancelled.toast), 'changing the course cancels the challenge', cancelled.toast);
+  ok(cancelled.ch === null && /challenge was cancelled/.test(cancelled.toast), 'changing the course cancels the challenge', cancelled.toast);
   // 기록 자랑: 아케이드를 끝까지 -> 결과 화면에서 공유 -> '나도 연습하기'
   // 점수 기준 통일(364f47e) 뒤로 글·도전 기록에는 원점수(1230·1500·900)가 저장되고, 화면에는 환산 점수(660·805·483)가 보인다
   const playArcade = async (score) => {
@@ -1193,7 +1193,7 @@ const skipSetup = async (page, touch = false) => {
   const recPv = await page.evaluate(() => ({ active: document.querySelector('#comm-type .active')?.dataset.type, pv: document.querySelector('#comm-preview').textContent.replace(/\s+/g, ' ').trim(), replace: !!document.querySelector('#comm-preview .replace-note'), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Finally!'); await page.click('#comm-submit'); await tick(250);
   const rec = await page.evaluate(() => { const p = document.querySelector('#comm-list .post'); return { cls: p.className, score: p.querySelector('.post-score b').textContent, sub: p.querySelector('.post-score span').textContent, act: p.querySelector('.post-foot [data-act="mode"]').textContent, sum: p.querySelector('.post-sum').textContent.replace(/\s+/g, ' ').trim(), detail: document.querySelector('#comm-detail .detail-rule')?.textContent.replace(/\s+/g, ' ').trim() }; });
-  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade · 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '660' && rec.sub === 'Arcade · 1 min' && rec.act === 'Try it too'
+  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade, 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '660' && rec.sub === 'Arcade, 1 min' && rec.act === 'Try it too'
     && /^0 challenged\s*#1\s*Bee\s*660 pts\s*Age 12 & under\s*Top 5 ›$/.test(rec.sum) && /^Only age 12 and under get on the board/.test(rec.detail || ''),
   'record brag from the result screen shows challengers, leader and age limit', JSON.stringify({ shareBtn, recPv, rec }));
   // 종류 거르기
@@ -1225,7 +1225,7 @@ const skipSetup = async (page, touch = false) => {
   const bragId = (await bragPosts())[0].id;
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const took = await page.evaluate(() => ({ mode: window.__puckTrainer.game.mode.id, closed: document.querySelector('#panel-community').classList.contains('hidden'), toast: document.querySelector('#toast').textContent, hud: document.querySelector('#hud-instruction').textContent }));
-  ok(took.mode === 'arcade' && took.closed && /^Arcade · 1 min — beat 660 points! · your own post/.test(took.toast) && /Challenge · Bee · 660 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
+  ok(took.mode === 'arcade' && took.closed && /^Arcade, 1 min\. Beat 660 points! Your own post/.test(took.toast) && /Challenge: Bee, 660 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
   // 기록 자랑은 모드마다 하나: 더 높은 점수로 다시 자랑하면 그 글이 바뀐다 (응원은 그대로)
   const own = await playArcade(1500);
   await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(300);
@@ -1253,7 +1253,7 @@ const skipSetup = async (page, touch = false) => {
     sum: document.querySelector(`#comm-list .post[data-id="${id}"] .post-sum .cnt`)?.textContent,
   }), bragId);
   const stored = (await bragPosts())[0];
-  ok(/records only for age 12 and under/.test(oldToast) && /only players aged 12 and under get on this board \(you: 30\)/.test(oldRun.msg) && oldRun.btn2 === 'View challenge board'
+  ok(/Records only for age 12 and under/.test(oldToast) && /only players aged 12 and under get on this board \(you: 30\)/.test(oldRun.msg) && oldRun.btn2 === 'View challenge board'
     && /Challenge board #2 of 2/.test(kidRun.msg) && board.selected === bragId && /^1\s*challenged$/.test(board.count) && board.rows.length === 2
     && /^1\s*Bee\s*Author\s*805 pts$/.test(board.rows[0]) && /^2\s*Kid\s*483 pts$/.test(board.rows[1]) && board.me === 'Kid' && board.sum === '1 challenged' && stored.records.join() === 'Kid:900',
   'age rule: older players only practice, younger players get on the top 5', JSON.stringify({ oldToast, oldRun, kidRun, board, stored }));
@@ -1396,7 +1396,7 @@ const skipSetup = async (page, touch = false) => {
   await page.tap('#sc-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
   const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden') }));
   ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then the mode window opens', JSON.stringify({ lostHint, counts, done }));
-  ok(card.rows.length === 4 && /퍽 ↔ 바닥$/.test(card.rows[0]) && /^sc-bad.*퍽 ↔ 스틱$/.test(card.rows[1]) && /테이프/.test(card.tape) && /^먼저 고쳐 볼 것 · /.test(card.head) && card.go === '이대로 시작' && card.redo && !card.mode,
+  ok(card.rows.length === 4 && /퍽 ↔ 바닥$/.test(card.rows[0]) && /^sc-bad.*퍽 ↔ 스틱$/.test(card.rows[1]) && /테이프/.test(card.tape) && /^먼저 고쳐 볼 것: /.test(card.head) && card.go === '이대로 시작' && card.redo && !card.mode,
     'end of setup: detection check card (four rows; tape the puck color = fix this) before the mode window; "start as is" opens it', JSON.stringify(card));
   // 시작 준비 직후 모드 창: 마지막 표적(왼쪽 앞) 자리 = 아케이드 카드 위. 가운데 칸(puck)에 한 번 두기 전에는 퍽으로 고르지 않는다
   // (카드를 벗어났다 돌아와 2초 넘게 있어도 아케이드가 골라져 시작되지 않음). 가운데 칸에 오면 그때부터 고를 수 있다

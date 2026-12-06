@@ -103,7 +103,7 @@ function diff(now, prev) {
 const tile = (value, label, sub = '', d = '') => `<div class="me-stat"><b>${value}${d}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
 
 function rankCell(now, prev) {
-  if (now === undefined) return '<td class="vis-na">·</td>';
+  if (now === undefined) return '<td class="vis-na"></td>';
   if (now === null) return `<td class="vis-miss">—${Number.isInteger(prev) ? ' <small class="vis-d down">빠짐</small>' : ''}</td>`;
   let d = '';
   if (Number.isInteger(prev) && prev !== now) d = ` <small class="vis-d ${now < prev ? 'up' : 'down'}">${now < prev ? '▲' : '▼'}${Math.abs(prev - now)}</small>`;
@@ -129,8 +129,8 @@ export function renderSnapshot(s, prev) {
   const out = [];
 
   // 칸 글자는 따로 만든다 (템플릿 안의 템플릿은 번역 검사(test/i18n-coverage.mjs)가 읽지 못함)
-  const gSub = [g.sitemapPages !== null && `사이트맵 ${g.sitemapPages}쪽 중`].filter(Boolean).join(' · ');
-  const clickSub = [g.impressions !== null && `노출 ${fmt(g.impressions)}`, g.position !== null && `평균 ${g.position}위`].filter(Boolean).join(' · ');
+  const gSub = [g.sitemapPages !== null && `사이트맵 ${g.sitemapPages}쪽 중`].filter(Boolean).join(', ');
+  const clickSub = [g.impressions !== null && `노출 ${fmt(g.impressions)}`, g.position !== null && `평균 ${g.position}위`].filter(Boolean).join(', ');
   const bingSub = s.consoles.bing.clicks !== null ? `클릭 ${fmt(s.consoles.bing.clicks)}` : '';
   const nowSub = t.realtime30m !== null ? `지금(30분) ${fmt(t.realtime30m)}명` : '';
   const aiValue = checked ? `${recs(s)}/${checked}` : '—';
@@ -153,7 +153,7 @@ export function renderSnapshot(s, prev) {
       return `<tr><td data-ugc>${esc(r.q)}</td>${VIS_ENGINES.map(([k]) => rankCell(r[k], p ? p[k] : undefined)).join('')}</tr>`;
     }).join('');
     out.push(`<section class="adm-sec"><h3>검색 순위</h3>
-      <p class="muted">숫자는 검색 결과에서 이 사이트가 처음 나온 자리입니다. —는 안 나옴, 점(·)은 확인 안 함, ▲▼는 지난 점검과 비교한 변화입니다.</p>
+      <p class="muted">숫자는 검색 결과에서 이 사이트가 처음 나온 자리입니다. 줄표는 안 나옴, 빈칸은 확인 안 함, ▲▼는 지난 점검과 비교한 변화입니다.</p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>검색어</th>${VIS_ENGINES.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`);
   }
 
@@ -162,7 +162,7 @@ export function renderSnapshot(s, prev) {
     const ais = VIS_AIS.filter(([k]) => s.ai.some((a) => a.ai === k));
     const rows = qs.map((q) => `<tr><td data-ugc>${esc(q)}</td>${ais.map(([k]) => {
       const a = s.ai.find((x) => x.q === q && x.ai === k);
-      if (!a) return '<td class="vis-na">·</td>';
+      if (!a) return '<td class="vis-na"></td>';
       const p = prev?.ai.find((x) => x.q === q && x.ai === k);
       const was = p && p.result !== a.result ? ` <small class="vis-d ${a.result === 'recommended' ? 'up' : 'down'}">전: ${VIS_AI_RESULT[p.result]}</small>` : '';
       return `<td class="vis-ai ${a.result}">${VIS_AI_RESULT[a.result]}${a.rank ? ` (${a.rank}번째)` : ''}${was}</td>`;
@@ -171,16 +171,16 @@ export function renderSnapshot(s, prev) {
     out.push(`<section class="adm-sec"><h3>AI 답변</h3>
       <p class="muted">같은 질문을 AI 에 물어 이 사이트를 추천하는지 봅니다. 추천에 나오면 몇 번째로 나왔는지 괄호에 적습니다.</p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>질문</th>${ais.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-      ${notes.length ? `<ul class="vis-list">${notes.map((a) => `<li><b>${VIS_AIS.find(([k]) => k === a.ai)[1]}</b> <span data-ugc>${esc(a.q)}${a.prompt ? ` — "${esc(a.prompt)}"` : ''}${a.note ? ` — ${esc(a.note)}` : ''}</span></li>`).join('')}</ul>` : ''}</section>`);
+      ${notes.length ? `<ul class="vis-list">${notes.map((a) => `<li><b>${VIS_AIS.find(([k]) => k === a.ai)[1]}</b> <span data-ugc>${esc(a.q)}${a.prompt ? ` ("${esc(a.prompt)}")` : ''}${a.note ? `: ${esc(a.note)}` : ''}</span></li>`).join('')}</ul>` : ''}</section>`);
   }
 
   const gMeta = [g.period && `기간 ${g.period}`, g.clicks !== null && `클릭 ${fmt(g.clicks)}`, g.impressions !== null && `노출 ${fmt(g.impressions)}`,
-    g.ctr !== null && `클릭률 ${g.ctr}%`, g.position !== null && `평균 ${g.position}위`, g.notIndexed !== null && `색인 안 됨 ${g.notIndexed}쪽`].filter(Boolean).join(' · ');
+    g.ctr !== null && `클릭률 ${g.ctr}%`, g.position !== null && `평균 ${g.position}위`, g.notIndexed !== null && `색인 안 됨 ${g.notIndexed}쪽`].filter(Boolean).join(', ');
   const minis = statTable('검색어', g.queries) + statTable('페이지', g.pages) + statTable('국가', g.countries);
   if (gMeta || minis) out.push(`<section class="adm-sec"><h3>구글 서치 콘솔</h3><p class="muted">${esc(gMeta)}</p><div class="vis-minis">${minis}</div></section>`);
 
   const tMeta = [t.users7d !== null && `지난 7일 ${fmt(t.users7d)}명`, t.views7d !== null && `조회 ${fmt(t.views7d)}`, t.organic7d !== null && `검색으로 온 방문 ${fmt(t.organic7d)}`,
-    t.realtime30m !== null && `지금(30분) ${fmt(t.realtime30m)}명`].filter(Boolean).join(' · ');
+    t.realtime30m !== null && `지금(30분) ${fmt(t.realtime30m)}명`].filter(Boolean).join(', ');
   if (tMeta || t.note) out.push(`<section class="adm-sec"><h3>방문자 (Google 애널리틱스)</h3><p class="muted">${esc(tMeta)}</p>${t.note ? `<p class="vis-note" data-ugc>${esc(t.note)}</p>` : ''}</section>`);
 
   const notes = CONSOLES.map((k) => [k, s.consoles[k].note]).filter(([, n]) => n);
@@ -189,7 +189,7 @@ export function renderSnapshot(s, prev) {
   }
   if (s.mentions.length) {
     out.push(`<section class="adm-sec"><h3>외부 언급</h3><ul class="vis-list" data-ugc>${s.mentions.map((m) => `<li>${m.where ? `<b>${esc(m.where)}</b> ` : ''}${m.url
-      ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a>` : esc(m.title)}${m.note ? ` — ${esc(m.note)}` : ''}</li>`).join('')}</ul></section>`);
+      ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a>` : esc(m.title)}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('')}</ul></section>`);
   }
   if (s.todo.length) out.push(`<section class="adm-sec"><h3>할 일</h3><ol class="vis-list" data-ugc>${s.todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`);
   return out.join('');
@@ -220,7 +220,7 @@ export function createVisibility(root, getStore) {
       snaps = (await a.listVisibility()).map((s) => { try { return cleanSnapshot(s); } catch { return null; } })
         .filter(Boolean).sort((x, y) => (x.date < y.date ? 1 : -1));
       cur = Math.min(cur, Math.max(0, snaps.length - 1));
-      msg(snaps.length ? `점검 ${snaps.length}번 · 마지막 ${snaps[0].date}` : '');
+      msg(snaps.length ? `점검 ${snaps.length}번, 마지막 ${snaps[0].date}` : '');
     } catch (e) {
       msg(`노출 정보를 불러오지 못했습니다: ${e.message || e}`, true);
     }
@@ -235,7 +235,7 @@ export function createVisibility(root, getStore) {
     q('#vis-json').value = '';
     cur = 0;
     await refresh();
-    msg(`점검 ${items.length}건을 저장했습니다 · 마지막 ${snaps[0]?.date || ''}`);
+    msg(`점검 ${items.length}건을 저장했습니다. 마지막 ${snaps[0]?.date || ''}`);
   });
   q('#vis-del').addEventListener('click', async () => {
     const s = snaps[cur];

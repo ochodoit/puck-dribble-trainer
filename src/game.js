@@ -376,7 +376,7 @@ export class Game {
       this.f8Hold = null; this._f8Prev = null; this.wpIndex = 0;
       this._pop(c.x, c.y, '시작!', C.red, 'script');
       this.sfx?.go();
-      this.instruction = '진한 빨간 원으로 · 옅은 원이 그다음';
+      this.instruction = '진한 빨간 원으로. 옅은 원이 그다음';
       return;
     }
     this._f8HoldText();
@@ -385,7 +385,7 @@ export class Game {
   _f8HoldText() {
     const h = this.f8Hold;
     if (!h) return;
-    this.instruction = h.t > 0 ? `그대로 두세요 · ${Math.ceil(F8_HOLD_SEC - h.t)}` : '퍽을 가운데 원에 3초 두세요';
+    this.instruction = h.t > 0 ? `그대로 두세요 (${Math.ceil(F8_HOLD_SEC - h.t)})` : '퍽을 가운데 원에 3초 두세요';
   }
 
   setMode(id) {
@@ -422,7 +422,7 @@ export class Game {
       case 'figure8':
         this._figure8Course();
         this.stats = { laps: 0, gates: 0, hits: 0 };
-        this.instruction = '진한 빨간 원으로 · 옅은 원이 그다음';
+        this.instruction = '진한 빨간 원으로. 옅은 원이 그다음';
         // 시작 원에서 이미 3·2·1을 셌으면(자동 시작) 바로 시작. 버튼으로 시작하면 가운데 원에 3초부터
         this.f8Hold = opts.handsFree ? null : { t: 0 };
         this._f8HoldText();
@@ -670,7 +670,7 @@ export class Game {
               this.courseIdx = 0;
               const lt = this.elapsed - this.lapStart;
               this.stats.laps++; this.stats.lapTimes.push(lt);
-              this._pop(tg.x, tg.y * A - 0.07, `사이클 ${this.stats.laps} · ${lt.toFixed(1)}s`, C.red, 'script');
+              this._pop(tg.x, tg.y * A - 0.07, `사이클 ${this.stats.laps}, ${lt.toFixed(1)}s`, C.red, 'script');
               this.sfx?.target();
               this.lapStart = this.elapsed;
               if (this.stats.laps >= (this.course.cycles || 10)) { this.score = this.stats.laps; this.stop('done'); return; } // 목표 사이클 달성
@@ -791,7 +791,7 @@ export class Game {
       // 시작 전: 가운데 대기 구역(차오르는 정도 = progress) + 첫 목표를 옅게 미리
       const first = w.seq ? { ...lane(w.seq[0], false) } : { ...end('L', false), next: true };
       this.zones = [{ id: 'C', x: 0.5, y, r: WIDE_HOLD_R, w: WIDE_HOLD_R * 2, h: WIDE_HOLD_R * 2, active: false, hold: true, progress: Math.min(1, w.hold / WIDE_HOLD_SEC) }, first];
-      this.instruction = w.hold > 0 ? `그대로 두세요 · ${Math.ceil(WIDE_HOLD_SEC - w.hold)}` : '퍽을 가운데 동그라미에 3초 두세요';
+      this.instruction = w.hold > 0 ? `그대로 두세요 (${Math.ceil(WIDE_HOLD_SEC - w.hold)})` : '퍽을 가운데 동그라미에 3초 두세요';
       return;
     }
     if (!w.seq) {
@@ -827,7 +827,7 @@ export class Game {
         break;
       case 'wide':
         r.items = [['점수', this.score],
-          ...WIDE_DRILLS.map((d, i) => [`훈련 ${i + 1} · ${d.label}`, d.seq ? `${s.drills[i]} · ${s.sets[i]}세트` : s.drills[i]]),
+          ...WIDE_DRILLS.map((d, i) => [`훈련 ${i + 1}: ${d.label}`, d.seq ? `${s.drills[i]} (${s.sets[i]}세트)` : s.drills[i]]),
           ['분당 터치', Math.round(s.reps / Math.max(1, this.elapsed) * 60)], ['게임 시간', `${minutes} × ${this.mode.stages}`]];
         break;
       case 'figure8':

@@ -177,7 +177,7 @@ export const scoreRow = (user, score) => ({
 export const STARTER_POSTS = [
   { id: 'starter-wide', title: '좌우 와이드', body: '몸 앞에서 좌우 끝까지 넓게 움직이는 기본 코스. 리치와 손목 롤이 좋아집니다.',
     course: [{ n: 1, x: 0.14, y: 0.6 }, { n: 2, x: 0.86, y: 0.6 }], cycles: 10 },
-  { id: 'starter-triangle', title: '삼각 컨트롤', body: '앞·좌·우 세 점을 도는 코스. 퍽을 당겼다 미는 앞뒤 컨트롤과 방향 전환이 좋아집니다.',
+  { id: 'starter-triangle', title: '삼각 컨트롤', body: '앞, 좌, 우 세 점을 도는 코스. 퍽을 당겼다 미는 앞뒤 컨트롤과 방향 전환이 좋아집니다.',
     course: [{ n: 1, x: 0.5, y: 0.3 }, { n: 2, x: 0.82, y: 0.78 }, { n: 3, x: 0.18, y: 0.78 }], cycles: 10 },
   { id: 'starter-zigzag', title: '지그재그 5포인트', body: '좌우로 엇갈린 다섯 점을 순서대로. 빠른 손과 시선 올리기(헤드업) 연습에 좋습니다.',
     course: [{ n: 1, x: 0.12, y: 0.38 }, { n: 2, x: 0.32, y: 0.8 }, { n: 3, x: 0.5, y: 0.38 }, { n: 4, x: 0.68, y: 0.8 }, { n: 5, x: 0.88, y: 0.38 }], cycles: 10 },

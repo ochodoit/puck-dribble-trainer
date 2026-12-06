@@ -204,7 +204,7 @@ async function initAds(root) {
       card.className = 'ad-card';
       card.href = /^https:\/\//.test(ad.url || '') ? ad.url : '#local';
       card.target = '_blank'; card.rel = 'noopener sponsored';
-      const tag = document.createElement('span'); tag.className = 'ad-tag'; tag.textContent = `${label}${ad.sponsor ? ` · ${ad.sponsor}` : ''}${ad.city ? ` · ${ad.city}` : ''}`;
+      const tag = document.createElement('span'); tag.className = 'ad-tag'; tag.textContent = [label, ad.sponsor, ad.city].filter(Boolean).join(lang === 'ja' ? '、' : ', ');
       const t = document.createElement('b'); t.textContent = ad.title || '';
       const b = document.createElement('span'); b.textContent = ad.body || '';
       card.append(tag, t, b);

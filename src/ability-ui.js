@@ -52,12 +52,12 @@ export function abilityHtml(res, { esc, gameName, ageGroup }) {
     : '<p class="muted">게임을 끝까지 하면 능력치가 생겨요. 게임 6개가 능력 6개예요</p>';
   const w = res.weakest;
   const hint = !w ? '' : w.value == null
-    ? `<p class="ab-hint">아직 안 한 능력: ${w.name} · 추천 게임: ${esc(gameName(w.mode))}</p>`
-    : `<p class="ab-hint">가장 약한 능력: ${w.name} · 추천 게임: ${esc(gameName(w.mode))}</p>`;
+    ? `<p class="ab-hint">아직 안 한 능력: ${w.name}. 추천 게임: ${esc(gameName(w.mode))}</p>`
+    : `<p class="ab-hint">가장 약한 능력: ${w.name}. 추천 게임: ${esc(gameName(w.mode))}</p>`;
   const note = L.some((x) => x.scope === 'all') ? '<p class="muted ab-note">나이대 기록이 5개보다 적은 게임은 전체 1등을 100으로 봅니다</p>' : '';
   return `<div class="ab-card"><div class="ab-fig">${hexSvg(res)}${legend}</div>`
     + `<div class="ab-side">${head}<table class="ab-table"><thead><tr><th>능력</th><th>게임</th><th class="num">능력치</th><th class="num">지난달 대비</th><th>위치</th></tr></thead><tbody>${rows}</tbody></table>${hint}${note}</div></div>`
-    + '<p class="muted ab-note">능력치 = 이번 달 내 최고 기록 ÷ 같은 나이대 1등 기록 × 100 (보통 난이도·일반 모드)</p>';
+    + '<p class="muted ab-note">능력치 = 이번 달 내 최고 기록 ÷ 같은 나이대 1등 기록 × 100 (보통 난이도, 일반 모드)</p>';
 }
 
 /** 불러와서 그리기. box: 그릴 칸. opts: { store, act, best, ageGroup, esc, tr, gameName } */

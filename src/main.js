@@ -195,7 +195,7 @@ async function setupAuth() {
     if (!b || !isAdmin(app.account?.current())) return;
     if (!confirmDelete(`${b.dataset.nick}: ${tr('이 랭킹 기록을 지웁니다 (다시 하면 새로 올라와요)')}`)) return;
     b.disabled = true;
-    try { await app.account.deleteScore(els.rankBody.dataset.mode, b.dataset.delScore); toast('랭킹 기록을 지웠어요'); } catch (err) { toast(`지우지 못했어요 · ${err?.message || err}`, 4000); }
+    try { await app.account.deleteScore(els.rankBody.dataset.mode, b.dataset.delScore); toast('랭킹 기록을 지웠어요'); } catch (err) { toast(`지우지 못했어요: ${err?.message || err}`, 4000); }
     renderRank();
   });
   MODES.filter((m) => m.id !== 'free').forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; els.rankMode.appendChild(o); });
@@ -206,7 +206,7 @@ async function setupAuth() {
   if (window.__puckTrainer) window.__puckTrainer.account = app.account;
   app.site = await app.account.getSiteConfig().catch(() => ({})); // 게스트 안내 · 베타 종료일
   els.authNote.textContent = app.account.kind === 'firebase'
-    ? '온라인 랭킹 — 모든 기기의 기록이 함께 집계됩니다.'
+    ? '온라인 랭킹: 모든 기기의 기록이 함께 집계됩니다.'
     : '기록은 이 기기에 저장됩니다. 여러 선수가 같은 기기로 겨룰 수 있어요.';
   refreshAuthUI();
   setupAdmin();
@@ -260,7 +260,7 @@ function showLangHint() {
 }
 
 /**
- * 첫 화면 '문의 · 개발자에게 연락하기': 메일 앱을 연다 (받는 사람 = 사이트 주인이 공개하기로 한 주소, 제목은 화면 언어로).
+ * 첫 화면 '문의: 개발자에게 연락하기': 메일 앱을 연다 (받는 사람 = 사이트 주인이 공개하기로 한 주소, 제목은 화면 언어로).
  * 주소는 누를 때 이어 붙인다 — 페이지와 코드에 주소가 한 덩어리로 없어 긁어 가기 어렵게
  */
 function openContact() {
@@ -296,9 +296,9 @@ function applyLinkChallenge(ch) {
   game.resetState();
   renderModeList();
   app.linkChallenge = ch.score > 0 ? { ...ch, name: m.name } : null;
-  const label = `${m.name}${m.timed ? ` · ${timeLabel(m, game.playSeconds)}` : ''}${m.levels && ch.level !== 'normal' ? ` · ${levelLabel(ch.level)}` : ''}`;
+  const label = `${m.name}${m.timed ? `, ${timeLabel(m, game.playSeconds)}` : ''}${m.levels && ch.level !== 'normal' ? `, ${levelLabel(ch.level)}` : ''}`;
   $('#challenge-title').textContent = ch.score > 0 ? `도전장이 왔어요! ${ch.score}점을 넘겨 보세요` : '이 게임으로 맞춰 두었어요';
-  $('#challenge-sub').textContent = `${label} · 카메라를 켜고 퍽을 가운데 원에 3초`;
+  $('#challenge-sub').textContent = `${label}. 카메라를 켜고 퍽을 가운데 원에 3초`;
   $('#challenge-card').classList.remove('hidden');
   track('challenge_open', { mode: m.id, has_score: ch.score > 0 ? 'yes' : 'no' });
 }
@@ -320,7 +320,7 @@ async function showInvite() {
   const ok = info.status === 'ok', end = app.site?.betaEndsAt;
   const left = info.maxUses > 0 ? `남은 자리 ${Math.max(0, info.maxUses - info.uses)}명` : '';
   const until = end ? `정회원 기간 ${shortDate(end)}까지` : '';
-  const line = (...parts) => parts.filter(Boolean).join(' · ');
+  const line = (...parts) => parts.filter(Boolean).join(', ');
   let title, sub;
   if (ok && info.type === 'beta') { title = '오픈베타 초대 링크예요'; sub = line(info.expiresAt ? `${shortDate(info.expiresAt)}까지 가입하면 바로 정회원` : '지금 가입하면 바로 정회원', left); }
   else if (ok && info.type === 'invite') { title = info.nick ? `${info.nick}님의 초대 링크예요` : '친구 초대 링크예요'; sub = line('가입하면 바로 정회원', until, left); }
@@ -363,7 +363,7 @@ function setAuthTab(tab) {
   els.authSubmit.textContent = reg ? '가입하고 시작' : temp ? '새 비밀번호 정하기' : up ? '아이디 만들기' : '로그인';
   $('#auth-id').placeholder = up || reg ? '4~20자, 영문 소문자로 시작' : '예: puckking07';
   $('#auth-pin').setAttribute('autocomplete', reg || up ? 'new-password' : 'current-password');
-  $('#auth-pin').placeholder = up ? (pend?.admin ? '새 비밀번호 (12자 이상, 영문+숫자)' : '새 비밀번호 (8자 이상, 영문+숫자)') : reg ? '8자 이상, 영문+숫자' : '영문·숫자 비밀번호';
+  $('#auth-pin').placeholder = up ? (pend?.admin ? '새 비밀번호 (12자 이상, 영문+숫자)' : '새 비밀번호 (8자 이상, 영문+숫자)') : reg ? '8자 이상, 영문+숫자' : '영문+숫자 비밀번호';
   els.authError.classList.add('hidden');
   // 초대 코드 칸은 초대 링크로 와서 코드가 채워졌을 때만 (가입은 코드 없이 누구나 무료)
   $('#auth-code-row').classList.toggle('hidden', !reg || !$('#auth-code').value.trim());
@@ -406,7 +406,7 @@ async function onAuthSubmit(e) {
       const clipDropped = clipWant && !app.account.current().clipOk;
       ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
       ['#auth-clip-guardian-row', '#auth-guardian-row'].forEach((s) => $(s)?.classList.add('hidden'));
-      toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? ' · 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
+      toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? '. 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
       track('sign_up', { method: ['beta', 'invite', 'open'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
     } else if (tab === 'upgrade' && app.account.needsUpgrade?.()?.kind === 'password') {
       await app.account.resetTempPassword(password);
@@ -462,8 +462,8 @@ function refreshAuthUI() {
   const u = app.account?.current();
   els.authLogged.classList.toggle('hidden', !u);
   els.authForm.classList.toggle('hidden', !!u);
-  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ' · ' + stickLabel(u.stick) : ''} · ${esc(u.team)} · ${esc(countryLabel(u.country))} · ${esc(u.ageGroup)} (${u.age}세)${betaChipHtml()}`;
-  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${u.team}, ${u.ageGroup})${u.stick ? ' · ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
+  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${esc(u.team)}, ${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
+  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${u.team}, ${u.ageGroup})${u.stick ? ', ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
   $('#btn-settings-logout').classList.toggle('hidden', !u);
   $('#btn-settings-login').classList.toggle('hidden', !!u || !app.account); // 게스트로 플레이 중에도 설정에서 로그인
   if (u && !$('#panel-login').classList.contains('hidden')) close($('#panel-login'));
@@ -489,11 +489,11 @@ function betaChipHtml() {
   const u = app.account?.current();
   const st = app.account?.memberState?.() || 'guest';
   const end = app.site?.betaEndsAt;
-  if (u?.until && (st === 'beta' || st === 'coupon')) return ` <span class="beta-chip ok">${passName(u)} · ${shortDate(u.until)}까지</span>`;
-  if (st === 'beta' && end && u?.feedbackAt) return ` <span class="beta-chip ok">정회원 ${shortDate(end)}까지 · 이용권 추첨 응모 완료</span>`;
-  if (st === 'beta' && end) return ` <button type="button" class="beta-chip" data-feedback>정회원 ${shortDate(end)}까지 · 의견 보내고 3개월 이용권 추첨</button>`;
+  if (u?.until && (st === 'beta' || st === 'coupon')) return ` <span class="beta-chip ok">${passName(u)}, ${shortDate(u.until)}까지</span>`;
+  if (st === 'beta' && end && u?.feedbackAt) return ` <span class="beta-chip ok">정회원 ${shortDate(end)}까지, 이용권 추첨 응모 완료</span>`;
+  if (st === 'beta' && end) return ` <button type="button" class="beta-chip" data-feedback>정회원 ${shortDate(end)}까지, 의견 보내고 3개월 이용권 추첨</button>`;
   if (st === 'kept' && end) return ' <span class="beta-chip ok">정회원 유지</span>';
-  if (st === 'lapsed') return ' <span class="beta-chip bad">베타 종료 · 정회원 기간 끝남</span>';
+  if (st === 'lapsed') return ' <span class="beta-chip bad">베타 종료, 정회원 기간 끝남</span>';
   return '';
 }
 /** 로그인했지만 베타가 끝나 정회원이 유지되지 않은 계정인가 (랭킹·글쓰기 막힘) */
@@ -558,8 +558,8 @@ async function renderTeamRank() {
       <td>${num(r.rank)}</td><td data-ugc>${esc(r.name)}</td><td>${num(r.players)}명</td><td>${num(r.score)}</td></tr>`).join('')
       : '<tr><td colspan="4" class="muted">이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.</td></tr>';
     meLine.textContent = !u ? '로그인하면 우리 팀 순위가 보여요'
-      : mine ? `우리 팀 ${mine.rank}위 / ${rows.length}팀 · 이번 달 ${mine.players}명 뛰었어요`
-        : '우리 팀은 아직 순위에 없어요 · 이번 달에 팀원 2명 이상이 챌린지 게임을 하면 올라가요';
+      : mine ? `우리 팀 ${mine.rank}위 / ${rows.length}팀. 이번 달 ${mine.players}명 뛰었어요`
+        : '우리 팀은 아직 순위에 없어요. 이번 달에 팀원 2명 이상이 챌린지 게임을 하면 올라가요';
   } catch (err) {
     body.innerHTML = `<tr><td colspan="4" class="error">팀 순위를 불러오지 못했습니다: ${esc(err.message || err)}</td></tr>`;
   }
@@ -606,7 +606,7 @@ async function submitResult(result) {
     const parts = [];
     if (all) parts.push(`전체 ${all.rank}위/${all.total}명`);
     if (age) parts.push(`${u.ageGroup} ${age.rank}위/${age.total}명`);
-    els.resultRank.innerHTML = `<span class="script">${improved && Number(result.score) > 0 ? '최고 기록!' : `최고 ${shownScore(key, best)}`}</span> ${parts.join(' · ')} <button type="button" class="btn btn-ghost" id="btn-result-rank">랭킹 보기</button>`;
+    els.resultRank.innerHTML = `<span class="script">${improved && Number(result.score) > 0 ? '최고 기록!' : `최고 ${shownScore(key, best)}`}</span> ${parts.join(', ')} <button type="button" class="btn btn-ghost" id="btn-result-rank">랭킹 보기</button>`;
     els.resultRank.classList.remove('hidden');
     $('#btn-result-rank').addEventListener('click', () => { close(els.panelResult); openRank(result.mode.id); });
   } catch (err) {
@@ -838,8 +838,8 @@ function reportVision() {
   const clip = recOn() ? rec.report() : null;
   const pclip = recOn() ? null : playerReport();
   // 폴더에 바로 저장하는 중이면, 저장을 마치고 '폴더에 저장했어요'를 따로 알린다
-  toast(clip ? (clip.save === 'wait' ? '알려 주셔서 고마워요 · 마지막 10초를 장면으로 저장해요' : '알려 주셔서 고마워요 · 마지막 10초를 장면으로 남겼어요 (운영자 화면)')
-    : pclip ? '알려 주셔서 고마워요 · 마지막 몇 초도 보낼 장면에 넣었어요' : '알려 주셔서 고마워요 · 인식을 고치는 데 쓸게요', 3500);
+  toast(clip ? (clip.save === 'wait' ? '알려 주셔서 고마워요. 마지막 10초를 장면으로 저장해요' : '알려 주셔서 고마워요. 마지막 10초를 장면으로 남겼어요 (운영자 화면)')
+    : pclip ? '알려 주셔서 고마워요. 마지막 몇 초도 보낼 장면에 넣었어요' : '알려 주셔서 고마워요. 인식을 고치는 데 쓸게요', 3500);
 }
 
 /** 플레이어 녹화의 '인식이 이상했어요': 이상한 순간으로 세고(안내 한 줄용), 동의한 회원이면 마지막 6초를 장면으로. 반환: 장면 | null */
@@ -894,7 +894,7 @@ function renderClipOffer() {
   if (offer?.kind === 'hint') { app.pclipHinted = true; app.pclipHintFor = app.lastResult; }
   if (!send) { clearClipPreview(); return; }
   const btn = $('#btn-result-clip');
-  btn.textContent = offer.kind === 'sent' ? '보냈어요 · 고마워요' : app.pclipBusy ? '장면 보내는 중…' : `개발자에게 보내기 (장면 ${offer.n}개)`;
+  btn.textContent = offer.kind === 'sent' ? '보냈어요. 고마워요' : app.pclipBusy ? '장면 보내는 중…' : `개발자에게 보내기 (장면 ${offer.n}개)`;
   btn.disabled = offer.kind === 'sent' || app.pclipBusy;
   showClipPreview(pRec.clips.find((c) => !app.pclipSent.has(c)) || pRec.clips[0]);
 }
@@ -916,9 +916,9 @@ async function sendPlayerClips() {
       app.pclipSent.add(clip);
       done++;
     }
-    toast(done > 1 ? `장면 ${done}개를 보냈어요 · 고마워요! 인식을 고치는 데 쓸게요` : '장면을 보냈어요 · 고마워요! 인식을 고치는 데 쓸게요', 4000);
+    toast(done > 1 ? `장면 ${done}개를 보냈어요. 고마워요! 인식을 고치는 데 쓸게요` : '장면을 보냈어요. 고마워요! 인식을 고치는 데 쓸게요', 4000);
   } catch (e) {
-    toast(`장면을 보내지 못했어요 · ${e?.message || e}`, 5000);
+    toast(`장면을 보내지 못했어요: ${e?.message || e}`, 5000);
   } finally {
     app.pclipBusy = false;
     renderClipOffer();
@@ -941,7 +941,7 @@ function noteClipsSaved() {
   if (n) toast(n === 1 ? `장면을 '${clipSaver.folder}' 폴더에 저장했어요` : `장면 ${n}개를 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
   else if (wait && clipSaver.state !== 'ready' && rec.enabled) {
     app.saveAsked = false; armSaveAsk();
-    toast(`장면 ${wait}개가 저장을 기다려요 · 화면을 누르면 폴더 쓰기 허용을 물어요`, 4500);
+    toast(`장면 ${wait}개가 저장을 기다려요. 화면을 누르면 폴더 쓰기 허용을 물어요`, 4500);
   }
 }
 
@@ -970,10 +970,10 @@ async function pickClipFolder() {
   try {
     const before = clipSaver.dir, s = await clipSaver.pick();
     if (s === 'ready') toast(`장면이 생기면 '${clipSaver.folder}' 폴더에 바로 저장해요`, 3500);
-    else if (clipSaver.dir === before) toast(clipSaver.dir ? '폴더를 그대로 둬요' : '폴더를 고르지 않았어요 · 장면은 이 기기 메모리에만 담아요');
+    else if (clipSaver.dir === before) toast(clipSaver.dir ? '폴더를 그대로 둬요' : '폴더를 고르지 않았어요. 장면은 이 기기 메모리에만 담아요');
     else toast(`'${clipSaver.folder}' 폴더에 쓰기를 허용해야 저장돼요`, 3500);
   } catch (err) {
-    toast(`폴더를 열지 못했어요 · ${err?.message || err}`, 4000);
+    toast(`폴더를 열지 못했어요: ${err?.message || err}`, 4000);
   }
 }
 
@@ -1002,15 +1002,15 @@ function setupVisionAdmin() {
     // 녹화를 켤 때 저장 폴더가 없으면 바로 고르게 한다 (누른 순간이라 폴더 창을 열 수 있다)
     if (rec.enabled && canPickFolder() && clipSaver.state === 'none') { pickClipFolder(); return; }
     toast(!rec.enabled ? '인식 녹화를 껐어요'
-      : clipSaver.state === 'ready' ? `인식 녹화를 켰어요 · 장면은 '${clipSaver.folder}' 폴더에 바로 저장해요`
-        : '인식 녹화를 켰어요 · 이 기기 메모리에만 담아요');
+      : clipSaver.state === 'ready' ? `인식 녹화를 켰어요. 장면은 '${clipSaver.folder}' 폴더에 바로 저장해요`
+        : '인식 녹화를 켰어요. 이 기기 메모리에만 담아요');
   });
   $('#adm-save-pick').addEventListener('click', pickClipFolder);
   $('#adm-save-ask').addEventListener('click', async () => {
     const s = await clipSaver.ask();
-    toast(s === 'ready' ? `장면을 '${clipSaver.folder}' 폴더에 바로 저장해요` : '허용하지 않아 저장하지 못해요 · 폴더를 다시 골라도 돼요', 3500);
+    toast(s === 'ready' ? `장면을 '${clipSaver.folder}' 폴더에 바로 저장해요` : '허용하지 않아 저장하지 못해요. 폴더를 다시 골라도 돼요', 3500);
   });
-  $('#adm-save-off').addEventListener('click', async () => { await clipSaver.forget(); toast('자동 저장을 껐어요 · 장면은 아래에서 내려받아 주세요'); });
+  $('#adm-save-off').addEventListener('click', async () => { await clipSaver.forget(); toast('자동 저장을 껐어요. 장면은 아래에서 내려받아 주세요'); });
   $('#adm-rec-clear').addEventListener('click', () => { rec.clear(); renderVisionAdmin(); });
   $('#adm-rec-clips').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-clip]');
@@ -1029,10 +1029,10 @@ function setupVisionAdmin() {
 /** 운영자 화면의 저장 폴더 줄: 지금 상태(바로 저장 · 허용 필요 · 폴더 없음 · 이 브라우저는 못 함)와 버튼 */
 function renderSaveUI() {
   const s = clipSaver.state, f = clipSaver.folder, can = canPickFolder();
-  const msg = !can ? '이 브라우저는 폴더에 바로 저장하지 못해요 (컴퓨터의 Chrome·Edge에서 돼요) · 장면은 아래에서 내려받아 주세요'
+  const msg = !can ? '이 브라우저는 폴더에 바로 저장하지 못해요 (컴퓨터의 Chrome이나 Edge에서 돼요). 장면은 아래에서 내려받아 주세요'
     : s === 'ready' ? `장면이 생기면 '${f}' 폴더에 바로 저장해요`
-      : s === 'ask' ? `'${f}' 폴더에 저장하려면 쓰기 허용이 필요해요 · 허용하기를 누르세요`
-        : s === 'denied' ? `'${f}' 폴더에 쓰기가 막혀 있어요 · 허용하기를 누르거나 폴더를 다시 고르세요`
+      : s === 'ask' ? `'${f}' 폴더에 저장하려면 쓰기 허용이 필요해요. 허용하기를 누르세요`
+        : s === 'denied' ? `'${f}' 폴더에 쓰기가 막혀 있어요. 허용하기를 누르거나 폴더를 다시 고르세요`
           : '저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 바로 저장해요';
   const el = $('#adm-save-msg');
   el.textContent = msg;
@@ -1051,10 +1051,10 @@ function renderVisionAdmin() {
   const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   // 장면마다 폴더 저장 상태 (자동 저장을 켰을 때만)
   const SAVE_LABEL = { wait: '저장 대기', saved: '폴더에 저장됨', error: '저장 실패', skip: '저장 못 함' };
-  const saveTag = (c) => (SAVE_LABEL[c.save] ? ` · <b class="adm-save-st ${esc(c.save)}" title="${esc(c.savedAs || c.saveError || '')}">${SAVE_LABEL[c.save]}</b>` : '');
+  const saveTag = (c) => (SAVE_LABEL[c.save] ? `, <b class="adm-save-st ${esc(c.save)}" title="${esc(c.savedAs || c.saveError || '')}">${SAVE_LABEL[c.save]}</b>` : '');
   // 최근 REC_LIST_MAX 개만 보인다. 폴더에 저장한 장면은 사진을 비워 두어(파일은 폴더에) 내려받기 단추가 없다
   const shown = rec.clips.slice(-REC_LIST_MAX).reverse(), more = rec.clips.length - shown.length;
-  $('#adm-rec-clips').innerHTML = rec.clips.length ? shown.map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))} · ${esc(gameName(c.meta?.mode))} · ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))} · ${c.nFrames ?? c.frames.length}프레임${saveTag(c)}</span>${c.released ? '' : `<button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button>`}</div>`).join('')
+  $('#adm-rec-clips').innerHTML = rec.clips.length ? shown.map((c) => `<div class="adm-rec-clip"><span>${esc(hm(c.at))}, ${esc(gameName(c.meta?.mode))}, ${esc(c.reasons.map((r) => REC_REASONS[r] || r).join(', '))}, ${c.nFrames ?? c.frames.length}프레임${saveTag(c)}</span>${c.released ? '' : `<button type="button" class="btn" data-clip="${esc(c.id)}">내려받기</button>`}</div>`).join('')
     + (more > 0 ? `<p class="muted">그 전 장면 ${more}개</p>` : '')
     : '<p class="muted">아직 남긴 장면이 없습니다</p>';
   const rows = loadLog();
@@ -1075,7 +1075,7 @@ async function loadPlayerClips() {
     if (purged) toast(`30일 지난 장면 ${purged}개를 지웠어요`);
   } catch (e) {
     app.pclipRows = [];
-    box.innerHTML = `<p class="error">장면 목록을 불러오지 못했어요 · ${esc(e?.message || e)}</p>`;
+    box.innerHTML = `<p class="error">장면 목록을 불러오지 못했어요: ${esc(e?.message || e)}</p>`;
   }
 }
 
@@ -1087,8 +1087,8 @@ function renderPlayerClips() {
   const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   const size = (n) => (num(n) >= 1e6 ? `${(num(n) / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(num(n) / 1e3))}KB`);
   const saveLabel = clipSaver.dir ? '폴더에 저장' : '내려받기';
-  box.innerHTML = rows.length ? rows.map((r) => `<div class="adm-rec-clip" data-pclip="${esc(r.id)}"><span>${esc(r.at ? hm(r.at) : '-')} · <b data-ugc>${esc(r.nick)}</b>${Number.isInteger(r.memberNo) ? ` ${esc(memberNoLabel(r.memberNo))}` : ''}`
-    + ` · ${esc(MODES.find((m) => m.id === r.mode)?.name || r.mode || '')} · ${esc(String(r.reason || '').split(',').map((x) => REC_REASONS[x] || x).join(', '))} · ${num(r.frames)}프레임 · ${size(r.size)}</span>`
+  box.innerHTML = rows.length ? rows.map((r) => `<div class="adm-rec-clip" data-pclip="${esc(r.id)}"><span>${esc(r.at ? hm(r.at) : '-')}, <b data-ugc>${esc(r.nick)}</b>${Number.isInteger(r.memberNo) ? ` ${esc(memberNoLabel(r.memberNo))}` : ''}`
+    + `, ${esc(MODES.find((m) => m.id === r.mode)?.name || r.mode || '')}, ${esc(String(r.reason || '').split(',').map((x) => REC_REASONS[x] || x).join(', '))}, ${num(r.frames)}프레임, ${size(r.size)}</span>`
     + `<span class="adm-acts"><button type="button" class="btn" data-act="save">${saveLabel}</button><button type="button" class="btn btn-ghost btn-del" data-act="del">지우기</button></span></div>`).join('')
     : '<p class="muted">아직 받은 장면이 없습니다</p>';
 }
@@ -1107,7 +1107,7 @@ async function onPlayerClipAction(e) {
       app.pclipRows = app.pclipRows.filter((r) => r.id !== id);
       renderPlayerClips();
       toast('장면을 지웠어요');
-    } catch (err) { b.disabled = false; toast(`지우지 못했어요 · ${err?.message || err}`, 4000); }
+    } catch (err) { b.disabled = false; toast(`지우지 못했어요: ${err?.message || err}`, 4000); }
     return;
   }
   b.disabled = true;
@@ -1120,7 +1120,7 @@ async function onPlayerClipAction(e) {
     if (saved) toast(`장면을 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
     else downloadText(name, text);
   } catch (err) {
-    toast(`장면을 받지 못했어요 · ${err?.message || err}`, 5000);
+    toast(`장면을 받지 못했어요: ${err?.message || err}`, 5000);
   } finally { b.disabled = false; }
 }
 
@@ -1184,7 +1184,7 @@ function setupAdmin() {
     const r = await app.account.initMembers();
     app.adminReady = null;
     dropAdminData();
-    toast(`가입 준비 완료 · 기존 가입자 ${r.assigned}명에게 번호를 매겼습니다`, 4000);
+    toast(`가입 준비 완료. 기존 가입자 ${r.assigned}명에게 번호를 매겼습니다`, 4000);
     refreshAuthUI();
   }));
   $('#adm-pw-save').addEventListener('click', () => adminDo(async () => {
@@ -1207,7 +1207,7 @@ function setupAdmin() {
   // 공식 인스타 계정: '비밀번호를 잊었어요'의 DM 안내에 쓴다 (예전 '공개 가입 코드'는 이제 필요 없어 칸을 뺐다)
   $('#adm-save-config').addEventListener('click', () => adminDo(async () => {
     const raw = $('#adm-sns').value.trim(), sns = instaId(raw);
-    if (raw && !sns) throw new Error('인스타 계정 아이디를 확인하세요 (영문·숫자·밑줄·점)');
+    if (raw && !sns) throw new Error('인스타 계정 아이디를 확인하세요 (영문, 숫자, 밑줄, 점)');
     app.site = await app.account.setSiteConfig({ snsAccount: sns });
     toast('공식 인스타 계정을 저장했습니다');
   }, { data: false }));
@@ -1310,10 +1310,10 @@ function renderAdminStats(d) {
   const routes = [`자유 가입 ${s.members.open}`, `친구 초대 ${s.members.invite}`];
   if (older) routes.push(`예전 코드 ${older}`);
   $('#adm-stats').innerHTML = [
-    tile(s.members.total, '전체 회원', routes.join(' · ')),
-    tile(s.members.d7, '최근 7일 가입', `오늘 ${s.members.today} · 30일 ${s.members.d30}`),
-    tile(s.attended.today, '오늘 출석한 회원', `7일 ${s.attended.d7} · 30일 ${s.attended.d30}`),
-    tile(s.games.today, '오늘 회원 판 수', `7일 ${s.games.d7} · 누적 ${s.games.total}`),
+    tile(s.members.total, '전체 회원', routes.join(', ')),
+    tile(s.members.d7, '최근 7일 가입', `오늘 ${s.members.today}, 30일 ${s.members.d30}`),
+    tile(s.attended.today, '오늘 출석한 회원', `7일 ${s.attended.d7}, 30일 ${s.attended.d30}`),
+    tile(s.games.today, '오늘 회원 판 수', `7일 ${s.games.d7}, 누적 ${s.games.total}`),
     tile(hm(s.games.sec), '회원 누적 훈련 시간', ''),
   ].join('');
   $('#adm-chart').innerHTML = statsChart(s.daily);
@@ -1357,7 +1357,7 @@ async function renderAdmin(force = false) {
       adminData(force),
     ]);
     if (ready) app.adminReady = true;
-    $('#adm-members').textContent = ready ? '가입을 받고 있어요 · 코드 없이 누구나 가입하고 계속 무료' : '아직 가입을 받을 수 없습니다. 아래 버튼을 한 번 눌러 기존 가입자에게 번호를 매기고 가입을 여세요.';
+    $('#adm-members').textContent = ready ? '가입을 받고 있어요. 코드 없이 누구나 가입하고 계속 무료' : '아직 가입을 받을 수 없습니다. 아래 버튼을 한 번 눌러 기존 가입자에게 번호를 매기고 가입을 여세요.';
     $('#adm-init').classList.toggle('hidden', !!ready);
     if (cfg) { $('#adm-sns').value = cfg.snsAccount || ''; app.adminConfigLoaded = true; }
     renderAdminStats(d);
@@ -1376,7 +1376,7 @@ function bindUI() {
   els.btnCamera.addEventListener('click', startCamera);
   $('#btn-mouse').addEventListener('click', startMouse);
   $('#btn-remote').addEventListener('click', openRemote);
-  $('#btn-contact')?.addEventListener('click', openContact); // 첫 화면 '문의 · 개발자에게 연락하기'
+  $('#btn-contact')?.addEventListener('click', openContact); // 첫 화면 '문의: 개발자에게 연락하기'
   $('[data-close="panel-remote"]').addEventListener('click', cancelRemote);
   els.btnStart.addEventListener('click', toggleRun);
   els.btnMode.addEventListener('click', () => { renderModeList(); open(els.panelMode); });
@@ -1401,7 +1401,7 @@ function bindUI() {
     // 움직여 보기를 건너뛰어도, 영역 모양만으로 카메라가 너무 낮아 보이면 알려 준다
     const pc = checkPlacement();
     finishSetup();
-    if (pc?.verdict === 'raise') toast('카메라가 낮아 보여요 · 먼 쪽에서 퍽을 놓칠 수 있으니 더 높이(1~1.5m) 두세요', 6000);
+    if (pc?.verdict === 'raise') toast('카메라가 낮아 보여요. 먼 쪽에서 퍽을 놓칠 수 있으니 더 높이(1~1.5m) 두세요', 6000);
   });
   els.btnFlip.addEventListener('click', flipCamera);
   $$('#time-seg button').forEach((b) => b.addEventListener('click', () => {
@@ -1423,7 +1423,7 @@ function bindUI() {
     if (dir === settings.figure8Dir) return;
     settings.figure8Dir = dir; persist();
     game.setFigure8Dir(dir);
-    toast(`${dir[0] === 'L' ? '왼쪽 먼저' : '오른쪽 먼저'} · ${f8Rot(dir) === 'cw' ? '↻ 시계방향' : '↺ 반시계방향'}`);
+    toast(`${dir[0] === 'L' ? '왼쪽 먼저' : '오른쪽 먼저'}, ${f8Rot(dir) === 'cw' ? '↻ 시계방향' : '↺ 반시계방향'}`);
     updateHud();
   };
   $$('#f8-side button').forEach((b) => b.addEventListener('click', () => setFigure8(f8Dir(b.dataset.side, f8Rot(settings.figure8Dir)))));
@@ -1433,7 +1433,7 @@ function bindUI() {
     settings.invisible = els.invisibleToggle.checked; persist();
     game.invisible = settings.invisible; applyWash();
     renderModeList(); updateHud(); syncScoreChallenge();
-    toast(settings.invisible ? '투명 모드 — 플레이 중 내 퍽이 보이지 않습니다. 손의 감각으로만 피하세요' : '투명 모드 끔');
+    toast(settings.invisible ? '투명 모드: 플레이 중 내 퍽이 보이지 않습니다. 손의 감각으로만 피하세요' : '투명 모드 끔');
   });
   $('#set-autoStart').addEventListener('change', (e) => { settings.autoStart = e.target.checked; app.idleHold = 0; persist(); });
   $('#set-reverseDepth').addEventListener('change', (e) => { settings.reverseDepth = e.target.checked; applyDepthDirection(); persist(); });
@@ -1600,7 +1600,7 @@ function startMouse() {
   requestAnimationFrame(loop);
   openModeAfterStart();
   if (!isAdmin(app.account?.current())) track('trial_start', { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse' });
-  toast('체험 모드 · 마우스나 손가락이 퍽이에요. 기록은 저장되지 않아요', 4000);
+  toast('체험 모드: 마우스나 손가락이 퍽이에요. 기록은 저장되지 않아요', 4000);
 }
 
 /** 체험 결과 화면: 기록은 저장 안 됨 + 카메라로 해 보기 (첫 화면으로 = 새로고침, 로그인은 그대로) */
@@ -1688,9 +1688,9 @@ function onRemoteState(s, err) {
       preparing: ['연결 준비 중…'],
       waiting: ['휴대폰으로 QR을 찍어 연결하세요'],
       connecting: ['휴대폰과 연결하는 중…'],
-      connected: ['연결됨 · 영상을 받는 중…', 'ok'],
+      connected: ['연결됨. 영상을 받는 중…', 'ok'],
       // 휴대폰이 답했는데 영상 길이 안 열리면(다른 Wi-Fi·LTE) 끊김으로 온다
-      lost: ['연결되지 않았습니다. 휴대폰과 이 기기가 같은 Wi-Fi인지 확인하세요 · 다시 기다리는 중…', 'bad'],
+      lost: ['연결되지 않았습니다. 휴대폰과 이 기기가 같은 Wi-Fi인지 확인하세요. 다시 기다리는 중…', 'bad'],
     }[s];
     if (s === 'error') {
       // 권한 오류 = 로그인이 풀렸거나 규칙이 아직 게시되지 않음 (자세한 내용은 콘솔)
@@ -1742,8 +1742,8 @@ function onRemoteStats(s) {
   const ms = remote?.mod.estimateDelay(s);
   const badge = $('#remote-badge');
   if (ms == null || !app.started) return;
-  badge.textContent = `📱 ${ms}ms${s.fps ? ` · ${Math.round(s.fps)}fps` : ''}`;
-  badge.title = `지연 추정: 네트워크 ${Math.round((s.rtt || 0) / 2)} + 버퍼 ${Math.round(s.buffer || 0)} + 해독 ${Math.round(s.decode || 0)} + 촬영·압축 약 30 (ms)`;
+  badge.textContent = `📱 ${ms}ms${s.fps ? `, ${Math.round(s.fps)}fps` : ''}`;
+  badge.title = `지연 추정: 네트워크 ${Math.round((s.rtt || 0) / 2)} + 버퍼 ${Math.round(s.buffer || 0)} + 해독 ${Math.round(s.decode || 0)} + 촬영과 압축 약 30 (ms)`;
   badge.classList.toggle('slow', ms > 150);
   badge.classList.remove('hidden');
 }
@@ -1767,13 +1767,13 @@ function onOrientationFlip(oldAr, newAr) {
   if (app.setup) {
     // 시작 준비 중: 영역 단계가 아니면 영역부터 다시 (퍽 등록 원은 새 크기로 알아서 맞춰진다)
     if (app.setup !== 'area' && app.setup !== 'area-wait') beginAreaSetup();
-    toast('화면 방향이 바뀌었어요 · 게임 영역을 다시 맞춰 주세요', 5000);
+    toast('화면 방향이 바뀌었어요. 게임 영역을 다시 맞춰 주세요', 5000);
     return;
   }
   if (settings.floorMode !== 'manual') { toast('화면 방향이 바뀌었어요', 3000); return; }
   app.areaReturnMode = modeIsOpen();
   if (!app.areaEditing) toggleAreaEdit();
-  toast('화면 방향이 바뀌었어요 · 게임 영역을 다시 맞춰 주세요', 5000);
+  toast('화면 방향이 바뀌었어요. 게임 영역을 다시 맞춰 주세요', 5000);
 }
 
 function onRemoteMessage(m) {
@@ -1859,10 +1859,10 @@ function beginTestSetup() {
  * 높이세요 / 지금이 최소(더 낮추지 말 것) / 좋아요 / 여유 있음(화면을 가리면 조금 낮춰도 됨)
  */
 const PLACEMENT_ADVICE = {
-  raise: '준비 완료 · 먼 쪽 바닥에서 퍽이 작게 보여요. 카메라를 더 높이(1~1.5m) 두고 영역을 다시 맞추면 더 정확해요',
-  minimum: '준비 완료 · 전체가 잡혀요. 지금 높이가 최소라 더 낮추지 마세요 (높일수록 더 정확해요)',
-  good: '준비 완료 · 카메라 위치 좋아요. 게임을 고르세요',
-  room: '준비 완료 · 아주 잘 보여요. 카메라가 화면(TV)을 가리면 조금 낮춰도 돼요',
+  raise: '준비 완료. 먼 쪽 바닥에서 퍽이 작게 보여요. 카메라를 더 높이(1~1.5m) 두고 영역을 다시 맞추면 더 정확해요',
+  minimum: '준비 완료. 전체가 잡혀요. 지금 높이가 최소라 더 낮추지 마세요 (높일수록 더 정확해요)',
+  good: '준비 완료. 카메라 위치 좋아요. 게임을 고르세요',
+  room: '준비 완료. 아주 잘 보여요. 카메라가 화면(TV)을 가리면 조금 낮춰도 돼요',
 };
 
 /** 지금 영역·등록된 퍽으로 카메라 위치 점검 (measured: 3/3 에서 잰 값, 없으면 어림만). 마우스 모드·미등록이면 null */
@@ -1918,12 +1918,12 @@ function updateSetupTest(dt, now) {
     quietCalibReset(); setSetup(null);
     if (!check.allGood) { showSepCheck(check, { after: true, verdict: pc?.verdict }); return; }
     openModeAfterStart();
-    const msg = advice || '준비 완료 · 게임을 고르세요';
-    toast(`${msg} · ${SEP_ALL_GOOD}${tuneNote ? ` · ${tuneNote}` : ''}`, 6000);
+    const msg = advice || '준비 완료. 게임을 고르세요';
+    toast(`${msg}. ${SEP_ALL_GOOD}${tuneNote ? `. ${tuneNote}` : ''}`, 6000);
     return;
   }
   const farLost = t.meas.farFrames > 40 && t.meas.farMissed / t.meas.farFrames > 0.35 && t.lastV != null && t.lastV < 0.35;
-  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요 · 카메라를 더 높이' : '퍽이 안 보여요 · 퍽 다시 등록') : '퍽을 네 모서리 표적에';
+  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요. 카메라를 더 높이' : '퍽이 안 보여요. 퍽 다시 등록') : '퍽을 네 모서리 표적에';
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
 
@@ -1966,8 +1966,8 @@ function runSepCheck(meas) {
 
 /** 카메라 위치 한 줄 (점검 카드): 낮을 때만 */
 const SEP_PLACE = {
-  raise: '카메라가 낮아요 · 더 높이(1~1.5m) 두면 먼 쪽에서도 덜 놓쳐요',
-  minimum: '카메라 높이는 지금이 최소예요 · 더 낮추지 마세요',
+  raise: '카메라가 낮아요. 더 높이(1~1.5m) 두면 먼 쪽에서도 덜 놓쳐요',
+  minimum: '카메라 높이는 지금이 최소예요. 더 낮추지 마세요',
 };
 
 /**
@@ -1977,7 +1977,7 @@ const SEP_PLACE = {
 function showSepCheck(check, { after = false, verdict = null } = {}) {
   app.sepAfter = after;
   const first = check.items.find((i) => i.key === check.first);
-  $('#sc-head').textContent = check.allGood ? SEP_ALL_GOOD : `먼저 고쳐 볼 것 · ${first.label}`;
+  $('#sc-head').textContent = check.allGood ? SEP_ALL_GOOD : `먼저 고쳐 볼 것: ${first.label}`;
   $('#sc-head').classList.toggle('good', check.allGood);
   $('#sc-list').innerHTML = check.items.map((i) => `<li class="sc-item sc-${i.grade}${i.key === check.first ? ' sc-first' : ''}">`
     + `<span class="sc-label">${esc(i.label)}</span><b class="sc-grade">${esc(i.gradeLabel)}</b><span class="sc-note">${esc(i.note)}</span></li>`).join('');
@@ -2190,7 +2190,7 @@ function autoCameraRate(now) {
 function fpsChipText() {
   if (app.frozenWarned || app.cameraLost) return '영상 없음';
   if (app.mouseMode || !(app.procMs > 0)) return `${app.fps} fps`;
-  return `${app.fps} fps · ${app.procMs < 10 ? app.procMs.toFixed(1) : Math.round(app.procMs)}ms`;
+  return `${app.fps} fps, ${app.procMs < 10 ? app.procMs.toFixed(1) : Math.round(app.procMs)}ms`;
 }
 
 function fpsChipTitle() {
@@ -2199,7 +2199,7 @@ function fpsChipTitle() {
   if (app.remoteMode && app.remoteLink?.fps) parts.push(app.remoteLink.mode === 'auto' ? `휴대폰 연결 ${app.remoteLink.fps}fps (Wi-Fi 상태에 맞춰 자동)` : `휴대폰 연결 ${app.remoteLink.fps}fps (고정)`);
   else if (cam) parts.push(camRateAuto.lowered && settings.camRate === 'auto' ? (camRateAuto.dark ? `카메라 ${Math.round(cam)} fps (어둡고 자글거려 자동으로 낮춤)` : `카메라 ${Math.round(cam)} fps (이 기기에 맞춰 자동으로 낮춤)`) : `카메라 ${Math.round(cam)} fps`);
   if (r) parts.push(`영역 ${r.W}×${r.H}px로 읽음 (×${r.sx.toFixed(2)})`);
-  return parts.join(' · ');
+  return parts.join('. ');
 }
 
 // =============== 메인 루프 ===============
@@ -2376,7 +2376,7 @@ function updateResultChoice(dt) {
   const raw = tracked && u !== null ? choiceSide(u) : null;
   if (ch.blocked === undefined) ch.blocked = raw; // 결과가 뜬 첫 프레임의 자리 (1.5초 안에 옮긴 쪽은 막지 않음)
   if (ch.blocked && tracked && raw !== ch.blocked) ch.blocked = null;
-  const hint = ch.blocked ? '가운데로 옮겼다가 다시' : '퍽을 왼쪽·오른쪽에 2초';
+  const hint = ch.blocked ? '가운데로 옮겼다가 다시' : '퍽을 왼쪽이나 오른쪽에 2초';
   if ($('#choice-hint').textContent !== hint) $('#choice-hint').textContent = hint;
   const fire = enabled ? stepChoice(ch, { u, tracked, dt, armed: armed && !ch.blocked }) : null;
   if (!enabled) { ch.side = null; ch.hold = 0; }
@@ -2685,8 +2685,8 @@ function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
 function warnTune(r, target) {
   if (r?.status !== 'same') return false;
   toast(target === 'puck'
-    ? '영역 안에 퍽과 거의 같은 색·크기 물체가 보여요 (다른 퍽·병뚜껑·얼룩) · 치우면 더 정확해요'
-    : '영역 안에 스틱 테이프와 같은 색이 보여요 · 치우거나 퍽·바닥과 다른 색 테이프를 감아 보세요', 6000);
+    ? '영역 안에 퍽과 거의 같은 색과 크기의 물체가 보여요 (다른 퍽, 병뚜껑, 얼룩). 치우면 더 정확해요'
+    : '영역 안에 스틱 테이프와 같은 색이 보여요. 치우거나 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 6000);
   return true;
 }
 
@@ -2742,7 +2742,7 @@ function autoTuneAfterTest(meas) {
   app.autoTune = { ...(app.autoTune || {}), noise: +noise.toFixed(2), luma: Math.round(luma), procWidth: vision.PW, at: Date.now() };
   persist(); paintTuneStatus();
   if (tuned.puck?.status === 'same') notes.push('영역 안에 퍽과 비슷한 물체가 보여요');
-  return notes.join(' · ');
+  return notes.join('. ');
 }
 
 /** 설정 창 '지금 영상으로 자동 맞추기': 지금 보이는 퍽·스틱 자리를 빼고 허용 오차만 다시 맞춘다 (해상도·프레임은 3/3 에서) */
@@ -2754,7 +2754,7 @@ function tuneNow() {
   if (res.stick && settings.stickModel) { const [x0, y0, x1, y1] = res.stick.bbox; zones.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 + 3 }); which.push('stick'); }
   const t = tuneTolerances({ zones, which });
   persist();
-  if (!warnTune(t.puck, 'puck') && !warnTune(t.stick, 'stick')) toast(`자동으로 맞췄어요 · 퍽 ${settings.puckTol}${t.stick ? ` · 스틱 ${settings.stickTol}` : ''}`, 3000);
+  if (!warnTune(t.puck, 'puck') && !warnTune(t.stick, 'stick')) toast(`자동으로 맞췄어요. 퍽 ${settings.puckTol}${t.stick ? `, 스틱 ${settings.stickTol}` : ''}`, 3000);
 }
 
 /** 설정 창 인식 세부 조정의 '자동 맞춤' 한 줄 */
@@ -2762,18 +2762,18 @@ function paintTuneStatus() {
   const el = $('#tune-status'), a = app.autoTune;
   if (!el) return;
   if (!a?.puck) { el.textContent = ''; return; }
-  const status = a.puck.status === 'same' ? ' · 영역 안에 퍽과 비슷한 물체가 있어요' : a.puck.status === 'narrow' ? ' · 바닥과 겹쳐 조금 좁게' : '';
+  const status = a.puck.status === 'same' ? '. 영역 안에 퍽과 비슷한 물체가 있어요' : a.puck.status === 'narrow' ? '. 바닥과 겹쳐 조금 좁게' : '';
   // 자동이 고른 값을 보이고, 슬라이더로 바꿨으면 지금 쓰는 값을 따로 (예전엔 늘 지금 값만 보여 슬라이더와 어긋나 보였다)
   const stick = settings.stickModel ? (a.stick?.tol ?? settings.stickTol) : null;
   const hand = a.puck.tol !== settings.puckTol || (stick != null && stick !== settings.stickTol);
-  el.textContent = `자동 맞춤: 퍽 ${a.puck.tol}${stick != null ? ` · 스틱 ${stick}` : ''} · 해상도 ${settings.procWidth}${status}`
-    + (hand ? ` · 손으로 바꾼 값 쓰는 중: 퍽 ${settings.puckTol}${stick != null ? `, 스틱 ${settings.stickTol}` : ''}` : '');
+  el.textContent = `자동 맞춤: 퍽 ${a.puck.tol}${stick != null ? `, 스틱 ${stick}` : ''}, 해상도 ${settings.procWidth}${status}`
+    + (hand ? `. 손으로 바꾼 값 쓰는 중: 퍽 ${settings.puckTol}${stick != null ? `, 스틱 ${settings.stickTol}` : ''}` : '');
 }
 
 function warnColorClash() {
   const pm = settings.puckModel;
   if (!(pm?.area > 0) || !colorsTooClose(pm, settings.stickModel)) return false;
-  toast('퍽과 스틱 색이 거의 같아 서로 헷갈릴 수 있어요 · 스틱 날에 주황·노랑처럼 퍽·바닥과 다른 색 테이프를 감아 보세요', 7000);
+  toast('퍽과 스틱 색이 거의 같아 서로 헷갈릴 수 있어요. 스틱 날에 주황이나 노랑처럼 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 7000);
   return true;
 }
 
@@ -2803,20 +2803,20 @@ function commitLearnedModel(target, done, refresh = false) {
   if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 2/3 스틱 -> 3/3
   if (app.calibFromMode) { backToModeAfterCalib(); if (!warnColorClash() && !warnTune(tuned, target)) toast(target === 'puck' ? '퍽 등록 완료' : '스틱 등록 완료', 3000); return; }
   if (warnColorClash() || warnTune(tuned, target)) return;
-  if (refresh) toast('등록된 퍽을 다시 인식했어요 · 원에 3초 더 두면 시작', 3500);
-  else if (boosted) toast('퍽 등록 완료 · 퍽이 작게 보여 인식 해상도를 400으로 올렸어요', 4000);
-  else toast(target === 'puck' ? '퍽 등록 완료 · 원에 3초 더 두면 시작' : '스틱 등록 완료', 3500);
+  if (refresh) toast('등록된 퍽을 다시 인식했어요. 원에 3초 더 두면 시작', 3500);
+  else if (boosted) toast('퍽 등록 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요', 4000);
+  else toast(target === 'puck' ? '퍽 등록 완료. 원에 3초 더 두면 시작' : '스틱 등록 완료', 3500);
 }
 
 // =============== HUD ===============
 function updateHud(force) {
   const who = app.account?.current();
-  els.hudMode.textContent = game.mode.name + (game.mode.levels && settings.difficulty !== 'normal' ? ` · ${levelLabel(settings.difficulty)}` : '') + (settings.invisible ? ' · 투명' : '') + (app.versus ? ` · ${app.versus.names[app.versus.current]}` : who ? ` · ${who.nick}` : '');
+  els.hudMode.textContent = game.mode.name + (game.mode.levels && settings.difficulty !== 'normal' ? `, ${levelLabel(settings.difficulty)}` : '') + (settings.invisible ? ', 투명' : '') + (app.versus ? `, ${app.versus.names[app.versus.current]}` : who ? `, ${who.nick}` : '');
   const ch = game.mode.id === 'free' ? app.challenge : null;
   const sc = game.mode.id !== 'free' ? app.scoreChallenge : null;
-  els.hudInstruction.textContent = game.running ? (app.paused ? '일시정지 · 창을 닫으면 이어서 합니다' : game.instruction)
-    : !app.started ? '' : ch ? `도전 · ${ch.title}${ch.holder ? ` · 1위 평균 ${ch.holder.avg.toFixed(1)}s` : ''}`
-      : sc ? `도전 · ${sc.nick} · ${shownScore(sc.key, sc.score)}점` : settings.autoStart && !app.mouseMode ? '퍽을 원에 3초 또는 시작' : '시작을 누르세요';
+  els.hudInstruction.textContent = game.running ? (app.paused ? '일시정지: 창을 닫으면 이어서 합니다' : game.instruction)
+    : !app.started ? '' : ch ? `도전: ${ch.title}${ch.holder ? `, 1위 평균 ${ch.holder.avg.toFixed(1)}s` : ''}`
+      : sc ? `도전: ${sc.nick}, ${shownScore(sc.key, sc.score)}점` : settings.autoStart && !app.mouseMode ? '퍽을 원에 3초 또는 시작' : '시작을 누르세요';
   $('#app').classList.toggle('playing', game.running);
   $('#app').classList.toggle('hide-cursor', !!app.mouseMode && game.running && renderer.puckAlpha < 1);
   const f8 = game.mode.id === 'figure8' && app.started && !app.areaEditing && !app.setup;
@@ -2847,7 +2847,7 @@ function updateHud(force) {
   if (courseOn) {
     const lt = (game.running && game.stats.lapTimes) || [];
     els.hudScore.textContent = `${game.running ? game.stats.laps || 0 : 0}/${game.course.cycles}`;
-    els.hudLives.textContent = lt.length ? `평균 ${(lt.reduce((a, b) => a + b, 0) / lt.length).toFixed(1)}s · 최고 ${Math.min(...lt).toFixed(1)}s` : '';
+    els.hudLives.textContent = lt.length ? `평균 ${(lt.reduce((a, b) => a + b, 0) / lt.length).toFixed(1)}s, 최고 ${Math.min(...lt).toFixed(1)}s` : '';
   }
   if (game.mode.id === 'arcade' && game.running) {
     const a = game.arcade;
@@ -2863,7 +2863,7 @@ function updateChips(result) {
     result.floor.mode === 'manual' ? '영역(사다리꼴)' : result.floor.mode === 'full' || result.floor.fallback ? '영역(전체화면)' : vision.floorLocked ? '바닥(고정)' : '바닥(흰색)');
   const stickCtl = settings.controller === 'stick';
   if (app.mouseMode) {
-    setChip(els.chipPuck, mouse.has ? 'ok' : 'warn', '퍽(마우스·터치)');
+    setChip(els.chipPuck, mouse.has ? 'ok' : 'warn', '퍽(마우스/터치)');
     setChip(els.chipStick, '', '스틱(체험 모드)');
     els.chipFps.textContent = fpsChipText();
     return;
@@ -2891,15 +2891,15 @@ function toggleRun() {
 function startRun(opts = {}) {
   if (app.calib.manual) cancelAutoCalibration();
   app.calib.active = false;
-  if (!app.lastVision?.floor?.mapping) { toast('게임 영역이 없어요 · 영역 버튼으로 네 모서리를 맞추세요'); return; }
+  if (!app.lastVision?.floor?.mapping) { toast('게임 영역이 없어요. 영역 버튼으로 네 모서리를 맞추세요'); return; }
   if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 보정에서 스틱 색을 먼저 지정하세요.'); return; }
   if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(빨간 점 표시)된 뒤 시작하세요.'); }
   tracker.resetStats();
   game.start(tracker, opts);
   startVisionLog();
   if (!app.mouseMode) track('game_start', { mode: game.mode.name, member: app.account?.current() ? 'member' : 'guest' });
-  if (settings.invisible) toast('투명 모드 — 화면에 내 퍽이 보이지 않습니다. 손의 감각으로!', 2600);
-  else if (visualRules().puck > 0) { const pt = visualRules().puck; toast(pt === 100 ? '내 퍽 투명도 100% — 화면에 퍽이 보이지 않습니다. 감각으로 영역에 들어가세요!' : `내 퍽 투명도 ${pt}%`, 2600); }
+  if (settings.invisible) toast('투명 모드: 화면에 내 퍽이 보이지 않습니다. 손의 감각으로!', 2600);
+  else if (visualRules().puck > 0) { const pt = visualRules().puck; toast(pt === 100 ? '내 퍽 투명도 100%: 화면에 퍽이 보이지 않습니다. 감각으로 영역에 들어가세요!' : `내 퍽 투명도 ${pt}%`, 2600); }
   updateHud();
 }
 
@@ -2919,12 +2919,12 @@ game.onEnd = (result) => {
 };
 
 function showResult(result, isBest) {
-  let title = result.mode.timed ? `${result.mode.name} · ${timeLabel(result.mode, result.seconds || result.limit)}` : result.mode.name;
-  if (result.level && result.level !== 'normal') title += ` · ${levelLabel(result.level)}`;
-  if (result.invisible) title += ' · 투명';
-  const cardTitle = title; // 공유 카드에는 '— 시간 종료' 같은 끝난 이유를 넣지 않는다
-  if (result.reason === 'time') title += ' — 시간 종료';
-  if (result.reason === 'done') title += ' — 완주';
+  let title = result.mode.timed ? `${result.mode.name}, ${timeLabel(result.mode, result.seconds || result.limit)}` : result.mode.name;
+  if (result.level && result.level !== 'normal') title += `, ${levelLabel(result.level)}`;
+  if (result.invisible) title += ', 투명';
+  const cardTitle = title; // 공유 카드에는 '시간 종료' 같은 끝난 이유를 넣지 않는다
+  if (result.reason === 'time') title += '. 시간 종료';
+  if (result.reason === 'done') title += '. 완주';
   const body = [];
   if (isBest) body.push(`<div class="stat full winner"><small>최고 기록!</small><b>${result.shown ?? result.score}</b></div>`);
   const lc = app.linkChallenge;
@@ -2939,14 +2939,14 @@ function showResult(result, isBest) {
     const vs = app.versus;
     vs.scores[vs.current] = result.shown ?? result.score; // 대결은 같은 조건이라 보이는 점수로 비교·표시
     if (vs.current === 0) {
-      title = `${vs.names[0]} 완료 · 다음: ${vs.names[1]}`;
+      title = `${vs.names[0]} 완료. 다음: ${vs.names[1]}`;
       els.btnNext.classList.remove('hidden');
       els.btnAgain.classList.add('hidden');
       vs.current = 1;
     } else {
       const [a, b] = vs.scores;
       const winner = a === b ? '무승부' : (a > b ? vs.names[0] : vs.names[1]) + ' 승리!';
-      title = `대결 결과 · ${winner}`;
+      title = `대결 결과: ${winner}`;
       body.unshift(`<div class="stat full winner"><small>${vs.names[0]} vs ${vs.names[1]}</small><b>${a} : ${b}</b></div>`);
       els.btnNext.classList.add('hidden');
       els.btnAgain.classList.remove('hidden');
@@ -3019,7 +3019,7 @@ function prepareCard(result, isBest, title) {
   const plain = (v) => String(v).replace(/<[^>]*>/g, '');
   const stats = result.items.filter(([k]) => !CARD_SKIP.has(k)).slice(0, 3).map(([k, v]) => [tr(k), plain(v)]);
   const m = result.mode, level = m.levels ? result.level || 'normal' : 'normal', seconds = m.timed ? result.seconds || result.limit || 60 : 60;
-  const sub = [m.timed ? timeLabel(m, seconds) : '', m.levels ? levelLabel(level) : '', result.invisible ? '투명' : ''].filter(Boolean).map((x) => tr(x)).join(' · ');
+  const sub = [m.timed ? timeLabel(m, seconds) : '', m.levels ? levelLabel(level) : '', result.invisible ? '투명' : ''].filter(Boolean).map((x) => tr(x)).join(getLang() === 'ja' ? '、' : ', ');
   const data = {
     title: tr(title), modeName: tr(m.name), sub, score, isBest, stats, modeId: m.id, level,
     tier: { easy: 'Rookie', normal: 'Pro', hard: 'All-Star' }[level], code: m.id.slice(0, 3),
@@ -3042,7 +3042,7 @@ async function onShareCard() {
   const c = app.card?.[cardPick()];
   if (!c) return;
   const how = await shareCard(c);
-  if (how === 'download') toast('이미지를 저장했어요 · 공유 글과 링크도 복사했어요', 4000);
+  if (how === 'download') toast('이미지를 저장했어요. 공유 글과 링크도 복사했어요', 4000);
   if (how !== 'cancel') track('share_card', { mode: c.modeId, method: how, size: CARD_RATIO[c.size] });
 }
 
@@ -3149,7 +3149,7 @@ function practicePost(post) {
   app.challenge = { id: post.id, title: post.title, sig: courseSig(settings.course, settings.courseCycles), holder: top ? { uid: top.uid, nick: top.nick, avg: top.avg, best: top.best } : null };
   closeAllPanels();
   updateHud();
-  toast(`'${post.title}' 도전 — ${game.course.points[0].n}번에 퍽을 2초 두면 시작`, 4000);
+  toast(`'${post.title}' 도전. ${game.course.points[0].n}번에 퍽을 2초 두면 시작`, 4000);
 }
 
 /**
@@ -3174,12 +3174,12 @@ function challengeMode(post) {
   closeAllPanels();
   renderModeList();
   updateHud();
-  const label = `${m.name}${m.timed ? ` · ${timeLabel(m, game.playSeconds)}` : ''}${lv !== 'normal' ? ` · ${levelLabel(lv)}` : ''}${settings.invisible ? ' · 투명' : ''}`;
+  const label = `${m.name}${m.timed ? `, ${timeLabel(m, game.playSeconds)}` : ''}${lv !== 'normal' ? `, ${levelLabel(lv)}` : ''}${settings.invisible ? ', 투명' : ''}`;
   const rule = u && u.id === post.uid ? '내 글이라 도전 기록에는 오르지 않습니다'
     : u && !canRecordOn(u, post) ? `기록 등록은 ${postAge(post)}세 이하만 (연습만 가능)`
       : !u ? '로그인하면 도전 기록에 오릅니다' : '';
-  const head = `${label} — ${shownScore(bragKey(post), post.score)}점에 도전!`;
-  toast(rule ? `${head} · ${rule}` : head, 4500);
+  const head = `${label}. ${shownScore(bragKey(post), post.score)}점에 도전!`;
+  toast(rule ? `${head} ${rule}` : head, 4500);
 }
 
 /** 모드·시간·투명 여부·난이도를 바꿔서 도전 중인 기록 자랑 글과 달라지면 도전을 해제한다 (bragKey = rankKey) */
@@ -3249,9 +3249,9 @@ async function renderShare(result) {
     } else if (r.isHolder && r.improved && !ph) {
       show(`<span class="script">첫 기록!</span> <span>이 코스의 첫 기록 보유자가 되었습니다</span> <strong>평균 ${s1(rec.avg)}</strong>`, '기록 게시판 보기', openBoard);
     } else if (r.isHolder && r.improved) {
-      show(`<span class="script">최고 기록!</span> <span>내 기록을 고쳐 썼습니다 — 여전히 1위</span> <strong>평균 ${s1(rec.avg)}</strong>`, '기록 게시판 보기', openBoard);
+      show(`<span class="script">최고 기록!</span> <span>내 기록을 고쳐 썼습니다. 여전히 1위</span> <strong>평균 ${s1(rec.avg)}</strong>`, '기록 게시판 보기', openBoard);
     } else if (r.isHolder) {
-      show(`<span>기록 보유자 유지 — 이번 평균 ${s1(rec.avg)}</span>`, '기록 게시판 보기', openBoard);
+      show(`<span>기록 보유자 유지 (이번 평균 ${s1(rec.avg)})</span>`, '기록 게시판 보기', openBoard);
     } else {
       const top = ph || ch.holder;
       const gap = top ? ` <span>1위</span> <b data-ugc>${esc(top.nick)}</b> <strong>평균 ${s1(top.avg)}</strong> <span>까지 ${s1(Math.max(0, rec.avg - top.avg))}</span>` : '';
@@ -3284,8 +3284,8 @@ async function renderScoreChallenge(result, sc, show) {
     const r = await store.submitScore(u, sc.id, result.score);
     if (!r.eligible) {
       const why = r.reason === 'author'
-        ? '<span>내 자랑 글이라 도전 기록에는 오르지 않습니다 — 더 높은 점수는 기록 자랑하기로 글을 바꾸세요</span>'
-        : `<span>이 글의 도전 기록은 ${r.limit}세 이하만 올라갑니다 (나: ${u.age}세) — 연습으로만 남습니다</span>`;
+        ? '<span>내 자랑 글이라 도전 기록에는 오르지 않습니다. 더 높은 점수는 기록 자랑하기로 글을 바꾸세요</span>'
+        : `<span>이 글의 도전 기록은 ${r.limit}세 이하만 올라갑니다 (나: ${u.age}세). 연습으로만 남습니다</span>`;
       show(`${target} ${why}`, '기록 자랑하기', brag, ['도전 기록 보기', openBoard]);
       return;
     }
@@ -3349,7 +3349,7 @@ function renderModeList() {
       syncScoreChallenge();
       if (app.afterStart) {
         app.afterStart = false;
-        toast(app.mouseMode ? `${m.name} 선택됨 · 가운데 원에 3초 머무르거나 시작을 누르세요` : `${m.name} 선택됨 · 퍽을 가운데 원 안에 놓고 3초 기다리세요`, 5000);
+        toast(app.mouseMode ? `${m.name} 선택됨. 가운데 원에 3초 머무르거나 시작을 누르세요` : `${m.name} 선택됨. 퍽을 가운데 원 안에 놓고 3초 기다리세요`, 5000);
       } else toast(`${m.name} 선택됨`);
     });
     els.modeList.appendChild(card);
@@ -3444,12 +3444,12 @@ function cancelAutoCalibration(msg) {
   autoCal.reset();
   if (app.setup === 'puck') {
     if (settings.puckModel.area > 0) { beginStickSetup(); return; } // 등록된 퍽을 그대로 쓰고 스틱 등록으로
-    finishSetup(); toast('퍽 등록을 건너뛰었어요 · 게임을 고른 뒤 원에 퍽을 3초', 4000); return;
+    finishSetup(); toast('퍽 등록을 건너뛰었어요. 게임을 고른 뒤 원에 퍽을 3초', 4000); return;
   }
   if (app.setup === 'stick') {
     if (settings.stickModel) { beginTestSetup(); return; } // 등록된 스틱을 그대로 쓰고 3/3 움직여 보기
     // 화면에는 건너뛰기 단추가 없다 (Esc 로만): 스틱 없이 준비를 마치면 자루를 퍽으로 헷갈릴 수 있다고 알린다
-    finishSetup(); toast('스틱 등록을 건너뛰었어요 · 퍽 색 자루를 퍽으로 헷갈릴 수 있어요 (모드 창 › 퍽·스틱 등록)', 5000); return;
+    finishSetup(); toast('스틱 등록을 건너뛰었어요. 퍽 색 자루를 퍽으로 헷갈릴 수 있어요 (모드 창 › 퍽과 스틱 등록)', 5000); return;
   }
   backToModeAfterCalib();
   if (msg) toast(msg);
@@ -3544,7 +3544,7 @@ function onViewTap(e) {
   persist(); refreshCalibUI();
   if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
   if (warnColorClash() || warnTune(tuned, target)) return;
-  toast(boosted ? '퍽 색 지정 완료 · 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
+  toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
 }
 
 function refreshCalibUI() {
@@ -3557,7 +3557,7 @@ function refreshCalibUI() {
     els.swatchStick.style.background = `rgb(${sm.r},${sm.g},${sm.b})`;
     els.swatchStick.classList.remove('none');
     // 물체에 붙지 못하고 누른 자리 색만 잰 등록(넓이 4): 인식은 블레이드 크기를 어림해 쓰지만, 다시 지정하면 더 정확하다
-    els.calibStickDesc.textContent = stickSizeUnknown(sm, pm) ? '등록됨 · 크기를 못 재어 다시 지정하면 더 정확해요' : '등록됨';
+    els.calibStickDesc.textContent = stickSizeUnknown(sm, pm) ? '등록됨. 크기를 못 재어 다시 지정하면 더 정확해요' : '등록됨';
   } else {
     els.swatchStick.style.background = '';
     els.swatchStick.classList.add('none');
@@ -3744,8 +3744,8 @@ function refreshVisualLocks() {
   bgIn.closest('label').classList.toggle('locked', v.bgLock);
   puckIn.closest('label').classList.toggle('locked', v.puckLock);
   const note = $('#visual-note');
-  const msg = v.bgLock ? `${name}: 배경 투명도 0 고정 (흰 화면) · 퍽 투명도만 조절`
-    : game.mode.id === 'quick' ? `${name}: 배경 투명도만 조절 · 퍽 투명도 0 고정`
+  const msg = v.bgLock ? `${name}: 배경 투명도 0 고정 (흰 화면). 퍽 투명도만 조절`
+    : game.mode.id === 'quick' ? `${name}: 배경 투명도만 조절. 퍽 투명도 0 고정`
       : game.mode.id === 'wide' ? (v.puckLock ? `${name}: 배경 투명도를 주면 퍽 투명도 0 고정` : `${name}: 배경 투명도 0 일 때만 퍽 투명도 조절`)
         : '';
   note.textContent = msg; note.classList.toggle('hidden', !msg);

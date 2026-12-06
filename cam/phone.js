@@ -18,10 +18,10 @@ const els = {
 
 const STATUS = {
   camera: ['카메라 켜는 중…', ''],
-  waiting: ['노트북·아이패드를 기다리는 중… (노트북에서 QR 창을 열어 두세요)', 'warn'],
+  waiting: ['노트북이나 아이패드를 기다리는 중… (노트북에서 QR 창을 열어 두세요)', 'warn'],
   connecting: ['연결하는 중…', 'warn'],
-  connected: ['연결됨 · 이제 노트북·아이패드 화면을 보며 플레이하세요', 'on'],
-  lost: ['연결이 끊겼습니다. 노트북·아이패드와 같은 Wi-Fi인지 확인하세요 (다시 준비되면 자동으로 이어집니다)', 'bad'],
+  connected: ['연결됨. 이제 노트북이나 아이패드 화면을 보며 플레이하세요', 'on'],
+  lost: ['연결이 끊겼습니다. 노트북이나 아이패드와 같은 Wi-Fi인지 확인하세요 (다시 준비되면 자동으로 이어집니다)', 'bad'],
   nocode: ['코드를 찾지 못했습니다. 노트북 화면의 코드를 다시 확인하세요', 'bad'],
   expired: ['코드 시간이 지났습니다. 노트북에서 QR 창을 다시 여세요', 'bad'],
   busy: ['다른 휴대폰이 이미 연결되어 있습니다', 'bad'],
@@ -88,7 +88,7 @@ function onState(s, err) {
   if (s === 'error' && err) msg = /permission/i.test(String(err.code || err.message)) ? '연결 권한이 없습니다. 코드가 맞는지, 노트북의 QR 창이 열려 있는지 확인하세요' : `${text}: ${err.message || err}`;
   els.status.textContent = msg;
   els.dot.className = `dot ${tone}`;
-  document.title = s === 'connected' ? '● 연결됨 · 휴대폰 카메라' : '휴대폰 카메라 · 퍽 드리블 트레이너';
+  document.title = s === 'connected' ? '● 연결됨 | 휴대폰 카메라' : '휴대폰 카메라 | 퍽 드리블 트레이너';
 }
 
 /** 노트북에서 온 명령 */

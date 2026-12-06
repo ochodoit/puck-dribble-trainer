@@ -683,38 +683,44 @@
       </div>
     </div>
 
-    <!-- 운영자: 가입 준비, 가입 코드 발급·관리, 게스트 안내, 베타 기간·개발자에게 온 의견·의견 추첨 -->
+    <!-- 운영자: 한눈에(통계·회원 현황), 개발자에게 온 의견, 인식 기록, 운영자 설정, 예전 가입 코드 -->
     <div id="panel-admin" class="panel modal hidden">
       <div class="modal-card admin">
         <header><h2>운영자</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">닫기</button></header>
         <p id="adm-error" class="error hidden"></p>
-        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
+        <!-- 탭: 운영(통계·의견·인식 기록·설정) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) · 광고·소식 (src/ops-ui.js) -->
         <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="운영자 화면">
           <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">운영</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">노출 정보</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-ads" data-adm-tab="ads" aria-selected="false" aria-controls="adm-tab-ads">광고·소식</button>
         </div>
         <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
-        <section class="adm-sec">
-          <h3>회원 현황</h3>
-          <p class="muted">팀·연령대·국가·상태·활동으로 회원을 걸러 보고, 회원을 누르면 그 회원의 출석·훈련 시간·게임별 기록을 한눈에 봅니다.</p>
-          <button type="button" id="adm-open-members" class="btn btn-primary">회원 현황 열기</button>
-        </section>
-        <section class="adm-sec">
-          <h3>통계</h3>
-          <p class="muted">회원 기준(가입·출석·플레이)입니다. 방문자 수와 게스트 플레이는 Google 애널리틱스에서 봅니다.</p>
+        <!-- 2026-12-06 정리: 가입 코드 없이 누구나 가입·계속 무료라, 코드 만들기·베타 종료일·이용권·의견 추첨은 뺐다 (예전 코드는 맨 아래 접힌 칸에서 끄기·지우기만) -->
+        <section class="adm-sec" id="adm-overview">
+          <h3>한눈에</h3>
+          <p id="adm-members" class="muted"></p>
+          <button type="button" id="adm-init" class="btn btn-primary hidden">가입 준비 (기존 가입자에게 번호 매기기)</button>
           <div id="adm-stats" class="me-stats"></div>
           <div id="adm-chart" class="adm-chart"></div>
           <div id="adm-stats-more" class="adm-stats-more"></div>
           <div class="row">
+            <button type="button" id="adm-open-members" class="btn btn-primary">회원 현황 열기</button>
             <button type="button" id="adm-stats-refresh" class="btn">새로 고침</button>
-            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google 애널리틱스 열기</a>
+            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google 애널리틱스</a>
           </div>
+          <p class="muted adm-note">회원 기준(가입·출석·플레이)입니다. 방문자 수와 게스트 플레이는 Google 애널리틱스에서 봅니다. <span id="adm-updated"></span></p>
+        </section>
+        <section class="adm-sec">
+          <h3>개발자에게 온 의견 <span id="adm-fb-count" class="adm-count"></span></h3>
+          <div id="adm-feedback" class="adm-feedback"></div>
         </section>
         <section class="adm-sec" id="adm-vision">
           <h3>인식 기록과 녹화</h3>
           <p class="muted">카메라로 한 판을 하면 퍽 인식 상태를 숫자로 남깁니다(영상은 없음). 이 기기의 최근 30판은 아래 표에, 모든 사용자의 숫자는 Google 애널리틱스의 vision_quality 이벤트로 모입니다.</p>
-          <p class="muted">녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 운영자 녹화는 서버로 보내지 않습니다 (회원이 동의하고 직접 보낸 장면만 아래 '플레이어가 보낸 장면'에 모입니다). 저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome·Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.</p>
+          <details class="adm-more">
+            <summary>녹화는 이렇게 동작해요</summary>
+            <p class="muted">녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 운영자 녹화는 서버로 보내지 않습니다 (회원이 동의하고 직접 보낸 장면만 아래 '플레이어가 보낸 장면'에 모입니다). 저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome·Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.</p>
+          </details>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> 게임 중 인식 녹화 (이 기기에만)</label>
           <div id="adm-save" class="adm-save">
             <span id="adm-save-msg" class="adm-save-msg"></span>
@@ -737,12 +743,13 @@
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>때</th><th>게임</th><th>추적</th><th>확실</th><th>이음</th><th>놓침</th><th>튐</th><th>충돌 / 넘김</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
         </section>
         <section class="adm-sec">
-          <h3>가입 준비</h3>
-          <p id="adm-members" class="muted"></p>
-          <button type="button" id="adm-init" class="btn btn-primary hidden">가입 준비 (기존 가입자에게 번호 매기기)</button>
-        </section>
-        <section class="adm-sec">
-          <h3>운영자 비밀번호</h3>
+          <h3>운영자 설정</h3>
+          <p class="muted">공식 인스타 계정: 로그인 칸의 '비밀번호를 잊었어요'를 누른 회원이 DM을 보낼 곳입니다 (임시 비밀번호는 운영자 PC의 도구로 만듭니다).</p>
+          <div class="adm-row">
+            <label>공식 인스타 계정<input id="adm-sns" type="text" maxlength="60" placeholder="예: puck_trainer" /></label>
+            <button type="button" id="adm-save-config" class="btn">저장</button>
+          </div>
+          <h4 class="adm-sub">운영자 비밀번호</h4>
           <p class="muted">운영자 계정은 12자 이상 비밀번호를 쓰세요 (일반 회원은 8자 이상).</p>
           <div class="adm-row">
             <label>지금 비밀번호<input id="adm-pw-now" type="password" maxlength="64" autocomplete="current-password" /></label>
@@ -752,65 +759,12 @@
           </div>
           <p id="adm-pw-msg" class="ok-msg hidden" role="status"></p>
         </section>
-        <section class="adm-sec">
-          <h3>1회용 코드</h3>
-          <p class="muted">DM으로 가입 코드를 요청한 게스트(보호자)에게 코드(또는 링크)를 보냅니다. 한 사람만 쓸 수 있습니다.</p>
-          <div class="adm-row">
-            <input id="adm-one-note" type="text" maxlength="60" placeholder="메모 (예: 인스타 아이디)" aria-label="메모" />
-            <button type="button" id="adm-one" class="btn btn-primary">만들기</button>
-          </div>
-          <div id="adm-one-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>오픈베타 링크</h3>
-          <p class="muted">여러 명이 같은 링크로 가입합니다(예: 12월 31일까지 100명). 마감일이 지나거나 인원이 차면 자동으로 막힙니다.</p>
-          <div class="adm-row">
-            <label>마감일<input id="adm-beta-date" type="date" /></label>
-            <label>인원 상한<input id="adm-beta-max" type="number" min="0" inputmode="numeric" placeholder="0 = 제한 없음" /></label>
-            <input id="adm-beta-note" type="text" maxlength="60" placeholder="메모" aria-label="메모" />
-            <button type="button" id="adm-beta" class="btn btn-primary">만들기</button>
-          </div>
-          <div id="adm-beta-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>게스트 안내</h3>
-          <p class="muted">게스트의 결과 화면에 나오는 정회원 가입 방법입니다. 공개 가입 코드(위에서 만든 오픈베타 코드)를 넣어 두면 결과 화면에 [정회원 가입하기] 버튼이 나오고, 마감일이 지나거나 인원이 차면 저절로 사라집니다. 비워 두면 정회원 친구의 초대 링크와 공식 인스타 DM 문의만 안내합니다.</p>
-          <div class="adm-row">
-            <label>공식 인스타 계정<input id="adm-sns" type="text" maxlength="60" placeholder="예: puck.official" /></label>
-            <label>공개 가입 코드<input id="adm-join-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="오픈베타 코드 (비우면 끔)" /></label>
-            <button type="button" id="adm-save-config" class="btn">저장</button>
-          </div>
-        </section>
-        <section class="adm-sec">
-          <h3>베타 기간</h3>
-          <p class="muted">무료 정회원은 가입 경로(오픈베타 링크·친구 초대·1회용 코드)와 상관없이 종료일까지입니다. 종료일 다음부터는 랭킹 등록·글쓰기가 막히고, '정회원 유지'(기한 없음)와 '3개월 이용권' 회원만 정회원으로 남습니다. 친구 초대 코드도 종료일에 마감됩니다.</p>
-          <div class="adm-row">
-            <label>베타 종료일<input id="adm-beta-end" type="date" /></label>
-            <button type="button" id="adm-save-beta-end" class="btn">저장</button>
-          </div>
-          <p id="adm-beta-sum" class="muted"></p>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>번호</th><th>별명</th><th>아이디</th><th>가입</th><th>의견</th><th>상태</th><th></th></tr></thead><tbody id="adm-betas"></tbody></table></div>
-        </section>
-        <section class="adm-sec">
-          <h3>개발자에게 온 의견</h3>
-          <div id="adm-feedback" class="adm-feedback"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>의견 추첨 · 3개월 이용권</h3>
-          <p class="muted">베타 종료일 전에 [개발자에게] 의견을 보낸 회원 중에서 무작위로 뽑습니다(이미 이용권이 있는 회원은 빼고). 확정하면 당첨자는 베타 종료일(이미 지났으면 오늘)부터 3개월 동안 정회원으로 남습니다.</p>
-          <p id="adm-lot-sum" class="muted"></p>
-          <div class="adm-row">
-            <label>당첨 인원<input id="adm-lot-n" type="number" min="1" max="500" inputmode="numeric" value="30" /></label>
-            <button type="button" id="adm-lot-draw" class="btn">추첨</button>
-            <button type="button" id="adm-lot-ok" class="btn btn-primary hidden">당첨 확정 (이용권 주기)</button>
-            <button type="button" id="adm-lot-copy" class="btn btn-ghost hidden">당첨자 목록 복사</button>
-          </div>
-          <div id="adm-lot-out" class="adm-lot-out"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>코드 목록</h3>
+        <!-- 예전 가입 코드: 열 때만 읽는다 (코드 목록을 매번 읽지 않게) -->
+        <details class="adm-sec adm-legacy" id="adm-legacy">
+          <summary><h3>예전 가입 코드</h3><span class="muted">이제 가입에 필요 없어요</span></summary>
+          <p class="muted">2026년 12월 5일부터 누구나 코드 없이 가입하고 계속 무료입니다. 예전에 만든 오픈베타·1회용 코드를 끄거나 지울 때만 씁니다. 코드를 지워도 그 코드로 가입한 회원은 그대로예요.</p>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>코드</th><th>종류</th><th>사용</th><th>마감</th><th>메모</th><th>상태</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
-        </section>
+        </details>
         </div>
         <!-- 광고·소식 (src/ops-ui.js): 지역 광고 만들기, 소식 받기 신청 목록 -->
         <div id="adm-tab-ads" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-ads"></div>
@@ -860,7 +814,7 @@
           <label>연령대<select id="mem-age"></select></label>
           <label>국가<select id="mem-country"></select></label>
           <label>상태<select id="mem-state">
-            <option value="">모든 상태</option><option value="beta">베타 기간</option><option value="kept">유지</option><option value="coupon">이용권</option><option value="lapsed">종료</option>
+            <option value="">모든 상태</option>
             <option value="temp">임시 비밀번호</option><option value="noid">아이디 없음</option>
           </select></label>
           <label>활동<select id="mem-act">
@@ -868,10 +822,10 @@
             <option value="idle">30일 넘게 안 옴</option><option value="never">출석 기록 없음</option>
           </select></label>
           <label>가입 경로<select id="mem-via">
-            <option value="">모든 경로</option><option value="beta">오픈베타 링크</option><option value="invite">친구 초대</option><option value="one">1회용 코드</option><option value="old">예전 가입</option>
+            <option value="">모든 경로</option><option value="open">자유 가입</option><option value="invite">친구 초대</option><option value="beta">오픈베타 링크 (예전)</option><option value="one">1회용 코드 (예전)</option><option value="old">예전 가입</option>
           </select></label>
           <label>정렬<select id="mem-sort">
-            <option value="no">가입 번호</option><option value="left">남은 일수 (적은 순)</option><option value="recent">최근 출석</option><option value="games">판 수</option><option value="time">총 훈련 시간</option><option value="rate">출석률 (30일)</option><option value="nick">별명</option>
+            <option value="no">가입 번호</option><option value="joined">최근 가입</option><option value="recent">최근 출석</option><option value="games">판 수</option><option value="time">총 훈련 시간</option><option value="rate">출석률 (30일)</option><option value="nick">별명</option>
           </select></label>
         </div>
         <div class="row mem-bar">
@@ -879,14 +833,8 @@
           <button type="button" id="mem-reset" class="btn btn-ghost">조건 지우기</button>
           <button type="button" id="mem-refresh" class="btn">새로 고침</button>
         </div>
-        <div class="mem-ext" id="mem-ext">
-          <p id="mem-sel" class="mem-sel">선택한 회원 없음</p>
-          <label class="mem-ext-date">이용 기간<input id="mem-ext-date" type="date" required /></label>
-          <span class="mem-ext-until">까지</span>
-          <button type="button" id="mem-ext-go" class="btn btn-primary" disabled>이용 기간 연장</button>
-        </div>
-        <p class="muted mem-hint">회원을 누르면 그 회원의 기록 창이 열립니다. 왼쪽 칸을 체크하고 날짜를 고르면 이용 기간을 그날까지 늘립니다 (이미 더 긴 회원·유지 회원은 그대로). 출석률 = 출석한 날 / 가입한 날부터 지난 날 (최근 30일 기준).</p>
-        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th class="mem-pick"><input type="checkbox" id="mem-all" aria-label="보이는 회원 모두 선택" /></th><th>번호</th><th>별명</th><th>팀</th><th>연령대</th><th>상태</th><th class="num">남은 일수</th><th>마지막 출석</th><th class="num">출석 (30일)</th><th class="num">판 수</th><th class="num">총 훈련 시간</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
+        <p class="muted mem-hint">회원을 누르면 그 회원의 기록 창이 열립니다 (지우기도 거기서). 출석률 = 출석한 날 / 가입한 날부터 지난 날 (최근 30일 기준).</p>
+        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th>번호</th><th>별명</th><th>팀</th><th>연령대</th><th>가입</th><th>상태</th><th>마지막 출석</th><th class="num">출석 (30일)</th><th class="num">판 수</th><th class="num">총 훈련 시간</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
       </div>
     </div>
 

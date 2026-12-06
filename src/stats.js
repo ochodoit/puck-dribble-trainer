@@ -23,6 +23,8 @@ export function memberStats(members = [], acts = [], now = Date.now(), days = 14
   const w7 = new Set(lastDays(7, now)), w30 = new Set(lastDays(30, now));
   const joins = members.map(joinDay), joinsBy = countBy(joins);
   const beta = members.filter(isBetaUser).length, invite = members.filter((u) => u.via === 'invite').length;
+  // 가입 경로별 (joinVia): 2026-12-05 부터는 코드 없이 가입(open)이 대부분. 예전엔 나머지를 모두 '1회용'으로 세서 자유 가입이 1회용으로 보였다
+  const via = countBy(members.map(joinVia));
   const A = acts.map((a) => cleanActivity(a, a?.uid));
   const attended = (set) => A.filter((a) => Object.keys(a.days).some((k) => set.has(k))).length;
   const games = (set) => A.reduce((s, a) => s + Object.entries(a.days).reduce((t, [k, v]) => t + (set.has(k) ? v.n : 0), 0), 0);
@@ -30,7 +32,7 @@ export function memberStats(members = [], acts = [], now = Date.now(), days = 14
   for (const a of A) for (const [m, n] of Object.entries(a.totals.modes)) modes[m] = (modes[m] || 0) + n;
   const ages = countBy(members.map((u) => u.ageGroup)), countries = countBy(members.map((u) => u.country));
   return {
-    members: { total: members.length, beta, invite, one: members.length - beta - invite, today: joinsBy.get(today) || 0,
+    members: { total: members.length, beta, invite, one: via.get('one') || 0, open: via.get('open') || 0, old: via.get('old') || 0, today: joinsBy.get(today) || 0,
       d7: joins.filter((k) => w7.has(k)).length, d30: joins.filter((k) => w30.has(k)).length },
     attended: { today: attended(new Set([today])), d7: attended(w7), d30: attended(w30) },
     games: { total: A.reduce((s, a) => s + a.totals.games, 0), today: games(new Set([today])), d7: games(w7), d30: games(w30),
@@ -151,12 +153,18 @@ export function stateMatch(r, state, now = Date.now()) {
 }
 
 /**
- * 거르기. f: { q(별명·아이디·팀 글자), team(소문자 키), ageGroup, country, state(MEMBER_STATES), activity(ACTIVITY_KINDS), via('beta'|'invite'|'one'|'old') }.
+ * 가입 경로: 'open'(코드 없이 가입 — 2026-12-05 부터 기본) · 'invite'(친구 초대) · 'beta'(예전 오픈베타 링크) · 'one'(예전 1회용 코드)
+ * · 'old'(코드가 생기기 전 예전 계정)
+ */
+export const joinVia = (u) => (!u?.code ? (u?.via === 'open' ? 'open' : 'old') : u.via === 'beta' || u.beta ? 'beta' : u.via === 'invite' ? 'invite' : 'one');
+
+/**
+ * 거르기. f: { q(별명·아이디·팀 글자), team(소문자 키), ageGroup, country, state(MEMBER_STATES), activity(ACTIVITY_KINDS), via(joinVia 값) }.
  * 빈 칸은 거르지 않는다
  */
 export function filterMembers(rows = [], f = {}) {
   const q = String(f.q || '').trim().toLowerCase();
-  const via = (u) => (!u.code ? (u.via === 'open' ? 'open' : 'old') : u.via === 'beta' || u.beta ? 'beta' : u.via === 'invite' ? 'invite' : 'one');
+  const via = joinVia;
   return rows.filter((r) => {
     const u = r.u;
     if (q && ![u.nick, u.loginId, u.team].some((v) => String(v || '').toLowerCase().includes(q))) return false;
@@ -172,12 +180,14 @@ export function filterMembers(rows = [], f = {}) {
   });
 }
 
-/** 정렬: 'no'(가입 번호) · 'left'(남은 일수 적은 순: 끝남 → 곧 끝남 → 미정 → 무기한) · 'recent'(최근 출석) · 'games'(판 수) · 'time'(훈련 시간) · 'rate'(30일 출석률) · 'nick' */
+/** 정렬: 'no'(가입 번호) · 'joined'(최근 가입) · 'left'(남은 일수 적은 순, 예전 이용권용) · 'recent'(최근 출석) · 'games'(판 수) · 'time'(훈련 시간) · 'rate'(30일 출석률) · 'nick' */
 export function sortMembers(rows = [], by = 'no') {
   const no = (r) => r.u.memberNo ?? 1e9;
+  const joinedAt = (r) => Number(r.u.joinedAt || r.u.createdAt) || 0;
   const left = (r) => (r.access?.left ?? (r.access?.kind === 'open' ? 1e8 : 1e9));
   const cmp = {
     no: (a, b) => no(a) - no(b),
+    joined: (a, b) => joinedAt(b) - joinedAt(a) || no(b) - no(a),
     left: (a, b) => left(a) - left(b) || no(a) - no(b),
     recent: (a, b) => (b.lastDay || '').localeCompare(a.lastDay || '') || no(a) - no(b),
     games: (a, b) => b.games - a.games || no(a) - no(b),

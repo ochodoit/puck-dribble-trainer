@@ -683,38 +683,44 @@
       </div>
     </div>
 
-    <!-- 운영자: 가입 준비, 가입 코드 발급·관리, 게스트 안내, 베타 기간·개발자에게 온 의견·의견 추첨 -->
+    <!-- 운영자: 한눈에(통계·회원 현황), 개발자에게 온 의견, 인식 기록, 운영자 설정, 예전 가입 코드 -->
     <div id="panel-admin" class="panel modal hidden">
       <div class="modal-card admin">
         <header><h2>Operator</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">Close</button></header>
         <p id="adm-error" class="error hidden"></p>
-        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
+        <!-- 탭: 운영(통계·의견·인식 기록·설정) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) · 광고·소식 (src/ops-ui.js) -->
         <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="Operator screen">
           <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">Operations</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">Visibility</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-ads" data-adm-tab="ads" aria-selected="false" aria-controls="adm-tab-ads">Ads · Updates</button>
         </div>
         <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
-        <section class="adm-sec">
-          <h3>Members</h3>
-          <p class="muted">Filter members by team, age group, country, status and activity. Click a member to see their attendance, training time and game records at a glance.</p>
-          <button type="button" id="adm-open-members" class="btn btn-primary">Open members</button>
-        </section>
-        <section class="adm-sec">
-          <h3>Stats</h3>
-          <p class="muted">Counted from member accounts (sign-ups, attendance, plays). Visitors and guest plays are in Google Analytics.</p>
+        <!-- 2026-12-06 정리: 가입 코드 없이 누구나 가입·계속 무료라, 코드 만들기·베타 종료일·이용권·의견 추첨은 뺐다 (예전 코드는 맨 아래 접힌 칸에서 끄기·지우기만) -->
+        <section class="adm-sec" id="adm-overview">
+          <h3>At a glance</h3>
+          <p id="adm-members" class="muted"></p>
+          <button type="button" id="adm-init" class="btn btn-primary hidden">Open sign-up (number existing accounts)</button>
           <div id="adm-stats" class="me-stats"></div>
           <div id="adm-chart" class="adm-chart"></div>
           <div id="adm-stats-more" class="adm-stats-more"></div>
           <div class="row">
+            <button type="button" id="adm-open-members" class="btn btn-primary">Open members</button>
             <button type="button" id="adm-stats-refresh" class="btn">Refresh</button>
-            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Open Google Analytics</a>
+            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google Analytics</a>
           </div>
+          <p class="muted adm-note">Counted from member accounts (sign-ups, attendance, plays). Visitors and guest plays are in Google Analytics. <span id="adm-updated"></span></p>
+        </section>
+        <section class="adm-sec">
+          <h3>Feedback to the developer <span id="adm-fb-count" class="adm-count"></span></h3>
+          <div id="adm-feedback" class="adm-feedback"></div>
         </section>
         <section class="adm-sec" id="adm-vision">
           <h3>Recognition log and recording</h3>
           <p class="muted">Each camera game leaves numbers about how well the puck was recognized (no video). The last 30 games on this device are in the table below; everyone's numbers go to Google Analytics as the vision_quality event.</p>
-          <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Operator recordings are never sent to a server (only clips that members agreed to and sent themselves arrive, under 'Clips sent by players' below). Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.</p>
+          <details class="adm-more">
+            <summary>How recording works</summary>
+            <p class="muted">With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Operator recordings are never sent to a server (only clips that members agreed to and sent themselves arrive, under 'Clips sent by players' below). Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.</p>
+          </details>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> Record recognition during games (this device only)</label>
           <div id="adm-save" class="adm-save">
             <span id="adm-save-msg" class="adm-save-msg"></span>
@@ -737,12 +743,13 @@
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>When</th><th>Game</th><th>Tracked</th><th>Sure</th><th>Bridged</th><th>Lost</th><th>Jumps</th><th>Hits / skipped</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
         </section>
         <section class="adm-sec">
-          <h3>Open sign-up</h3>
-          <p id="adm-members" class="muted"></p>
-          <button type="button" id="adm-init" class="btn btn-primary hidden">Open sign-up (number existing accounts)</button>
-        </section>
-        <section class="adm-sec">
-          <h3>Operator password</h3>
+          <h3>Operator settings</h3>
+          <p class="muted">Official Instagram account: where members who press 'Forgot my password' at login send a DM (temporary passwords are made with the tool on the operator's PC).</p>
+          <div class="adm-row">
+            <label>Official Instagram account<input id="adm-sns" type="text" maxlength="60" placeholder="e.g. puck_trainer" /></label>
+            <button type="button" id="adm-save-config" class="btn">Save</button>
+          </div>
+          <h4 class="adm-sub">Operator password</h4>
           <p class="muted">Use a password of 12+ characters for the operator account (members: 8+).</p>
           <div class="adm-row">
             <label>Current password<input id="adm-pw-now" type="password" maxlength="64" autocomplete="current-password" /></label>
@@ -752,65 +759,12 @@
           </div>
           <p id="adm-pw-msg" class="ok-msg hidden" role="status"></p>
         </section>
-        <section class="adm-sec">
-          <h3>One-time code</h3>
-          <p class="muted">Send the code (or link) to a guest (or their parent) who asked for a sign-up code by DM. Only one person can use it.</p>
-          <div class="adm-row">
-            <input id="adm-one-note" type="text" maxlength="60" placeholder="Note (e.g. Instagram ID)" aria-label="Note" />
-            <button type="button" id="adm-one" class="btn btn-primary">Create</button>
-          </div>
-          <div id="adm-one-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>Open beta link</h3>
-          <p class="muted">Many people sign up with the same link (e.g. 100 people until Dec 31). It closes automatically after the deadline or once it is full.</p>
-          <div class="adm-row">
-            <label>Deadline<input id="adm-beta-date" type="date" /></label>
-            <label>Max sign-ups<input id="adm-beta-max" type="number" min="0" inputmode="numeric" placeholder="0 = no limit" /></label>
-            <input id="adm-beta-note" type="text" maxlength="60" placeholder="Note" aria-label="Note" />
-            <button type="button" id="adm-beta" class="btn btn-primary">Create</button>
-          </div>
-          <div id="adm-beta-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>Guest notice</h3>
-          <p class="muted">How guests become members, shown on their result screen. Enter a public sign-up code (an open beta code made above) and a [Join as a member] button appears there; it disappears on its own when the deadline passes or the spots fill up. Leave it empty to show only a member friend's invite link and asking by Instagram DM.</p>
-          <div class="adm-row">
-            <label>Official Instagram account<input id="adm-sns" type="text" maxlength="60" placeholder="e.g. puck.official" /></label>
-            <label>Public sign-up code<input id="adm-join-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Open beta code (leave empty to turn off)" /></label>
-            <button type="button" id="adm-save-config" class="btn">Save</button>
-          </div>
-        </section>
-        <section class="adm-sec">
-          <h3>Beta period</h3>
-          <p class="muted">Free membership lasts until the end date, whichever way members joined (open beta link, friend invite or one-time code). From the next day they can no longer post scores or write; only members you keep (no end) and 3-month pass holders stay members. Friend invite codes also close on the end date.</p>
-          <div class="adm-row">
-            <label>Beta end date<input id="adm-beta-end" type="date" /></label>
-            <button type="button" id="adm-save-beta-end" class="btn">Save</button>
-          </div>
-          <p id="adm-beta-sum" class="muted"></p>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>No.</th><th>Nickname</th><th>ID</th><th>Joined via</th><th>Feedback</th><th>Status</th><th></th></tr></thead><tbody id="adm-betas"></tbody></table></div>
-        </section>
-        <section class="adm-sec">
-          <h3>Feedback to the developer</h3>
-          <div id="adm-feedback" class="adm-feedback"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>Feedback draw · 3-month pass</h3>
-          <p class="muted">Randomly picks from members who sent feedback with [To the developer] before the beta end date (excluding pass holders). Once confirmed, winners stay members for 3 months from the beta end date (or from today if it has passed).</p>
-          <p id="adm-lot-sum" class="muted"></p>
-          <div class="adm-row">
-            <label>Winners<input id="adm-lot-n" type="number" min="1" max="500" inputmode="numeric" value="30" /></label>
-            <button type="button" id="adm-lot-draw" class="btn">Draw</button>
-            <button type="button" id="adm-lot-ok" class="btn btn-primary hidden">Confirm winners (give passes)</button>
-            <button type="button" id="adm-lot-copy" class="btn btn-ghost hidden">Copy winner list</button>
-          </div>
-          <div id="adm-lot-out" class="adm-lot-out"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>Codes</h3>
+        <!-- 예전 가입 코드: 열 때만 읽는다 (코드 목록을 매번 읽지 않게) -->
+        <details class="adm-sec adm-legacy" id="adm-legacy">
+          <summary><h3>Old sign-up codes</h3><span class="muted">No longer needed to sign up</span></summary>
+          <p class="muted">Since 5 December 2026 anyone can sign up without a code, and it stays free. Use this only to turn off or delete old open-beta and one-time codes. Members who joined with a code stay as they are.</p>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>Code</th><th>Type</th><th>Used</th><th>Closes</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
-        </section>
+        </details>
         </div>
         <!-- 광고·소식 (src/ops-ui.js): 지역 광고 만들기, 소식 받기 신청 목록 -->
         <div id="adm-tab-ads" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-ads"></div>
@@ -860,7 +814,7 @@
           <label>Age group<select id="mem-age"></select></label>
           <label>Country<select id="mem-country"></select></label>
           <label>Status<select id="mem-state">
-            <option value="">All statuses</option><option value="beta">Beta period</option><option value="kept">Kept</option><option value="coupon">Pass</option><option value="lapsed">Ended</option>
+            <option value="">All statuses</option>
             <option value="temp">Temp password</option><option value="noid">No ID</option>
           </select></label>
           <label>Activity<select id="mem-act">
@@ -868,10 +822,10 @@
             <option value="idle">Away 30+ days</option><option value="never">Never attended</option>
           </select></label>
           <label>Joined via<select id="mem-via">
-            <option value="">Any way</option><option value="beta">Open beta link</option><option value="invite">Friend invite</option><option value="one">One-time code</option><option value="old">Early sign-up</option>
+            <option value="">Any way</option><option value="open">Open sign-up</option><option value="invite">Friend invite</option><option value="beta">Open beta link (old)</option><option value="one">One-time code (old)</option><option value="old">Early sign-up</option>
           </select></label>
           <label>Sort<select id="mem-sort">
-            <option value="no">Joined No.</option><option value="left">Days left (fewest first)</option><option value="recent">Last attended</option><option value="games">Games</option><option value="time">Total training time</option><option value="rate">Attendance (30 d)</option><option value="nick">Nickname</option>
+            <option value="no">Joined No.</option><option value="joined">Newest sign-ups</option><option value="recent">Last attended</option><option value="games">Games</option><option value="time">Total training time</option><option value="rate">Attendance (30 d)</option><option value="nick">Nickname</option>
           </select></label>
         </div>
         <div class="row mem-bar">
@@ -879,14 +833,8 @@
           <button type="button" id="mem-reset" class="btn btn-ghost">Clear filters</button>
           <button type="button" id="mem-refresh" class="btn">Refresh</button>
         </div>
-        <div class="mem-ext" id="mem-ext">
-          <p id="mem-sel" class="mem-sel">No members selected</p>
-          <label class="mem-ext-date">Access until<input id="mem-ext-date" type="date" required /></label>
-          <span class="mem-ext-until">until</span>
-          <button type="button" id="mem-ext-go" class="btn btn-primary" disabled>Extended access</button>
-        </div>
-        <p class="muted mem-hint">Tap a member to open their record. Tick the box on the left and pick a date to extend access until that day (members who already go longer, and kept members, stay as they are). Attendance = days attended / days since joining (last 30 days).</p>
-        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th class="mem-pick"><input type="checkbox" id="mem-all" aria-label="Select all shown members" /></th><th>No.</th><th>Nickname</th><th>Team</th><th>Age group</th><th>Status</th><th class="num">Days left</th><th>Last attended</th><th class="num">Attendance (30 d)</th><th class="num">Games</th><th class="num">Total training time</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
+        <p class="muted mem-hint">Tap a member to open their record (delete from there too). Attendance = days attended / days since sign-up (last 30 days).</p>
+        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th>No.</th><th>Nickname</th><th>Team</th><th>Age group</th><th>Joined via</th><th>Status</th><th>Last attended</th><th class="num">Attendance (30 d)</th><th class="num">Games</th><th class="num">Total training time</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
       </div>
     </div>
 

@@ -24,7 +24,7 @@
   import { VisionRecorder, clipToJson, clipJsonParts, clipFileName, frameSummary, REC_PRE_MS, REC_POST_MS, REC_MAX_CLIPS, releaseClip } from '../src/vision-rec.js';
   import { ClipSaver, writeClip, canPickFolder, idbStore, SAVE_KEY } from '../src/clip-save.js';
   import { makeFloorMapping, insetQuad } from '../src/geometry.js';
-  import { memberStats, lastDays } from '../src/stats.js';
+  import { memberStats, lastDays, joinVia, memberRows, sortMembers } from '../src/stats.js';
   import { analyticsAllowed, initAnalytics, track, GA_ID, playLinkInfo } from '../src/analytics.js';
   import { badNick, shownNick } from '../src/nick-guard.js';
   import { teamRanking, teamKey, findTeam, CHALLENGE_MODES, challengeKey, monthStart, monthId, wroteAt, cachedTeams, saveTeams, dropTeams, TEAM_TOP, TEAM_MIN, TEAM_TTL } from '../src/team-rank.js';
@@ -1140,6 +1140,11 @@
         { daily: s.daily.slice(-3), modes: s.modes, ages: s.ages, countries: s.countries });
       const dirty = cleanActivity({ totals: { games: 2, modes: { wide: 2, '<x>': 3, figure8: -1, quick: 'a' } } }, 'u');
       check('ST1 stored games-by-mode is sanitized', JSON.stringify(dirty.totals.modes) === '{"wide":2}' && JSON.stringify(cleanActivity(null, 'u').totals.modes) === '{}', dirty.totals);
+      // ST2 (2026-12-06) 코드 없이 가입한 회원은 '자유 가입' — 예전엔 나머지를 모두 1회용으로 세서 운영자 통계에 '1회용 5'로 보였다
+      const freeMembers = [{ id: 'f1', via: 'open', joinedAt: now - 3 * DAYMS }, { id: 'f2', via: 'open', joinedAt: now - DAYMS }, { id: 'i1', code: 'X', via: 'invite', joinedAt: now - 2 * DAYMS }, { id: 'o1', code: 'Y', via: 'one', joinedAt: now - 9 * DAYMS }, { id: 'old', createdAt: now - 40 * DAYMS }];
+      const fs = memberStats(freeMembers, [], now).members, byJoin = sortMembers(memberRows(freeMembers, [], now), 'joined').map((r) => r.id).join();
+      check('ST2 free sign-ups count as open (not one-time code); newest sign-ups sort first', fs.open === 2 && fs.invite === 1 && fs.one === 1 && fs.old === 1 && joinVia(freeMembers[0]) === 'open' && joinVia(freeMembers[4]) === 'old' && byJoin === 'f2,i1,f1,o1,old',
+        { fs, byJoin });
 
       const L = (protocol, hostname) => ({ protocol, hostname });
       const allow = [L('https:', 'puck-trainer.com'), L('https:', 'www.puck-trainer.com'), L('http:', 'puck-trainer.com'), L('http:', 'localhost'), L('http:', '127.0.0.1'),

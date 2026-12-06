@@ -489,31 +489,35 @@ const skipSetup = async (page, touch = false) => {
   const guestJoinOk = joinBox.join && joinBox.text.includes('지금은 누구나 정회원으로 가입할 수 있어요') && !joinBox.dm && !joinForm.result && joinForm.tab === 'register' && joinForm.code === 'BETA-2026' && !oneBox.join && !!oneBox.dm;
   console.log(`${guestJoinOk ? 'PASS' : 'FAIL'} guest result: public open-beta code shows [Join as a member], which opens sign-up with the code filled; a one-time code is never shown (${JSON.stringify({ joinForm, one: oneBox.join })})`);
   if (!guestJoinOk) failed = true;
-  // 운영자 화면 (관리자 별명): 1회용 코드 만들기 -> 목록, 끄기
+  // 운영자 화면 (관리자 별명, 2026-12-06 정리): 한눈에·의견·인식 기록·운영자 설정·예전 가입 코드 다섯 칸.
+  // 코드 만들기·베타 종료일·이용권·의견 추첨은 없고, 예전 코드는 칸을 열 때만 읽어 끄기·지우기만
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a.register({ loginId: 'opsadmin', password: 'ops12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'BETA2026' , stick: 'L' }); });
+  // 운영 설정에 예전 베타 종료일이 남아 있어도(운영 데이터가 그렇다) 회원에게 '정회원 ○월 ○일까지 · 이용권 추첨' 칩이 보이면 안 된다
+  await page.evaluate(() => { const k = 'puck-trainer.site.v1', c = JSON.parse(localStorage.getItem(k) || '{}'); c.betaEndsAt = Date.now() + 25 * 864e5; localStorage.setItem(k, JSON.stringify(c)); });
   await page.click('#btn-settings');
   const adminBtn = await page.isVisible('#btn-settings-admin');
   await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
-  await page.fill('#adm-one-note', '인스타 @abc');
-  await page.click('#adm-one');
-  await page.waitForSelector('#adm-one-out:not(.hidden)');
-  const issued = await page.evaluate(() => ({ code: document.querySelector('#adm-one-out b').textContent, link: document.querySelector('#adm-one-out input').value, rows: document.querySelectorAll('#adm-codes tr').length, members: document.querySelector('#adm-members').textContent }));
-  await page.click(`#adm-codes tr[data-code="${issued.code.replace('-', '')}"] button[data-act="off"]`);
-  await page.waitForFunction((c) => document.querySelector(`#adm-codes tr[data-code="${c}"]`)?.textContent.includes('꺼짐'), issued.code.replace('-', ''));
-  const adminOk = adminBtn && /^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(issued.code) && issued.link.endsWith(`/index.html?c=${issued.code}`) && issued.rows === 3 && issued.members.includes('정회원 2명');
-  console.log(`${adminOk ? 'PASS' : 'FAIL'} operator panel: issue a one-time code link, list codes, turn one off (${JSON.stringify(issued)})`);
+  await page.waitForFunction(() => /\d\d:\d\d/.test(document.querySelector('#adm-updated').textContent));
+  const ops = await page.evaluate(() => ({
+    secs: [...document.querySelectorAll('#adm-tab-ops > .adm-sec')].map((s) => s.querySelector('h3').firstChild.textContent.trim()),
+    gone: ['#adm-one', '#adm-beta', '#adm-beta-end', '#adm-betas', '#adm-lot-draw', '#adm-join-code'].filter((s) => document.querySelector(s)),
+    status: document.querySelector('#adm-members').textContent, tile: document.querySelector('#adm-stats .me-stat').textContent,
+    codesBefore: document.querySelectorAll('#adm-codes tr').length, legacyOpen: document.querySelector('#adm-legacy').open,
+  }));
+  await page.click('#adm-legacy > summary');
+  await page.waitForFunction(() => document.querySelectorAll('#adm-codes tr[data-code]').length > 0);
+  const code1 = await page.evaluate(() => document.querySelector('#adm-codes tr[data-code]').dataset.code);
+  await page.click(`#adm-codes tr[data-code="${code1}"] button[data-act="off"]`);
+  await page.waitForFunction((c) => document.querySelector(`#adm-codes tr[data-code="${c}"]`)?.textContent.includes('꺼짐'), code1);
+  const adminOk = adminBtn && ops.secs.join() === '한눈에,개발자에게 온 의견,인식 기록과 녹화,운영자 설정,예전 가입 코드' && !ops.gone.length
+    && ops.status.includes('코드 없이 누구나') && ops.tile.includes('전체 회원') && ops.codesBefore === 0 && !ops.legacyOpen;
+  console.log(`${adminOk ? 'PASS' : 'FAIL'} operator panel: five sections, no code/beta/pass/lottery controls, old codes load only when opened and can be turned off (${JSON.stringify({ ...ops, code1 })})`);
   if (!adminOk) failed = true;
-  // 베타 종료일 -> '정회원 ○월 ○일까지 · 의견 보내고 3개월 이용권 추첨' 칩 -> [개발자에게] 보내면 추첨 응모, 운영자 화면에 의견이 보임
-  const endDay = await page.evaluate(() => { const d = new Date(Date.now() + 7 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
-  await page.fill('#adm-beta-end', endDay);
-  await page.click('#adm-save-beta-end');
-  await page.waitForFunction(() => !document.querySelector('#adm-beta-sum').textContent.includes('아직 정하지'));
-  const betaRows = await page.evaluate(() => document.querySelectorAll('#adm-betas tr[data-uid]').length);
-  const sum1 = await page.textContent('#adm-beta-sum');
+  // 의견: 회원이 [개발자에게] 보냄 -> 운영자 화면 '개발자에게 온 의견'에 보임 (새로 고침). 회원 쪽에는 추첨·이용권 안내가 없다
   await page.click('[data-close="panel-admin"]');
-  const chip1 = await page.evaluate(() => document.querySelector('#auth-who [data-feedback]')?.textContent || '');
-  await page.evaluate(() => document.querySelector('#auth-who [data-feedback]').click());
+  const chip1 = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
+  await page.evaluate(() => document.querySelector('#comm-feedback').click());
   await page.waitForSelector('#fb-form:not(.hidden)');
   const intro = await page.textContent('#fb-intro');
   await page.fill('#fb-good', '8자 방향을 고를 수 있어서 좋아요');
@@ -521,29 +525,15 @@ const skipSetup = async (page, touch = false) => {
   await page.click('#fb-submit');
   await page.waitForSelector('#fb-form.hidden', { state: 'attached' });
   const toastFb = await page.textContent('#toast');
-  const chip2 = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
   await page.click('[data-close="panel-community"]');
   await page.click('#btn-settings'); await page.click('#btn-settings-admin');
+  await page.click('#adm-stats-refresh');
   await page.waitForFunction(() => document.querySelector('#adm-feedback').textContent.includes('어두우면 퍽을 놓쳐요'));
-  await page.waitForFunction(() => document.querySelector('#adm-lot-sum').textContent.includes('추첨 대상 1명'));
-  // 의견 추첨 -> 확정(확인 창) -> 당첨자에게 3개월 이용권
-  await page.click('#adm-lot-draw');
-  await page.waitForSelector('#adm-lot-ok:not(.hidden)');
-  const draft = await page.textContent('#adm-lot-out');
-  page.once('dialog', (d) => d.accept());
-  await page.click('#adm-lot-ok');
-  await page.waitForFunction(() => document.querySelector('#adm-lot-out').textContent.includes('확정된 당첨자 1명'));
-  const won = await page.evaluate(() => ({ row: document.querySelector('#adm-betas tr[data-nick="test123"] td:nth-child(6)').textContent, id: document.querySelector('#adm-betas tr[data-nick="test123"] td:nth-child(3)').textContent, sum: document.querySelector('#adm-beta-sum').textContent,
-    ok: document.querySelector('#adm-lot-ok').classList.contains('hidden'), copy: !document.querySelector('#adm-lot-copy').classList.contains('hidden') }));
+  const fbCount = await page.textContent('#adm-fb-count');
   await page.click('[data-close="panel-admin"]');
-  const chipWin = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
-  const fbOk = betaRows === 2 && sum1.includes('오픈베타 링크 2명') && chip1.includes('의견 보내고 3개월 이용권 추첨') && intro.includes('30명을 추첨해 3개월 이용권') && toastFb.includes('추첨에 응모되었어요')
-    && chip2.includes('이용권 추첨 응모 완료');
-  console.log(`${fbOk ? 'PASS' : 'FAIL'} beta end date -> member sends [To the developer] feedback -> entered in the 3-month pass draw, operator reads it (${JSON.stringify({ betaRows, chip1, chip2, toastFb, sum1 })})`);
+  const fbOk = chip1 === '' && !intro.includes('추첨') && !toastFb.includes('추첨') && toastFb.includes('고마워요') && /^\d+개$/.test(fbCount);
+  console.log(`${fbOk ? 'PASS' : 'FAIL'} member sends [To the developer] feedback (no pass draw promised, no 'member until' chip even with an old beta end date) -> operator reads it (${JSON.stringify({ chip1, intro: intro.slice(0, 40), toastFb, fbCount })})`);
   if (!fbOk) failed = true;
-  const lotOk = draft.includes('추첨 결과 1명') && draft.includes('test123') && won.row.includes('이용권') && won.id === 'opsadmin' && won.sum.includes('이용권 1명') && won.ok && won.copy && chipWin.startsWith('3개월 이용권 ·');
-  console.log(`${lotOk ? 'PASS' : 'FAIL'} operator draws among feedback senders, confirms -> winner gets a 3-month pass (${JSON.stringify({ draft: draft.slice(0, 40), won, chipWin })})`);
-  if (!lotOk) failed = true;
   // 운영자 > 회원 현황: 팀·상태로 거르기 -> 회원을 누르면 회원 기록 창(출석률·달력·훈련 시간·게임별 판 수·게임별 기록) -> '‹ 회원 현황'으로 돌아감
   const seedTeam = await page.evaluate(() => {
     const users = JSON.parse(localStorage.getItem('puck-trainer.users.v1') || '{}'), bolt = users['번개손'];
@@ -563,7 +553,7 @@ const skipSetup = async (page, touch = false) => {
   await page.selectOption('#mem-team', seedTeam);
   const byTeam = await memRows();
   await page.selectOption('#mem-team', '');
-  await page.selectOption('#mem-state', 'coupon');
+  await page.selectOption('#mem-state', 'noid');
   const byState = await memRows();
   await page.selectOption('#mem-state', '');
   await page.selectOption('#mem-act', 'today');
@@ -583,11 +573,11 @@ const skipSetup = async (page, touch = false) => {
   await page.click('#mm-back');
   const backToList = await page.evaluate(() => document.querySelector('#panel-member').classList.contains('hidden') && !document.querySelector('#panel-members').classList.contains('hidden'));
   await page.click('[data-close="panel-members"]'); await page.click('[data-close="panel-admin"]');
-  const memOk = allNicks.length === 2 && byTeam.join() === '번개손' && byState.join() === 'test123' && byAct.includes('번개손') && memSum.includes('오늘 출석')
+  const memOk = allNicks.length === 2 && byTeam.join() === '번개손' && byState.join() === '' && byAct.includes('번개손') && memSum.includes('오늘 출석')
     && mm.card.includes('번개손') && mm.att.includes('최근 30일 출석률') && /\d+%/.test(mm.att) && mm.totals.includes('3판') && mm.totals.includes('7분') && mm.totals.includes('훈련한 날')
     && mm.calOn >= 1 && mm.bars === 28 && mm.modes.includes('게임별 판 수') && mm.scores >= 1 && mm.spark && backToList
     && mmAb.hex && mmAb.cur && mmAb.top && mmAb.rows === 6 && mmAb.text.includes('센스') && mmAb.text.includes('종합');
-  console.log(`${memOk ? 'PASS' : 'FAIL'} operator members: filter by team/status/activity, click a member -> record window (stats hexagon, attendance rate, calendar, training time, 28-day chart, game records), back to list (${JSON.stringify({ allNicks, byTeam, byState, byAct, mm, mmAb: { ...mmAb, text: mmAb.text.slice(0, 80) }, backToList })})`);
+  console.log(`${memOk ? 'PASS' : 'FAIL'} operator members: filter by team/status (no login id)/activity, click a member -> record window (stats hexagon, attendance rate, calendar, training time, 28-day chart, game records), back to list (${JSON.stringify({ allNicks, byTeam, byState, byAct, mm, mmAb: { ...mmAb, text: mmAb.text.slice(0, 80) }, backToList })})`);
   if (!memOk) failed = true;
   // 남은 일수 계산 (stats.js): 유지 = 무기한, 베타 종료일 미정 = 미정, 베타 종료일·이용권 기한 중 늦은 날까지, 연장은 줄이지 않음, '남은 일수' 정렬
   const acc = await page.evaluate(async () => {
@@ -606,54 +596,37 @@ const skipSetup = async (page, touch = false) => {
     && acc.plan.apply === 'b' && acc.plan.later === 'c' && acc.plan.kept === 'a' && acc.plan.until && acc.sorted === '3,2,4,1';
   console.log(`${accOk ? 'PASS' : 'FAIL'} days left: kept = no end, no beta end = not set, later of beta end and pass, extend never shortens, sort by days left (${JSON.stringify(acc)})`);
   if (!accOk) failed = true;
-  // 회원 현황: '남은 일수' 칸, 마지막 칸 '총 훈련 시간'(숫자 칸 제목 오른쪽 정렬) -> 왼쪽 칸 체크(기록 창은 안 열림) -> 모두 선택 -> 달력 날짜 -> 연장
-  //  (이미 그 뒤까지인 이용권 회원은 그대로) -> 남은 일수·기록 창의 이용 기간이 바뀜
+  // 회원 현황 (2026-12-06 정리): '남은 일수'·고르기·연장 없이 열 칸, 마지막 칸 '총 훈련 시간'(숫자 칸 제목 오른쪽 정렬),
+  // 가입 칸(날짜 + 경로), 정렬 '최근 가입', 회원 기록 창에 '회원 지우기'(운영자 자신에게는 없음). 운영자 화면을 방금 열었으면 다시 읽지 않는다
   await page.click('#btn-settings'); await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
+  await page.waitForFunction(() => /\d\d:\d\d/.test(document.querySelector('#adm-updated').textContent));
+  const reads = await page.evaluate(() => { const a = window.__puckTrainer.account, n = { m: 0 }, o = a.memberList.bind(a); a.memberList = (...x) => { n.m++; return o(...x); }; window.__memReads = n; return true; });
   await page.click('#adm-open-members');
   await page.waitForFunction(() => document.querySelectorAll('#mem-rows tr[data-uid]').length === 2);
-  const extBefore = await page.evaluate(() => {
+  const memTable = await page.evaluate(() => {
     const ths = [...document.querySelectorAll('.mem-table thead th')];
-    const cell = (nick, i) => document.querySelector(`#mem-rows tr[data-nick="${nick}"] td:nth-child(${i})`)?.textContent.trim();
-    const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return { head: ths.map((t) => t.textContent.trim()), align: ths.map((t) => getComputedStyle(t).textAlign).join(), bolt: cell('번개손', 7), admin: cell('test123', 7),
-      btn: document.querySelector('#mem-ext-go').disabled, date: document.querySelector('#mem-ext-date').value, today, min: document.querySelector('#mem-ext-date').min, sel: document.querySelector('#mem-sel').textContent };
+    return { head: ths.map((t) => t.textContent.trim()), align: ths.map((t) => getComputedStyle(t).textAlign).join(), reread: window.__memReads.m,
+      ext: !!document.querySelector('#mem-ext, #mem-all, .mem-pick'), sorts: [...document.querySelectorAll('#mem-sort option')].map((o) => o.value).join(),
+      states: [...document.querySelectorAll('#mem-state option')].map((o) => o.value).join(), join: document.querySelector('#mem-rows tr[data-nick="번개손"] td.mem-join')?.textContent || '' };
   });
-  await page.click('#mem-rows tr[data-nick="번개손"] .mem-pick input');
-  const pick1 = await page.evaluate(() => ({ closed: document.querySelector('#panel-member').classList.contains('hidden'), sel: document.querySelector('#mem-sel').textContent,
-    picked: document.querySelector('#mem-rows tr[data-nick="번개손"]').classList.contains('picked'), all: document.querySelector('#mem-all').indeterminate, btn: document.querySelector('#mem-ext-go').disabled }));
-  await page.check('#mem-all');
-  const sel2 = await page.textContent('#mem-sel');
-  const extKey = await page.evaluate(() => { const d = new Date(Date.now() + 40 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
-  await page.fill('#mem-ext-date', extKey);
-  let extAsk = '';
-  page.once('dialog', (d) => { extAsk = d.message(); d.accept(); });
-  await page.click('#mem-ext-go');
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('늘렸습니다'));
-  await page.waitForFunction(() => document.querySelectorAll('#mem-rows tr[data-uid]').length === 2 && !document.querySelector('#mem-rows .mem-pick input:checked'));
-  const extAfter = await page.evaluate((key) => {
-    const u = JSON.parse(localStorage.getItem('puck-trainer.users.v1'))['번개손'], [y, m, d] = key.split('-').map(Number);
-    const row = (nick, i) => document.querySelector(`#mem-rows tr[data-nick="${nick}"] td:nth-child(${i})`).textContent.trim();
-    return { ok: u.until === new Date(y, m - 1, d, 23, 59, 59, 999).getTime(), coupon: u.coupon, bolt: row('번개손', 7), tag: row('번개손', 6), admin: row('test123', 7),
-      sel: document.querySelector('#mem-sel').textContent, toast: document.querySelector('#toast').textContent };
-  }, extKey);
-  await page.click('#mem-rows tr[data-nick="번개손"] td:nth-child(3)');
+  await page.selectOption('#mem-sort', 'joined');
+  const byJoined = await page.evaluate(() => [...document.querySelectorAll('#mem-rows tr[data-uid]')].map((r) => r.dataset.nick).join());
+  await page.selectOption('#mem-sort', 'no');
+  await page.click('#mem-rows tr[data-nick="번개손"] td:nth-child(2)');
   await page.waitForSelector('#panel-member:not(.hidden)');
-  const extCard = await page.textContent('#mm-card');
+  const card = await page.evaluate(() => ({ del: !!document.querySelector('#mm-delete'), text: document.querySelector('#mm-card').textContent }));
+  await page.click('#mm-back');
+  await page.click('#mem-rows tr[data-nick="test123"] td:nth-child(2)');
+  await page.waitForSelector('#panel-member:not(.hidden)');
+  const adminCardDel = await page.evaluate(() => !!document.querySelector('#mm-delete'));
   await page.click('#mm-back');
   await page.click('[data-close="panel-members"]'); await page.click('[data-close="panel-admin"]');
-  // 다음 테스트(베타 종료 뒤 무료 정회원)를 위해 번개손의 연장을 되돌린다
-  await page.evaluate(() => { const k = 'puck-trainer.users.v1', us = JSON.parse(localStorage.getItem(k)); delete us['번개손'].until; delete us['번개손'].coupon; localStorage.setItem(k, JSON.stringify(us)); });
-  const md = extKey.slice(5).replace('-', '.');
-  const extOk = extBefore.head.length === 11 && extBefore.head[6] === '남은 일수' && extBefore.head[10] === '총 훈련 시간'
-    && extBefore.align === 'center,left,left,left,left,left,right,left,right,right,right' && /^\d+일 ~\d\d\.\d\d$/.test(extBefore.bolt) && /^\d+일 ~\d\d\.\d\d$/.test(extBefore.admin)
-    // 달력 기본값은 오늘 뒤의 날(한 달 뒤), 오늘보다 앞은 못 고름. 예전엔 '연도 > 올해'처럼 비교해서 연말(40일 뒤가 다음 해)이면 틀렸다
-    && extBefore.btn && /^\d{4}-\d\d-\d\d$/.test(extBefore.date) && extBefore.date > extBefore.today && extBefore.min === extBefore.today && extBefore.sel === '선택한 회원 없음'
-    && pick1.closed && pick1.sel === '1명 선택' && pick1.picked && pick1.all && !pick1.btn && sel2 === '2명 선택'
-    && extAsk.includes(`1명의 이용 기간을 ${extKey.replace(/-/g, '.')}까지로 늘립니다.`) && extAsk.includes('이미 그 뒤까지인 1명은 그대로입니다.')
-    && extAfter.ok && extAfter.coupon === 'ext' && extAfter.bolt === `40일 ~${md}` && extAfter.tag.includes(`연장 ~${md}`) && extAfter.admin === extBefore.admin
-    && extAfter.sel === '선택한 회원 없음' && extAfter.toast.includes('1명의 이용 기간을') && extCard.includes(`이용 기간 ${extKey.replace(/-/g, '.')}까지 · 40일 남음`);
-  console.log(`${extOk ? 'PASS' : 'FAIL'} operator members: days-left column, last column 'total training time', tick members (row does not open), select all, pick a calendar date -> extend (a longer pass stays) (${JSON.stringify({ extBefore, pick1, sel2, extAsk, extAfter, extCard: extCard.slice(-60) })})`);
+  const extOk = memTable.head.length === 10 && memTable.head[4] === '가입' && !memTable.head.includes('남은 일수') && memTable.head[9] === '총 훈련 시간'
+    && memTable.align === 'left,left,left,left,left,left,left,right,right,right' && !memTable.ext && memTable.reread === 0
+    && memTable.sorts.split(',').includes('joined') && !memTable.sorts.split(',').includes('left') && memTable.states === ',temp,noid' && /\d\d\.\d\d\.\d\d/.test(memTable.join)
+    && byJoined === 'test123,번개손' && card.del && !card.text.includes('이용 기간') && !adminCardDel;
+  console.log(`${extOk ? 'PASS' : 'FAIL'} operator members: ten columns (join date + route, no days left / ticks / extend), reuses the operator data, newest sign-ups sort, delete from the member card (not on the operator) (${JSON.stringify({ memTable, byJoined, card: { del: card.del, text: card.text.slice(0, 60) }, adminCardDel })})`);
   if (!extOk) failed = true;
   // 능력치 (ability.js): 월별 최고 기록 저장(13달), 나이대 1등 = 100, 상위 10% 선, 지난달 대비, 이번 달 기록이 없으면 지난 기록을 이어서
   const ab = await page.evaluate(async () => {

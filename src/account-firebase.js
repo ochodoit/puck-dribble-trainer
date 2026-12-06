@@ -712,11 +712,12 @@ export class FirebaseAccountStore {
    * 운영자: 전체 회원 목록 (가입 번호 순, 의견 보낸 시각·유지 여부 포함).
    * 베타 링크로 가입한 베타 멤버뿐 아니라 1회용 코드로 가입한 정회원, 코드 없이 가입했던 예전 계정까지 모두
    */
-  async memberList() {
+  async memberList(feedback = null) {
     this._needAdmin();
+    // feedback: 부르는 쪽이 이미 읽은(또는 읽는 중인) 의견 목록 — 운영자 화면이 의견을 두 번 읽지 않게 (main.js adminData)
     const [us, fb] = await Promise.all([
       this.F.getDocs(this.F.query(this.F.collection(this.db, 'users'), this.F.limit(1000))),
-      this.listFeedback(),
+      feedback || this.listFeedback(),
     ]);
     const at = new Map(fb.map((f) => [f.uid, f.at]));
     return us.docs.map((d) => ({ id: d.id, ...d.data(), until: toMs(d.data().until), feedbackAt: at.get(d.id) ?? null })).sort((a, b) => (a.memberNo || 0) - (b.memberNo || 0));

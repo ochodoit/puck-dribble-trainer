@@ -683,38 +683,44 @@
       </div>
     </div>
 
-    <!-- 운영자: 가입 준비, 가입 코드 발급·관리, 게스트 안내, 베타 기간·개발자에게 온 의견·의견 추첨 -->
+    <!-- 운영자: 한눈에(통계·회원 현황), 개발자에게 온 의견, 인식 기록, 운영자 설정, 예전 가입 코드 -->
     <div id="panel-admin" class="panel modal hidden">
       <div class="modal-card admin">
         <header><h2>運営者</h2><button class="btn btn-ghost btn-close" data-close="panel-admin">閉じる</button></header>
         <p id="adm-error" class="error hidden"></p>
-        <!-- 탭: 운영(회원·코드·베타·의견·인식 기록) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) -->
+        <!-- 탭: 운영(통계·의견·인식 기록·설정) · 노출 정보(검색·AI 노출 점검 기록, src/visibility.js) · 광고·소식 (src/ops-ui.js) -->
         <div id="adm-tabs" class="adm-tabs" role="tablist" aria-label="運営者画面">
           <button type="button" class="tab active" role="tab" id="adm-tabbtn-ops" data-adm-tab="ops" aria-selected="true" aria-controls="adm-tab-ops">運営</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-seo" data-adm-tab="seo" aria-selected="false" aria-controls="adm-tab-seo">露出情報</button>
           <button type="button" class="tab" role="tab" id="adm-tabbtn-ads" data-adm-tab="ads" aria-selected="false" aria-controls="adm-tab-ads">広告・お知らせ</button>
         </div>
         <div id="adm-tab-ops" class="adm-tab" role="tabpanel" aria-labelledby="adm-tabbtn-ops">
-        <section class="adm-sec">
-          <h3>会員一覧</h3>
-          <p class="muted">チーム・年代・国・状態・活動で会員を絞り込めます。会員を選ぶと、その会員の出席・練習時間・ゲーム別の記録がひと目でわかります。</p>
-          <button type="button" id="adm-open-members" class="btn btn-primary">会員一覧を開く</button>
-        </section>
-        <section class="adm-sec">
-          <h3>統計</h3>
-          <p class="muted">会員のデータ（登録・出席・プレー）による数字です。訪問者数とゲストのプレーはGoogleアナリティクスで確認します。</p>
+        <!-- 2026-12-06 정리: 가입 코드 없이 누구나 가입·계속 무료라, 코드 만들기·베타 종료일·이용권·의견 추첨은 뺐다 (예전 코드는 맨 아래 접힌 칸에서 끄기·지우기만) -->
+        <section class="adm-sec" id="adm-overview">
+          <h3>ひと目で</h3>
+          <p id="adm-members" class="muted"></p>
+          <button type="button" id="adm-init" class="btn btn-primary hidden">登録受付の準備（既存の登録者に番号をつける）</button>
           <div id="adm-stats" class="me-stats"></div>
           <div id="adm-chart" class="adm-chart"></div>
           <div id="adm-stats-more" class="adm-stats-more"></div>
           <div class="row">
+            <button type="button" id="adm-open-members" class="btn btn-primary">会員一覧を開く</button>
             <button type="button" id="adm-stats-refresh" class="btn">更新</button>
-            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Googleアナリティクスを開く</a>
+            <a class="btn btn-ghost" href="https://analytics.google.com/analytics/web/#/a416394719p564426108/reports/intelligenthome" target="_blank" rel="noopener">Google アナリティクス</a>
           </div>
+          <p class="muted adm-note">会員のデータ（登録・出席・プレー）による数字です。訪問者数とゲストのプレーはGoogleアナリティクスで確認します。 <span id="adm-updated"></span></p>
+        </section>
+        <section class="adm-sec">
+          <h3>開発者へのご意見 <span id="adm-fb-count" class="adm-count"></span></h3>
+          <div id="adm-feedback" class="adm-feedback"></div>
         </section>
         <section class="adm-sec" id="adm-vision">
           <h3>認識ログと録画</h3>
           <p class="muted">カメラで1ゲームプレーすると、パックの認識状態を数値で残します（映像はなし）。この端末の最近30ゲーム分は下の表に、すべてのユーザーの数値はGoogleアナリティクスのvision_qualityイベントに集まります。</p>
-          <p class="muted">録画をオンにすると、ゲーム中はプレーエリアの部分だけを低い解像度でこの端末のメモリに保持し、パックが飛んだり、見失ったり、衝突したり、結果画面で「認識がおかしかった」を押したりすると、その前10秒と後2秒をクリップとして残します。運営者の録画はサーバーに送りません（会員が同意して自分で送ったクリップだけが、下の「プレーヤーが送ったクリップ」に集まります）。保存フォルダーを選ぶと、クリップができるたびにそのフォルダーへクリップファイルをすぐ保存し（パソコンのChrome・Edge）、選ばない場合は下から1つずつダウンロードします。クリップファイルはクリップビューアでフレームごとに見られます。</p>
+          <details class="adm-more">
+            <summary>録画のしくみ</summary>
+            <p class="muted">録画をオンにすると、ゲーム中はプレーエリアの部分だけを低い解像度でこの端末のメモリに保持し、パックが飛んだり、見失ったり、衝突したり、結果画面で「認識がおかしかった」を押したりすると、その前10秒と後2秒をクリップとして残します。運営者の録画はサーバーに送りません（会員が同意して自分で送ったクリップだけが、下の「プレーヤーが送ったクリップ」に集まります）。保存フォルダーを選ぶと、クリップができるたびにそのフォルダーへクリップファイルをすぐ保存し（パソコンのChrome・Edge）、選ばない場合は下から1つずつダウンロードします。クリップファイルはクリップビューアでフレームごとに見られます。</p>
+          </details>
           <label class="adm-check"><input type="checkbox" id="adm-rec" /> ゲーム中の認識を録画（この端末だけ）</label>
           <div id="adm-save" class="adm-save">
             <span id="adm-save-msg" class="adm-save-msg"></span>
@@ -737,12 +743,13 @@
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>日時</th><th>ゲーム</th><th>追跡</th><th>確実</th><th>つなぎ</th><th>見失い</th><th>飛び</th><th>衝突 / スキップ</th><th></th></tr></thead><tbody id="adm-vlog"></tbody></table></div>
         </section>
         <section class="adm-sec">
-          <h3>登録受付の準備</h3>
-          <p id="adm-members" class="muted"></p>
-          <button type="button" id="adm-init" class="btn btn-primary hidden">登録受付の準備（既存の登録者に番号をつける）</button>
-        </section>
-        <section class="adm-sec">
-          <h3>運営者パスワード</h3>
+          <h3>運営者の設定</h3>
+          <p class="muted">公式インスタアカウント：ログイン欄の「パスワードを忘れました」を押した会員がDMを送る先です（仮パスワードは運営者PCのツールで作ります）。</p>
+          <div class="adm-row">
+            <label>公式インスタアカウント<input id="adm-sns" type="text" maxlength="60" placeholder="例: puck_trainer" /></label>
+            <button type="button" id="adm-save-config" class="btn">保存</button>
+          </div>
+          <h4 class="adm-sub">運営者パスワード</h4>
           <p class="muted">運営者アカウントは12文字以上のパスワードを使ってください（一般の会員は8文字以上）。</p>
           <div class="adm-row">
             <label>現在のパスワード<input id="adm-pw-now" type="password" maxlength="64" autocomplete="current-password" /></label>
@@ -752,65 +759,12 @@
           </div>
           <p id="adm-pw-msg" class="ok-msg hidden" role="status"></p>
         </section>
-        <section class="adm-sec">
-          <h3>1回限りのコード</h3>
-          <p class="muted">DMで登録コードをリクエストしたゲスト（保護者）に、コード（またはリンク）を送ります。1人だけ使えます。</p>
-          <div class="adm-row">
-            <input id="adm-one-note" type="text" maxlength="60" placeholder="メモ（例：インスタのID）" aria-label="メモ" />
-            <button type="button" id="adm-one" class="btn btn-primary">作成</button>
-          </div>
-          <div id="adm-one-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>オープンベータリンク</h3>
-          <p class="muted">複数の人が同じリンクで登録します（例：12月31日まで100人）。締め切り日を過ぎるか定員に達すると、自動で締め切られます。</p>
-          <div class="adm-row">
-            <label>締切日<input id="adm-beta-date" type="date" /></label>
-            <label>人数の上限<input id="adm-beta-max" type="number" min="0" inputmode="numeric" placeholder="0 = 制限なし" /></label>
-            <input id="adm-beta-note" type="text" maxlength="60" placeholder="メモ" aria-label="メモ" />
-            <button type="button" id="adm-beta" class="btn btn-primary">作成</button>
-          </div>
-          <div id="adm-beta-out" class="adm-out hidden"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>ゲスト向け案内</h3>
-          <p class="muted">ゲストの結果画面に表示される、正会員の登録方法です。公開登録コード（上で作ったオープンベータコード）を入れておくと、結果画面に[正会員として登録]ボタンが表示され、締め切り日を過ぎるか定員に達すると自動で消えます。空欄にすると、正会員の友だちの招待リンクと、公式インスタのDMでの問い合わせだけを案内します。</p>
-          <div class="adm-row">
-            <label>公式インスタアカウント<input id="adm-sns" type="text" maxlength="60" placeholder="例：puck.official" /></label>
-            <label>公開登録コード<input id="adm-join-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="オープンベータコード（空欄でオフ）" /></label>
-            <button type="button" id="adm-save-config" class="btn">保存</button>
-          </div>
-        </section>
-        <section class="adm-sec">
-          <h3>ベータ期間</h3>
-          <p class="muted">無料の正会員は、登録経路（オープンベータリンク・友だち招待・1回限りのコード）に関係なく終了日までです。終了日の翌日からはランキング登録と投稿ができなくなり、「正会員を継続」（期限なし）と「3か月パス」の会員だけが正会員として残ります。友だち招待コードも終了日に締め切られます。</p>
-          <div class="adm-row">
-            <label>ベータ終了日<input id="adm-beta-end" type="date" /></label>
-            <button type="button" id="adm-save-beta-end" class="btn">保存</button>
-          </div>
-          <p id="adm-beta-sum" class="muted"></p>
-          <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>番号</th><th>ニックネーム</th><th>ID</th><th>登録経路</th><th>ご意見</th><th>状態</th><th></th></tr></thead><tbody id="adm-betas"></tbody></table></div>
-        </section>
-        <section class="adm-sec">
-          <h3>開発者へのご意見</h3>
-          <div id="adm-feedback" class="adm-feedback"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>ご意見抽選 · 3か月パス</h3>
-          <p class="muted">ベータ終了日より前に[開発者へ]からご意見を送った会員の中から、ランダムに選びます（すでにパスを持っている会員は除きます）。確定すると、当選者はベータ終了日（すでに過ぎていれば今日）から3か月間、正会員として残ります。</p>
-          <p id="adm-lot-sum" class="muted"></p>
-          <div class="adm-row">
-            <label>当選人数<input id="adm-lot-n" type="number" min="1" max="500" inputmode="numeric" value="30" /></label>
-            <button type="button" id="adm-lot-draw" class="btn">抽選</button>
-            <button type="button" id="adm-lot-ok" class="btn btn-primary hidden">当選を確定（パスを付与）</button>
-            <button type="button" id="adm-lot-copy" class="btn btn-ghost hidden">当選者リストをコピー</button>
-          </div>
-          <div id="adm-lot-out" class="adm-lot-out"></div>
-        </section>
-        <section class="adm-sec">
-          <h3>コード一覧</h3>
+        <!-- 예전 가입 코드: 열 때만 읽는다 (코드 목록을 매번 읽지 않게) -->
+        <details class="adm-sec adm-legacy" id="adm-legacy">
+          <summary><h3>以前の登録コード</h3><span class="muted">今は登録に不要です</span></summary>
+          <p class="muted">2026年12月5日から、誰でもコードなしで登録でき、ずっと無料です。以前作ったオープンベータ・1回用コードをオフにしたり削除したりするときだけ使います。コードを削除しても、そのコードで登録した会員はそのままです。</p>
           <div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>コード</th><th>種類</th><th>使用</th><th>締め切り</th><th>メモ</th><th>状態</th><th></th></tr></thead><tbody id="adm-codes"></tbody></table></div>
-        </section>
+        </details>
         </div>
         <!-- 광고·소식 (src/ops-ui.js): 지역 광고 만들기, 소식 받기 신청 목록 -->
         <div id="adm-tab-ads" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-ads"></div>
@@ -860,7 +814,7 @@
           <label>年代<select id="mem-age"></select></label>
           <label>国<select id="mem-country"></select></label>
           <label>状態<select id="mem-state">
-            <option value="">すべての状態</option><option value="beta">ベータ期間</option><option value="kept">継続</option><option value="coupon">パス</option><option value="lapsed">終了</option>
+            <option value="">すべての状態</option>
             <option value="temp">仮パスワード</option><option value="noid">IDなし</option>
           </select></label>
           <label>活動<select id="mem-act">
@@ -868,10 +822,10 @@
             <option value="idle">30日以上来ていない</option><option value="never">出席記録なし</option>
           </select></label>
           <label>登録経路<select id="mem-via">
-            <option value="">すべての経路</option><option value="beta">オープンベータリンク</option><option value="invite">友だち招待</option><option value="one">1回限りのコード</option><option value="old">初期登録</option>
+            <option value="">すべての経路</option><option value="open">自由登録</option><option value="invite">友だち招待</option><option value="beta">オープンベータリンク（以前）</option><option value="one">1回用コード（以前）</option><option value="old">初期登録</option>
           </select></label>
           <label>並べ替え<select id="mem-sort">
-            <option value="no">登録 番号</option><option value="left">残り日数（少ない順）</option><option value="recent">最近の出席</option><option value="games">プレー数</option><option value="time">合計練習時間</option><option value="rate">出席率（30日）</option><option value="nick">ニックネーム</option>
+            <option value="no">登録 番号</option><option value="joined">最近の登録</option><option value="recent">最近の出席</option><option value="games">プレー数</option><option value="time">合計練習時間</option><option value="rate">出席率（30日）</option><option value="nick">ニックネーム</option>
           </select></label>
         </div>
         <div class="row mem-bar">
@@ -879,14 +833,8 @@
           <button type="button" id="mem-reset" class="btn btn-ghost">条件をクリア</button>
           <button type="button" id="mem-refresh" class="btn">更新</button>
         </div>
-        <div class="mem-ext" id="mem-ext">
-          <p id="mem-sel" class="mem-sel">選択した会員なし</p>
-          <label class="mem-ext-date">利用期間<input id="mem-ext-date" type="date" required /></label>
-          <span class="mem-ext-until">まで</span>
-          <button type="button" id="mem-ext-go" class="btn btn-primary" disabled>利用期間の延長</button>
-        </div>
-        <p class="muted mem-hint">会員を選ぶと、その会員の記録ウィンドウが開きます。左のボックスにチェックを入れて日付を選ぶと、利用期間をその日まで延長します（すでにそれより長い会員・継続会員はそのまま）。出席率 = 出席した日 / 登録日からの経過日数（直近30日基準）。</p>
-        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th class="mem-pick"><input type="checkbox" id="mem-all" aria-label="表示中の会員をすべて選択" /></th><th>番号</th><th>ニックネーム</th><th>チーム</th><th>年代</th><th>状態</th><th class="num">残り日数</th><th>最終出席</th><th class="num">出席（30日）</th><th class="num">プレー数</th><th class="num">合計練習時間</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
+        <p class="muted mem-hint">会員を押すとその会員の記録画面が開きます（削除もそこから）。出席率 = 出席した日 / 登録日から経った日数（直近30日）。</p>
+        <div class="rank-table-wrap"><table class="rank-table adm-table mem-table"><thead><tr><th>番号</th><th>ニックネーム</th><th>チーム</th><th>年代</th><th>登録経路</th><th>状態</th><th>最終出席</th><th class="num">出席（30日）</th><th class="num">プレー数</th><th class="num">合計練習時間</th></tr></thead><tbody id="mem-rows"></tbody></table></div>
       </div>
     </div>
 

@@ -11,7 +11,7 @@ import { C, rgba } from './theme.js';
 import { Renderer, dodgeField, FLOOR_MODES, FLOOR_FLIP_MODES } from './render.js';
 import { Sfx } from './audio.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, clearScores } from './storage.js';
-import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, betaState, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, LOTTERY_WINNERS, lotteryPool, drawLottery, couponUntil, passName, EXT_PASS } from './account.js';
+import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { shownNick } from './nick-guard.js';
 import { findTeam } from './team-rank.js';
@@ -24,7 +24,7 @@ import { decideIdle, stepChoice, stepDwell, inCardCore, choiceSide, CHOICE_HOLD_
 import { initI18n, bindLangButtons, onLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang, navLang } from './i18n.js';
 import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
-import { memberStats } from './stats.js';
+import { memberStats, joinVia } from './stats.js';
 import { initAnalytics, track } from './analytics.js';
 import { makeCard, shareCard, shareLink, CARD_SIZES } from './share-card.js';
 import { initOps } from './ops-ui.js';
@@ -473,6 +473,8 @@ function refreshAuthUI() {
  * 이용권 당첨 '3개월 이용권 · ○월 ○일까지', 운영자 유지 '정회원 유지', 베타가 끝났으면 '베타 종료'
  */
 function betaChipHtml() {
+  // 2026-12-05 부터 계속 무료: 끝나는 날·이용권 추첨 칩을 보이지 않는다 (운영 설정에 예전 베타 종료일이 남아 있어도 '정회원 ○월 ○일까지'로 보이던 것)
+  if (FREE_FOREVER) return '';
   const u = app.account?.current();
   const st = app.account?.memberState?.() || 'guest';
   const end = app.site?.betaEndsAt;
@@ -654,6 +656,7 @@ function setupMembers() {
   membersUI = initMembers({
     $, $$, esc, tr, open, close, toast, app, MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel,
     AGE_GROUPS, countryLabel, jerseyLabel, memberBadge, stickLabel, memberNoLabel, joinLabel, shortDate,
+    loadData: adminData, deleteMember: deleteMemberAsAdmin,
   });
   $('#adm-open-members').addEventListener('click', () => { if (isAdmin(app.account?.current())) membersUI.open(); });
 }
@@ -1119,8 +1122,33 @@ function downloadText(name, text) {
 }
 
 // =============== 운영자 화면 ===============
+// 2026-12-06 정리: 가입 코드 없이 누구나 가입·계속 무료라, 코드 만들기·베타 종료일·정회원 유지·이용권·의견 추첨 화면은 뺐다.
+// (account.js 의 함수와 Firestore 규칙·저장된 값은 그대로 둔다 — 예전 코드는 '예전 가입 코드' 칸에서 끄기·지우기만)
+
+/** 운영자 데이터를 다시 쓰는 시간: 회원 목록·의견·활동 기록은 회원 수만큼 읽으므로 1분 안에는 다시 읽지 않는다 ('새로 고침'은 바로) */
+const ADMIN_TTL = 60 * 1000;
+/**
+ * 운영자 화면과 회원 현황이 같이 쓰는 데이터 { at, members, feedback, acts }.
+ * 셋을 나란히 읽고, 의견은 한 번만 읽어 회원 목록에도 넘긴다 (예전엔 의견을 두 번 읽었다). 읽는 중에 또 부르면 같은 결과를 기다린다
+ */
+async function adminData(force = false) {
+  const a = app.account, c = app.adminData;
+  if (!force && c && Date.now() - c.at < ADMIN_TTL) return c;
+  if (app.adminLoading) return app.adminLoading;
+  const p = (async () => {
+    const fbP = a.listFeedback();
+    const [members, feedback, acts] = await Promise.all([a.memberList(fbP), fbP, a.activityList()]);
+    app.adminData = { at: Date.now(), members, feedback, acts };
+    return app.adminData;
+  })();
+  app.adminLoading = p;
+  try { return await p; } finally { if (app.adminLoading === p) app.adminLoading = null; }
+}
+/** 회원·의견이 바뀌었으면 다음에 다시 읽게 */
+const dropAdminData = () => { app.adminData = null; };
+
 function setupAdmin() {
-  // 탭: 운영(지금까지의 운영자 화면) · 노출 정보(검색·AI 노출 점검 기록, visibility.js)
+  // 탭: 운영 · 노출 정보(검색·AI 노출 점검 기록, visibility.js) · 광고·소식(ops-ui.js) — 다른 탭은 그 탭을 열 때만 읽는다
   const vis = createVisibility($('#adm-tab-seo'), () => (isAdmin(app.account?.current()) ? app.account : null));
   let admTab = 'ops';
   const ops = initOps({ $, esc, toast, app, isAdmin });
@@ -1137,11 +1165,13 @@ function setupAdmin() {
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   const openAdmin = () => { open($('#panel-admin')); renderAdmin(); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
   setupVisionAdmin();
-  $('#adm-stats-refresh').addEventListener('click', () => { app.adminActs = null; renderAdmin(); });
+  $('#adm-stats-refresh').addEventListener('click', () => renderAdmin(true));
   $('#btn-admin').addEventListener('click', openAdmin);
   $('#btn-settings-admin').addEventListener('click', () => { close(els.panelSettings); openAdmin(); });
   $('#adm-init').addEventListener('click', () => adminDo(async () => {
     const r = await app.account.initMembers();
+    app.adminReady = null;
+    dropAdminData();
     toast(`가입 준비 완료 · 기존 가입자 ${r.assigned}명에게 번호를 매겼습니다`, 4000);
     refreshAuthUI();
   }));
@@ -1161,118 +1191,60 @@ function setupAdmin() {
     } catch (e) {
       say(e.message || String(e), true); // 실패도 버튼 옆에 (창 맨 위 오류 칸은 스크롤 밖일 수 있음)
     } finally { btn.disabled = false; }
-  }));
-  $('#adm-one').addEventListener('click', () => adminDo(async () => {
-    const c = await app.account.issueCode({ type: 'one', note: $('#adm-one-note').value });
-    $('#adm-one-note').value = '';
-    showIssued($('#adm-one-out'), c);
-  }));
-  $('#adm-beta').addEventListener('click', () => adminDo(async () => {
-    const date = $('#adm-beta-date').value;
-    if (!date) throw new Error('마감일을 고르세요');
-    const c = await app.account.issueCode({ type: 'beta', expiresAt: endOfDay(date), maxUses: $('#adm-beta-max').value, note: $('#adm-beta-note').value });
-    showIssued($('#adm-beta-out'), c);
-  }));
+  }, { data: false }));
+  // 공식 인스타 계정: '비밀번호를 잊었어요'의 DM 안내에 쓴다 (예전 '공개 가입 코드'는 이제 필요 없어 칸을 뺐다)
   $('#adm-save-config').addEventListener('click', () => adminDo(async () => {
     const raw = $('#adm-sns').value.trim(), sns = instaId(raw);
     if (raw && !sns) throw new Error('인스타 계정 아이디를 확인하세요 (영문·숫자·밑줄·점)');
-    const joinCode = normCode($('#adm-join-code').value);
-    if (joinCode) { // 공개 가입 코드: 지금 쓸 수 있는 오픈베타 코드만 (1회용·친구 초대 코드를 걸면 첫 사람만 가입하고 끝남)
-      const info = await app.account.checkCode(joinCode);
-      if (info.status !== 'ok') throw new Error(codeError(info.status, info));
-      if (info.type !== 'beta') throw new Error('공개 가입 코드에는 오픈베타 코드만 넣을 수 있어요');
-    }
-    app.site = await app.account.setSiteConfig({ snsAccount: sns, joinCode: joinCode || null });
-    app.adminConfigLoaded = false;
-    toast('게스트 안내를 저장했습니다');
-  }));
-  $('#adm-save-beta-end').addEventListener('click', () => adminDo(async () => {
-    const date = $('#adm-beta-end').value;
-    app.site = await app.account.setSiteConfig({ betaEndsAt: date ? endOfDay(date) : null });
-    app.adminConfigLoaded = false;
-    refreshAuthUI();
-    toast(date ? `베타 종료일을 ${shortDate(endOfDay(date))}로 저장했습니다` : '베타 종료일을 지웠습니다');
-  }));
-  $('#adm-betas').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    const row = b.closest('tr');
-    if (b.dataset.act === 'delete') {
-      const note = app.account.kind === 'firebase' ? `\n${tr('로그인 계정은 Firebase 콘솔(Authentication)에서 따로 지워야 같은 별명으로 다시 가입할 수 있습니다')}` : '';
-      if (confirmDelete(`${row.dataset.nick}: ${tr('회원의 가입 정보와 의견을 지웁니다')}${note}`)) {
-        adminDo(async () => { await app.account.deleteMember(row.dataset.uid); toast('회원을 지웠습니다'); });
-      }
-      return;
-    }
-    if (b.dataset.act === 'coupon' || b.dataset.act === 'uncoupon') {
-      const until = b.dataset.act === 'coupon' ? couponUntil(app.site?.betaEndsAt ?? null) : null;
-      adminDo(async () => { await app.account.grantCoupon(row.dataset.uid, until); refreshAuthUI(); });
-      return;
-    }
-    adminDo(async () => { await app.account.keepMember(row.dataset.uid, b.dataset.act === 'keep'); refreshAuthUI(); });
-  });
-  // 의견 추첨: 베타 종료일 전에 의견을 보낸 회원 중 n명 -> 확정하면 3개월 이용권
-  $('#adm-lot-draw').addEventListener('click', () => adminDo(async () => {
-    const pool = lotteryPool(await app.account.memberList(), app.site?.betaEndsAt ?? null);
-    if (!pool.length) throw new Error('추첨할 회원이 없습니다 (베타 종료일 전에 의견을 보낸 회원)');
-    app.lotDraft = drawLottery(pool, Number($('#adm-lot-n').value) || LOTTERY_WINNERS).map((u) => ({ id: u.id, nick: u.nick, memberNo: Number.isInteger(u.memberNo) ? u.memberNo : null }));
-  }));
-  $('#adm-lot-ok').addEventListener('click', () => {
-    const d = app.lotDraft;
-    if (!d?.length) return;
-    const until = couponUntil(app.site?.betaEndsAt ?? null);
-    if (!window.confirm(tr(`당첨자 ${d.length}명에게 3개월 이용권(${ymd(until)}까지)을 줍니다. 진행할까요?`))) return;
-    adminDo(async () => {
-      for (const w of d) await app.account.grantCoupon(w.id, until);
-      const prev = await app.account.getLottery();
-      await app.account.saveLottery({ at: Date.now(), until, winners: [...(prev?.winners || []), ...d] });
-      app.lotDraft = null;
-      refreshAuthUI();
-      toast(`당첨자 ${d.length}명에게 3개월 이용권을 줬습니다`, 4000);
-    });
-  });
-  $('#adm-lot-copy').addEventListener('click', () => {
-    const ws = app.lotWinners || [];
-    copyText(`${tr('3개월 이용권 당첨')}: ${ws.map((w) => `${w.nick}${w.memberNo != null ? ` (${memberNoLabel(w.memberNo)})` : ''}`).join(', ')}`, '당첨자 목록을 복사했습니다');
-  });
+    app.site = await app.account.setSiteConfig({ snsAccount: sns });
+    toast('공식 인스타 계정을 저장했습니다');
+  }, { data: false }));
   $('#adm-feedback').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-act="delete-fb"]');
     if (!b) return;
     const art = b.closest('article');
     if (confirmDelete(`${art.dataset.nick}: ${tr('이 의견을 지웁니다 (이 멤버가 의견을 보낸 기록도 사라집니다)')}`)) {
-      adminDo(async () => { await app.account.deleteFeedback(art.dataset.uid); toast('의견을 지웠습니다'); });
+      adminDo(async () => { await app.account.deleteFeedback(art.dataset.uid); dropAdminData(); toast('의견을 지웠습니다'); });
     }
   });
+  // 예전 가입 코드: 칸을 열 때만 읽는다
+  $('#adm-legacy').addEventListener('toggle', () => { if ($('#adm-legacy').open) renderAdminCodes(); });
   $('#adm-codes').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const code = b.closest('tr').dataset.code;
-    if (b.dataset.act === 'copy') copyText(inviteLink(code));
-    else if (b.dataset.act === 'code') copyText(codeLabel(code), '코드를 복사했습니다');
-    else if (b.dataset.act === 'delete') {
-      if (confirmDelete(`${codeLabel(code)}: ${tr('이 코드를 지웁니다 (이미 가입한 사람은 그대로)')}`)) adminDo(async () => { await app.account.deleteCode(code); toast('코드를 지웠습니다'); });
-    }
-    else adminDo(() => app.account.updateCode(code, { off: b.dataset.act === 'off' }));
+    if (b.dataset.act === 'delete') {
+      if (confirmDelete(`${codeLabel(code)}: ${tr('이 코드를 지웁니다 (이미 가입한 사람은 그대로)')}`)) adminDo(async () => { await app.account.deleteCode(code); toast('코드를 지웠습니다'); }, { data: false, codes: true });
+    } else adminDo(() => app.account.updateCode(code, { off: b.dataset.act === 'off' }), { data: false, codes: true });
   });
-  $('#adm-codes').addEventListener('change', (e) => {
-    const inp = e.target.closest('input[data-act="expiry"]');
-    if (inp && inp.value) adminDo(() => app.account.updateCode(inp.closest('tr').dataset.code, { expiresAt: endOfDay(inp.value) }));
-  });
+}
+
+/** 회원 지우기 (회원 현황의 회원 기록 창): 확인 -> 지움 -> 운영자 데이터 다시 읽게. 지웠으면 true */
+async function deleteMemberAsAdmin(uid, nick) {
+  const note = app.account.kind === 'firebase' ? `\n${tr('로그인 계정은 Firebase 콘솔(Authentication)에서 따로 지워야 같은 별명으로 다시 가입할 수 있습니다')}` : '';
+  if (!confirmDelete(`${nick}: ${tr('회원의 가입 정보와 의견을 지웁니다')}${note}`)) return false;
+  await app.account.deleteMember(uid);
+  dropAdminData();
+  toast('회원을 지웠습니다');
+  if ($('#panel-admin') && !$('#panel-admin').classList.contains('hidden')) renderAdmin();
+  return true;
 }
 
 /** 지우기 전 확인 (되돌릴 수 없음) */
 function confirmDelete(what) { return window.confirm(`${what}\n\n${tr('지우면 되돌릴 수 없습니다. 지울까요?')}`); }
 
-/** 운영자 작업 실행 -> 오류는 화면 위에, 끝나면 목록 새로고침 */
-async function adminDo(fn) {
+/**
+ * 운영자 작업 실행 -> 오류는 화면 위에. 끝나면 바뀐 것만 다시 그린다
+ * (data: 회원·의견·통계를 다시 읽음, codes: 예전 가입 코드 목록만) — 비밀번호를 바꿨다고 회원 목록을 다시 읽지 않게
+ */
+async function adminDo(fn, { data = true, codes = false } = {}) {
   const err = $('#adm-error');
   err.classList.add('hidden');
   try { await fn(); } catch (e) { err.textContent = e.message || String(e); err.classList.remove('hidden'); }
-  await renderAdmin();
+  if (codes) await renderAdminCodes();
+  if (data) await renderAdmin(true);
 }
 
-/** 'YYYY-MM-DD' -> 그날 23:59:59 (이 기기 시간대) */
-function endOfDay(date) { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d, 23, 59, 59, 999).getTime(); }
 const ymd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const inviteLink = (code) => `${location.origin}${location.pathname}?c=${codeLabel(code)}`;
 
@@ -1282,96 +1254,64 @@ function copyText(text, msg = '링크를 복사했습니다') {
   else toast(text, 6000);
 }
 
-function showIssued(box, c) {
-  const link = inviteLink(c.code);
-  box.innerHTML = `<b>${esc(codeLabel(c.code))}</b> <button type="button" class="btn" data-copy="code">코드 복사</button> <input type="text" readonly value="${esc(link)}" aria-label="초대 링크" /> <button type="button" class="btn" data-copy="link">링크 복사</button>`;
-  box.querySelector('[data-copy="code"]').addEventListener('click', () => copyText(codeLabel(c.code), '코드를 복사했습니다'));
-  box.querySelector('[data-copy="link"]').addEventListener('click', () => copyText(link));
-  box.querySelector('input').addEventListener('focus', (e) => e.target.select());
-  box.classList.remove('hidden');
-}
-
 const STATUS_LABEL = { ok: '사용 가능', off: '꺼짐', expired: '마감', full: '다 씀', missing: '-' };
-const BETA_LABEL = { beta: '베타 기간', kept: '유지', coupon: '이용권', lapsed: '종료' };
-/** 어떻게 가입했나: 오픈베타 링크 · 친구 초대 · 1회용 코드(SNS 인증) · 코드가 생기기 전 예전 가입 */
-const joinLabel = (u) => (!u.code ? (u.via === 'open' ? '자유 가입' : '예전 가입') : u.via === 'beta' || u.beta ? '오픈베타 링크' : u.via === 'invite' ? '친구 초대' : '1회용 코드');
+/** 어떻게 가입했나 (stats.js joinVia): 자유 가입(코드 없이, 2026-12-05 부터 기본) · 친구 초대 · 예전 오픈베타 링크·1회용 코드 · 코드가 생기기 전 예전 가입 */
+const VIA_LABEL = { open: '자유 가입', invite: '친구 초대', beta: '오픈베타 링크', one: '1회용 코드', old: '예전 가입' };
+const joinLabel = (u) => VIA_LABEL[joinVia(u)];
 
-/**
- * 운영자: 회원 목록(가입 경로·의견·정회원 상태)과 개발자에게 온 의견.
- * 무료 정회원은 가입 경로와 상관없이 베타 종료일까지. 그 뒤에는 '정회원 유지'(기한 없음)와 '3개월 이용권' 회원만 정회원
- */
-async function renderAdminBeta(a) {
-  const [all, fbs] = await Promise.all([a.memberList(), a.listFeedback()]);
-  const end = app.site?.betaEndsAt ?? null;
-  const st = all.map((u) => betaState(u, end));
-  const n = (k) => st.filter((x) => x === k).length;
-  const by = (label) => all.filter((u) => joinLabel(u) === label).length;
-  const sum = [`회원 ${all.length}명`, `오픈베타 링크 ${by('오픈베타 링크')}명`, `친구 초대 ${by('친구 초대')}명`, `1회용 코드 ${by('1회용 코드')}명`];
-  if (by('예전 가입')) sum.push(`예전 가입 ${by('예전 가입')}명`);
-  sum.push(`유지 ${n('kept')}명`, `이용권 ${all.filter((u) => u.until).length}명`, `종료 ${n('lapsed')}명`);
-  if (!end) sum.push('종료일을 아직 정하지 않았습니다');
-  $('#adm-beta-sum').textContent = sum.join(' · ');
-  $('#adm-betas').innerHTML = all.length ? all.map((u, i) => {
-    const keep = u.kept ? '<button type="button" class="btn btn-ghost" data-act="unkeep">유지 취소</button>' : '<button type="button" class="btn btn-ghost" data-act="keep">정회원 유지</button>';
-    const coupon = u.until ? '<button type="button" class="btn btn-ghost" data-act="uncoupon">이용권 취소</button>' : '<button type="button" class="btn btn-ghost" data-act="coupon">3개월 이용권</button>';
-    const del = '<button type="button" class="btn btn-ghost btn-del" data-act="delete">삭제</button>';
-    const state = `${BETA_LABEL[st[i]] || ''}${u.until ? ` · ${st[i] === 'coupon' ? '' : '이용권 '}${ymd(u.until)}까지` : ''}`;
-    return `<tr data-uid="${esc(u.id)}" data-nick="${esc(u.nick)}" data-state="${st[i]}" class="${st[i] === 'lapsed' ? 'dim' : ''}"><td>${memberNoLabel(u.memberNo)}</td><td data-ugc>${esc(u.nick)}</td>
-      <td><span data-ugc>${esc(u.loginId || '-')}</span>${u.tempPw ? ' <span class="chip-temp">임시 비밀번호</span>' : ''}</td>
-      <td>${joinLabel(u)}</td><td>${u.feedbackAt ? ymd(u.feedbackAt) : '-'}</td><td>${state}</td><td class="adm-acts">${keep}${coupon}${del}</td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="muted">회원이 없습니다</td></tr>';
+/** 운영자: 개발자에게 온 의견 (새것부터, 지우기) */
+function renderAdminFeedback(fbs) {
+  $('#adm-fb-count').textContent = fbs.length ? `${fbs.length}개` : '';
   $('#adm-feedback').innerHTML = fbs.length ? fbs.map((f) => `<article class="fb-item" data-uid="${esc(f.uid)}" data-nick="${esc(f.nick)}">
     <header><b data-ugc>${esc(f.nick)}</b> <span>${memberNoLabel(f.memberNo)}</span> <time>${f.updatedAt ? ymd(f.updatedAt) : ''}</time><button type="button" class="btn btn-ghost btn-del" data-act="delete-fb">삭제</button></header>
     ${f.good ? `<p><em>좋았던 점</em><span data-ugc>${esc(f.good)}</span></p>` : ''}${f.fix ? `<p><em>고쳤으면 하는 점</em><span data-ugc>${esc(f.fix)}</span></p>` : ''}</article>`).join('')
     : '<p class="muted">아직 온 의견이 없습니다</p>';
-  return all;
 }
 
-/** 운영자: 의견 추첨 · 3개월 이용권 (추첨 대상 수, 추첨 결과(확정 전), 확정된 당첨자) */
-async function renderAdminLottery(a, members) {
-  const end = app.site?.betaEndsAt ?? null;
-  const pool = lotteryPool(members, end);
-  const lot = await a.getLottery().catch(() => null);
-  app.lotWinners = lot?.winners || [];
-  $('#adm-lot-sum').textContent = [`추첨 대상 ${pool.length}명`, `이용권 ${members.filter((u) => u.until).length}명`, `지금 확정하면 ${ymd(couponUntil(end))}까지`].join(' · ');
-  const list = (ws) => '<ol class="adm-lot">' + ws.map((w) => `<li><span>${memberNoLabel(w.memberNo)}</span> <b data-ugc>${esc(w.nick)}</b></li>`).join('') + '</ol>';
-  const out = [];
-  if (app.lotDraft?.length) out.push(`<p><b>추첨 결과 ${app.lotDraft.length}명 · 아직 확정 전</b></p>${list(app.lotDraft)}`);
-  if (lot?.winners?.length) out.push(`<p><b>확정된 당첨자 ${lot.winners.length}명</b> · ${ymd(lot.at)} · ${ymd(lot.until)}까지</p>${list(lot.winners)}`);
-  $('#adm-lot-out').innerHTML = out.join('') || '<p class="muted">아직 추첨하지 않았습니다</p>';
-  $('#adm-lot-ok').classList.toggle('hidden', !app.lotDraft?.length);
-  $('#adm-lot-copy').classList.toggle('hidden', !lot?.winners?.length);
+/** 운영자: 예전 가입 코드 (칸을 열었을 때만 읽음) — 끄기·켜기·지우기만 */
+async function renderAdminCodes() {
+  const body = $('#adm-codes');
+  if (!isAdmin(app.account?.current())) return;
+  body.innerHTML = `<tr><td colspan="7" class="muted">${esc(tr('불러오는 중…'))}</td></tr>`;
+  try {
+    const rows = await app.account.listCodes();
+    body.innerHTML = rows.length ? rows.map((c) => {
+      const st = codeStatus(c);
+      return `<tr data-code="${esc(c.code)}" class="${st === 'ok' ? '' : 'dim'}"><td><b>${esc(codeLabel(c.code))}</b></td><td>${c.type === 'beta' ? '오픈베타' : '1회용'}</td>
+        <td>${c.uses || 0}/${c.maxUses ? c.maxUses : '∞'}</td><td>${c.expiresAt ? ymd(c.expiresAt) : '-'}</td><td data-ugc>${esc(c.note || '')}</td><td>${STATUS_LABEL[st]}</td>
+        <td class="adm-acts"><button type="button" class="btn btn-ghost" data-act="${c.off ? 'on' : 'off'}">${c.off ? '켜기' : '끄기'}</button><button type="button" class="btn btn-ghost btn-del" data-act="delete">삭제</button></td></tr>`;
+    }).join('') : `<tr><td colspan="7" class="muted">${esc(tr('예전 코드가 없습니다'))}</td></tr>`;
+  } catch (e) {
+    body.innerHTML = `<tr><td colspan="7" class="error">${esc(tr('코드를 불러오지 못했습니다'))}: ${esc(e.message || String(e))}</td></tr>`;
+  }
 }
 
 /**
- * 운영자 통계 (회원 기준): 전체·새 가입, 출석한 회원, 회원 판 수·훈련 시간, 최근 14일 그래프, 게임별·연령대·국가.
- * 활동 기록은 회원 수만큼 읽으므로 1분 동안은 다시 읽지 않는다 ('새로 고침' 버튼은 바로 다시 읽음)
+ * 운영자 통계 (회원 기준): 전체·새 가입(가입 경로별), 출석한 회원, 회원 판 수·훈련 시간, 최근 14일 그래프, 게임별·연령대·국가.
+ * d: adminData() 결과 (다시 읽지 않음)
  */
-async function renderAdminStats(a, members) {
-  const box = $('#adm-stats');
-  try {
-    if (!app.adminActs || Date.now() - app.adminActs.at > 60000) app.adminActs = { at: Date.now(), rows: await a.activityList() };
-    const s = memberStats(members, app.adminActs.rows);
-    const hm = (sec) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), mm = m % 60; return h ? `${h}시간 ${mm}분` : `${mm}분`; };
-    const tile = (v, label, sub) => '<div class="me-stat"><b>' + v + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
-    box.innerHTML = [
-      tile(s.members.total, '전체 회원', `오픈베타 ${s.members.beta} · 초대 ${s.members.invite} · 1회용 ${s.members.one}`),
-      tile(s.members.d7, '최근 7일 가입', `오늘 ${s.members.today} · 30일 ${s.members.d30}`),
-      tile(s.attended.today, '오늘 출석한 회원', `7일 ${s.attended.d7} · 30일 ${s.attended.d30}`),
-      tile(s.games.today, '오늘 회원 판 수', `7일 ${s.games.d7} · 누적 ${s.games.total}`),
-      tile(hm(s.games.sec), '회원 누적 훈련 시간', ''),
-    ].join('');
-    $('#adm-chart').innerHTML = statsChart(s.daily);
-    const chips = (rows, label) => rows.map(([k, n]) => '<span class="adm-chip"><span>' + esc(label(k)) + '</span> <b>' + n + '</b></span>').join(' ');
-    const modeName = (id) => MODES.find((m) => m.id === id)?.name || id;
-    $('#adm-stats-more').innerHTML = [
-      ['게임별 판 수', s.modes.length ? chips(s.modes, modeName) : '<span class="muted">이번 업데이트부터 쌓입니다</span>'],
-      ['연령대', chips(s.ages, (g) => g)],
-      ['국가', chips(s.countries, countryLabel)],
-    ].map(([h, body]) => '<p class="adm-line"><b class="adm-line-h">' + h + '</b> ' + body + '</p>').join('');
-  } catch (e) {
-    box.innerHTML = '<p class="error">' + esc(tr('통계를 불러오지 못했습니다')) + ': ' + esc(e.message || String(e)) + '</p>';
-  }
+function renderAdminStats(d) {
+  const s = memberStats(d.members, d.acts);
+  const hm = (sec) => { const m = Math.round(sec / 60), h = Math.floor(m / 60), mm = m % 60; return h ? `${h}시간 ${mm}분` : `${mm}분`; };
+  const tile = (v, label, sub) => '<div class="me-stat"><b>' + v + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const older = s.members.total - s.members.open - s.members.invite; // 예전 오픈베타 링크·1회용 코드·코드 이전 가입 (joinVia 다섯 갈래 중 나머지)
+  const routes = [`자유 가입 ${s.members.open}`, `친구 초대 ${s.members.invite}`];
+  if (older) routes.push(`예전 코드 ${older}`);
+  $('#adm-stats').innerHTML = [
+    tile(s.members.total, '전체 회원', routes.join(' · ')),
+    tile(s.members.d7, '최근 7일 가입', `오늘 ${s.members.today} · 30일 ${s.members.d30}`),
+    tile(s.attended.today, '오늘 출석한 회원', `7일 ${s.attended.d7} · 30일 ${s.attended.d30}`),
+    tile(s.games.today, '오늘 회원 판 수', `7일 ${s.games.d7} · 누적 ${s.games.total}`),
+    tile(hm(s.games.sec), '회원 누적 훈련 시간', ''),
+  ].join('');
+  $('#adm-chart').innerHTML = statsChart(s.daily);
+  const chips = (rows, label) => rows.map(([k, n]) => '<span class="adm-chip"><span>' + esc(label(k)) + '</span> <b>' + n + '</b></span>').join(' ');
+  const modeName = (id) => MODES.find((m) => m.id === id)?.name || id;
+  $('#adm-stats-more').innerHTML = [
+    ['게임별 판 수', s.modes.length ? chips(s.modes, modeName) : '<span class="muted">아직 판이 없습니다</span>'],
+    ['연령대', chips(s.ages, (g) => g)],
+    ['국가', chips(s.countries, countryLabel)],
+  ].map(([h, body]) => '<p class="adm-line"><b class="adm-line-h">' + h + '</b> ' + body + '</p>').join('');
 }
 
 /** 최근 14일 막대 그래프 (SVG): 막대 = 회원 판 수, 빨간 점 = 그날 가입 (숫자) */
@@ -1390,33 +1330,31 @@ function statsChart(daily) {
     + '<p class="adm-legend muted">' + esc(cap) + '</p>';
 }
 
-async function renderAdmin() {
+/**
+ * 운영자 화면 '운영' 탭 그리기. 처음 연 때와 1분이 지난 뒤에만 다시 읽는다 (force: '새로 고침'·회원/의견이 바뀐 뒤).
+ * 가입 준비 여부·운영자 설정은 한 번만 읽는다. 예전 가입 코드는 그 칸이 열려 있을 때만
+ */
+async function renderAdmin(force = false) {
   if (!isAdmin(app.account?.current())) { close($('#panel-admin')); return; }
   const a = app.account;
+  if (force || !app.adminData) $('#adm-updated').textContent = tr('불러오는 중…');
   try {
-    const m = await a.membersInfo();
-    $('#adm-members').textContent = m.ready ? `가입을 받고 있습니다 · 정회원 ${m.count}명` : '아직 가입을 받을 수 없습니다. 아래 버튼을 한 번 눌러 기존 가입자에게 번호를 매기고 가입을 여세요.';
-    $('#adm-init').classList.toggle('hidden', m.ready);
-    if (!app.adminConfigLoaded) {
-      const cfg = await a.getSiteConfig();
-      $('#adm-join-code').value = cfg.joinCode ? codeLabel(cfg.joinCode) : ''; $('#adm-sns').value = cfg.snsAccount || '';
-      $('#adm-beta-end').value = cfg.betaEndsAt ? ymd(cfg.betaEndsAt) : '';
-      app.adminConfigLoaded = true;
-    }
-    const members = await renderAdminBeta(a);
-    await renderAdminLottery(a, members);
-    await renderAdminStats(a, members);
-    const rows = await a.listCodes();
-    $('#adm-codes').innerHTML = rows.length ? rows.map((c) => {
-      const st = codeStatus(c);
-      const exp = c.type === 'beta'
-        ? `<input type="date" data-act="expiry" value="${c.expiresAt ? ymd(c.expiresAt) : ''}" aria-label="마감일" />`
-        : (c.expiresAt ? ymd(c.expiresAt) : '-');
-      return `<tr data-code="${esc(c.code)}" class="${st === 'ok' ? '' : 'dim'}"><td><b>${esc(codeLabel(c.code))}</b></td><td>${c.type === 'beta' ? '오픈베타' : '1회용'}</td>
-        <td>${c.uses || 0}/${c.maxUses ? c.maxUses : '∞'}</td><td>${exp}</td><td data-ugc>${esc(c.note || '')}</td><td>${STATUS_LABEL[st]}</td>
-        <td class="adm-acts"><button type="button" class="btn btn-ghost" data-act="code">코드 복사</button><button type="button" class="btn btn-ghost" data-act="copy">링크 복사</button><button type="button" class="btn btn-ghost" data-act="${c.off ? 'on' : 'off'}">${c.off ? '켜기' : '끄기'}</button><button type="button" class="btn btn-ghost btn-del" data-act="delete">삭제</button></td></tr>`;
-    }).join('') : '<tr><td colspan="7" class="muted">아직 만든 코드가 없습니다</td></tr>';
+    const [ready, cfg, d] = await Promise.all([
+      app.adminReady ?? a.membersInfo().then((m) => m.ready),
+      app.adminConfigLoaded ? null : a.getSiteConfig(),
+      adminData(force),
+    ]);
+    if (ready) app.adminReady = true;
+    $('#adm-members').textContent = ready ? '가입을 받고 있어요 · 코드 없이 누구나 가입하고 계속 무료' : '아직 가입을 받을 수 없습니다. 아래 버튼을 한 번 눌러 기존 가입자에게 번호를 매기고 가입을 여세요.';
+    $('#adm-init').classList.toggle('hidden', !!ready);
+    if (cfg) { $('#adm-sns').value = cfg.snsAccount || ''; app.adminConfigLoaded = true; }
+    renderAdminStats(d);
+    renderAdminFeedback(d.feedback);
+    const t = new Date(d.at);
+    $('#adm-updated').textContent = `${tr('불러온 때')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    if ($('#adm-legacy').open) renderAdminCodes();
   } catch (e) {
+    $('#adm-updated').textContent = '';
     $('#adm-error').textContent = `운영자 정보를 불러오지 못했습니다: ${e.message || e}`;
     $('#adm-error').classList.remove('hidden');
   }
@@ -2996,7 +2934,7 @@ function setupFeedback() {
     const err = $('#fb-error');
     err.classList.add('hidden');
     const u = app.account.current();
-    const entered = !u.feedbackAt && !u.until && app.account.memberState() === 'beta'; // 처음 보냄 = 추첨 응모
+    const entered = !FREE_FOREVER && !u.feedbackAt && !u.until && app.account.memberState() === 'beta'; // 처음 보냄 = 추첨 응모 (계속 무료가 된 뒤로는 추첨 없음)
     $('#fb-submit').disabled = true;
     try {
       await app.account.sendFeedback({ good: $('#fb-good').value, fix: $('#fb-fix').value });
@@ -3016,7 +2954,7 @@ async function openFeedback() {
   if (!app.account?.current()) { toast('개발자에게 보내려면 로그인하세요 (첫 화면에서 로그인)'); return; }
   close(els.panelSettings);
   await community.open();
-  const st = app.account.memberState(), end = app.site?.betaEndsAt;
+  const st = FREE_FOREVER ? 'kept' : app.account.memberState(), end = app.site?.betaEndsAt; // 계속 무료: 추첨·이용권 안내 없이
   $('#fb-intro').textContent = {
     beta: end ? `베타 기간(${shortDate(end)}까지)에 개선할 점이나 오류를 보내 주신 분 중 30명을 추첨해 3개월 이용권을 드려요. 좋았던 점, 고쳤으면 하는 점을 자유롭게 적어 주세요.`
       : '개선할 점이나 오류를 보내 주신 분 중 30명을 추첨해 3개월 이용권을 드려요. 좋았던 점, 고쳤으면 하는 점을 자유롭게 적어 주세요.',

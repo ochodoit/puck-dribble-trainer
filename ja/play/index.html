@@ -73,7 +73,7 @@
         <!-- 준비 안내와 시작 단추를 먼저: 무엇을 준비하나 → 카메라 켜기 → 가입 없이 → 영상 처리 → 카메라 없이 체험 -->
         <section class="ready" aria-labelledby="ready-h">
           <h2 id="ready-h" class="ready-h">カメラで練習スペースを映してください</h2>
-          <p class="ready-sub">スマホやノートパソコンを立てて、パックを動かす床を映してください。斜めからでも、スタンドで真上からでもOKです。</p>
+          <p class="ready-sub">スマホやノートパソコンを立てて床を映してください。斜めでも、スタンドで真上からでもOK。</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 달 챌린지·칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -90,13 +90,13 @@
           <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
           <div id="trial-start" class="trial-start">
             <button id="btn-mouse" class="btn btn-trial">カメラなしで体験</button>
-            <p class="trial-start-note">マウスか指でパックを動かしてみましょう · 記録は保存されません</p>
+            <p class="trial-start-note">マウスか指で試せます · 記録は残りません</p>
           </div>
         </section>
         <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
         <div id="remote-start" class="remote-start">
           <button id="btn-remote" class="btn btn-remote">別のスマホをカメラとしてつなぐ</button>
-          <p class="remote-start-note">この画面でゲームを見て、スマホで床を映します。2台が同じWi-Fiにつながっている必要があります。</p>
+          <p class="remote-start-note">スマホで床を映し、この画面で見ます。同じWi-Fiが必要です。</p>
         </div>
         <p id="splash-error" class="error hidden"></p>
         <div id="splash-diag" class="diag hidden">
@@ -113,7 +113,7 @@
           <p class="install-note">アイコンをタップすれば、アドレスを入力しなくてもすぐに開きます · 一度開いたあとは、インターネットがつながらなくても開きます</p>
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
-        <p class="start-note">ログインしないとゲストでスタートします（ランキングには載りません）</p>
+        <p class="start-note">ログインなしはゲスト（ランキング対象外）</p>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>

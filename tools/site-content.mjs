@@ -300,7 +300,7 @@ export const PAGES = [
       title: '7가지 하키 스틱핸들링 게임 — 무엇을 훈련하나 | 퍽 드리블 트레이너',
       description: '아케이드·퍽 피하기·와이드 드리블·8자 드리블·퀵 핸즈·반응 타겟·자유 연습. 7가지 게임이 키우는 스틱핸들링 기술을 소개합니다.',
       h1: '7가지 스틱핸들링 게임',
-      lead: '무엇부터 할지 고민된다면 바로 아래 ‘목표별로 고르기’를 보세요. 모든 게임은 카메라가 진짜 퍽(또는 공)을 따라가며 판정하고, 게임마다 키우는 기술이 다릅니다.',
+      lead: '무엇부터 할지 모르겠다면 아래 ‘목표별로 고르기’를 보세요. 게임마다 키우는 기술이 달라요.',
       pickTitle: '목표별로 고르기',
       pickGo: '바로 해 보기', // 줄 끝 네 번째 값(도전 링크 ?ch=)이 있으면 그 게임으로 바로
       pick: [
@@ -313,7 +313,7 @@ export const PAGES = [
       gamesTitle: '게임별 훈련 효과',
       skillsLabel: '키우는 기술',
       sections: [
-        ['기록과 랭킹', '아케이드·퍽 피하기·와이드 드리블·퀵 핸즈는 1·3·5분 중에 고릅니다(와이드 드리블·퀵 핸즈는 고른 시간씩 세 번 이어서). 정회원이 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체·국가·팀·연령대 랭킹에 오르고, 출석과 최근 기록은 내 정보에서 봅니다.'],
+        ['기록과 랭킹', '아케이드·퍽 피하기·와이드 드리블·퀵 핸즈는 1·3·5분 중에 골라요(와이드 드리블·퀵 핸즈는 세 번 이어서). 정회원이 끝까지 한 판의 최고 기록은 전체·국가·팀·연령대 랭킹에 올라요(자유 연습 제외).'],
       ],
     },
     en: {
@@ -321,7 +321,7 @@ export const PAGES = [
       title: '7 Stickhandling Games and What They Train | Puck Dribble Trainer',
       description: 'Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice: the stickhandling skill each of the 7 games trains.',
       h1: 'The 7 stickhandling games',
-      lead: 'Not sure where to start? See “Pick by goal” just below. In every game the camera follows your real puck (or ball), and each game trains a different skill.',
+      lead: 'Not sure where to start? See “Pick by goal” below. Each game trains a different skill.',
       pickTitle: 'Pick by goal',
       pickGo: 'Play it now',
       pick: [
@@ -334,7 +334,7 @@ export const PAGES = [
       gamesTitle: 'What each game trains',
       skillsLabel: 'Skills',
       sections: [
-        ['Scores and leaderboards', 'Arcade, Dodge, Wide Dribble and Quick Hands let you pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run three rounds of that time). When a member finishes a game (except Free Practice), their best score goes on the world, country, team and age-group leaderboards; attendance and recent scores are in My info.'],
+        ['Scores and leaderboards', 'Arcade, Dodge, Wide Dribble and Quick Hands: pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run it three times). A member’s best finished score goes on the world, country, team and age-group boards (not Free Practice).'],
       ],
     },
   },

@@ -1014,7 +1014,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#panel-result:not(.hidden)');
   await page.waitForSelector('#btn-trial-camera');
   const res = await page.evaluate(() => ({ rank: document.querySelector('#result-rank').textContent, share: document.querySelector('#result-share').classList.contains('hidden'), guest: document.querySelector('#result-guest').classList.contains('hidden') }));
-  const ok = note.includes('기록은 저장되지 않아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
+  const ok = note.includes('기록은 안 남아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
     && res.rank.includes('체험 기록은 저장되지 않아요') && res.share && res.guest && errors.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'} camera-free trial: anyone can start it, a finger moves the puck on a portrait board, the result offers the camera instead of saving or sharing (${JSON.stringify({ ...started, ...play, ...res, errors })})`);
   if (!ok) failed = true;

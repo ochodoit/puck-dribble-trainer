@@ -76,7 +76,7 @@ export function buildHub(h) {
     </section>`;
   };
   const columnCards = (lang, list) => list.length
-    ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
+    ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
   // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
@@ -198,7 +198,7 @@ export function buildHub(h) {
     <section class="h-reads" aria-labelledby="reads-h">
       <div class="h-in">
         <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><p>${esc(u.readsText)}</p><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
-        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.description)}</span></a></li>`).join('')}</ol>
+        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ol>
       </div>
     </section>
     <div class="h-in h-local-wrap" data-local-wrap hidden>

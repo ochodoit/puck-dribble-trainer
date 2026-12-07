@@ -1635,4 +1635,10 @@ export const EN = {
   '카메라 높이는 지금이 최소예요. 더 낮추지 마세요': "This camera height is the minimum. Don't go lower",
   '손으로 바꾼 값 쓰는 중: 퍽 {0#}': 'using hand-set values: puck {0}',
   '손으로 바꾼 값 쓰는 중: 퍽 {0#}, 스틱 {1#}': 'using hand-set values: puck {0}, stick {1}',
+  // ---------- itch.io 판 (src/edition.js) ----------
+  '랭킹과 무료 가입은 공식 사이트에서:': 'Leaderboards and free sign-up are on the main site:',
+  '랭킹, 커뮤니티': 'Leaderboards & community',
+  '공식 사이트에서 무료 가입': 'Free sign-up on the main site',
+  '최고 기록은 이 기기에만 저장돼요. 공식 사이트에서 무료로 가입하면 나라, 팀, 나이별 랭킹에 올라가요.': 'Your best scores are saved on this device only. Sign up free on the main site to join the leaderboards by country, team and age.',
+  '공식 사이트에서 랭킹 보기': 'See the leaderboards',
 };

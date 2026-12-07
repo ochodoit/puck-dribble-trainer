@@ -1,5 +1,7 @@
 .certs/
 node_modules/
+# itch.io 묶음 (tools/build-itch.mjs 가 만듦)
+dist/
 .DS_Store
 test/screenshot.png
 test/arcade-demo.png

@@ -35,6 +35,7 @@ import { VisionLog, qualitySummary, saveLog, loadLog, markReported, LOG_MIN_SEC 
 import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_KEY, REC_REASONS, REC_LIST_MAX, PLAYER_REC, keepPlayerClips, recMode, playerRecFrame, newPlayerRecState, growQuad } from './vision-rec.js';
 import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
 import { packClip, clipQ, clipOffer, previewFrame, playerClipFileName, needsGuardian } from './clip-report.js';
+import { ITCH, itchPage, siteUrl } from './edition.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -122,6 +123,7 @@ if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, gam
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
 
 function init() {
+  if (ITCH) setupItch(); // itch.io 판: 가입, 로그인, 랭킹, 커뮤니티를 숨기고 공식 사이트로 안내 (edition.js)
   initAnalytics(); // 방문·플레이 통계 (공식 주소에서만, 개인정보 없이)
   initInstall(); // 바로가기 만들기 버튼 + 오프라인 실행 (서비스 워커, 공식 주소에서만)
   initI18n();
@@ -132,7 +134,8 @@ function init() {
   bindUI();
   app.invite = readInvite();
   const accountReady = setupAuth();
-  if (readRankLink() === 'teams') accountReady.then(() => openRank(null, 'teams')).catch(() => {});
+  const rankLink = readRankLink(); // ?rank=teams (팀 순위), ?rank=players (선수 순위, itch.io 판의 랭킹 단추)
+  if (rankLink) accountReady.then(() => openRank(null, rankLink)).catch(() => {});
   app.communityStore = accountReady.then(() => createCommunityStore(app.account));
   setupCommunity();
   setupFeedback();
@@ -186,7 +189,7 @@ async function setupAuth() {
   $('#btn-settings-login').addEventListener('click', openLogin);
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
-  els.btnRank.addEventListener('click', () => openRank());
+  els.btnRank.addEventListener('click', () => (ITCH ? openSite('play/?rank=players') : openRank()));
   $$('#rank-view button').forEach((b) => b.addEventListener('click', () => { setRankView(b.dataset.rankView); (app.rankView === 'teams' ? renderTeamRank : renderRank)(); }));
   [els.rankMode, els.rankAge, els.rankScope, $('#rank-time'), $('#rank-variant'), $('#rank-level')].forEach((e) => e.addEventListener('change', () => renderRank()));
   // 운영자: 랭킹 기록 지우기 (욕설 같은 별명·이상한 기록을 첫 화면 1위판·랭킹에서 내림)
@@ -240,7 +243,7 @@ function pickLang(l) {
   if (app.started) { setLang(l); return; }
   if (l === getLang()) return;
   rememberLang(l);
-  location.assign(langUrl(l));
+  location.assign(ITCH ? itchPage(l) : langUrl(l)); // itch.io 판은 묶음 안의 그 언어 파일로
 }
 
 /** 처음 온 사람의 브라우저 언어가 이 페이지와 다르면 다른 언어 주소를 한 줄로 알려 준다 (직접 고른 적이 있으면 숨김) */
@@ -253,7 +256,7 @@ function showLangHint() {
   if (off) return;
   // 링크는 그 언어로 적는다 (data-ugc 라 번역하지 않음). 누르면 bindLangButtons 가 data-lang 을 읽어 옮겨 간다
   const a = hint.querySelector('a');
-  a.href = langUrl(nav);
+  a.href = ITCH ? itchPage(nav) : langUrl(nav);
   a.dataset.lang = nav;
   a.lang = nav;
   a.textContent = { ko: '한국어로 보기 →', en: 'English version →', ja: '日本語版はこちら →' }[nav];
@@ -528,7 +531,7 @@ function setRankView(view) {
   $('#rank-teams').classList.toggle('hidden', app.rankView !== 'teams');
 }
 
-/** 팀 순위 링크 ?rank=teams (첫 화면 '팀 순위 모두 보기', 코치가 팀에 보내는 링크). 읽고 나서 주소에서는 지운다 */
+/** 랭킹 링크 ?rank=teams (첫 화면 '팀 순위 모두 보기', 코치가 팀에 보내는 링크) 또는 ?rank=players (itch.io 판). 읽고 나서 주소에서는 지운다 */
 function readRankLink() {
   try {
     const u = new URL(location.href);
@@ -596,7 +599,7 @@ async function submitResult(result) {
   const u = app.account?.current();
   if (result.mode.id === 'free' || result.reason === 'manual' || app.versus) return;
   if (app.mouseMode) { renderTrialNotice(); return; }
-  if (!u) { renderGuestNotice(result); return; }
+  if (!u) { (ITCH ? renderItchNotice : renderGuestNotice)(result); return; }
   if (lapsedNow()) { renderGuestNotice(result, true); return; }
   try {
     const key = result.rankKey || result.mode.id;
@@ -657,6 +660,65 @@ function openJoin() {
   openLogin();
   setAuthTab('register');
   track('join_click', { from: 'result' });
+}
+
+// =============== itch.io 판 (손님 판, edition.js) ===============
+/**
+ * itch.io 판 준비: <html class="itch"> 로 가입, 로그인, 랭킹, 커뮤니티, 휴대폰 카메라 연결, 바로가기 칸을 숨기고 (style.css),
+ * 첫 화면의 '로그인 없이 = 게스트' 줄을 공식 사이트 안내로 바꾼다. 기록은 기기 내 저장소(firebase-config.js 가 null)에만
+ */
+function setupItch() {
+  document.documentElement.classList.add('itch');
+  const note = $('.start-note');
+  if (note) note.replaceChildren(document.createTextNode('랭킹과 무료 가입은 공식 사이트에서: '), siteLink('puck-trainer.com', ''));
+}
+
+/** 공식 사이트에서 지금 화면 언어의 주소 + itch.io 에서 왔다는 표시 (사이트 방문 통계에서 나눠 보려고) */
+function itchSiteUrl(section) {
+  const u = new URL(siteUrl(getLang(), section));
+  u.searchParams.set('utm_source', 'itch.io');
+  u.searchParams.set('utm_medium', 'game');
+  return u.href;
+}
+
+/** 공식 사이트(지금 화면 언어)로 가는 새 탭 링크 */
+function siteLink(text, section) {
+  const a = document.createElement('a');
+  a.href = itchSiteUrl(section); a.target = '_blank'; a.rel = 'noopener';
+  a.dataset.ugc = ''; // 주소 글자는 번역하지 않음
+  a.textContent = text;
+  return a;
+}
+
+/** 공식 사이트를 새 탭으로 (랭킹 단추 등) */
+function openSite(section) {
+  window.open(itchSiteUrl(section), '_blank', 'noopener');
+}
+
+/** 게임 고르기의 아홉째 칸: 커뮤니티 대신 공식 사이트 안내 (퍽으로 고르는 카드가 아니라 링크) */
+function itchSiteCell() {
+  const a = document.createElement('a');
+  a.className = 'mode-soon mode-site';
+  a.href = itchSiteUrl('play/?rank=players'); a.target = '_blank'; a.rel = 'noopener';
+  a.innerHTML = '<b>랭킹, 커뮤니티</b><small>공식 사이트에서 무료 가입</small>';
+  return a;
+}
+
+/** itch.io 판 결과 화면: 기록은 이 기기에만. 나라, 팀, 나이별 랭킹은 공식 사이트에서 무료 가입하면 */
+function renderItchNotice(result) {
+  const box = $('#result-guest');
+  if (app.lastResult !== result) return;
+  const p = document.createElement('p');
+  p.textContent = '최고 기록은 이 기기에만 저장돼요. 공식 사이트에서 무료로 가입하면 나라, 팀, 나이별 랭킹에 올라가요.';
+  const a = document.createElement('a');
+  a.className = 'btn btn-primary';
+  a.href = itchSiteUrl('play/?rank=players'); a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = '공식 사이트에서 랭킹 보기';
+  const row = document.createElement('div');
+  row.className = 'guest-dm';
+  row.append(a);
+  box.replaceChildren(p, row);
+  box.classList.remove('hidden');
 }
 
 // =============== 내 정보 ===============
@@ -1162,7 +1224,7 @@ function setupAdmin() {
   // 탭: 운영 · 노출 정보(검색·AI 노출 점검 기록, visibility.js) · 광고·소식(ops-ui.js) — 다른 탭은 그 탭을 열 때만 읽는다
   const vis = createVisibility($('#adm-tab-seo'), () => (isAdmin(app.account?.current()) ? app.account : null));
   let admTab = 'ops';
-  const ops = initOps({ $, esc, toast, app, isAdmin });
+  const ops = ITCH ? null : initOps({ $, esc, toast, app, isAdmin }); // itch.io 판에는 운영자가 없다 (광고 지역 목록 /areas.json 도 읽지 않음)
   const tabBtns = [...document.querySelectorAll('#adm-tabs [data-adm-tab]')];
   const showAdmTab = (tab) => {
     admTab = tab;
@@ -1171,7 +1233,7 @@ function setupAdmin() {
     $('#adm-tab-seo').classList.toggle('hidden', tab !== 'seo');
     $('#adm-tab-ads').classList.toggle('hidden', tab !== 'ads');
     if (tab === 'seo') vis.refresh();
-    if (tab === 'ads') ops.refresh();
+    if (tab === 'ads') ops?.refresh();
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   // 창을 열 때는 늘 새로 읽는다 (지금 상태를 보려고 여는 것 — 예전에도 열 때마다 읽었다). 바로 이어서 여는 회원 현황은 이 데이터를 다시 쓴다
@@ -3198,6 +3260,7 @@ async function renderShare(result) {
   const box = $('#result-share');
   box.classList.add('hidden'); box.innerHTML = '';
   if (result.versus || app.mouseMode || (result.reason !== 'time' && result.reason !== 'done')) return; // 체험 기록은 자랑·도전 기록에도 안 올림
+  if (ITCH) return; // itch.io 판에는 커뮤니티가 없다 (결과 화면의 공식 사이트 안내로)
   // 버튼 하나 또는 둘 (둘째: [라벨, 동작])
   const show = (html, btnLabel, onClick, second) => {
     box.innerHTML = `<div class="share-msg">${html}</div><div class="share-btns">${second ? `<button type="button" class="btn btn-ghost" id="btn-share-2">${second[0]}</button>` : ''}${btnLabel ? `<button type="button" class="btn" id="btn-share">${btnLabel}</button>` : ''}</div>`;
@@ -3321,6 +3384,7 @@ function renderModeList() {
   const CELLS = [0, 1, 2, 3, 'wait', 4, 5, 6, 'community'];
   CELLS.forEach((cell) => {
     if (cell === 'wait') { const w = document.createElement('div'); w.className = 'mode-wait'; w.innerHTML = '<i></i><span>퍽 대기</span>'; els.modeList.appendChild(w); return; }
+    if (cell === 'community' && ITCH) { els.modeList.appendChild(itchSiteCell()); return; }
     if (cell === 'community') {
       // 커뮤니티 (코스·기록 공유): 게임 카드와 구분되게 번호 없이 점선 테두리. 다른 카드처럼 퍽으로도 고를 수 있다
       const card = document.createElement('button');

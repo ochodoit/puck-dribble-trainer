@@ -641,6 +641,17 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .mode-community { border-style: dashed; }
 .mode-community .time { border-color: var(--red); color: var(--red); }
 .mode-community b { color: var(--red); }
+
+/* ---------- itch.io 판 (src/edition.js ITCH, <html class="itch">) ---------- */
+/* 손님 판: 가입, 로그인, 내 정보, 운영자, 휴대폰 카메라 연결(로그인 필요), 바로가기, 방문 통계 안내를 숨긴다. 랭킹은 공식 사이트로 */
+.itch #auth-card, .itch #invite-card, .itch #remote-start, .itch #install-card, .itch .analytics-note,
+.itch #btn-me, .itch #btn-settings-login, .itch #btn-settings-logout, .itch #btn-settings-admin, .itch #btn-result-report { display: none !important; }
+/* 게임 고르기의 아홉째 칸: 커뮤니티 대신 공식 사이트 링크 (커뮤니티 칸처럼 점선, 빨간 제목) */
+.mode-site { border-style: dashed; text-decoration: none; color: var(--ink-soft); }
+.mode-site b { font-size: 24px; }
+.mode-site small { font-size: 12.5px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
+/* 첫 화면의 공식 사이트 안내 줄 (setupItch): 언어 안내 링크처럼 빨간 글자 */
+.itch .start-note a { color: var(--red); font-weight: 600; text-underline-offset: 3px; }
 .modal-card.community { width: min(1140px, 100%); }
 .comm-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .comm-bar .comm-mode { width: auto; min-width: 150px; flex: 1 1 150px; max-width: 220px; padding: 8px 12px; font-size: 14px; }

@@ -4,6 +4,8 @@
 //  - 캔버스: theme.js 의 text()/pill() 이 tr() 을 거친다
 // 사용자가 쓴 글(별명·팀·커뮤니티 글)은 data-ugc 속성 아래에 두면 번역하지 않는다.
 
+import { ITCH, itchPage } from './edition.js';
+
 const KEY = 'puck-trainer.lang.v1';
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const ATTRS = ['placeholder', 'title', 'aria-label', 'data-label', 'alt'];
@@ -49,13 +51,15 @@ export const savedLang = () => { const s = readSaved(); return LANGS.includes(s)
 export function rememberLang(l) { if (LANGS.includes(l)) try { localStorage.setItem(KEY, l); } catch { /* 사생활 보호 모드 */ } }
 
 const here = typeof document !== 'undefined' ? globalThis.location : null;
-let lang = here ? pageLang(here.pathname) : detectLang(readSaved(), globalThis.navigator?.language);
+// itch.io 판은 주소가 itch.io 의 것이라 언어를 페이지의 <html lang> 으로 정한다 (index.html = en, ko.html = ko, ja.html = ja)
+const itchLang = () => { const l = globalThis.document?.documentElement?.lang; return LANGS.includes(l) ? l : 'en'; };
+let lang = here ? (ITCH ? itchLang() : pageLang(here.pathname)) : detectLang(readSaved(), globalThis.navigator?.language);
 /**
  * 예전에 다른 언어를 직접 골랐으면 그 언어 주소로 옮긴다 (게임 주소에서만. 검색 크롤러는 고른 기록이 없어 그대로)
  * true 면 main.js 가 앱을 시작하지 않는다
  */
-export const redirecting = !!(here && savedLang() && savedLang() !== lang && isPlayPath(here.pathname));
-if (redirecting) here.replace(langUrl(savedLang(), here));
+export const redirecting = !!(here && savedLang() && savedLang() !== lang && (ITCH || isPlayPath(here.pathname)));
+if (redirecting) here.replace(ITCH ? itchPage(savedLang()) + here.search + here.hash : langUrl(savedLang(), here));
 // 이 페이지 언어의 사전 (받지 못하면 한국어 원문 그대로 — 화면이 멈추지는 않게)
 else await loadLang(lang).catch(() => {});
 

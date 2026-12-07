@@ -24,8 +24,17 @@ const UTM = 'utm_source=itch.io&utm_medium=game';
 // 게임 화면 원본 -> 묶음 안의 파일 이름
 const PAGES = [['en/play/index.html', 'index.html'], ['play/index.html', 'ko.html'], ['ja/play/index.html', 'ja.html']];
 const ITCH_PAGES = { en: 'index.html', ko: 'ko.html', ja: 'ja.html' }; // src/edition.js 의 ITCH_PAGES 와 같게
-// 게임 화면이 쓰는 파일 (src 폴더는 통째로)
-const FILES = ['style.css', 'favicon.ico', 'icons/hero-art.png', 'icons/hero-art.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon.svg'];
+// 게임 화면이 쓰는 파일 (src 폴더는 통째로). hero-art 는 결과 공유 카드(src/share-card.js)가 쓴다
+const FILES = ['style.css', 'favicon.ico', 'icons/itch-art.png', 'icons/itch-art.webp', 'icons/hero-art.png', 'icons/hero-art.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon.svg'];
+// 첫 화면 그림: itch.io 판만 게임 느낌 그림(icons/itch-art, 2026-12-07 ChatGPT 로 그림)으로 바꾸고 크게.
+// 공식 사이트는 icons/hero-art 와 style.css 그대로 (아래 ITCH_CSS 는 묶음 안의 style.css 에만 덧붙인다)
+const ART = { w: 720, h: 409 };
+const ITCH_CSS = `
+/* itch.io 판만 (tools/build-itch.mjs 가 덧붙임): 첫 화면 게임 그림을 크게. 좁은 화면에서는 로고 위로 (옆에 두면 로고가 두 줄로 깨진다) */
+.itch .hero-art { width: clamp(128px, 32vw, 236px); }
+@media (max-width: 600px) { .itch .splash-brand { flex-direction: column; gap: 4px; text-align: center; } .itch .hero-art { width: min(66vw, 252px); } }
+@media (max-height: 520px) and (orientation: landscape) { .itch .splash-brand { flex-direction: row; text-align: left; } .itch .hero-art { width: 112px; } }
+`;
 // itch.io 의 HTML 게임 한도: 파일 1,000개, 풀었을 때 200MB (https://itch.io/docs/creators/html5)
 const MAX_FILES = 1000, MAX_BYTES = 200 * 1024 * 1024;
 
@@ -49,6 +58,12 @@ export function itchHtml(html) {
   });
   // 바로가기(설치)와 오프라인 실행은 공식 사이트에서만 (src/install.js) → 앱 정보 파일 링크도 뺀다
   h = h.replace(/[ \t]*<link rel="manifest" href="manifest\.webmanifest" \/>\n/, '');
+  // 첫 화면 그림을 itch.io 판 그림으로. 처음 그릴 때부터 itch.io 판 모양이 되게 .itch 도 미리 (main.js setupItch 도 붙인다)
+  must(/<source srcset="icons\/hero-art\.webp" type="image\/webp" \/>/, '첫 화면 그림(hero-art.webp)');
+  must(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, '첫 화면 그림(hero-art.png)');
+  h = h.replace('<source srcset="icons/hero-art.webp" type="image/webp" />', '<source srcset="icons/itch-art.webp" type="image/webp" />')
+    .replace(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, `<img class="hero-art" src="icons/itch-art.png" width="${ART.w}" height="${ART.h}"`)
+    .replace(/<html lang="(ko|en|ja)">/, '<html lang="$1" class="itch">');
   // 언어 안내 링크(data-lang)는 묶음 안의 그 언어 파일로 (누르면 main.js pickLang 이 옮겨 간다)
   h = h.replace(/<a href="[^"]*" data-lang="(ko|en|ja)"/g, (m, l) => `<a href="${ITCH_PAGES[l]}" data-lang="${l}"`);
   // /로 시작하는 링크(사이트 안내 페이지)와 운영자 도구(clip/)는 공식 사이트로, 새 탭에서
@@ -150,7 +165,12 @@ export async function checkBundle(dir = OUT) {
 export async function buildItch() {
   await rm(OUT, { recursive: true, force: true });
   for (const [src, dest] of PAGES) await put(dest, itchHtml(await readFile(join(ROOT, src), 'utf8')));
-  for (const f of FILES) await put(f, await readFile(join(ROOT, f)));
+  const art = await readFile(join(ROOT, 'icons/itch-art.png'));
+  if (art.readUInt32BE(16) !== ART.w || art.readUInt32BE(20) !== ART.h) throw new Error(`icons/itch-art.png 크기가 ${ART.w}×${ART.h} 가 아닙니다 (ART 를 고칠 것)`);
+  for (const f of FILES) {
+    const data = await readFile(join(ROOT, f));
+    await put(f, f === 'style.css' ? Buffer.concat([data, Buffer.from(ITCH_CSS)]) : data);
+  }
   for (const f of await listFiles(join(ROOT, 'src'))) {
     let data = await readFile(join(ROOT, 'src', ...f.split('/')));
     if (f === 'edition.js') {

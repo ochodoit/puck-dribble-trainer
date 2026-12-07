@@ -40,6 +40,11 @@ ok(!/\b(?:href|src)="\//.test(en), '/로 시작하는 주소가 남지 않음');
 ok(/<a href="https:\/\/puck-trainer\.com\/en\/faq\/\?utm_source=itch\.io&utm_medium=game" target="_blank" rel="noopener">/.test(en), '안내 페이지 링크는 공식 사이트 새 탭 + 유입 표시');
 ok(/<a href="ko\.html" data-lang="ko"/.test(en), '언어 안내 링크는 묶음 안의 파일로');
 ok(!/manifest\.webmanifest/.test(en), '앱 정보 파일(manifest) 링크를 뺌');
+ok(/<source srcset="icons\/itch-art\.webp"/.test(en) && /<img class="hero-art" src="icons\/itch-art\.png" width="720" height="409"/.test(en) && !/hero-art\.(webp|png)/.test(en), '첫 화면 그림은 itch.io 판 그림(icons/itch-art)으로');
+ok(/<html lang="en" class="itch">/.test(en), '처음 그릴 때부터 itch.io 판 모양(.itch)');
+const sitePlay = await readFile(join(ROOT, 'play/index.html'), 'utf8');
+const siteCss = await readFile(join(ROOT, 'style.css'), 'utf8');
+ok(/icons\/hero-art\.webp/.test(sitePlay) && !/itch-art/.test(sitePlay) && !/\.itch \.hero-art/.test(siteCss), '공식 사이트는 원래 그림(hero-art)과 style.css 그대로');
 
 // 5) zip 만들기: 직접 풀어서 이름, 내용, CRC 가 같은지 (itch.io 가 푸는 표준 형식)
 function unzip(buf) {
@@ -72,6 +77,7 @@ ok(problems.length === 0, `묶음 검사 (파일 ${files}개)${problems.length ?
 const entries = unzip(await readFile(zip));
 ok(entries.has('index.html') && entries.has('ko.html') && entries.has('ja.html') && entries.has('src/main.js'), 'zip 맨 위에 index.html (itch.io 가 여는 파일)');
 ok(/^export const ITCH = true;$/m.test(entries.get('src/edition.js').toString()), 'zip 안의 edition.js 는 ITCH = true');
+ok(entries.has('icons/itch-art.webp') && entries.has('icons/itch-art.png') && /\.itch \.hero-art/.test(entries.get('style.css').toString()), 'zip 에 itch.io 판 그림과 그림 크기 규칙');
 ok(!/apiKey/.test(entries.get('src/firebase-config.js').toString()), 'zip 안에 온라인 저장소 설정 없음');
 ok([...entries.keys()].every((n) => !/firebase-adminsdk|service-?account|\.env|puck-clip-|오류모음/i.test(n)), 'zip 에 비밀 파일이나 녹화 장면 없음');
 

@@ -1454,8 +1454,10 @@ function bindUI() {
   // 시작 준비 2/3·3/3 막대의 버튼
   $('#setup-back').addEventListener('click', () => beginAreaSetup());
   $('#setup-repuck').addEventListener('click', () => beginPuckSetup());
-  // 스틱 날을 원에 두어도 안 잡힐 때: 화면에서 테이프를 눌러 지정 (원 자동 지정은 잠시 멈췄다가, 지정을 못 하면 다시)
-  $('#setup-touch').addEventListener('click', () => { quietCalibReset(); beginCalibration('stick'); });
+  // 퍽이나 스틱 날을 원에 두어도 안 잡힐 때: 화면에서 그 물체를 눌러 지정 (원 자동 지정은 잠시 멈췄다가, 지정을 못 하면 다시)
+  $('#setup-touch').addEventListener('click', () => { quietCalibReset(); $('#setup-help').textContent = ''; beginCalibration(app.setup === 'stick' ? 'stick' : 'puck'); });
+  // 오래 못 잡을 때 나오는 '나중에 하기': Esc 와 같다 (퍽은 건너뛰고 게임 고르기로, 스틱은 건너뛰고 끝. 무엇이 달라지는지는 토스트로 알린다)
+  $('#setup-later').addEventListener('click', () => cancelAutoCalibration());
   $('#test-repuck').addEventListener('click', () => beginPuckSetup());
   $('#test-restick').addEventListener('click', () => beginStickSetup());
   $('#test-area').addEventListener('click', () => beginAreaSetup());
@@ -1859,6 +1861,7 @@ function setSetup(step) {
   // 2/3·3/3 에는 게임 화면 위에 인식 칠하기 (setupOverlay) — 그 색 설명
   $('#sep-legend').classList.toggle('hidden', !(step === 'puck' || step === 'stick' || step === 'test') || !!app.mouseMode);
   if (step === 'puck' || step === 'stick') paintSetupBar();
+  armSetupHelp();
   if (step !== 'test') app.test = null;
   els.toast.classList.add('hidden'); // 안내는 위 막대가 맡는다 (토스트와 겹치지 않게)
 }
@@ -1897,9 +1900,41 @@ function paintSetupBar() {
   $('#setup-hint').textContent = stick ? '스틱 날(테이프)을 가운데 원에 3초' : '퍽을 가운데 원에 3초';
   $('#setup-back').classList.toggle('hidden', stick);
   $('#setup-repuck').classList.toggle('hidden', !stick);
-  $('#setup-touch').classList.toggle('hidden', !stick);
   $('#setup-skip').textContent = stick ? '등록된 스틱 쓰기' : '등록된 퍽 쓰기';
   $('#setup-skip').classList.toggle('hidden', !(stick ? !!settings.stickModel : settings.puckModel.area > 0));
+}
+
+/**
+ * 2/3 에서 원에 두어도 한참 못 잡으면(조명, 바닥과 비슷한 색) 막대 아래에 도움말 줄을 띄우고 '나중에 하기'를 보인다.
+ * 예전에는 화면에 빠져나갈 단추가 없어 Esc 가 없는 아이패드와 휴대폰에서 2/3 에 갇혔다.
+ * 화면 터치로 지정하는 중이면 끝날 때까지, 원 안에서 1초 넘게 세는 중이면(곧 등록될 듯) 두 번까지만 3초씩 더 기다린다.
+ * 잡혔다 놓쳤다를 되풀이하는 퍽(조명, 바닥 색)이 바로 도움이 필요한 경우라, 짧게 잡힌 것으로는 미루지 않는다
+ */
+const SETUP_HELP_MS = 12000;
+let setupHelpTimer = 0;
+function armSetupHelp() {
+  clearTimeout(setupHelpTimer);
+  app.setupHelp = false;
+  $('#setup-help').textContent = '';
+  $('#setup-later').classList.add('hidden');
+  const step = app.setup;
+  if (step !== 'puck' && step !== 'stick') return;
+  let extra = 0;
+  const check = () => {
+    if (app.setup !== step) return;
+    if (app.calibTarget || (app.calib.hold >= 1 && extra++ < 2)) { setupHelpTimer = setTimeout(check, 3000); return; }
+    showSetupHelp();
+  };
+  setupHelpTimer = setTimeout(check, app.setupHelpMs || SETUP_HELP_MS); // app.setupHelpMs: 테스트가 기다림을 줄일 때만
+}
+function showSetupHelp() {
+  const stick = app.setup === 'stick';
+  app.setupHelp = true;
+  $('#setup-help').textContent = stick
+    ? '스틱 날이 잘 안 잡히나요? 테이프 감은 날을 원 한가운데에 눕혀 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 테이프를 손가락으로 누르세요.'
+    : '퍽이 잘 안 잡히나요? 불을 더 밝게 켜고 퍽을 원 한가운데에 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 퍽을 손가락으로 누르세요.';
+  // 등록된 퍽(스틱)이 있으면 '등록된 퍽 쓰기'가 이미 빠져나가는 길이다
+  $('#setup-later').classList.toggle('hidden', !$('#setup-skip').classList.contains('hidden'));
 }
 
 // 3/3 움직여 보기: 바닥 네 모서리 근처의 표적에 퍽을 가져가 끝까지 잘 잡히는지 확인
@@ -3561,8 +3596,9 @@ function endPick() {
   app.calibTarget = null;
   els.tapHint.classList.add('hidden');
   els.view.classList.remove('calibrating');
-  // 시작 준비 2/3 스틱 단계에서 '터치로 지정'을 마치면(지정했든 못 했든) 원 자동 지정으로 돌아간다 — 지정했으면 부르는 쪽이 3/3 으로 넘긴다
-  if (app.setup === 'stick') { beginAutoCalibration('stick'); return; }
+  // 시작 준비 2/3 에서 '터치로 지정'을 마치면(지정했든 못 했든) 원 자동 지정으로 돌아간다. 지정했으면 부르는 쪽이 다음 단계로 넘긴다.
+  // 도움말을 이미 봤으면 다시 띄운다 (터치하는 동안만 치워 두었다)
+  if (app.setup === 'puck' || app.setup === 'stick') { beginAutoCalibration(app.setup); if (app.setupHelp) showSetupHelp(); return; }
   backToModeAfterCalib(); // 결과 안내(토스트)는 부르는 쪽이 이 뒤에 띄운다
 }
 
@@ -3606,6 +3642,7 @@ function onViewTap(e) {
   if (!sample.snapped) model.need = Math.round((target === 'puck' ? settings.puckTol : settings.stickTol) / 1.2);
   const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
   persist(); refreshCalibUI();
+  if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
   if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
   if (warnColorClash() || warnTune(tuned, target)) return;
   toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);

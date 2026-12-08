@@ -137,6 +137,15 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; font-variation-setti
 .area-bar .area-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
 .area-bar .btn { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 .area-bar .btn-ghost { background: rgba(244, 241, 234, 0.94); border-color: var(--ink); }
+/* 2/3 등록이 오래 안 될 때 도움말 (비어 있으면 안 보임). 화면 읽기 프로그램에는 role=status 로 알린다 */
+.area-bar .setup-help { flex: 0 1 100%; max-width: min(34em, 100%); margin: 2px 0 0; padding: 10px 16px; background: var(--paper); color: var(--ink);
+  border: var(--line) solid var(--ink); border-radius: 14px; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.area-bar .setup-help:empty { display: none; }
+.area-bar .bar-break { flex-basis: 100%; height: 0; } /* 도움말을 넓은 화면에서도 단추 줄 아래로 */
+.area-bar .bar-break:has(+ .setup-help:empty) { display: none; }
+/* 키가 낮은 가로 화면(휴대폰 가로, TV 미러링): 가운데 두면 등록 원을 가리므로 왼쪽에 좁게 */
+@media (max-height: 500px) and (orientation: landscape) { .area-bar .setup-help { max-width: min(40%, 19em); margin-right: auto; } }
+#setup-later { min-height: 44px; }
 /* 시작 준비·영역 편집 중: HUD·아래 버튼·인식 칩을 걷어 카메라 화면을 넓게 */
 #app.setting-up .hud, #app.setting-up .controls, #app.setting-up .status,
 #app.area-editing .hud, #app.area-editing .controls, #app.area-editing .status { display: none; }

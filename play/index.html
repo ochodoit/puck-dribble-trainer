@@ -289,16 +289,20 @@
           <button id="area-done" class="btn btn-primary">완료</button>
         </div>
       </div>
-      <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게). 건너뛰기 단추는 없다 -->
+      <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
+           처음에는 건너뛰기 단추가 없다. 원에서 오래 못 잡으면 도움말 줄(#setup-help)과 '나중에 하기'가 나온다 (아이패드처럼 Esc 가 없는 기기도 빠져나가게) -->
       <div id="setup-bar" class="area-bar hidden">
         <b id="setup-title" class="setup-step">2 / 3 퍽 등록</b>
         <span id="setup-hint" class="area-hint">퍽을 가운데 원에 3초</span>
         <div class="area-actions">
           <button id="setup-back" class="btn btn-ghost">영역 다시</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">퍽 다시</button>
-          <button id="setup-touch" class="btn btn-ghost hidden">터치로 지정</button>
+          <button id="setup-touch" class="btn btn-ghost">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
+          <button id="setup-later" class="btn btn-ghost hidden">나중에 하기</button>
         </div>
+        <span class="bar-break"></span>
+        <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
       </div>
       <div id="test-bar" class="area-bar hidden">
         <b class="setup-step">3 / 3 움직여 보기</b>

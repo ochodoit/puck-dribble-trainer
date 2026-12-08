@@ -1460,6 +1460,56 @@ const skipSetup = async (page, touch = false) => {
   await context.close();
 }
 
+// ---- 9-1) 키보드 없는 아이패드: 2/3 에서 퍽이 안 잡혀도 화면 단추로 빠져나간다 (터치로 지정, 도움말, 나중에 하기) ----
+{
+  const context = await newCtx({ viewport: { width: 1024, height: 768 }, permissions: ['camera'], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const ok = (cond, name, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed = true; };
+  const shown = () => page.evaluate(() => ({ btns: [...document.querySelectorAll('#setup-bar button')].filter((b) => b.offsetParent !== null).map((b) => b.id).join(','),
+    help: document.querySelector('#setup-help').textContent, setup: window.__puckTrainer.app.setup, pick: window.__puckTrainer.app.calibTarget,
+    tap: document.querySelector('#tap-hint, .tap-hint')?.classList.contains('hidden') === false ? document.querySelector('#tap-hint, .tap-hint').textContent : '' }));
+  const tapView = async () => { const vb = await (await page.$('#view')).boundingBox(); await page.mouse.click(vb.x + vb.width * 0.5, vb.y + vb.height * 0.6); await page.waitForTimeout(150); };
+  await page.goto(`${base}/play/index.html`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.tap('#auth-guest');
+  await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
+  await page.evaluate(() => { window.__puckTrainer.app.setupHelpMs = 400; });
+  await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
+  const p0 = await shown();
+  await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
+  const p1 = await shown();
+  const later = await page.evaluate(() => { const b = document.querySelector('#setup-later'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
+  ok(p0.btns === 'setup-back,setup-touch' && p0.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
+    'puck step without a registered puck: "tap to set" from the start; after a while a help line and "do it later" appear (no keyboard needed)', JSON.stringify({ p0, p1, later }));
+  // 터치로 지정: 퍽을 누르게 하고, 못 잡으면 원으로 돌아와 도움말을 다시 보인다. 잡으면 스틱 등록으로
+  await page.tap('#setup-touch');
+  const p2 = await shown();
+  await page.evaluate(() => { window.__puckTrainer.vision.sampleObject = () => null; });
+  await tapView();
+  const p3 = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, manual: window.__puckTrainer.app.calib.manual, target: window.__puckTrainer.app.calib.target, help: document.querySelector('#setup-help').textContent }));
+  await page.tap('#setup-touch');
+  await page.evaluate(() => { window.__puckTrainer.vision.sampleObject = () => ({ r: 20, g: 24, b: 39, area: 60, snapped: true, cx: 60, cy: 40, need: 20, dist: 140 }); });
+  await tapView();
+  await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
+  const p4 = await page.evaluate(() => ({ puck: window.__puckTrainer.settings.puckModel, ...{ help: document.querySelector('#setup-help').textContent, title: document.querySelector('#setup-title').textContent } }));
+  ok(p2.pick === 'puck' && p2.help === '' && /퍽을 터치/.test(p2.tap) && p3.setup === 'puck' && p3.manual && p3.target === 'puck' && /^퍽이 잘/.test(p3.help)
+    && p4.puck.r === 20 && p4.puck.area > 0 && p4.title === '2 / 3 스틱 등록' && p4.help === '',
+    'puck step "tap to set": a missed tap goes back to the circle with the help line; a hit registers the puck and moves on to the stick', JSON.stringify({ p2, p3, p4 }));
+  // 스틱도 못 잡으면 같은 도움말과 '나중에 하기' -> 준비를 마치고 게임 고르기 창, 무엇이 달라지는지 알림
+  await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
+  const s1 = await shown();
+  await page.tap('#setup-later');
+  await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
+  const s2 = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, toast: document.querySelector('#toast').textContent, help: document.querySelector('#setup-help').textContent }));
+  ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later' && s2.setup === null && /스틱 등록을 건너뛰었어요/.test(s2.toast) && s2.help === '',
+    'stick step: the same help appears; "do it later" ends setup, opens the game list and says what skipping means', JSON.stringify({ s1, s2 }));
+  ok(errors.length === 0, 'setup escape on a tablet: no console errors', errors.join(' | '));
+  await context.close();
+}
+
 // ---- 8) 바로가기 만들기 + 오프라인 실행 (src/install.js, sw.js) ----
 {
   const { installKind, swAllowed, isMobileUa } = await import('../src/install.js');

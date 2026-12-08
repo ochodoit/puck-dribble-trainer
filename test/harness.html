@@ -3265,7 +3265,7 @@
       check('TR10 /play/ ranking window (ko/en/ja) has Players and Teams-this-month views; the team table has no nickname column; ?rank=teams opens it',
         plays.every((d, i) => [...d.querySelectorAll('#rank-view [data-rank-view]')].map((b) => b.dataset.rankView).join(',') === 'players,teams' && d.querySelector('#rank-teams.hidden #rank-team-body')
           && [...d.querySelectorAll('#rank-teams th')].map((th) => th.textContent).join('|') === heads[i])
-        && /searchParams\.get\('rank'\)/.test(mainSrc) && /openRank\(null, 'teams'\)/.test(mainSrc),
+        && /searchParams\.get\('rank'\)/.test(mainSrc) && /v === 'teams' \? 'teams'/.test(mainSrc) && /openRank\(null, rankLink\)/.test(mainSrc),
         plays.map((d) => [...d.querySelectorAll('#rank-teams th')].map((th) => th.textContent).join('|')));
     }
 

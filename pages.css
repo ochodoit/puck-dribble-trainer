@@ -90,9 +90,12 @@ b { font-weight: 700; }
 .table-wrap { overflow-x: auto; margin: 12px 0 6px; border: 1.5px solid var(--ink); border-radius: 14px; background: rgba(255, 255, 255, 0.35); }
 .table-wrap table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; }
 .table-wrap caption { caption-side: bottom; text-align: left; font-size: 12.5px; color: var(--ink-soft); padding: 8px 12px 10px; }
-.table-wrap th, .table-wrap td { text-align: left; vertical-align: top; padding: 9px 12px; border-top: 1px solid rgba(22, 22, 22, 0.18); word-break: keep-all; }
+/* 표 안에서는 body 의 overflow-wrap: anywhere 를 끈다: 그대로 두면 칸의 최소 너비가 글자 하나가 되어, 넓은 화면에서 칸이 눌리고 '$2,58 / 3'처럼 글자 중간에서 끊긴다 */
+.table-wrap th, .table-wrap td { text-align: left; vertical-align: top; padding: 9px 12px; border-top: 1px solid rgba(22, 22, 22, 0.18); word-break: keep-all; overflow-wrap: break-word; }
 .table-wrap thead th { border-top: 0; font-size: 13px; font-weight: 700; background: rgba(22, 22, 22, 0.05); }
-.table-wrap tbody th { font-weight: 700; white-space: nowrap; }
+/* 행 제목은 줄바꿈 허용 (예전 nowrap 은 긴 영어 제목이 표 너비를 다 차지해 다른 칸을 눌렀다). 짧은 금액 칸만 한 줄로 */
+.table-wrap tbody th { font-weight: 700; min-width: 6.5em; }
+.table-wrap td.money { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* 좁은 화면: 옆으로 밀지 않고 줄마다 카드로 쌓는다. 칸 앞에 머리글(data-label) */
 @media (max-width: 640px) {
   .table-wrap { overflow: visible; border: 0; background: none; }
@@ -102,6 +105,7 @@ b { font-weight: 700; }
   .table-wrap tr { border: 1.5px solid var(--ink); border-radius: 14px; background: rgba(255, 255, 255, 0.35); margin: 0 0 10px; padding: 4px 0 6px; }
   .table-wrap tbody th { border-top: 0; font-size: 16px; padding: 10px 14px 4px; white-space: normal; }
   .table-wrap td { border-top: 0; padding: 3px 14px; display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
+  .table-wrap td.money { white-space: normal; }
   .table-wrap td::before { content: attr(data-label); font-size: 12.5px; font-weight: 700; color: var(--ink-soft); padding-top: 1px; }
   .table-wrap caption { display: block; order: 2; padding: 0 2px 8px; }
 }

@@ -38,6 +38,8 @@ const unesc = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').repla
 /** 글 안의 **굵게**, [글자](주소) */
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
 const plain = (s) => String(s).replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+/** 표의 짧은 금액 칸인가: 숫자와 통화 표시가 있고 20자 이하 (긴 설명 속 금액은 보통 줄바꿈) */
+const isMoney = (s) => { const t = plain(s); return t.length <= 20 && /\d/.test(t) && /[$€£¥]|원|円|USD|CAD/.test(t); };
 
 /** 언어별 경로: ko '/', '/guide/' · en '/en/', '/en/guide/' · ja '/ja/', '/ja/guide/' */
 export const pathOf = (lang, slug = '') => (lang === 'ko' ? '/' : `/${lang}/`) + (slug ? `${slug}/` : '');
@@ -205,7 +207,8 @@ function block(b) {
   if (tag === 'table') {
     const { caption, head, rows } = items;
     // 칸마다 data-label(머리글): 좁은 화면에서는 줄마다 카드로 쌓고 칸 앞에 머리글을 붙여 읽는다 (pages.css)
-    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${rowId(r[0])}>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td data-label="${esc(plain(head[i]))}">${md(x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    // 짧은 금액 칸(예: '$2,583 USD', '1인 15만 원')은 class="money": 넓은 표에서 금액이 두 줄로 갈라져 잘못 읽히지 않게 한 줄로
+    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${rowId(r[0])}>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td${isMoney(x) ? ' class="money"' : ''} data-label="${esc(plain(head[i]))}">${md(x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   if (tag === 'h3') return `<h3>${md(items)}</h3>`;
   if (tag === 'tip') return `<p class="tip">${md(items)}</p>`;

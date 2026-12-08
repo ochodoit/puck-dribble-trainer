@@ -99,7 +99,6 @@ export const COLUMNS = [
       ['福島県アイスホッケー連盟「練習動画」', 'https://fihf.sakura.ne.jp/training_videos.html'],
     ],
     game: 'arcade',
-    cta: 'アーケードで顔を上げたハンドリングを試す',
   },
 
   {
@@ -196,7 +195,6 @@ export const COLUMNS = [
       ['USA Hockey「5 Stickhandling Drills to Step Up Your Game」', 'https://usahockey.com/news_article/show/434179'],
     ],
     game: 'wide',
-    cta: 'ワイドドリブルでスティックの扱いやすさを確かめる',
   },
 
   {
@@ -293,7 +291,6 @@ export const COLUMNS = [
       ['USA Hockey ADM「12U at Home: Stickhandling, Bodyweight Exercises & More」', 'https://www.admkids.com/news_article/show/1099650'],
     ],
     game: 'figure8',
-    cta: '8の字ドリブルで陸トレの記録をつける',
   },
 
   {
@@ -433,7 +430,6 @@ export const COLUMNS = [
       ['日本アイスホッケー連盟「第20回全日本少年アイスホッケー大会（中学生・男子の部）開催要項」', 'https://www.jihf.or.jp/faceoffadmin/img/meet832_5.pdf'],
     ],
     game: 'free',
-    cta: 'フリー練習で自分のコースを作ってタイムを測る',
   },
 
   {
@@ -545,7 +541,6 @@ export const COLUMNS = [
       ['文部科学省 教育委員会月報 2026年2月号「部活動の地域展開等の全国的な実施に向けて」', 'https://www.mext.go.jp/content/20260209-mxt_syoto01-000047272_03.pdf'],
     ],
     game: 'quick',
-    cta: 'クイックハンズで家でできる練習を試す',
   },
 
   {
@@ -668,6 +663,5 @@ export const COLUMNS = [
       ['Ice Warehouse「How to Size a Goalie Leg Pad」', 'https://www.icewarehouse.com/lc/goalie-gear/how-to-size-a-goalie-leg-pad.html'],
     ],
     game: 'reaction',
-    cta: 'リアクションターゲットで新しいスティックに慣れる',
   },
 ];

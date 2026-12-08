@@ -22,7 +22,7 @@ const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icon
 const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 /** 머리 메뉴의 칼럼·게임 이름 */
 const COLUMNS_NAV = { ko: '칼럼', en: 'Articles', ja: 'コラム' }; // 영어: 사용 가이드(Setup guide)와 헷갈리지 않게
-const PLAY_NAV = { ko: '게임 시작', en: 'Play', ja: 'ゲーム' }; // ko: 옆 '7가지 게임'(소개 페이지)과 구별되게 실행은 '게임 시작' (2026-12-06 리뷰)
+const PLAY_NAV = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // 용어집(docs/glossary.md): 게임을 여는 링크는 모두 이 이름. 옆 '7가지 게임'(소개 페이지)과도 구별된다
 /** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
 const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
 /** 가격 표시 통화 (무료라 0 이지만 검색엔진이 지역에 맞게 읽도록) */

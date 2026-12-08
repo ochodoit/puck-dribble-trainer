@@ -154,7 +154,7 @@ export function initCommunity(host) {
     note.innerHTML = `<span>${store.kind === 'firebase'
       ? '온라인 커뮤니티: 모든 기기의 글과 기록이 함께 보입니다.'
       : '아직 온라인 연결 전이라 글과 기록은 이 기기에만 저장됩니다. 이 기기를 함께 쓰는 선수들끼리 볼 수 있어요.'}</span>${
-      u ? '' : ' <span>글쓰기와 기록 등록은 로그인 후 가능합니다 (첫 화면에서 로그인).</span>'}`;
+      u ? '' : ' <span>글쓰기와 기록 등록은 로그인 후 가능합니다 (시작 화면에서 로그인).</span>'}`;
     paintBar();
     try {
       state.posts = await store.list({ type: state.filter, mode: state.mode, level: state.level, age: state.age, sort: state.sort });
@@ -224,7 +224,7 @@ export function initCommunity(host) {
 
   /** 글쓰기 열기. preset: { type, title, ref, course, result } (없으면 현재 코스/최근 결과로) */
   function compose(preset = {}) {
-    if (!host.getUser()) { host.toast('글을 쓰려면 로그인하세요 (첫 화면에서 로그인)'); return false; }
+    if (!host.getUser()) { host.toast('글을 쓰려면 로그인하세요 (시작 화면에서 로그인)'); return false; }
     const why = host.blocked?.();
     if (why) { host.toast(why); return false; }
     const base = host.shareDraft();
@@ -286,7 +286,7 @@ export function initCommunity(host) {
         host.onPractice(origin && origin.course ? origin : post);
       } else if (btn.dataset.act === 'mode') host.onChallengeMode(post);
       else if (btn.dataset.act === 'cheer') {
-        if (!u) { host.toast('응원하려면 로그인하세요 (첫 화면에서 로그인)'); return; }
+        if (!u) { host.toast('응원하려면 로그인하세요 (시작 화면에서 로그인)'); return; }
         const why = host.blocked?.();
         if (why) { host.toast(why); return; }
         await store.cheer(u, id);

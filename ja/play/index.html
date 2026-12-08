@@ -89,7 +89,7 @@
           </details>
           <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
           <div id="trial-start" class="trial-start">
-            <button id="btn-mouse" class="btn btn-trial">カメラなしで体験</button>
+            <button id="btn-mouse" class="btn btn-trial">カメラなしで体験する</button>
             <p class="trial-start-note">マウスか指で試せます。記録は残りません</p>
           </div>
         </section>
@@ -113,7 +113,7 @@
           <p class="install-note">アイコンをタップすれば、アドレスを入力しなくてもすぐに開きます。一度開いたあとは、インターネットがつながらなくても開きます</p>
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
-        <p class="start-note">ログインなしはゲスト（ランキング対象外）</p>
+        <p class="start-note">登録なしですぐ遊べます。ランキングに載るには無料登録（14歳未満は保護者の同意が必要）</p>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>
@@ -164,7 +164,7 @@
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>
               <ul class="clip-explain">
-                <li>カメラ映像のうち、プレーエリアの部分だけを送ります。エリアだけを切り出すので部屋や背景は入りませんが、エリアに入った足やスティックは映ることがあります。</li>
+                <li>カメラ映像のうち、プレーエリアの部分だけを送ります。プレーエリアだけを切り出すので部屋や背景は入りませんが、プレーエリアに入った足やスティックは映ることがあります。</li>
                 <li>低い解像度で、問題が起きた瞬間の前後数秒だけを記録します。</li>
                 <li>結果画面で「開発者へ送る」を押したときだけ送ります。自動で送られることはありません。</li>
                 <li>開発者だけが見て、認識を直すためだけに使います。確認したあとは削除します。</li>
@@ -200,7 +200,7 @@
           <summary>はじめての方へ：使い方</summary>
           <ol class="tips">
             <li><span><b>設置</b>：端末を1〜1.5mの高さに立てて床を斜めに見下ろすように置くか、スタンドで真上から床だけを映します。</span></li>
-            <li><span><b>エリア</b>：4つの角をドラッグして床に合わせます。</span></li>
+            <li><span><b>床に合わせる</b>：4つの角をドラッグして床に合わせます。</span></li>
             <li><span><b>パック・スティック登録</b>：パック（ボール・フタもOK）、次にスティックのブレード（テープ）を真ん中の円に3秒ずつ置きます。</span></li>
             <li><span><b>動作チェック</b>：4つの角のターゲットにパックを動かしてみます。</span></li>
             <li><span><b>スタート</b>：ゲームを選んでパックを円に3秒置くとスタートします。</span></li>
@@ -282,7 +282,7 @@
       <!-- 영역 편집 바 -->
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 エリア</b>
+        <b id="area-step" class="setup-step hidden">1 / 3 床に合わせる</b>
         <span class="area-hint">4つの角をドラッグして床に合わせてください</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">リセット</button>
@@ -295,7 +295,7 @@
         <b id="setup-title" class="setup-step">2 / 3 パック登録</b>
         <span id="setup-hint" class="area-hint">パックを真ん中の円に3秒</span>
         <div class="area-actions">
-          <button id="setup-back" class="btn btn-ghost">エリアをやり直す</button>
+          <button id="setup-back" class="btn btn-ghost">床をやり直す</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">パックをやり直す</button>
           <button id="setup-touch" class="btn btn-ghost">タップで指定</button>
           <button id="setup-skip" class="btn btn-ghost hidden">登録済みのパックを使う</button>
@@ -311,7 +311,7 @@
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">パックをやり直す</button>
           <button id="test-restick" class="btn btn-ghost">スティックをやり直す</button>
-          <button id="test-area" class="btn btn-ghost">エリアをやり直す</button>
+          <button id="test-area" class="btn btn-ghost">床をやり直す</button>
           <button id="test-skip" class="btn btn-ghost">スキップ</button>
         </div>
       </div>
@@ -330,9 +330,9 @@
 
       <!-- 하단 컨트롤 -->
       <nav id="controls" class="controls">
-        <button id="btn-mode" class="btn">モード</button>
-        <button id="btn-floor-lock" class="btn">エリア</button>
-        <button id="btn-calib" class="btn">調整</button>
+        <button id="btn-mode" class="btn">ゲームを選ぶ</button>
+        <button id="btn-floor-lock" class="btn">床に合わせる</button>
+        <button id="btn-calib" class="btn">パック・スティック登録</button>
         <button id="btn-settings" class="btn">設定</button>
         <button id="btn-rank" class="btn">ランキング</button>
         <button id="btn-me" class="btn">マイページ</button>
@@ -496,7 +496,7 @@
           </div>
           <div class="calib-item">
             <span class="swatch" id="swatch-stick"></span>
-            <div class="calib-name"><b>スティックテープ</b><small id="calib-stick-desc">未設定</small></div>
+            <div class="calib-name"><b>スティックテープ</b><small id="calib-stick-desc">未登録</small></div>
             <div class="calib-btns">
               <button class="btn btn-primary" data-autocalib="stick">円の中に3秒</button>
               <button class="btn" data-calib="stick">タップで指定</button>
@@ -607,7 +607,7 @@
             <i id="choice-dot" class="hidden"></i>
             <small id="choice-hint">パックを左か右に2秒</small>
           </div>
-          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">モード選択</span><small>パックを右に →</small></button>
+          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">ゲームを選ぶ</span><small>パックを右に →</small></button>
         </div>
       </div>
     </div>
@@ -659,7 +659,7 @@
             <h3>認識エラーのクリップを送る</h3>
             <label class="switch"><input type="checkbox" id="me-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>
             <ul class="clip-explain">
-              <li>カメラ映像のうち、プレーエリアの部分だけを送ります。エリアだけを切り出すので部屋や背景は入りませんが、エリアに入った足やスティックは映ることがあります。</li>
+              <li>カメラ映像のうち、プレーエリアの部分だけを送ります。プレーエリアだけを切り出すので部屋や背景は入りませんが、プレーエリアに入った足やスティックは映ることがあります。</li>
               <li>低い解像度で、問題が起きた瞬間の前後数秒だけを記録します。</li>
               <li>結果画面で「開発者へ送る」を押したときだけ送ります。自動で送られることはありません。</li>
               <li>開発者だけが見て、認識を直すためだけに使います。確認したあとは削除します。</li>

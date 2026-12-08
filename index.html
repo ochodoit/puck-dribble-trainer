@@ -49,7 +49,7 @@
 <body class="hub-page">
   <header class="top">
     <a class="brand" href="/">Puck Dribble <span>Trainer</span></a>
-    <nav class="links" aria-label="안내 페이지"><a href="/columns/">칼럼</a><a href="/guide/">사용 가이드</a><a href="/games/">7가지 게임</a><a class="play" href="/play/">게임 시작</a><a class="lang" href="/en/" hreflang="en" lang="en" data-ugc>English</a><a class="lang" href="/ja/" hreflang="ja" lang="ja" data-ugc>日本語</a></nav>
+    <nav class="links" aria-label="안내 페이지"><a href="/columns/">칼럼</a><a href="/guide/">사용 가이드</a><a href="/games/">7가지 게임</a><a class="play" href="/play/">게임 시작하기</a><a class="lang" href="/en/" hreflang="en" lang="en" data-ugc>English</a><a class="lang" href="/ja/" hreflang="ja" lang="ja" data-ugc>日本語</a></nav>
   </header>
   <main class="doc hub">
     <section class="h-hero" aria-labelledby="hero-h">
@@ -65,14 +65,14 @@
         <figure class="h-try" id="try" data-try data-play="/play/" data-pts="점" data-laps="바퀴">
           <button type="button" class="h-try-back" data-try-back hidden>능력치 육각형으로 돌아가기</button>
           <div class="h-screen">
-            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7가지 게임 미리 해 보기: 마우스나 손가락으로 퍽을 움직여요"></canvas>
+            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7가지 게임 카메라 없이 체험하기: 마우스나 손가락으로 퍽을 움직여요"></canvas>
             <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-            <button type="button" class="h-try-start" data-try-start><span class="m">마우스로 체험하기</span><span class="t">손가락으로 체험하기</span></button>
+            <button type="button" class="h-try-start" data-try-start><span class="m">카메라 없이 체험하기</span><span class="t">카메라 없이 체험하기</span></button>
             <div class="h-try-end" data-try-end hidden>
-              <p class="h-try-done">미리 해 보기 끝!</p>
+              <p class="h-try-done">체험 끝!</p>
               <p class="h-try-final" data-try-final></p>
               <p class="h-try-zero" data-try-zero hidden><span class="m">마우스를 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span><span class="t">손가락을 댄 채 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="/play/">카메라로 진짜 하기 →</a><button type="button" class="h-link" data-try-again>다시 하기</button></p>
+              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="/play/">게임 시작하기 →</a><button type="button" class="h-link" data-try-again>한 번 더</button></p>
             </div>
           </div>
           <div class="h-try-modes" role="group" aria-label="게임 고르기"><button type="button" data-mode="arcade" data-what="내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요." aria-pressed="true"><span>01</span>아케이드</button><button type="button" data-mode="obstacle" data-what="네 변에서 날아오는 빨간 퍽을 피해요." aria-pressed="false"><span>02</span>퍽 피하기</button><button type="button" data-mode="wide" data-what="좌우 끝의 빨간 구역에 퍽을 차례로 넣어요." aria-pressed="false"><span>03</span>와이드 드리블</button><button type="button" data-mode="figure8" data-what="두 콘 사이를 8자로 돌며 게이트를 지나요." aria-pressed="false" class="is-extra"><span>04</span>8자 드리블</button><button type="button" data-mode="quick" data-what="박스 안에서 최대한 빠르게 좌우로 터치해요." aria-pressed="false" class="is-extra"><span>05</span>퀵 핸즈</button><button type="button" data-mode="reaction" data-what="나타나는 타겟으로 최대한 빨리 퍽을 가져가요." aria-pressed="false" class="is-extra"><span>06</span>반응 타겟</button><button type="button" data-mode="free" data-what="번호 순서대로 코스를 세 바퀴 돌아요." aria-pressed="false" class="is-extra"><span>07</span>자유 연습</button><button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+4</span>더 보기</button></div>
@@ -83,7 +83,7 @@
     <section class="h-how" id="how" aria-labelledby="how-h">
       <div class="h-in h-how-in">
         <div class="h-how-head"><h2 id="how-h" class="h-h2">준비는 세 걸음</h2><a class="h-more" href="/guide/">자세한 준비 방법 →</a></div>
-        <ol class="h-steps"><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 18v14M24 32l-9 12M24 32l9 12M24 32v12" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="6" width="18" height="12" rx="3" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="12" r="3" fill="#E03C31"/></svg><span class="h-step-no" aria-hidden="true">01</span><b>카메라 세우기</b><p>카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요. 비스듬히도, 거치대로 바로 위에서도 돼요.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12h18l9 26H6z" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="12" r="3" fill="#E03C31"/><circle cx="33" cy="12" r="3" fill="#E03C31"/><circle cx="42" cy="38" r="3" fill="#E03C31"/><circle cx="6" cy="38" r="3" fill="#E03C31"/></svg><span class="h-step-no" aria-hidden="true">02</span><b>바닥 영역 맞추기</b><p>화면에서 플레이할 바닥의 네 모서리를 맞춰요.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/><ellipse cx="24" cy="25" rx="7" ry="4.5" fill="#161616"/><path d="M24 4v4" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="h-step-no" aria-hidden="true">03</span><b>퍽과 스틱을 원에 3초</b><p>퍽, 그다음 스틱 날을 원에 3초씩 두면 끝. 퍽 대신 공도 돼요.</p></li></ol>
+        <ol class="h-steps"><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 18v14M24 32l-9 12M24 32l9 12M24 32v12" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="6" width="18" height="12" rx="3" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="12" r="3" fill="#E03C31"/></svg><span class="h-step-no" aria-hidden="true">01</span><b>카메라 세우기</b><p>카메라가 바닥을 비추도록 휴대폰이나 노트북을 1~1.5m 높이에 세워요. 비스듬히도, 거치대로 바로 위에서도 돼요.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 12h18l9 26H6z" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="12" r="3" fill="#E03C31"/><circle cx="33" cy="12" r="3" fill="#E03C31"/><circle cx="42" cy="38" r="3" fill="#E03C31"/><circle cx="6" cy="38" r="3" fill="#E03C31"/></svg><span class="h-step-no" aria-hidden="true">02</span><b>바닥 맞추기</b><p>화면에서 플레이할 바닥의 네 모서리를 맞춰요.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/><ellipse cx="24" cy="25" rx="7" ry="4.5" fill="#161616"/><path d="M24 4v4" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="h-step-no" aria-hidden="true">03</span><b>퍽과 스틱을 원에 3초</b><p>퍽, 그다음 스틱 날을 원에 3초씩 두면 끝. 퍽 대신 공도 돼요.</p></li></ol>
       </div>
     </section>
     <section class="h-games" aria-labelledby="games-h">
@@ -96,7 +96,7 @@
           <p class="h-hex-note h-hex-how">능력치는 같은 나이대 1등을 100으로 놓고 매겨요.</p>
           <dl class="h-hex-terms"><dt>스피드</dt><dd>손목을 빠르게, 짧은 터치</dd><dt>반응</dt><dd>보이면 바로 움직이기</dd><dt>컨트롤</dt><dd>돌면서도 퍽 지키기</dd><dt>와이드</dt><dd>퍽을 몸 밖까지 넓게</dd><dt>시야</dt><dd>오는 퍽을 먼저 보고 피하기</dd><dt>센스</dt><dd>순간 판단으로 빈자리 찾기</dd></dl>
           <a class="h-hex-free" href="#try" data-try-mode="free"><svg class="art art-game" viewBox="0 0 160 96" aria-hidden="true"><path d="M32 70L62 24L110 30L132 70L32 70" fill="none" stroke="#E03C31" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 4"/><circle cx="32" cy="70" r="9" fill="#E03C31" stroke="#E03C31" stroke-width="1.5"/><text x="32" y="74" class="t-num t-inv" text-anchor="middle">1</text><circle cx="62" cy="24" r="9" fill="#F4F1EA" stroke="#161616" stroke-width="1.5"/><text x="62" y="28" class="t-num" text-anchor="middle">2</text><circle cx="110" cy="30" r="9" fill="#F4F1EA" stroke="#161616" stroke-width="1.5"/><text x="110" y="34" class="t-num" text-anchor="middle">3</text><circle cx="132" cy="70" r="9" fill="#F4F1EA" stroke="#161616" stroke-width="1.5"/><text x="132" y="74" class="t-num" text-anchor="middle">4</text><circle cx="80" cy="70" r="6" fill="#161616"/></svg><span><span class="h-no">07</span><b>자유 연습</b><span>번호를 놓아 나만의 코스로 연습해요. 능력치와는 따로예요.</span></span></a>
-          <p class="h-hex-note">게임을 누르면 위 화면에서 바로 해 볼 수 있어요.</p>
+          <p class="h-hex-note">게임을 누르면 위 화면에서 카메라 없이 체험할 수 있어요.</p>
           <p class="h-hex-note">내 능력치는 무료로 가입하면 게임 화면의 ‘내 정보’에서 볼 수 있어요.</p>
         </div>
       </div>
@@ -109,20 +109,20 @@
         <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">이번 달 챌린지</span> <span class="h-week-name" data-week-name></span></h2>
         <p class="h-week-time" data-week-time hidden></p></div>
         <div><p class="h-week-text">한 판 최고 기록에 도전하세요. 매달 1일에 게임이 바뀌어요.</p>
-        <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="/play/">도전하기 →</a></p></div>
+        <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="/play/">챌린지 하기 →</a></p></div>
       </div>
       <div class="h-in">
         <div class="h-top" data-week-top data-empty="아직 등록된 기록이 없어요" data-pts="점" data-anon="선수" data-new="새 1위">
           <div class="h-top-head"><h3>나이대별 1위</h3><span class="h-live" data-live hidden><i aria-hidden="true"></i>실시간</span><small>1위가 바뀌면 바로 보여요. 별명, 등번호, 팀만 나와요.</small></div>
-          <p class="h-top-all" data-top-all hidden>이 게임 1위는 아직 없어요. 한 판이면 첫 기록이에요.</p>
-          <p class="h-top-fail" data-top-fail hidden>지금은 1위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.</p>
+          <p class="h-top-all" data-top-all hidden>이 게임 1위는 아직 없어요. 가입하고 한 판이면 첫 기록이에요.</p>
+          <p class="h-top-fail" data-top-fail hidden>지금은 1위를 불러오지 못했어요. 챌린지는 그대로 할 수 있어요.</p>
           <p class="h-sr" data-top-say aria-live="polite"></p>
           <ol class="h-top-list"><li class="is-loading" data-top="U8" data-age="U8 7세 이하"><span class="h-top-age"><b>U8</b>7세 이하</span><span class="h-top-who"><b data-nick>불러오는 중…</b><span data-team></span></span><span class="h-top-score" data-score></span></li><li class="is-loading" data-top="U10" data-age="U10 8~9세"><span class="h-top-age"><b>U10</b>8~9세</span><span class="h-top-who"><b data-nick>불러오는 중…</b><span data-team></span></span><span class="h-top-score" data-score></span></li><li class="is-loading" data-top="U12" data-age="U12 10~11세"><span class="h-top-age"><b>U12</b>10~11세</span><span class="h-top-who"><b data-nick>불러오는 중…</b><span data-team></span></span><span class="h-top-score" data-score></span></li><li class="is-loading" data-top="U14" data-age="U14 12~13세"><span class="h-top-age"><b>U14</b>12~13세</span><span class="h-top-who"><b data-nick>불러오는 중…</b><span data-team></span></span><span class="h-top-score" data-score></span></li><li class="is-loading" data-top="U16" data-age="U16 14~15세"><span class="h-top-age"><b>U16</b>14~15세</span><span class="h-top-who"><b data-nick>불러오는 중…</b><span data-team></span></span><span class="h-top-score" data-score></span></li></ol>
         </div>
         <div class="h-teams" id="teams" data-teams data-pts="점" data-players="{n}명 뛰었어요" aria-busy="true" aria-labelledby="teams-h">
           <div class="h-top-head"><h3 id="teams-h">이번 달 팀 순위</h3><small>챌린지 6게임에서 팀마다 잘한 5명 점수를 더해요. 이번 달 2명 이상 뛴 팀만 올라요.</small></div>
           <p class="h-teams-empty" data-teams-empty hidden>아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 돼요.</p>
-          <p class="h-top-fail" data-teams-fail hidden>지금은 팀 순위를 불러오지 못했어요. 도전은 그대로 할 수 있어요.</p>
+          <p class="h-top-fail" data-teams-fail hidden>지금은 팀 순위를 불러오지 못했어요. 챌린지는 그대로 할 수 있어요.</p>
           <ol class="h-teams-list" data-teams-list hidden></ol>
           <p class="h-teams-foot"><span>가입할 때 같은 팀 이름을 쓰면 한 팀이 돼요. 팀 이름, 인원, 점수만 보여요.</span><a href="/play/?rank=teams">팀 순위 모두 보기 →</a></p>
         </div>

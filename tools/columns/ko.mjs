@@ -80,7 +80,6 @@ export const COLUMNS = [
       ['USA Hockey: Dryland Training', 'https://www.usahockey.com/dryland'],
     ],
     game: 'quick',
-    cta: '퀵 핸즈로 손목 속도 재 보기',
   },
 
   {
@@ -169,7 +168,6 @@ export const COLUMNS = [
       ['문화체육관광부: 2025 유청소년 클럽리그 i-League 제45회 유한철배 전국 중등부 아이스하키대회', 'https://www.mcst.go.kr/site/s_culture/sports/sportsView.jsp?pRo=-1&pSeq=6020'],
     ],
     game: 'arcade',
-    cta: '아케이드로 고개 들고 드리블하기',
   },
 
   {
@@ -257,7 +255,6 @@ export const COLUMNS = [
       ['USA Hockey: 5 Stickhandling Drills to Step Up Your Game (2017)', 'https://www.usahockey.com/news_article/show/434179'],
     ],
     game: 'wide',
-    cta: '와이드 드리블로 새 스틱 감각 확인하기',
   },
 
   {
@@ -385,7 +382,6 @@ export const COLUMNS = [
       ['일간스포츠: 2018평창기념재단, 반다비 아이스하키와 피겨스케이팅 캠프 개최 (2026-11-23)', 'https://isplus.com/article/view/isp202611230054'],
     ],
     game: 'free',
-    cta: '자유 연습으로 링크 없는 날 코스 돌기',
   },
 
   {
@@ -483,7 +479,6 @@ export const COLUMNS = [
       ['USA Hockey: “Starting Hockey Doesn\'t Have a Timetable: It\'s Never Too Late” (2021)', 'https://www.usahockey.com/news_article/show/1188675'],
     ],
     game: 'figure8',
-    cta: '8자 드리블로 포핸드와 백핸드 익히기',
   },
 
   {
@@ -601,6 +596,5 @@ export const COLUMNS = [
       ['강남구: 스포츠강좌이용권 2027 전국동시신청 안내 (2026-11-06)', 'https://www.gangnam.go.kr/board/cardnews/1259/view.do'],
     ],
     game: 'arcade',
-    cta: '아케이드로 집에서 고개 들고 드리블하기',
   },
 ];

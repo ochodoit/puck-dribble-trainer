@@ -113,7 +113,7 @@
           <p class="install-note">아이콘을 누르면 주소 입력 없이 바로 열려요. 한 번 연 뒤에는 인터넷이 끊겨도 열려요</p>
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
-        <p class="start-note">로그인 없이 하면 게스트예요 (랭킹 미등록)</p>
+        <p class="start-note">가입 없이 바로 해요. 랭킹에 올리려면 무료 가입 (만 14세 미만은 보호자 동의)</p>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>
@@ -164,7 +164,7 @@
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>잦은 퍽 튐이나 인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>
               <ul class="clip-explain">
-                <li>카메라 화면 중 판(영역) 부분만 보내요. 영역만 잘라 내서 방과 배경은 들어가지 않지만, 영역 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
+                <li>카메라 화면 중 게임 판 부분만 보내요. 게임 판만 잘라 내서 방과 배경은 들어가지 않지만, 게임 판 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
                 <li>낮은 해상도로, 문제가 생긴 순간 앞뒤 몇 초만 담아요.</li>
                 <li>결과 화면에서 '개발자에게 보내기'를 누를 때만 보내요. 저절로 보내지는 것은 없어요.</li>
                 <li>개발자만 보고, 인식을 고치는 데만 써요. 확인한 뒤 지워요.</li>
@@ -200,7 +200,7 @@
           <summary>처음이라면: 사용 방법</summary>
           <ol class="tips">
             <li><span><b>세우기</b>: 기기를 1~1.5m 높이에 세워 바닥을 비스듬히 내려다보게 두거나, 거치대로 바로 위에서 바닥만 보이게 둡니다.</span></li>
-            <li><span><b>영역</b>: 네 모서리를 끌어 바닥에 맞춥니다.</span></li>
+            <li><span><b>바닥 맞추기</b>: 네 모서리를 끌어 바닥에 맞춥니다.</span></li>
             <li><span><b>퍽과 스틱 등록</b>: 퍽(공이나 뚜껑도 OK), 그다음 스틱 날(테이프)을 가운데 원에 3초씩 둡니다.</span></li>
             <li><span><b>움직여 보기</b>: 네 모서리 표적에 퍽을 가져가 봅니다.</span></li>
             <li><span><b>시작</b>: 게임을 고르고 퍽을 원에 3초 두면 시작합니다.</span></li>
@@ -282,7 +282,7 @@
       <!-- 영역 편집 바 -->
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 영역</b>
+        <b id="area-step" class="setup-step hidden">1 / 3 바닥 맞추기</b>
         <span class="area-hint">네 모서리를 끌어 바닥에 맞추세요</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">초기화</button>
@@ -295,7 +295,7 @@
         <b id="setup-title" class="setup-step">2 / 3 퍽 등록</b>
         <span id="setup-hint" class="area-hint">퍽을 가운데 원에 3초</span>
         <div class="area-actions">
-          <button id="setup-back" class="btn btn-ghost">영역 다시</button>
+          <button id="setup-back" class="btn btn-ghost">바닥 다시</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">퍽 다시</button>
           <button id="setup-touch" class="btn btn-ghost">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
@@ -311,7 +311,7 @@
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">퍽 다시</button>
           <button id="test-restick" class="btn btn-ghost">스틱 다시</button>
-          <button id="test-area" class="btn btn-ghost">영역 다시</button>
+          <button id="test-area" class="btn btn-ghost">바닥 다시</button>
           <button id="test-skip" class="btn btn-ghost">건너뛰기</button>
         </div>
       </div>
@@ -330,9 +330,9 @@
 
       <!-- 하단 컨트롤 -->
       <nav id="controls" class="controls">
-        <button id="btn-mode" class="btn">모드</button>
-        <button id="btn-floor-lock" class="btn">영역</button>
-        <button id="btn-calib" class="btn">보정</button>
+        <button id="btn-mode" class="btn">게임 고르기</button>
+        <button id="btn-floor-lock" class="btn">바닥 맞추기</button>
+        <button id="btn-calib" class="btn">퍽과 스틱 등록</button>
         <button id="btn-settings" class="btn">설정</button>
         <button id="btn-rank" class="btn">랭킹</button>
         <button id="btn-me" class="btn">내 정보</button>
@@ -343,7 +343,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>게임 선택</h2>
+        <header class="mode-head"><h2>게임 고르기</h2>
           <div class="mode-opts">
             <div id="time-seg" class="seg" role="group" aria-label="게임 시간">
               <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
@@ -411,7 +411,7 @@
             <!-- 두 투명도를 움직이는 대로 바로 보이는 미리보기 (실시간 카메라 영상 + 종이 배경 + 목표 + 내 퍽) -->
             <figure class="tp-preview"><canvas id="set-preview" aria-hidden="true"></canvas><figcaption>미리보기 (실시간 카메라)</figcaption></figure>
           </div>
-          <label>게임 영역 실제 폭 (m) <output id="out-floorWidthM"></output>
+          <label>게임 판 실제 폭 (m) <output id="out-floorWidthM"></output>
             <input type="range" id="set-floorWidthM" min="0.5" max="6" step="0.1" />
           </label>
         </div>
@@ -438,7 +438,7 @@
                 <option value="400">최고 (400px, 퍽이 작게 보일 때)</option>
               </select>
               <small class="hint">3/3 움직여 보기를 마치면 먼 쪽 퍽이 보이는 크기와 기기 속도에 맞춰 자동으로 정해져요. 높을수록 작은 퍽도 잡지만 처리가 무거워져요</small>
-              <small class="hint">게임 영역이 화면보다 작으면 영역만 잘라 그만큼 더 촘촘히 읽어요 (최대 3배)</small>
+              <small class="hint">게임 판이 화면보다 작으면 판만 잘라 그만큼 더 촘촘히 읽어요 (최대 3배)</small>
               <small class="hint" id="proc-live"></small>
             </label>
             <label>카메라 프레임
@@ -496,7 +496,7 @@
           </div>
           <div class="calib-item">
             <span class="swatch" id="swatch-stick"></span>
-            <div class="calib-name"><b>스틱 테이프</b><small id="calib-stick-desc">미지정</small></div>
+            <div class="calib-name"><b>스틱 테이프</b><small id="calib-stick-desc">등록 안 함</small></div>
             <div class="calib-btns">
               <button class="btn btn-primary" data-autocalib="stick">원 안에 3초</button>
               <button class="btn" data-calib="stick">터치로 지정</button>
@@ -592,7 +592,7 @@
           <img id="result-clip-img" class="result-clip-img hidden" alt="보낼 장면 미리 보기" />
           <div class="result-clip-side">
             <button type="button" id="btn-result-clip" class="btn btn-primary">개발자에게 보내기</button>
-            <p class="result-clip-note">카메라 화면 중 판(영역) 부분만, 낮은 화질로 보내요</p>
+            <p class="result-clip-note">카메라 화면 중 게임 판 부분만, 낮은 화질로 보내요</p>
           </div>
         </div>
         <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">인식 오류 장면을 보내 주시면 고치는 데 큰 도움이 돼요. 내 정보에서 켤 수 있어요</button></p>
@@ -607,7 +607,7 @@
             <i id="choice-dot" class="hidden"></i>
             <small id="choice-hint">퍽을 왼쪽이나 오른쪽에 2초</small>
           </div>
-          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">모드 선택</span><small>퍽을 오른쪽에 →</small></button>
+          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">게임 고르기</span><small>퍽을 오른쪽에 →</small></button>
         </div>
       </div>
     </div>
@@ -659,7 +659,7 @@
             <h3>인식 오류 장면 보내기</h3>
             <label class="switch"><input type="checkbox" id="me-clip" /><span>잦은 퍽 튐이나 인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>
             <ul class="clip-explain">
-              <li>카메라 화면 중 판(영역) 부분만 보내요. 영역만 잘라 내서 방과 배경은 들어가지 않지만, 영역 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
+              <li>카메라 화면 중 게임 판 부분만 보내요. 게임 판만 잘라 내서 방과 배경은 들어가지 않지만, 게임 판 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
               <li>낮은 해상도로, 문제가 생긴 순간 앞뒤 몇 초만 담아요.</li>
               <li>결과 화면에서 '개발자에게 보내기'를 누를 때만 보내요. 저절로 보내지는 것은 없어요.</li>
               <li>개발자만 보고, 인식을 고치는 데만 써요. 확인한 뒤 지워요.</li>

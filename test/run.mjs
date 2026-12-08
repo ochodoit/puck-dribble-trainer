@@ -415,7 +415,7 @@ const skipSetup = async (page, touch = false) => {
   if (!advOk) failed = true;
   // 인식 세부 조정에 지금 인식 상태(fps·ms·영역을 읽는 해상도)가 바로 보인다
   const live = (await page.textContent('#proc-live')).trim();
-  const liveOk = /^인식 \d+ fps, 프레임당 [\d.]+ms(\. 카메라 \d+ fps)?\. 영역 \d+×\d+px로 읽음 \(×\d\.\d\d\)$/.test(live);
+  const liveOk = /^인식 \d+ fps, 프레임당 [\d.]+ms(\. 카메라 \d+ fps)?\. 게임 판 \d+×\d+px로 읽음 \(×\d\.\d\d\)$/.test(live);
   console.log(`${liveOk ? 'PASS' : 'FAIL'} settings show live detection speed and area read size (${live})`);
   if (!liveOk) failed = true;
   await page.selectOption('#set-procWidth', '320');
@@ -1101,7 +1101,7 @@ const skipSetup = async (page, touch = false) => {
     await page.click(`[data-close="${panel}"]`);
   }
   const hud = await page.evaluate(() => ({ mode: document.querySelector('#hud-mode').textContent, start: document.querySelector('#btn-start').textContent, ctl: [...document.querySelectorAll('#controls .btn')].map((b) => b.textContent).join('|') }));
-  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Mode|Area|Calibrate|Settings|Ranking|My info|Start', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
+  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Fit the floor|Register puck & stick|Settings|Ranking|My info|Start', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
 
   // ---- 커뮤니티: 9번 칸 ----
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
@@ -1504,7 +1504,7 @@ const skipSetup = async (page, touch = false) => {
   await page.tap('#setup-later');
   await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
   const s2 = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, toast: document.querySelector('#toast').textContent, help: document.querySelector('#setup-help').textContent }));
-  ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later' && s2.setup === null && /스틱 등록을 건너뛰었어요/.test(s2.toast) && s2.help === '',
+  ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later' && s2.setup === null && /스틱은 나중에 등록해도 돼요/.test(s2.toast) && s2.help === '',
     'stick step: the same help appears; "do it later" ends setup, opens the game list and says what skipping means', JSON.stringify({ s1, s2 }));
   ok(errors.length === 0, 'setup escape on a tablet: no console errors', errors.join(' | '));
   await context.close();

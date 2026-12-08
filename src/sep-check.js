@@ -19,7 +19,7 @@ export const SEP_ORDER = ['floor', 'stick', 'light', 'clutter'];
 /** '이것부터' 고를 순서: 돈 안 드는 것부터 — 불 켜기 -> 물건 치우기 -> 테이프 -> 퍽 바꾸기 */
 export const FIX_ORDER = ['light', 'clutter', 'stick', 'floor'];
 
-export const SEP_LABEL = { floor: '퍽 ↔ 바닥', stick: '퍽 ↔ 스틱', light: '밝기', clutter: '영역 안 물건' };
+export const SEP_LABEL = { floor: '퍽 ↔ 바닥', stick: '퍽 ↔ 스틱', light: '밝기', clutter: '게임 판 안 물건' };
 export const GRADE_LABEL = { good: '좋아요', fair: '보통', bad: '고쳐 주세요' };
 
 /** 항목·판정·까닭별 한 줄 (good 은 확인 문장, 나머지는 고칠 방법) */
@@ -41,8 +41,8 @@ const NOTE = {
   },
   clutter: {
     good: '헷갈릴 물건이 없어요',
-    puck: '영역 안에 퍽과 비슷한 색 물건(신발, 병뚜껑, 다른 퍽)이 보여요. 치워 주세요',
-    stick: '영역 안에 스틱 테이프와 같은 색이 보여요. 치우거나 다른 색 테이프를 감아 주세요',
+    puck: '게임 판 안에 퍽과 비슷한 색 물건(신발, 병뚜껑, 다른 퍽)이 보여요. 치워 주세요',
+    stick: '게임 판 안에 스틱 테이프와 같은 색이 보여요. 치우거나 다른 색 테이프를 감아 주세요',
   },
 };
 

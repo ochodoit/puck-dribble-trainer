@@ -108,6 +108,10 @@ export async function checkSite() {
   const { styleViolations } = await import('./style-check.mjs');
   const sty = await styleViolations();
   check('STY1 writing style: no middle dots or dashes in visible text (node test/style-check.mjs --all)', sty.length === 0, sty.length ? `${sty.length}: ${sty.slice(0, 5).map((x) => `${x.where} ${x.hit}`).join(' | ')}` : '');
+  // 용어집 (docs/glossary.md): 은퇴한 이름(보정, 모드 선택, 사다리꼴 등)이 화면 글에 없고, 게임 화면을 여는 링크 이름은 하나
+  const { glossaryViolations } = await import('./style-check.mjs');
+  const gl = await glossaryViolations();
+  check('STY2 glossary: no retired names in visible text, one name for links that open the game (node test/style-check.mjs --all)', gl.length === 0, gl.length ? `${gl.length}: ${gl.slice(0, 5).map((x) => `${x.where} ${x.hit}`).join(' | ')}` : '');
   return { ok, logs };
 }
 

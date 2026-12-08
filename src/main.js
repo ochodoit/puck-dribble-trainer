@@ -132,6 +132,7 @@ function init() {
   onLangChange(() => { renderModeList(); updateHud(true); refreshCalibUI(); if (!els.panelCommunity.classList.contains('hidden')) community?.refresh(); });
   applySettingsToUI();
   bindUI();
+  watchBarHeights();
   app.invite = readInvite();
   const accountReady = setupAuth();
   const rankLink = readRankLink(); // ?rank=teams (팀 순위), ?rank=players (선수 순위, itch.io 판의 랭킹 단추)
@@ -532,6 +533,22 @@ function setRankView(view) {
 }
 
 /** 랭킹 링크 ?rank=teams (첫 화면 '팀 순위 모두 보기', 코치가 팀에 보내는 링크) 또는 ?rank=players (itch.io 판). 읽고 나서 주소에서는 지운다 */
+/**
+ * 아래 단추 줄(#controls)과 상태 칩(#status)의 실제 높이를 CSS 변수로 (--controls-h, --status-h).
+ * 단추 이름 길이가 언어마다 달라 세로 휴대폰에서 줄 수가 1~3줄로 바뀌므로, 칩과 '가로로 돌리면' 띠를 그 위에 둔다 (style.css).
+ */
+function watchBarHeights() {
+  const ctl = $('#controls');
+  const st = $('#status');
+  if (!ctl || !st || typeof ResizeObserver === 'undefined') return;
+  const root = document.documentElement.style;
+  const put = () => { root.setProperty('--controls-h', `${ctl.offsetHeight}px`); root.setProperty('--status-h', `${st.offsetHeight}px`); };
+  const ro = new ResizeObserver(put);
+  ro.observe(ctl);
+  ro.observe(st);
+  put();
+}
+
 function readRankLink() {
   try {
     const u = new URL(location.href);
@@ -1546,7 +1563,7 @@ function bindUI() {
   });
   $('#set-controller').addEventListener('change', (e) => {
     settings.controller = e.target.value; persist(); tracker.reset();
-    if (settings.controller === 'stick' && !settings.stickModel) toast('보정에서 스틱 색을 먼저 지정하세요', 4000);
+    if (settings.controller === 'stick' && !settings.stickModel) toast('퍽과 스틱 등록에서 스틱을 먼저 등록하세요', 4000);
   });
   els.selCamera.addEventListener('change', async () => {
     if (app.remoteMode) { toast('휴대폰 카메라를 쓰는 중입니다'); return; }
@@ -1554,7 +1571,7 @@ function bindUI() {
     try { await startStream(); } catch (err) { toast(describeCameraError(err)); }
   });
   $('#btn-reset-settings').addEventListener('click', () => {
-    if (!confirm('설정을 처음 값으로 되돌릴까요? (맞춰 둔 영역과 등록한 퍽도 처음으로)')) return;
+    if (!confirm('설정을 처음 값으로 되돌릴까요? (맞춰 둔 게임 판과 등록한 퍽도 처음으로)')) return;
     const keep = { cameraId: settings.cameraId, p1: settings.p1, p2: settings.p2 };
     Object.assign(settings, structuredClone(DEFAULT_SETTINGS), keep);
     game.figure8Dir = settings.figure8Dir; game.difficulty = settings.difficulty; renderModeList();
@@ -1831,13 +1848,13 @@ function onOrientationFlip(oldAr, newAr) {
   if (app.setup) {
     // 시작 준비 중: 영역 단계가 아니면 영역부터 다시 (퍽 등록 원은 새 크기로 알아서 맞춰진다)
     if (app.setup !== 'area' && app.setup !== 'area-wait') beginAreaSetup();
-    toast('화면 방향이 바뀌었어요. 게임 영역을 다시 맞춰 주세요', 5000);
+    toast('화면 방향이 바뀌었어요. 바닥을 다시 맞춰 주세요', 5000);
     return;
   }
   if (settings.floorMode !== 'manual') { toast('화면 방향이 바뀌었어요', 3000); return; }
   app.areaReturnMode = modeIsOpen();
   if (!app.areaEditing) toggleAreaEdit();
-  toast('화면 방향이 바뀌었어요. 게임 영역을 다시 맞춰 주세요', 5000);
+  toast('화면 방향이 바뀌었어요. 바닥을 다시 맞춰 주세요', 5000);
 }
 
 function onRemoteMessage(m) {
@@ -1956,7 +1973,7 @@ function beginTestSetup() {
  * 높이세요 / 지금이 최소(더 낮추지 말 것) / 좋아요 / 여유 있음(화면을 가리면 조금 낮춰도 됨)
  */
 const PLACEMENT_ADVICE = {
-  raise: '준비 완료. 먼 쪽 바닥에서 퍽이 작게 보여요. 카메라를 더 높이(1~1.5m) 두고 영역을 다시 맞추면 더 정확해요',
+  raise: '준비 완료. 먼 쪽 바닥에서 퍽이 작게 보여요. 카메라를 더 높이(1~1.5m) 두고 바닥을 다시 맞추면 더 정확해요',
   minimum: '준비 완료. 전체가 잡혀요. 지금 높이가 최소라 더 낮추지 마세요 (높일수록 더 정확해요)',
   good: '준비 완료. 카메라 위치 좋아요. 게임을 고르세요',
   room: '준비 완료. 아주 잘 보여요. 카메라가 화면(TV)을 가리면 조금 낮춰도 돼요',
@@ -2295,7 +2312,7 @@ function fpsChipTitle() {
   const parts = [`인식 ${app.fps} fps, 프레임당 ${app.procMs ? app.procMs.toFixed(1) : '-'}ms`];
   if (app.remoteMode && app.remoteLink?.fps) parts.push(app.remoteLink.mode === 'auto' ? `휴대폰 연결 ${app.remoteLink.fps}fps (Wi-Fi 상태에 맞춰 자동)` : `휴대폰 연결 ${app.remoteLink.fps}fps (고정)`);
   else if (cam) parts.push(camRateAuto.lowered && settings.camRate === 'auto' ? (camRateAuto.dark ? `카메라 ${Math.round(cam)} fps (어둡고 자글거려 자동으로 낮춤)` : `카메라 ${Math.round(cam)} fps (이 기기에 맞춰 자동으로 낮춤)`) : `카메라 ${Math.round(cam)} fps`);
-  if (r) parts.push(`영역 ${r.W}×${r.H}px로 읽음 (×${r.sx.toFixed(2)})`);
+  if (r) parts.push(`게임 판 ${r.W}×${r.H}px로 읽음 (×${r.sx.toFixed(2)})`);
   return parts.join('. ');
 }
 
@@ -2782,8 +2799,8 @@ function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
 function warnTune(r, target) {
   if (r?.status !== 'same') return false;
   toast(target === 'puck'
-    ? '영역 안에 퍽과 거의 같은 색과 크기의 물체가 보여요 (다른 퍽, 병뚜껑, 얼룩). 치우면 더 정확해요'
-    : '영역 안에 스틱 테이프와 같은 색이 보여요. 치우거나 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 6000);
+    ? '게임 판 안에 퍽과 거의 같은 색과 크기의 물체가 보여요 (다른 퍽, 병뚜껑, 얼룩). 치우면 더 정확해요'
+    : '게임 판 안에 스틱 테이프와 같은 색이 보여요. 치우거나 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 6000);
   return true;
 }
 
@@ -2838,15 +2855,15 @@ function autoTuneAfterTest(meas) {
   }
   app.autoTune = { ...(app.autoTune || {}), noise: +noise.toFixed(2), luma: Math.round(luma), procWidth: vision.PW, at: Date.now() };
   persist(); paintTuneStatus();
-  if (tuned.puck?.status === 'same') notes.push('영역 안에 퍽과 비슷한 물체가 보여요');
+  if (tuned.puck?.status === 'same') notes.push('게임 판 안에 퍽과 비슷한 물체가 보여요');
   return notes.join('. ');
 }
 
 /** 설정 창 '지금 영상으로 자동 맞추기': 지금 보이는 퍽·스틱 자리를 빼고 허용 오차만 다시 맞춘다 (해상도·프레임은 3/3 에서) */
 function tuneNow() {
-  if (app.mouseMode || !app.lastVision || !(settings.puckModel.area > 0)) { toast('퍽을 먼저 등록하세요 (보정 > 원 안에 3초)'); return; }
+  if (app.mouseMode || !app.lastVision || !(settings.puckModel.area > 0)) { toast('퍽을 먼저 등록하세요 (퍽과 스틱 등록 > 원 안에 3초)'); return; }
   const res = app.lastVision, zones = [], which = ['puck'];
-  if (!res.puck) { toast('퍽이 보이게 영역 안에 두고 다시 누르세요'); return; }
+  if (!res.puck) { toast('퍽이 보이게 게임 판 안에 두고 다시 누르세요'); return; }
   zones.push(objectZone(res.puck.x, res.puck.y, settings.puckModel.area));
   if (res.stick && settings.stickModel) { const [x0, y0, x1, y1] = res.stick.bbox; zones.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 + 3 }); which.push('stick'); }
   const t = tuneTolerances({ zones, which });
@@ -2859,7 +2876,7 @@ function paintTuneStatus() {
   const el = $('#tune-status'), a = app.autoTune;
   if (!el) return;
   if (!a?.puck) { el.textContent = ''; return; }
-  const status = a.puck.status === 'same' ? '. 영역 안에 퍽과 비슷한 물체가 있어요' : a.puck.status === 'narrow' ? '. 바닥과 겹쳐 조금 좁게' : '';
+  const status = a.puck.status === 'same' ? '. 게임 판 안에 퍽과 비슷한 물체가 있어요' : a.puck.status === 'narrow' ? '. 바닥과 겹쳐 조금 좁게' : '';
   // 자동이 고른 값을 보이고, 슬라이더로 바꿨으면 지금 쓰는 값을 따로 (예전엔 늘 지금 값만 보여 슬라이더와 어긋나 보였다)
   const stick = settings.stickModel ? (a.stick?.tol ?? settings.stickTol) : null;
   const hand = a.puck.tol !== settings.puckTol || (stick != null && stick !== settings.stickTol);
@@ -2957,7 +2974,7 @@ function updateHud(force) {
 
 function updateChips(result) {
   setChip(els.chipFloor, result.floor.mapping ? (result.floor.detected || result.floor.fallback || result.floor.mode === 'full' ? 'ok' : 'warn') : 'bad',
-    result.floor.mode === 'manual' ? '영역(사다리꼴)' : result.floor.mode === 'full' || result.floor.fallback ? '영역(전체화면)' : vision.floorLocked ? '바닥(고정)' : '바닥(흰색)');
+    result.floor.mode === 'manual' ? '바닥 맞춤 됨' : result.floor.mode === 'full' || result.floor.fallback ? '화면 전체 사용' : vision.floorLocked ? '바닥(고정)' : '바닥(흰색)');
   const stickCtl = settings.controller === 'stick';
   if (app.mouseMode) {
     setChip(els.chipPuck, mouse.has ? 'ok' : 'warn', '퍽(마우스/터치)');
@@ -2965,9 +2982,9 @@ function updateChips(result) {
     els.chipFps.textContent = fpsChipText();
     return;
   }
-  setChip(els.chipPuck, result.puck ? 'ok' : (!stickCtl && (tracker.state === 'predicted' || stickBridge.active)) ? 'warn' : 'bad', stickCtl ? '퍽' : '퍽(조작)');
-  if (settings.stickModel) setChip(els.chipStick, result.stick ? 'ok' : 'bad', stickCtl ? '스틱(조작)' : '스틱');
-  else setChip(els.chipStick, '', '스틱(미지정)');
+  setChip(els.chipPuck, result.puck ? 'ok' : (!stickCtl && (tracker.state === 'predicted' || stickBridge.active)) ? 'warn' : 'bad', stickCtl ? '퍽' : '퍽으로 해요');
+  if (settings.stickModel) setChip(els.chipStick, result.stick ? 'ok' : 'bad', stickCtl ? '스틱으로 해요' : '스틱');
+  else setChip(els.chipStick, '', '스틱 등록 안 함');
   els.chipFps.textContent = fpsChipText();
   els.chipFps.title = fpsChipTitle();
 }
@@ -2988,8 +3005,8 @@ function toggleRun() {
 function startRun(opts = {}) {
   if (app.calib.manual) cancelAutoCalibration();
   app.calib.active = false;
-  if (!app.lastVision?.floor?.mapping) { toast('게임 영역이 없어요. 영역 버튼으로 네 모서리를 맞추세요'); return; }
-  if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 보정에서 스틱 색을 먼저 지정하세요.'); return; }
+  if (!app.lastVision?.floor?.mapping) { toast('게임 판이 없어요. 바닥 맞추기 버튼으로 네 모서리를 맞추세요'); return; }
+  if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 퍽과 스틱 등록에서 스틱을 먼저 등록하세요.'); return; }
   if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(빨간 점 표시)된 뒤 시작하세요.'); }
   tracker.resetStats();
   game.start(tracker, opts);
@@ -3176,7 +3193,7 @@ function setupFeedback() {
 function countFeedback(id) { $(`#${id}-count`).textContent = `${$(`#${id}`).value.length}/${FEEDBACK_MAX}`; }
 
 async function openFeedback() {
-  if (!app.account?.current()) { toast('개발자에게 보내려면 로그인하세요 (첫 화면에서 로그인)'); return; }
+  if (!app.account?.current()) { toast('개발자에게 보내려면 로그인하세요 (시작 화면에서 로그인)'); return; }
   close(els.panelSettings);
   await community.open();
   const st = FREE_FOREVER ? 'kept' : app.account.memberState(), end = app.site?.betaEndsAt; // 계속 무료: 추첨·이용권 안내 없이
@@ -3486,7 +3503,7 @@ function endAreaEdit(announce = true) {
   if (app.setup === 'area') { beginPuckSetup(); return; } // 시작 준비 중: 다음 단계 (퍽 등록)
   // 화면 방향이 바뀌어 연 영역 편집: 그때 모드 창이 열려 있었으면 다시 연다
   if (app.areaReturnMode) { app.areaReturnMode = false; if (!game.running) { renderModeList(); open(els.panelMode); } }
-  if (announce) toast('영역 저장됨');
+  if (announce) toast('게임 판 저장됨');
 }
 
 function applyFloorMode() {
@@ -3543,12 +3560,12 @@ function cancelAutoCalibration(msg) {
   autoCal.reset();
   if (app.setup === 'puck') {
     if (settings.puckModel.area > 0) { beginStickSetup(); return; } // 등록된 퍽을 그대로 쓰고 스틱 등록으로
-    finishSetup(); toast('퍽 등록을 건너뛰었어요. 게임을 고른 뒤 원에 퍽을 3초', 4000); return;
+    finishSetup(); toast('퍽은 나중에 등록해도 돼요. 게임을 고른 뒤 원에 퍽을 3초', 4000); return;
   }
   if (app.setup === 'stick') {
     if (settings.stickModel) { beginTestSetup(); return; } // 등록된 스틱을 그대로 쓰고 3/3 움직여 보기
     // 화면에는 건너뛰기 단추가 없다 (Esc 로만): 스틱 없이 준비를 마치면 자루를 퍽으로 헷갈릴 수 있다고 알린다
-    finishSetup(); toast('스틱 등록을 건너뛰었어요. 퍽 색 자루를 퍽으로 헷갈릴 수 있어요 (모드 창 › 퍽과 스틱 등록)', 5000); return;
+    finishSetup(); toast('스틱은 나중에 등록해도 돼요. 퍽 색 자루를 퍽으로 헷갈릴 수 있어요 (게임 고르기 › 퍽과 스틱 등록)', 5000); return;
   }
   backToModeAfterCalib();
   if (msg) toast(msg);
@@ -3662,7 +3679,7 @@ function refreshCalibUI() {
   } else {
     els.swatchStick.style.background = '';
     els.swatchStick.classList.add('none');
-    els.calibStickDesc.textContent = '미지정 (퍽만 추적)';
+    els.calibStickDesc.textContent = '등록 안 함 (퍽만 봐요)';
   }
 }
 

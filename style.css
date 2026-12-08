@@ -1095,3 +1095,10 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(22, 22, 22, 0.18); paddi
 .ops-row { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .ops-row label { flex: 1 1 140px; }
 .ops-list { overflow-x: auto; margin-top: 8px; }
+
+/* 세로 휴대폰: 아래 단추 줄은 언어와 폭에 따라 1~3줄이다. 상태 칩은 실제 단추 줄 위에, '가로로 돌리면' 띠는 칩 위에 둔다
+   (--controls-h, --status-h 는 src/main.js watchBarHeights 가 잰다. 못 재면 예전 2줄 높이) */
+@media (orientation: portrait) and (max-width: 600px) {
+  .status { bottom: calc(var(--controls-h, calc(var(--safe-bottom) + 106px)) + 6px); }
+  .rotate-hint { bottom: calc(var(--controls-h, calc(var(--safe-bottom) + 106px)) + var(--status-h, 0px) + 12px); }
+}

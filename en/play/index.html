@@ -113,7 +113,7 @@
           <p class="install-note">Tap the icon to open it, no address to type. Once opened, it works offline too</p>
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
-        <p class="start-note">No login = guest (not ranked)</p>
+        <p class="start-note">Play right away, no sign-up. To get on the ranking, sign up free (under 14 needs a parent’s OK)</p>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>
@@ -164,7 +164,7 @@
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>
               <ul class="clip-explain">
-                <li>Only the play-area part of the camera picture is sent. The area is cut out, so your room and background are not included, but feet or a stick inside the area can show.</li>
+                <li>Only the play-area part of the camera picture is sent. The play area is cut out, so your room and background are not included, but feet or a stick inside the play area can show.</li>
                 <li>It is low resolution and covers only a few seconds around the problem.</li>
                 <li>It is sent only when you press 'Send to the developer' on the result screen. Nothing is sent automatically.</li>
                 <li>Only the developer sees it, and only to improve recognition. It is deleted after review.</li>
@@ -200,8 +200,8 @@
           <summary>First time? How to play</summary>
           <ol class="tips">
             <li><span><b>Set up</b>: Stand the device 1–1.5 m high, looking down at the floor at an angle, or on a stand looking straight down at the floor.</span></li>
-            <li><span><b>Area</b>: Drag the four corners onto the floor.</span></li>
-            <li><span><b>Puck &amp; stick</b>: Hold the puck (a ball or cap works too), then the stick blade (tape), in the center circle for 3 s each.</span></li>
+            <li><span><b>Fit the floor</b>: Drag the four corners onto the floor.</span></li>
+            <li><span><b>Register puck &amp; stick</b>: Hold the puck (a ball or cap works too), then the stick blade (tape), in the center circle for 3 s each.</span></li>
             <li><span><b>Test move</b>: Take the puck to the four corner targets.</span></li>
             <li><span><b>Start</b>: Pick a game and hold the puck in the circle for 3 s to start.</span></li>
           </ol>
@@ -282,7 +282,7 @@
       <!-- 영역 편집 바 -->
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 Area</b>
+        <b id="area-step" class="setup-step hidden">1 / 3 Fit the floor</b>
         <span class="area-hint">Drag the four corners onto the floor</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">Reset</button>
@@ -295,7 +295,7 @@
         <b id="setup-title" class="setup-step">2 / 3 Puck</b>
         <span id="setup-hint" class="area-hint">Puck in the center circle for 3 s</span>
         <div class="area-actions">
-          <button id="setup-back" class="btn btn-ghost">Redo area</button>
+          <button id="setup-back" class="btn btn-ghost">Redo floor</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">Redo puck</button>
           <button id="setup-touch" class="btn btn-ghost">Set by tap</button>
           <button id="setup-skip" class="btn btn-ghost hidden">Use registered puck</button>
@@ -311,7 +311,7 @@
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">Redo puck</button>
           <button id="test-restick" class="btn btn-ghost">Redo stick</button>
-          <button id="test-area" class="btn btn-ghost">Redo area</button>
+          <button id="test-area" class="btn btn-ghost">Redo floor</button>
           <button id="test-skip" class="btn btn-ghost">Skip</button>
         </div>
       </div>
@@ -330,9 +330,9 @@
 
       <!-- 하단 컨트롤 -->
       <nav id="controls" class="controls">
-        <button id="btn-mode" class="btn">Mode</button>
-        <button id="btn-floor-lock" class="btn">Area</button>
-        <button id="btn-calib" class="btn">Calibrate</button>
+        <button id="btn-mode" class="btn">Pick a game</button>
+        <button id="btn-floor-lock" class="btn">Fit the floor</button>
+        <button id="btn-calib" class="btn">Register puck &amp; stick</button>
         <button id="btn-settings" class="btn">Settings</button>
         <button id="btn-rank" class="btn">Ranking</button>
         <button id="btn-me" class="btn">My info</button>
@@ -343,7 +343,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>Mode</h2>
+        <header class="mode-head"><h2>Pick a game</h2>
           <div class="mode-opts">
             <div id="time-seg" class="seg" role="group" aria-label="Game time">
               <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
@@ -358,7 +358,7 @@
             </div>
           </div>
           <div class="head-actions">
-            <button type="button" id="btn-mode-calib" class="btn btn-ghost">Puck &amp; stick</button>
+            <button type="button" id="btn-mode-calib" class="btn btn-ghost">Register puck &amp; stick</button>
             <button type="button" id="btn-mode-settings" class="btn btn-ghost">Settings</button>
             <button class="btn btn-ghost btn-close" data-close="panel-mode">Close</button>
           </div></header>
@@ -482,7 +482,7 @@
     <!-- 보정 -->
     <div id="panel-calib" class="panel modal hidden">
       <div class="modal-card">
-        <header><h2>Puck &amp; stick</h2><button class="btn btn-ghost btn-close" data-close="panel-calib">Close</button></header>
+        <header><h2>Register puck &amp; stick</h2><button class="btn btn-ghost btn-close" data-close="panel-calib">Close</button></header>
         <p class="muted">Hold an object in the center circle for 3 s to learn its color and size. Anything works if its color differs from the background.</p>
         <div class="calib-grid">
           <div class="calib-item">
@@ -496,7 +496,7 @@
           </div>
           <div class="calib-item">
             <span class="swatch" id="swatch-stick"></span>
-            <div class="calib-name"><b>Stick tape</b><small id="calib-stick-desc">Not set</small></div>
+            <div class="calib-name"><b>Stick tape</b><small id="calib-stick-desc">Not registered</small></div>
             <div class="calib-btns">
               <button class="btn btn-primary" data-autocalib="stick">3 s in circle</button>
               <button class="btn" data-calib="stick">Set by tap</button>
@@ -607,7 +607,7 @@
             <i id="choice-dot" class="hidden"></i>
             <small id="choice-hint">Hold the puck left or right for 2 s</small>
           </div>
-          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">Choose mode</span><small>Puck to the right →</small></button>
+          <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">Pick a game</span><small>Puck to the right →</small></button>
         </div>
       </div>
     </div>
@@ -659,7 +659,7 @@
             <h3>Send recognition error clips</h3>
             <label class="switch"><input type="checkbox" id="me-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>
             <ul class="clip-explain">
-              <li>Only the play-area part of the camera picture is sent. The area is cut out, so your room and background are not included, but feet or a stick inside the area can show.</li>
+              <li>Only the play-area part of the camera picture is sent. The play area is cut out, so your room and background are not included, but feet or a stick inside the play area can show.</li>
               <li>It is low resolution and covers only a few seconds around the problem.</li>
               <li>It is sent only when you press 'Send to the developer' on the result screen. Nothing is sent automatically.</li>
               <li>Only the developer sees it, and only to improve recognition. It is deleted after review.</li>

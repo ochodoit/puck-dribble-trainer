@@ -101,7 +101,6 @@ export const COLUMNS = [
       ['NHL.com (Seattle Kraken): Sticking to It', 'https://www.nhl.com/kraken/news/how-the-pros-stickhandle-308489074'],
     ],
     game: 'quick',
-    cta: 'Time your fastest touches in Quick Hands',
   },
 
   // ───────────────────────────────────────────── 2
@@ -205,7 +204,6 @@ export const COLUMNS = [
       ['Minnesota Hockey: The Secret to Silky Mitts and Sick Dangles', 'https://www.minnesotahockey.org/news_article/show/573473'],
     ],
     game: 'arcade',
-    cta: 'Try Arcade with a ball and your camera',
   },
 
   // ───────────────────────────────────────────── 3
@@ -287,7 +285,6 @@ export const COLUMNS = [
       ['University of Calgary SHRed: Partner bobbleheads with stick handling', 'https://ucalgary.ca/shred-injuries/all-sports/ice-hockey/partner-bobbleheads-stick-handling'],
     ],
     game: 'obstacle',
-    cta: 'Play Dodge with your eyes on the screen',
   },
 
   // ───────────────────────────────────────────── 4 (Canada)
@@ -386,7 +383,6 @@ export const COLUMNS = [
       ['USA Hockey ADM: 5 summer stickhandling drills for 14U/16U', 'https://www.admkids.com/news_article/show/806977'],
     ],
     game: 'free',
-    cta: 'Build your garage course in Free Practice',
   },
 
   // ───────────────────────────────────────────── 5
@@ -495,7 +491,6 @@ export const COLUMNS = [
       ['Front Office Sports: Parents sue Black Bear Sports over youth hockey hotel tactics (2026)', 'https://frontofficesports.com/article/parents-sue-black-bear-sports-over-youth-hockey-hotel-tactics/'],
     ],
     game: 'arcade',
-    cta: 'Try free at-home stickhandling in Arcade',
   },
 
   // ───────────────────────────────────────────── 6
@@ -603,7 +598,6 @@ export const COLUMNS = [
       ['Ontario Minor Hockey Association: The Conversations to Have (And Not) on the Car Ride Home (2026)', 'https://www.omha.net/news_article/show/1330088'],
     ],
     game: 'obstacle',
-    cta: 'Play Dodge at home',
   },
 
   // ───────────────────────────────────────────── 7
@@ -697,7 +691,6 @@ export const COLUMNS = [
       ['Frontiers in Sports and Active Living: “To be or not to be born at the right time: lessons from ice hockey” (Grondin, 2024)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11266058/'],
     ],
     game: 'quick',
-    cta: 'See how your touches compare in Quick Hands',
   },
   // ───────────────────────────────────────────── 8
   {
@@ -796,7 +789,6 @@ export const COLUMNS = [
       ['NHL Sense Arena: FAQs (DanglePro and age guidance)', 'https://hockey.sensearena.com/resources/faqs'],
     ],
     game: 'reaction',
-    cta: 'Try Reaction Target with a ball and your camera',
   },
   // ───────────────────────────────────────────── 9
   {
@@ -955,7 +947,6 @@ export const COLUMNS = [
       ['How To Hockey: How to Toe Drag, Off-Ice Tutorial', 'https://howtohockey.com/how-to-toe-drag-off-ice-lesson/'],
     ],
     game: 'figure8',
-    cta: 'Run the figure 8 drill with your camera',
   },
   // ───────────────────────────────────────────── 10
   {
@@ -1076,6 +1067,5 @@ export const COLUMNS = [
       ['Sports Health: “Strength Training in Children and Adolescents: Raising the Bar for Young Athletes?” (2009)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3445252/'],
     ],
     game: 'free',
-    cta: 'Time a stickhandling lap in Free Practice',
   },
 ];

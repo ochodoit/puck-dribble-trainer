@@ -37,6 +37,8 @@ export function buildHub(h) {
   const files = {};
   const articles = [];
   const byLang = Object.fromEntries(LANGS.map((l) => [l, COLUMNS.filter((c) => c.lang === l).sort((a, b) => (b.published + b.slug).localeCompare(a.published + a.slug))]));
+  // 칼럼 끝 단추: 특정 게임으로 가면 '<게임 이름> 시작하기' (docs/glossary.md, 게임을 여는 말은 하나)
+  const GAME_CTA = { ko: (n) => `${n} 시작하기`, en: (n) => `Play ${n}`, ja: (n) => `${n}をはじめる` };
   const gameName = (lang, id) => GAMES.find((g) => g.id === id)?.[lang].name || id;
   const colPath = (c) => pathOf(c.lang, `columns/${c.slug}`);
   const dateText = (lang, d) => { const [y, m, dd] = d.split('-').map(Number); return lang === 'en' ? new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : lang === 'ja' ? `${y}年${m}月${dd}日` : `${y}년 ${m}월 ${dd}일`; };
@@ -266,7 +268,7 @@ ${localBlock(lang)}`;
     if (c.jump && !(c.jump[0] >= 1 && c.jump[0] <= c.sections.length)) throw new Error(`칼럼 ${c.slug}: jump 섹션 번호가 없음`);
     for (const s of c.related || []) if (!byLang[lang].some((x) => x.slug === s)) throw new Error(`칼럼 ${c.slug}: related ${s} 없음`);
     const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b>: ${esc(game[lang].skills)}</p>` : '';
-    const ctaBlock = `<aside class="col-cta">${ctaHead}<p><a class="btn" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(c.cta || p.cta)}</a></p></aside>`;
+    const ctaBlock = `<aside class="col-cta">${ctaHead}<p><a class="btn" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(game ? GAME_CTA[lang](game[lang].name) : p.cta)}</a></p></aside>`;
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>

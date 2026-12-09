@@ -807,7 +807,8 @@
         <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
           <section class="adm-sec">
             <h3>검색과 AI 노출</h3>
-            <p class="muted">검색엔진(구글, Bing, 네이버, 다음)과 AI(ChatGPT, Gemini 등)에 이 사이트가 얼마나 보이는지 점검한 기록입니다. 점검은 운영자 PC에서 Claude에게 맡기고(예: "노출 점검해줘"), 결과를 아래 '점검 결과 넣기'에 붙여 넣으면 날짜별로 쌓입니다.</p>
+            <p class="muted">검색엔진(구글, Bing, 네이버, 다음)과 AI(ChatGPT, Gemini 등)에 이 사이트가 얼마나 보이는지 점검한 기록입니다. 운영자 PC의 Claude가 매일 정해진 시각에 점검해 날짜별로 쌓고, 이 탭은 그 결과를 저절로 다시 읽습니다. 바로 점검하고 싶으면 Claude에게 "노출 점검해줘"라고 하세요.</p>
+            <p id="vis-auto" class="vis-auto" role="status"></p>
             <div class="adm-row vis-pick">
               <label>점검 날짜<select id="vis-date"></select></label>
               <button type="button" id="vis-refresh" class="btn">새로 고침</button>

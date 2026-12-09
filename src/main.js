@@ -141,6 +141,8 @@ function init() {
   const accountReady = setupAuth();
   const rankLink = readRankLink(); // ?rank=teams (팀 순위), ?rank=players (선수 순위, itch.io 판의 랭킹 단추)
   if (rankLink) accountReady.then(() => openRank(null, rankLink)).catch(() => {});
+  app.opsLink = readOpsLink(); // ?ops=seo (운영자 > 노출 정보), ?ops=ads, ?ops=ops: 운영자로 로그인돼 있으면 카메라 없이 그 탭을 바로 연다
+  if (app.opsLink) accountReady.then(tryOpsLink).catch(() => {});
   app.communityStore = accountReady.then(() => createCommunityStore(app.account));
   setupCommunity();
   setupFeedback();
@@ -478,6 +480,7 @@ function refreshAuthUI() {
   noteAttendance(); // 게임 중에 로그인한 날도 출석
   $('#btn-admin').classList.toggle('hidden', !isAdmin(u));
   $('#btn-settings-admin').classList.toggle('hidden', !isAdmin(u));
+  tryOpsLink();
   refreshMouseButton();
   if (!u) {
     const up = !!app.account?.needsUpgrade?.();
@@ -551,6 +554,24 @@ function watchBarHeights() {
   ro.observe(ctl);
   ro.observe(st);
   put();
+}
+
+function readOpsLink() {
+  try {
+    const u = new URL(location.href);
+    const v = u.searchParams.get('ops');
+    if (!v) return null;
+    u.searchParams.delete('ops');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+    return ['ops', 'seo', 'ads'].includes(v) ? v : null;
+  } catch { return null; }
+}
+/** ?ops= 로 왔고 운영자로 로그인돼 있으면 운영자 화면을 그 탭으로 연다 (로그인이 늦게 풀려도: refreshAuthUI 에서 다시 본다) */
+function tryOpsLink() {
+  if (!app.opsLink || !app.openAdminTab || !isAdmin(app.account?.current())) return;
+  const tab = app.opsLink;
+  app.opsLink = null;
+  app.openAdminTab(tab);
 }
 
 function readRankLink() {
@@ -1259,6 +1280,7 @@ function setupAdmin() {
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   // 창을 열 때는 늘 새로 읽는다 (지금 상태를 보려고 여는 것 — 예전에도 열 때마다 읽었다). 바로 이어서 여는 회원 현황은 이 데이터를 다시 쓴다
   const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
+  app.openAdminTab = (tab) => { showAdmTab(tab); openAdmin(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => renderAdmin(true));
   $('#btn-admin').addEventListener('click', openAdmin);

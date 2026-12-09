@@ -807,7 +807,8 @@
         <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
           <section class="adm-sec">
             <h3>Search &amp; AI visibility</h3>
-            <p class="muted">A record of how visible this site is in search engines (Google, Bing, Naver, Daum) and AI assistants (ChatGPT, Gemini and others). Ask Claude to run the check on the operator PC (for example "check visibility"), then paste the result into 'Add check results' below; checks build up by date.</p>
+            <p class="muted">A dated record of how visible this site is in search engines (Google, Bing, Naver, Daum) and AI assistants (ChatGPT, Gemini and others). Claude on the operator PC runs the check at a set time every day, and this tab reloads the results by itself. To check right away, ask Claude to "check visibility".</p>
+            <p id="vis-auto" class="vis-auto" role="status"></p>
             <div class="adm-row vis-pick">
               <label>Check date<select id="vis-date"></select></label>
               <button type="button" id="vis-refresh" class="btn">Refresh</button>

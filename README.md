@@ -131,6 +131,8 @@
   - **IndexNow**: main 에 푸시해 배포가 끝나면 GitHub Actions 의 `indexnow` 작업이 이번에 바뀐 페이지 주소를 네이버(`searchadvisor.naver.com/indexnow`)와 IndexNow 공용 주소(Bing 등에 전달)로 바로 알립니다(`tools/indexnow.mjs`). 키는 `site-content.mjs` 의 `VERIFY.indexnow`, 키 파일 `/<키>.txt` 는 `build-site.mjs` 가 만듭니다. 손으로 모든 페이지를 알리려면 `node tools/indexnow.mjs --all` (`--dry` 는 목록만).
 
 - **검색·AI 노출 점검 (운영자 화면 › 노출 정보 탭, `src/visibility.js`)**: 구글·Bing·네이버·다음 검색 순위, 콘솔 숫자(구글 서치 콘솔 색인·클릭·노출·검색어, Bing 색인), Google 애널리틱스 방문자, AI(ChatGPT·Gemini·Perplexity·Copilot·구글 AI 모드)가 같은 질문에 이 사이트를 추천하는지를 **날짜별 기록**으로 쌓고, 지난 점검과의 변화(▲▼, 새로·빠짐)를 보여 줍니다. 기록은 Firestore `visibility/{YYYY-MM-DD}` (운영자만 읽고 씀).
+  - **매일 자동 점검**: 운영자 PC 의 Claude 앱 예약 작업 `puck-trainer-daily-visibility`(매일 오전 9시, `C:\Users\power\.claude\scheduled-tasks\`)가 아래 점검을 하고 결과를 노출 정보 탭에 저장합니다(`at` 점검 시각, `auto: true`). PC 나 Claude 앱이 꺼져 있었으면 켤 때 돌고, ego 브라우저에 운영자로 로그인돼 있어야 저장됩니다. 탭 맨 위에 '매일 오전 9시 자동 점검'과 오늘 상태(들어옴, 아직 시각 전, 아직 없음)가 보이고, 탭을 열어 둔 채 오늘 것이 아직 없으면 5분마다 다시 읽습니다. 시각을 바꾸려면 `src/visibility.js` 의 `VIS_AUTO_HOUR` 와 예약 작업 시각을 같이 바꿉니다.
+  - **바로 열기**: `https://puck-trainer.com/play/?ops=seo` 로 들어오면 운영자로 로그인돼 있을 때 카메라 없이 운영자 화면의 노출 정보 탭이 열립니다(`?ops=ads`, `?ops=ops` 도 됨).
   - **점검하는 법**: 운영자 PC 에서 Claude 에게 "노출 점검해줘"라고 하면 ego-browser 로 검색 결과·콘솔·AI 답변(임시 채팅)을 확인해 JSON 을 만듭니다 → 운영자 화면 › 노출 정보 › **점검 결과 넣기**에 붙여 넣고 저장. 같은 날짜는 새것으로 바뀌고, 여러 날짜는 `[ ]` 로 묶어 한 번에 넣습니다. 형식은 `src/visibility.js` 맨 위 주석.
   - **규칙**: 확인한 것만 적습니다. 순위 칸은 숫자 = 몇 번째, `null` = 안 나옴, 칸 없음 = 확인 안 함. AI 답은 할 때마다 바뀌므로 한 번의 결과로 판단하지 말고 여러 번의 흐름을 봅니다. 점검 기록(JSON)은 저장소에 넣지 않습니다(공개 저장소).
 

@@ -1673,9 +1673,9 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForFunction(() => /아직 점검 기록이 없습니다/.test(document.querySelector('#vis-body').textContent));
   const switched = { ops: await vis('#adm-tab-ops'), seo: await vis('#adm-tab-seo'), sel: await page.getAttribute('#adm-tabbtn-seo', 'aria-selected') };
   const snaps = [
-    { v: 1, date: '2026-11-26', consoles: { google: { indexed: 6, clicks: 3 }, naver: { indexed: 0 } },
+    { v: 1, date: '2026-11-26', at: '25:99', consoles: { google: { indexed: 6, clicks: 3 }, naver: { indexed: 0 } },
       searches: [{ q: '퍽 드리블 트레이너', google: 3, naver: null }], ai: [{ ai: 'gemini', q: '한국어 추천', result: 'absent' }] },
-    { v: 1, date: '2026-11-30', summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
+    { v: 1, date: '2026-11-30', at: '09:12', auto: true, summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
       queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
       traffic: { users7d: 38, realtime30m: 0 },
       searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }],
@@ -1694,7 +1694,16 @@ const skipSetup = async (page, touch = false) => {
     const ai = [...body.querySelectorAll('.vis-ai')].map((x) => x.textContent.replace(/\s+/g, ' ').trim());
     const links = [...body.querySelectorAll('.vis-list a')].map((a) => [a.getAttribute('href'), a.rel]);
     return { first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
-      xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent };
+      xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent,
+      auto: { head: document.querySelector('#vis-auto b')?.textContent, state: document.querySelector('#vis-auto')?.dataset.state } };
+  });
+  // 매일 자동 점검 상태 (src/visibility.js autoStatus): 오늘 것이 있으면 done(시각 포함), 점검 시각 전이면 wait, 지났는데 없으면 late
+  const autoCases = await page.evaluate(async () => {
+    const { autoStatus, VIS_AUTO_HOUR: H } = await import('/src/visibility.js');
+    const at = (h) => new Date(2026, 11, 9, h, 30);
+    const list = [{ date: '2026-12-08' }];
+    return { H, done: autoStatus([...list, { date: '2026-12-09', at: '09:12' }], at(H + 1)), doneNoAt: autoStatus([{ date: '2026-12-09' }], at(H)).text,
+      wait: autoStatus(list, at(H - 1)).state, late: autoStatus(list, at(H + 2)).state, empty: autoStatus([], at(H + 2)).state };
   });
   await page.selectOption('#vis-date', '1');
   const older = await page.evaluate(() => document.querySelector('#vis-body').textContent);
@@ -1714,9 +1723,28 @@ const skipSetup = async (page, touch = false) => {
     && shown.links.length === 1 && shown.links[0][0] === 'https://www.threads.com/@a/post/1' && /noopener/.test(shown.links[0][1])
     && !shown.xss && !shown.img && shown.text.includes('<img src=x') && shown.text.includes('콘솔 로그인 필요') && /점검 2건을 저장했습니다/.test(shown.msg)
     && older.includes('처음 점검이라 비교할 기록이 없습니다') && /JSON을 읽지 못했습니다/.test(bad.t) && bad.err
+    && shown.text.includes('자동 점검') && shown.text.includes('점검 시각 09:12') && !older.includes('점검 시각') && !older.includes('자동 점검')
+    && shown.auto.head === `매일 오전 ${autoCases.H}시 자동 점검` && ['wait', 'late'].includes(shown.auto.state)
+    && autoCases.done.state === 'done' && autoCases.done.text === '오늘 09:12 점검이 들어와 있어요' && autoCases.doneNoAt === '오늘 점검이 들어와 있어요'
+    && autoCases.wait === 'wait' && autoCases.late === 'late' && autoCases.empty === 'late'
     && left.join() === '2026-11-30' && back.ops && !back.seo && !errors.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility tab, pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted ${JSON.stringify({ start, switched, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility tab, pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted; daily automatic check time and today's status shown, check time kept only when valid ${JSON.stringify({ start, switched, autoCases, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
   if (!ok) failed = true;
+  // ?ops=seo 주소: 운영자로 로그인돼 있으면 카메라 없이 운영자 화면의 노출 정보 탭이 바로 열리고, 주소에서 ?ops 는 지운다 (예약 점검, 휴대폰 즐겨찾기)
+  await page.goto(`${base}/play/?ops=seo`);
+  await page.waitForSelector('#panel-admin:not(.hidden)', { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('#vis-auto b'), null, { timeout: 8000 }).catch(() => {});
+  const link = await page.evaluate(() => ({ admin: !document.querySelector('#panel-admin').classList.contains('hidden'), seo: !document.querySelector('#adm-tab-seo').classList.contains('hidden'),
+    search: location.search, auto: document.querySelector('#vis-auto b')?.textContent, cam: !!window.__puckTrainer.app.started }));
+  // 운영자가 아니면 ?ops 는 아무것도 열지 않는다
+  await page.evaluate(() => window.__puckTrainer.account.logout?.());
+  await page.goto(`${base}/play/?ops=seo`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.waitForTimeout(600);
+  const guestLink = await page.evaluate(() => ({ admin: !document.querySelector('#panel-admin').classList.contains('hidden'), search: location.search }));
+  const linkOk = link.admin && link.seo && link.search === '' && /자동 점검/.test(link.auto || '') && !link.cam && !guestLink.admin && guestLink.search === '' && !errors.length;
+  console.log(`${linkOk ? 'PASS' : 'FAIL'} ?ops=seo opens the operator screen on the visibility tab without the camera (operators only), and the link is cleaned from the address (${JSON.stringify({ link, guestLink, errors })})`);
+  if (!linkOk) failed = true;
   await context.close();
 }
 

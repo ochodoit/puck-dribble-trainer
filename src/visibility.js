@@ -1,10 +1,11 @@
 // 운영자 > 노출 정보: 검색엔진·AI 에 이 사이트가 얼마나 보이는지 점검한 기록(날짜별)을 보여 준다.
 // 저장은 visibility/{YYYY-MM-DD} (운영자만 읽고 씀, firestore.rules). 기기 내 저장소에서는 localStorage.
-// 점검은 운영자 PC 에서 한다: Claude 에게 "노출 점검해줘" → ego-browser 로 검색 결과·콘솔·AI 답변을 보고
-// 아래 cleanSnapshot 형식의 JSON 을 만든다 → '점검 결과 넣기'에 붙여 넣어 저장 (README '검색·AI 노출 점검').
+// 점검은 운영자 PC 에서 한다: 매일 VIS_AUTO_HOUR 시에 Claude 앱의 예약 작업(C:\Users\power\.claude\scheduled-tasks\
+// puck-trainer-daily-visibility)이 ego-browser 로 검색 결과·콘솔·AI 답변을 보고 아래 cleanSnapshot 형식의 JSON 을 만들어
+// '점검 결과 넣기'로 저장한다. 따로 하고 싶으면 Claude 에게 "노출 점검해줘" (README '검색·AI 노출 점검').
 //
 // 점검 결과 한 건 (모든 칸은 없어도 됨, date 만 꼭):
-// { v: 1, date: '2026-11-30', summary: '한 줄 요약',
+// { v: 1, date: '2026-11-30', at: '09:12' (점검을 마친 시각), auto: true (예약 작업이 넣었으면), summary: '한 줄 요약',
 //   consoles: { google: { indexed, notIndexed, sitemapPages, clicks, impressions, ctr, position, period, note,
 //                         queries: [{ name, clicks, impressions }], pages: [...], countries: [...] },
 //               bing: { indexed, clicks, impressions, period, note }, naver: {...}, daum: {...} },
@@ -16,7 +17,9 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const VIS_ENGINES = [['google', '구글'], ['bing', 'Bing'], ['naver', '네이버'], ['daum', '다음']];
-export const VIS_AIS = [['chatgpt', 'ChatGPT'], ['gemini', 'Gemini'], ['perplexity', 'Perplexity'], ['copilot', 'Copilot'], ['google-ai-mode', '구글 AI 모드']];
+export const VIS_AIS = [['chatgpt', 'ChatGPT'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['perplexity', 'Perplexity'], ['copilot', 'Copilot'], ['google-ai-mode', '구글 AI 모드']];
+/** 매일 자동 점검 시각 (운영자 PC 의 시각, 오전 0~11시. 화면에 '매일 오전 9시'로 나온다). 바꾸면 예약 작업 puck-trainer-daily-visibility 의 시각도 같이 */
+export const VIS_AUTO_HOUR = 9;
 /** AI 답변: 추천 목록에 나옴 · 이름으로 물으면 앎 · 안 나옴 · 로그인해야 답함 · 확인 못 함 */
 export const VIS_AI_RESULT = { recommended: '추천에 나옴', mentioned: '이름으로 물으면 앎', absent: '안 나옴', login: '로그인 필요', unknown: '확인 못 함' };
 const CONSOLES = ['google', 'bing', 'naver', 'daum'];
@@ -49,7 +52,7 @@ export function cleanSnapshot(raw) {
   const g = c.google || {};
   const t = raw.traffic || {};
   return {
-    v: 1, date, summary: txt(raw.summary, 400),
+    v: 1, date, at: /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(raw.at, 5)) ? txt(raw.at, 5) : '', auto: raw.auto === true, summary: txt(raw.summary, 400),
     consoles: {
       google: {
         ...consoleOf(g), notIndexed: num(g.notIndexed), sitemapPages: num(g.sitemapPages), ctr: num(g.ctr), position: num(g.position),
@@ -80,6 +83,19 @@ export function cleanSnapshot(raw) {
     }),
     todo: list(raw.todo, 20, (s) => txt(s, 300) || null),
   };
+}
+
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * 오늘 자동 점검 상태. snaps = 점검 기록(아무 순서), now = 지금 (시험용).
+ * done = 오늘 것이 들어옴, wait = 아직 점검 시각 전, late = 시각이 지났는데 아직 없음 (PC 나 Claude 앱이 꺼져 있었거나 점검 중)
+ */
+export function autoStatus(snaps, now = new Date()) {
+  const t = snaps.find((s) => s.date === dayKey(now));
+  if (t) return { state: 'done', text: t.at ? `오늘 ${t.at} 점검이 들어와 있어요` : '오늘 점검이 들어와 있어요' };
+  if (now.getHours() < VIS_AUTO_HOUR) return { state: 'wait', text: '오늘 점검은 아직 할 시각 전이에요' };
+  return { state: 'late', text: '오늘 점검이 아직 없어요. 점검 중이거나 운영자 PC와 Claude 앱이 꺼져 있었어요 (켜면 바로 돌아요)' };
 }
 
 /** '점검 결과 넣기' 글자 -> 점검 결과 목록 (한 건 또는 [여러 건]) */
@@ -135,6 +151,7 @@ export function renderSnapshot(s, prev) {
   const nowSub = t.realtime30m !== null ? `지금(30분) ${fmt(t.realtime30m)}명` : '';
   const aiValue = checked ? `${recs(s)}/${checked}` : '—';
   const cmp = prev ? `${esc(prev.date)} 점검과 비교` : '처음 점검이라 비교할 기록이 없습니다';
+  const when = [s.auto && '<span>자동 점검</span>', s.at && `<span>점검 시각 ${s.at}</span>`].filter(Boolean).join('. ');
   const tiles = [
     tile(pages(g.indexed), '구글 색인', gSub, diff(g.indexed, pg.indexed)),
     tile(fmt(g.clicks), '구글 클릭', clickSub, diff(g.clicks, pg.clicks)),
@@ -145,7 +162,7 @@ export function renderSnapshot(s, prev) {
     tile(fmt(t.users7d), '방문자 7일', nowSub, diff(t.users7d, pt.users7d)),
   ].join('');
   const sum = s.summary ? `<p class="vis-sum" data-ugc>${esc(s.summary)}</p>` : '';
-  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${cmp}</p><div class="me-stats">${tiles}</div></section>`);
+  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${when ? `${when}. ` : ''}<span>${cmp}</span></p><div class="me-stats">${tiles}</div></section>`);
 
   if (s.searches.length) {
     const rows = s.searches.map((r) => {
@@ -203,8 +220,18 @@ export function createVisibility(root, getStore) {
   // 예전 HTML(서비스 워커 캐시 등)에 탭이 없으면 아무것도 하지 않는다 — 앱의 나머지 준비를 막지 않게
   if (!root?.querySelector('#vis-body')) return { refresh() {} };
   const q = (sel) => root.querySelector(sel);
-  let snaps = [], cur = 0;
+  let snaps = [], cur = 0, loadedAt = 0, busy = false;
   const msg = (text, bad = false) => { const m = q('#vis-msg'); m.textContent = text; m.classList.toggle('error', bad); };
+  /** 맨 위 한 줄: 매일 몇 시 자동 점검인지와 오늘 상태 (예전 HTML 에 칸이 없으면 건너뜀) */
+  const paintAuto = () => {
+    const box = q('#vis-auto');
+    if (!box) return;
+    const st = autoStatus(snaps);
+    const b = document.createElement('b'); b.textContent = `매일 오전 ${VIS_AUTO_HOUR}시 자동 점검`;
+    const sp = document.createElement('span'); sp.textContent = st.text;
+    box.replaceChildren(b, document.createTextNode(' '), sp);
+    box.dataset.state = st.state;
+  };
   const draw = () => {
     const sel = q('#vis-date');
     sel.innerHTML = snaps.map((s, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(s.date)}</option>`).join('');
@@ -214,7 +241,8 @@ export function createVisibility(root, getStore) {
   };
   async function refresh() {
     const a = getStore();
-    if (!a?.listVisibility) return;
+    if (!a?.listVisibility || busy) return;
+    busy = true;
     msg('불러오는 중…');
     try {
       snaps = (await a.listVisibility()).map((s) => { try { return cleanSnapshot(s); } catch { return null; } })
@@ -224,8 +252,19 @@ export function createVisibility(root, getStore) {
     } catch (e) {
       msg(`노출 정보를 불러오지 못했습니다: ${e.message || e}`, true);
     }
+    busy = false;
+    loadedAt = Date.now();
     draw();
+    paintAuto();
   }
+  // 탭을 열어 둔 채로 점검 시각이 지나면: 오늘 것이 들어올 때까지 5분마다 다시 읽는다 (보이고 있을 때만. 다른 앱에 갔다 오면 바로)
+  const tick = () => {
+    if (document.hidden || root.offsetParent === null || !loadedAt) return;
+    paintAuto();
+    if (autoStatus(snaps).state === 'late' && Date.now() - loadedAt > 5 * 60e3) refresh();
+  };
+  setInterval(tick, 60e3);
+  document.addEventListener('visibilitychange', tick);
   q('#vis-date').addEventListener('change', (e) => { cur = Number(e.target.value) || 0; draw(); });
   q('#vis-refresh').addEventListener('click', refresh);
   q('#vis-save').addEventListener('click', async () => {

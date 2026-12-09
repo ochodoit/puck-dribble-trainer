@@ -807,7 +807,8 @@
         <div id="adm-tab-seo" class="adm-tab hidden" role="tabpanel" aria-labelledby="adm-tabbtn-seo">
           <section class="adm-sec">
             <h3>検索・AIでの露出</h3>
-            <p class="muted">検索エンジン（Google、Bing、Naver、Daum）とAI（ChatGPT・Geminiなど）で、このサイトがどれくらい表示されるかをチェックした記録です。チェックは運営者のPCでClaudeに任せ（例：「露出をチェックして」）、結果を下の「チェック結果を追加」に貼り付けると、日付ごとにたまっていきます。</p>
+            <p class="muted">検索エンジン（Google、Bing、Naver、Daum）とAI（ChatGPT、Geminiなど）で、このサイトがどれくらい表示されるかをチェックした記録です。運営者のPCのClaudeが毎日決まった時刻にチェックして日付ごとに残し、このタブはその結果を自動で読み直します。すぐにチェックしたいときは、Claudeに「露出をチェックして」と頼んでください。</p>
+            <p id="vis-auto" class="vis-auto" role="status"></p>
             <div class="adm-row vis-pick">
               <label>チェック日<select id="vis-date"></select></label>
               <button type="button" id="vis-refresh" class="btn">更新</button>

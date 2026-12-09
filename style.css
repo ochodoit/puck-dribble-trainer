@@ -889,6 +889,10 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .adm-tab > .adm-sec:first-child { border-top: 0; padding-top: 0; }
 /* 운영자: 노출 정보 (src/visibility.js) */
 .vis-pick select { font-size: 15px; padding: 8px 10px; border-radius: 12px; border: var(--line) solid var(--ink); background: var(--paper); color: var(--ink); }
+.vis-auto { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.vis-auto:empty { display: none; }
+.vis-auto b { display: block; color: var(--ink); font-weight: 700; }
+.vis-auto[data-state="late"] span { color: var(--red); font-weight: 600; }
 .vis-sum { margin: 0 0 6px; font-size: 15px; line-height: 1.5; font-weight: 600; }
 .vis-note { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .vis-d { font-family: var(--sans); font-size: 11px; font-weight: 700; margin-left: 3px; letter-spacing: 0; }

@@ -1,6 +1,6 @@
 // 오버레이 캔버스 렌더링 — 영상 위에 얇은 잉크 선(종이색 헤일로)과 알약 라벨, 포인트 레드
 import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, F8_HOLD_R, F8_HOLD_SEC } from './game.js';
-import { C, F, rgba, inkStroke, text, pill, sparks, alphaLayer } from './theme.js';
+import { C, F, rgba, inkStroke, text, caption, sparks, alphaLayer } from './theme.js';
 
 /** 퍽 피하기의 평면 경기장 사각형 (캔버스 px). topInset: 상단 HUD가 가리는 높이 비율 */
 export function dodgeField(W, H, topInset = 0) {
@@ -328,7 +328,7 @@ export class Renderer {
     ctx.stroke(); ctx.setLineDash([]);
     if (!live) return;
     if (k > 0) text(ctx, String(Math.max(1, Math.ceil(3 - k * 3))), cx, cy + r * 0.04, r * 1.1, { family: F.display, weight: 900, color: C.ink, halo: true });
-    else pill(ctx, '퍽을 가운데 원에 3초 두세요', cx, cy - r - fs * 1.3, fs * 0.8, { weight: 600 });
+    else caption(ctx, '퍽을 가운데 원에 3초 두세요', cx, cy - r - fs * 1.3, fs * 0.8);
   }
 
   /**
@@ -599,13 +599,13 @@ export class Renderer {
       : calib.status === 'ok' ? (calib.target === 'stick' ? '스틱 등록 중, 가만히' : '퍽 등록 중, 가만히')
       : calib.sample?.scattered ? '바닥 무늬만 보여요. 물체를 원 안에'
       : (calib.target === 'stick' ? '스틱 테이프를 원 안에' : calib.registered ? '등록된 퍽을 원 안에' : '퍽을 원 안에');
-    pill(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch ? { bg: C.red, fg: C.paper, border: null } : starting ? { bg: C.ink, fg: C.paper, border: null } : {});
+    caption(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch ? { bg: C.red } : starting ? { alpha: 1 } : {});
     const sub = calib.manual ? (calib.target === 'stick' ? '날(테이프 감은 곳)만 원 안에. 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
       : starting ? '움직이면 취소됩니다'
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'
       : calib.registered ? '3초 두면 시작' : '공, 뚜껑, 퍽: 배경과 색만 다르면 됩니다';
-    pill(ctx, sub, cx, cy + r + fs * 1.5, fs * 0.74, { weight: 500, border: null, alpha: 0.85 });
+    caption(ctx, sub, cx, cy + r + fs * 1.5, fs * 0.74, { weight: 500, alpha: 0.72 });
   }
 }
 

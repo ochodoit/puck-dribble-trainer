@@ -22,7 +22,7 @@ import { initMe } from './me-ui.js';
 import { initMembers } from './members-ui.js';
 import { dayKey } from './activity.js';
 import { decideIdle, stepChoice, stepDwell, inCardCore, choiceSide, CHOICE_HOLD_S } from './idle-logic.js';
-import { initI18n, bindLangButtons, onLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang, navLang } from './i18n.js';
+import { initI18n, bindLangButtons, onLangChange, beforeLangChange, tr, setLang, getLang, missing as i18nMissing, redirecting, langUrl, savedLang, rememberLang, navLang } from './i18n.js';
 import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
 import { memberStats, joinVia } from './stats.js';
@@ -36,6 +36,7 @@ import { VisionRecorder, clipToJson, clipFileName, frameSummary, REC_MAX_W, REC_
 import { ClipSaver, canPickFolder, idbStore } from './clip-save.js';
 import { packClip, clipQ, clipOffer, previewFrame, playerClipFileName, needsGuardian } from './clip-report.js';
 import { ITCH, itchPage, siteUrl } from './edition.js';
+import { initLineBreaks, undoLineBreaks } from './linebreak.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -127,6 +128,9 @@ function init() {
   initAnalytics(); // 방문·플레이 통계 (공식 주소에서만, 개인정보 없이)
   initInstall(); // 바로가기 만들기 버튼 + 오프라인 실행 (서비스 워커, 공식 주소에서만)
   initI18n();
+  // 한국어 화면: 안내문장이 애매한 자리에서 줄을 바꾸지 않게. 다른 언어로 바꾸기 직전에는 원문으로 되돌린다 (번역 사전이 원문으로 찾음)
+  initLineBreaks();
+  beforeLangChange((next) => { if (next !== 'ko') undoLineBreaks(); });
   bindLangButtons(document, pickLang);
   showLangHint();
   onLangChange(() => { renderModeList(); updateHud(true); refreshCalibUI(); if (!els.panelCommunity.classList.contains('hidden')) community?.refresh(); });
@@ -1460,10 +1464,13 @@ function bindUI() {
   els.btnStart.addEventListener('click', toggleRun);
   els.btnMode.addEventListener('click', () => { renderModeList(); open(els.panelMode); });
   els.btnSettings.addEventListener('click', () => { refreshAuthUI(); refreshVisualLocks(); open(els.panelSettings); requestAnimationFrame(() => drawTransparencyPreview(app.lastVision)); }); // 계정 줄·운영자 버튼은 열 때 새로. 카메라 전에도 미리보기
-  // 모드 창의 '설정': 모드 창 위에 설정 창을 연다 (닫으면 모드 창으로 돌아옴)
-  $('#btn-mode-settings').addEventListener('click', () => els.btnSettings.click());
-  // 모드 창의 '퍽·스틱 등록': 모드 창 위에 보정 창을 열고, 등록(또는 취소)이 끝나면 모드 창으로 돌아온다 (backToModeAfterCalib)
-  $('#btn-mode-calib').addEventListener('click', () => els.btnCalib.click());
+  // 더 보기: 아래 단추 줄의 나머지(바닥 맞추기, 등록, 랭킹, 내 정보, 설정). 하나를 고르면 닫히고, 바깥을 누르거나 Esc 로도 닫힌다
+  const btnMore = $('#btn-more');
+  btnMore.addEventListener('click', () => setMoreOpen(btnMore.getAttribute('aria-expanded') !== 'true'));
+  $('#more-menu').addEventListener('click', (e) => { if (e.target.closest('button')) setMoreOpen(false); });
+  $('#btn-more-settings').addEventListener('click', () => els.btnSettings.click());
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest?.('.more-wrap')) setMoreOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && btnMore.getAttribute('aria-expanded') === 'true') { setMoreOpen(false); btnMore.focus(); } });
   els.btnCalib.addEventListener('click', () => { refreshCalibUI(); open(els.panelCalib); });
   els.btnFloorLock.addEventListener('click', toggleAreaEdit);
   $('#area-done').addEventListener('click', () => endAreaEdit());
@@ -1919,11 +1926,13 @@ function paintSetupBar() {
   $('#setup-repuck').classList.toggle('hidden', !stick);
   $('#setup-skip').textContent = stick ? '등록된 스틱 쓰기' : '등록된 퍽 쓰기';
   $('#setup-skip').classList.toggle('hidden', !(stick ? !!settings.stickModel : settings.puckModel.area > 0));
+  // 빠져나갈 길은 처음부터: 등록된 퍽(스틱)이 있으면 '등록된 퍽 쓰기'가 그 길이고, 없으면 '나중에 하기' (둘은 같은 일을 한다)
+  $('#setup-later').classList.toggle('hidden', !$('#setup-skip').classList.contains('hidden'));
 }
 
 /**
- * 2/3 에서 원에 두어도 한참 못 잡으면(조명, 바닥과 비슷한 색) 막대 아래에 도움말 줄을 띄우고 '나중에 하기'를 보인다.
- * 예전에는 화면에 빠져나갈 단추가 없어 Esc 가 없는 아이패드와 휴대폰에서 2/3 에 갇혔다.
+ * 2/3 에서 원에 두어도 한참 못 잡으면(조명, 바닥과 비슷한 색) 막대 아래에 도움말 줄을 띄운다.
+ * '나중에 하기'는 처음부터 보인다 (paintSetupBar): 예전에는 빠져나갈 단추가 늦게 나와 Esc 가 없는 아이패드와 휴대폰에서 2/3 에 갇혔다.
  * 화면 터치로 지정하는 중이면 끝날 때까지, 원 안에서 1초 넘게 세는 중이면(곧 등록될 듯) 두 번까지만 3초씩 더 기다린다.
  * 잡혔다 놓쳤다를 되풀이하는 퍽(조명, 바닥 색)이 바로 도움이 필요한 경우라, 짧게 잡힌 것으로는 미루지 않는다
  */
@@ -1933,7 +1942,6 @@ function armSetupHelp() {
   clearTimeout(setupHelpTimer);
   app.setupHelp = false;
   $('#setup-help').textContent = '';
-  $('#setup-later').classList.add('hidden');
   const step = app.setup;
   if (step !== 'puck' && step !== 'stick') return;
   let extra = 0;
@@ -2997,6 +3005,7 @@ function setChip(el, state, label) {
 
 // =============== 게임 제어 ===============
 function toggleRun() {
+  setMoreOpen(false);
   sfx.unlock();
   if (game.running) { game.stop('manual'); return; }
   startRun();
@@ -3893,7 +3902,14 @@ function applyDepthDirection() {
 function persist() { saveSettings(settings); }
 
 // =============== 유틸 ===============
-function open(panel) { panel.classList.remove('hidden'); els.toast.classList.add('hidden'); } // 창을 열면 떠 있던 안내(토스트)는 치운다
+function open(panel) { panel.classList.remove('hidden'); els.toast.classList.add('hidden'); setMoreOpen(false); } // 창을 열면 떠 있던 안내(토스트)와 더 보기 목록은 치운다
+/** 아래 단추 줄의 더 보기 목록 열고 닫기 (#controls.more-open, 단추의 aria-expanded) */
+function setMoreOpen(on) {
+  const b = document.getElementById('btn-more');
+  if (!b || (b.getAttribute('aria-expanded') === 'true') === on) return;
+  b.closest('.controls').classList.toggle('more-open', on);
+  b.setAttribute('aria-expanded', String(on));
+}
 function close(panel) { panel.classList.add('hidden'); if (panel.id === 'panel-login') restoreAuthCard(); }
 function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
 function showSplashError(msg) { els.splashError.textContent = msg; els.splashError.classList.remove('hidden'); }

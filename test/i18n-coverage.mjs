@@ -49,7 +49,7 @@ export async function collectStrings() {
     for (const m of html.matchAll(/(?:placeholder|aria-label|title|data-label|alt)="([^"]+)"/g)) add(m[1], `${page}@attr`);
   }
   const jsFiles = [
-    ...(await readdir(join(ROOT, 'src'))).filter((x) => x.endsWith('.js') && !x.startsWith('i18n') && x !== 'nick-guard.js').map((x) => `src/${x}`), // nick-guard.js: 거르는 말 목록 (화면 문구 아님)
+    ...(await readdir(join(ROOT, 'src'))).filter((x) => x.endsWith('.js') && !x.startsWith('i18n') && x !== 'nick-guard.js' && x !== 'linebreak.js').map((x) => `src/${x}`), // nick-guard.js: 거르는 말 목록, linebreak.js: 줄내림 규칙의 낱말 목록 (둘 다 화면 문구 아님)
     ...(await readdir(join(ROOT, 'cam'))).filter((x) => x.endsWith('.js')).map((x) => `cam/${x}`),
   ];
   for (const f of jsFiles) {

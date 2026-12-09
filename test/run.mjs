@@ -28,12 +28,23 @@ const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream',
 // 테스트는 실제 Firebase(운영 데이터)에 절대 쓰지 않는다: firebase-config.js 를 null 로 바꿔 기기 내 저장소로 동작
 const newCtx = async (opts) => {
   const c = await browser.newContext({ locale: 'ko-KR', ...opts });
+  if (!opts?.lineBreaks) await c.addInitScript(() => { window.__puckNoLineBreak = true; }); // 글자를 그대로 비교하는 시험들: 줄내림(src/linebreak.js)은 끄고, 줄내림 시험에서만 켠다
   await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" })); // App Check 사이트 키도 (앱이 같이 읽음 — 빠지면 모듈을 못 읽어 테스트가 시작도 못 한다)
   await c.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
   return c;
 };
 let failed = false;
+/** 아래 단추 줄의 더 보기 목록 안 단추(바닥 맞추기, 등록, 랭킹, 내 정보, 설정)를 누른다: 보이면 바로, 아니면 목록을 열고.
+ *  플레이 전 설정은 목록 안의 #btn-more-settings (아래 줄의 #btn-settings 는 플레이 중에만 보인다) */
+const more = async (page, sel, tap = false) => {
+  const press = (s) => (tap ? page.tap(s) : page.click(s));
+  if (await page.isVisible(sel)) return press(sel);
+  if (!(await page.isVisible('#more-menu'))) await press('#btn-more');
+  return press(sel === '#btn-settings' ? '#btn-more-settings' : sel);
+};
+/** 결과 창의 '기록 남기기'(공유 카드, 기록판 올리기, 알림, 장면 보내기)를 펼친다. 사람처럼 제목을 눌러서, 이미 열려 있으면 그대로 */
+const openKeep = async (page) => { if (!(await page.evaluate(() => document.querySelector('#result-keep')?.open))) await page.click('#result-keep > summary'); };
 /** 카메라 시작 직후의 준비 과정(1/3 영역 -> 2/3 퍽·스틱 등록 -> 3/3 움직여 보기 -> 모드 창)을 건너뛰어 대기 화면으로 */
 const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 }); // 긴 전체 실행 끝 무렵엔 카메라 시작이 8초를 넘길 때가 있다
@@ -151,7 +162,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${idleOn && stillOn ? 'PASS' : 'FAIL'} idle circle active while waiting (learn object / hands-free start)`);
   if (!(idleOn && stillOn)) failed = true;
   // 보정 패널의 '원 안에 3초(자동)' 버튼은 수동 모드로 전환되고 탭으로 취소됨
-  await page.click('#btn-calib'); await page.click('[data-autocalib="stick"]');
+  await more(page, '#btn-calib'); await page.click('[data-autocalib="stick"]');
   const manualOn = await page.evaluate(() => { const c = window.__puckTrainer.app.calib; return c.active && c.manual && c.target === 'stick'; });
   await page.mouse.click(300, 300); await page.waitForTimeout(100);
   const manualOff = await page.evaluate(() => !window.__puckTrainer.app.calib.manual);
@@ -199,7 +210,7 @@ const skipSetup = async (page, touch = false) => {
   await page.evaluate(() => { window.__puckTrainer.settings.autoStart = false; }); // 대기 원 없이 게임 화면 그대로
   await page.waitForTimeout(150);
   const whiteBefore = await overlayAlpha();
-  await page.click('#btn-calib');
+  await more(page, '#btn-calib');
   await page.click('[data-calib="puck"]');
   const hintVisible = await page.isVisible('#tap-hint');
   await page.waitForTimeout(150);
@@ -219,19 +230,23 @@ const skipSetup = async (page, touch = false) => {
   const gridOk = grid.n === 9 && grid.mid === 'mode-wait' && /mode-community/.test(grid.last) && /커뮤니티/.test(grid.lastText) && grid.cards === 8 && grid.cols === 3;
   console.log(`${gridOk ? 'PASS' : 'FAIL'} mode grid 3x3 with empty center and community in cell 9 (${JSON.stringify(grid)})`);
   if (!gridOk) failed = true;
-  // 모드 창 머리의 '퍽·스틱 등록'·'설정'(닫기 왼쪽): 각각 모드 창 위에 보정 창·설정 창을 열고, 닫으면 모드 창으로
-  const modeBtns = await page.evaluate(() => [...document.querySelectorAll('#panel-mode .head-actions .btn')].map((b) => b.textContent.trim()).join(','));
-  await page.click('#btn-mode-calib');
-  const calibOverMode = await page.evaluate(() => !document.querySelector('#panel-calib').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
-  await page.click('[data-close="panel-calib"]');
-  const calibBack = await page.evaluate(() => document.querySelector('#panel-calib').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
-  await page.click('#btn-mode-settings');
-  const overMode = await page.evaluate(() => !document.querySelector('#panel-settings').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
+  // 게임 고르기 창: 제목 줄에는 닫기만, 시간과 난이도는 카드 아래 줄. 아래 단추 줄의 더 보기: 처음엔 닫혀 있고, 열면 다섯 줄, 하나를 고르거나 Esc 로 닫힌다
+  const menuShown = () => page.evaluate(() => getComputedStyle(document.querySelector('#more-menu')).display !== 'none');
+  const modeHead = await page.evaluate(() => ({ head: [...document.querySelectorAll('#panel-mode header .btn')].map((b) => b.textContent.trim()).join(','), foot: !!document.querySelector('#mode-list + .mode-foot #time-seg') && !!document.querySelector('.mode-foot #level-seg') }));
+  await page.click('[data-close="panel-mode"]');
+  const menu0 = { shown: await menuShown(), exp: await page.getAttribute('#btn-more', 'aria-expanded'), ctl: await page.evaluate(() => [...document.querySelectorAll('#controls > .btn, #controls .btn-more')].filter((b) => b.offsetParent).map((b) => b.id).join(',')) };
+  await page.click('#btn-more');
+  const menu1 = { shown: await menuShown(), exp: await page.getAttribute('#btn-more', 'aria-expanded'), items: await page.evaluate(() => [...document.querySelectorAll('#more-menu .btn')].map((b) => b.textContent.trim()).join(',')) };
+  await page.click('#btn-more-settings');
+  const menu2 = { settings: await page.isVisible('#panel-settings'), shown: await menuShown() };
   await page.click('[data-close="panel-settings"]');
-  const backMode = await page.evaluate(() => document.querySelector('#panel-settings').classList.contains('hidden') && !document.querySelector('#panel-mode').classList.contains('hidden'));
-  const modeSetOk = modeBtns === '퍽과 스틱 등록,설정,닫기' && calibOverMode && calibBack && overMode && backMode;
-  console.log(`${modeSetOk ? 'PASS' : 'FAIL'} mode window has Register puck/stick and Settings left of Close; each opens over it and closing returns to the modes (${JSON.stringify({ modeBtns, calibOverMode, calibBack, overMode, backMode })})`);
+  await page.click('#btn-more'); await page.keyboard.press('Escape');
+  const menu3 = { shown: await menuShown(), focus: await page.evaluate(() => document.activeElement?.id) };
+  const modeSetOk = modeHead.head === '닫기' && modeHead.foot && !menu0.shown && menu0.exp === 'false' && menu0.ctl === 'btn-mode,btn-start,btn-more'
+    && menu1.shown && menu1.exp === 'true' && menu1.items === '바닥 맞추기,퍽과 스틱 등록,랭킹,내 정보,설정' && menu2.settings && !menu2.shown && !menu3.shown && menu3.focus === 'btn-more';
+  console.log(`${modeSetOk ? 'PASS' : 'FAIL'} game list has only Close in its title row, time and level under the cards; the bottom bar shows Pick a game, Start, More, and More opens five rows that close after a pick or Esc (${JSON.stringify({ modeHead, menu0, menu1, menu2, menu3 })})`);
   if (!modeSetOk) failed = true;
+  await page.click('#btn-mode');
   // 자유 연습(8번 칸) 선택 -> 코스 편집: 번호 3, 1을 끌어다 놓기 -> 저장, 번호 순서 정렬
   await page.click('#mode-list > :nth-child(8)');
   await page.waitForSelector('#course:not(.hidden)');
@@ -299,7 +314,7 @@ const skipSetup = async (page, touch = false) => {
   // 영역 편집: 버튼 -> 사다리꼴 핸들 4개 + 맨 위 한 줄 막대(초기화·완료만), HUD·아래 버튼은 숨김. 완료 -> 저장
   // 화면 끝에 붙은 틀(예전 '화면 전체')도 그대로 두고, 손잡이만 화면 안에 보이게 한다
   await page.evaluate(() => { window.__puckTrainer.settings.manualQuad = [[0, 0], [1, 0], [1, 1], [0, 1]]; });
-  await page.click('#btn-floor-lock');
+  await more(page, '#btn-floor-lock');
   await page.waitForSelector('#area-bar:not(.hidden)');
   const startQuad = await page.evaluate(() => JSON.stringify(window.__puckTrainer.settings.manualQuad));
   const inView = await page.$$eval('#floor-handles .handle', (hs) => { const v = document.querySelector('#view').getBoundingClientRect(); return hs.every((h) => { const r = h.getBoundingClientRect(); return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom; }); });
@@ -320,7 +335,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${handlesHidden ? 'PASS' : 'FAIL'} handles hidden after done`);
   if (!handlesHidden) failed = true;
   // 다시 열면 맞춰 둔 틀을 그대로 쓰고, '초기화'는 처음 틀(가운데 아래 사다리꼴)로 되돌린다
-  await page.click('#btn-floor-lock');
+  await more(page, '#btn-floor-lock');
   await page.waitForSelector('#area-bar:not(.hidden)');
   const kept = await page.evaluate(() => window.__puckTrainer.settings.manualQuad[0][0]);
   await page.click('#area-reset');
@@ -335,11 +350,11 @@ const skipSetup = async (page, touch = false) => {
   const setTp = (id, v) => page.evaluate(([id, v]) => { const el = document.querySelector('#set-' + id); el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
   const bgState = () => page.evaluate(() => { const el = document.querySelector('#set-bgTransparency'), n = document.querySelector('#visual-note'); return { mode: window.__puckTrainer.game.mode.id, disabled: el.disabled, locked: el.closest('label').classList.contains('locked'), note: n.classList.contains('hidden') ? '' : n.textContent }; });
   const modeBeforeBg = await page.evaluate(() => window.__puckTrainer.game.mode.id);
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const bgArc = await bgState();
   await page.click('[data-close="panel-settings"]');
   await page.evaluate(() => window.__puckTrainer.game.setMode('quick'));
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const bgRx = await bgState();
   await setTp('bgTransparency', 60);
   const wash = await page.evaluate(() => ({ a: window.__puckTrainer.game.arcade.wash, saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).bgTransparency, out: document.querySelector('#out-bgTransparency').value }));
@@ -354,7 +369,7 @@ const skipSetup = async (page, touch = false) => {
   if (!washOk) failed = true;
 
   // 내 퍽 투명도 슬라이더 (1 단위, 0~100, 0 = 또렷이) -> 아케이드·평면 렌더러에 반영되고 저장됨
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const sliderAttr = await page.evaluate(() => { const el = document.querySelector('#set-puckTransparency'); return { min: el.min, max: el.max, step: el.step, value: el.value }; });
   await page.evaluate(() => { const el = document.querySelector('#set-puckTransparency'); el.value = '73'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   const po = await page.evaluate(() => ({ a: window.__puckTrainer.game.arcade.puckAlpha, saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).puckTransparency, out: document.querySelector('#out-puckTransparency').value }));
@@ -363,7 +378,7 @@ const skipSetup = async (page, touch = false) => {
   // (아케이드는 배경 0 고정이라, 배경을 조절하는 퀵 핸즈에서 본다)
   await page.click('[data-close="panel-settings"]');
   await page.evaluate(() => window.__puckTrainer.game.setMode('quick'));
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const tpSample = () => page.evaluate(() => { const c = document.querySelector('#set-preview'); const d = c.getContext('2d').getImageData(Math.round(c.width * 0.08), Math.round(c.height * 0.1), 1, 1).data; return { w: c.width, h: c.height, rgb: [d[0], d[1], d[2]], t: window.__puckTrainer.app.lastVideoTime, paused: window.__puckTrainer.app.paused }; });
   const bgWas = await page.evaluate(() => document.querySelector('#set-bgTransparency').value);
   await setTp('bgTransparency', 0); await page.waitForTimeout(150); const tp0 = await tpSample();
@@ -379,7 +394,7 @@ const skipSetup = async (page, touch = false) => {
   const modeWas = await page.evaluate(() => window.__puckTrainer.game.mode.id);
   await page.evaluate(() => window.__puckTrainer.game.setMode('quick'));
   await page.evaluate(() => document.querySelectorAll('.panel.modal:not(.hidden) .btn-close').forEach((x) => x.click()));
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const peekSt = () => page.evaluate(() => {
     const P = document.querySelector('#panel-settings'), c = document.querySelector('#overlay'), x = c.getContext('2d');
     const a = [[0.35, 0.35], [0.4, 0.65], [0.6, 0.35], [0.65, 0.65]].map(([u, v]) => x.getImageData(Math.round(c.width * u), Math.round(c.height * v), 1, 1).data[3]);
@@ -405,7 +420,7 @@ const skipSetup = async (page, touch = false) => {
   if (!poOk) failed = true;
 
   // 노트북 웹캠 흐름: 조작 대상 스틱(미지정이면 시작 거부) + 해상도 변경 (영역은 화면 끝까지 맞춘 틀)
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   await page.evaluate(() => { document.querySelector('.settings-adv').open = true; }); // 인식 세부 조정은 접혀 있음
   await page.waitForTimeout(300);
   // 인식 미리보기: 설정 창 안에서 인식 해상도 그대로 그려지고, 쓰이지 않는 바닥 밝기·채도 칸과 화면 마스크 스위치는 없다
@@ -430,7 +445,7 @@ const skipSetup = async (page, touch = false) => {
   const refused = (await page.textContent('#btn-start')).trim() === '시작' && (await page.textContent('#toast')).includes('스틱');
   console.log(`${refused ? 'PASS' : 'FAIL'} stick controller requires calibration before start`);
   if (!refused) failed = true;
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   await page.selectOption('#set-controller', 'puck');
   await page.click('[data-close="panel-settings"]');
   await page.click('#btn-start');
@@ -460,7 +475,7 @@ const skipSetup = async (page, touch = false) => {
   console.log('PASS leaderboard panel filters by age group');
   await page.click('[data-close="panel-rank"]'); // 결과 패널은 '랭킹 보기'를 누를 때 이미 닫힘
   // 로그아웃 후 로그인
-  await page.click('#btn-settings'); await page.click('#btn-settings-logout'); await page.click('[data-close="panel-settings"]');
+  await more(page, '#btn-settings'); await page.click('#btn-settings-logout'); await page.click('[data-close="panel-settings"]');
   const loggedOut = await page.evaluate(() => !window.__puckTrainer.account.current());
   // 게스트 결과 (2026-12-05 부터 코드 없이 누구나 무료): 정회원이었다면 몇 위 + '가입 코드는 필요 없어요' + [무료로 가입하기]
   //  -> 결과 창이 닫히고 회원가입 칸이 열린다. 인스타 DM 으로 코드를 받는 단계·SNS 영상 조건은 없다
@@ -468,7 +483,7 @@ const skipSetup = async (page, touch = false) => {
   const guestEnd = (score) => page.evaluate((s) => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: s, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', s]] }); }, score);
   const guestBox = () => page.evaluate(() => ({ text: document.querySelector('#result-guest').textContent, dm: document.querySelector('#guest-dm')?.getAttribute('href') || '', join: !!document.querySelector('#guest-join'), rank: !document.querySelector('#result-rank').classList.contains('hidden') }));
   await guestEnd(9);
-  await page.waitForSelector('#result-guest:not(.hidden)');
+  await page.waitForSelector('#result-guest:not(.hidden)'); // 손님 안내는 '기록 남기기' 밖 (접히지 않음)
   await page.waitForSelector('#guest-join');
   const guest = await guestBox();
   await page.click('#guest-join');
@@ -484,7 +499,7 @@ const skipSetup = async (page, touch = false) => {
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a.register({ loginId: 'opsadmin', password: 'ops12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'BETA2026' , stick: 'L' }); });
   // 운영 설정에 예전 베타 종료일이 남아 있어도(운영 데이터가 그렇다) 회원에게 '정회원 ○월 ○일까지 · 이용권 추첨' 칩이 보이면 안 된다
   await page.evaluate(() => { const k = 'puck-trainer.site.v1', c = JSON.parse(localStorage.getItem(k) || '{}'); c.betaEndsAt = Date.now() + 25 * 864e5; localStorage.setItem(k, JSON.stringify(c)); });
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   const adminBtn = await page.isVisible('#btn-settings-admin');
   await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
@@ -516,7 +531,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#fb-form.hidden', { state: 'attached' });
   const toastFb = await page.textContent('#toast');
   await page.click('[data-close="panel-community"]');
-  await page.click('#btn-settings'); await page.click('#btn-settings-admin');
+  await more(page, '#btn-settings'); await page.click('#btn-settings-admin');
   await page.click('#adm-stats-refresh');
   await page.waitForFunction(() => document.querySelector('#adm-feedback').textContent.includes('어두우면 퍽을 놓쳐요'));
   const fbCount = await page.textContent('#adm-fb-count');
@@ -534,7 +549,7 @@ const skipSetup = async (page, touch = false) => {
     localStorage.setItem('puck-trainer.activity.v1', JSON.stringify(acts));
     return bolt.team.toLowerCase();
   });
-  await page.click('#btn-settings'); await page.click('#btn-settings-admin');
+  await more(page, '#btn-settings'); await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
   await page.click('#adm-open-members');
   await page.waitForFunction(() => document.querySelectorAll('#mem-rows tr[data-uid]').length === 2);
@@ -588,7 +603,7 @@ const skipSetup = async (page, touch = false) => {
   if (!accOk) failed = true;
   // 회원 현황 (2026-12-06 정리): '남은 일수'·고르기·연장 없이 열 칸, 마지막 칸 '총 훈련 시간'(숫자 칸 제목 오른쪽 정렬),
   // 가입 칸(날짜 + 경로), 정렬 '최근 가입', 회원 기록 창에 '회원 지우기'(운영자 자신에게는 없음). 운영자 화면을 방금 열었으면 다시 읽지 않는다
-  await page.click('#btn-settings'); await page.click('#btn-settings-admin');
+  await more(page, '#btn-settings'); await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
   await page.waitForFunction(() => /\d\d:\d\d/.test(document.querySelector('#adm-updated').textContent));
   const reads = await page.evaluate(() => { const a = window.__puckTrainer.account, n = { m: 0 }, o = a.memberList.bind(a); a.memberList = (...x) => { n.m++; return o(...x); }; window.__memReads = n; return true; });
@@ -647,7 +662,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${abOk ? 'PASS' : 'FAIL'} stats hexagon math: monthly bests kept 13 months, age-group #1 = 100, top-10% line, change vs last month, earlier record carried when this month has none (${JSON.stringify(ab)})`);
   if (!abOk) failed = true;
   // 내 정보 > 친구 초대: 내 초대 링크(3명) -> 다른 탭에서 그 링크로 들어오면 '○○님의 초대 링크예요' + 가입하면 바로 정회원
-  await page.click('#btn-me');
+  await more(page, '#btn-me');
   await page.waitForFunction(() => document.querySelector('#me-invite input')?.value.includes('?c='));
   const myInv = await page.evaluate(() => ({ text: document.querySelector('#me-invite').textContent, link: document.querySelector('#me-invite input').value }));
   await page.waitForSelector('#me-ability .ab-card');
@@ -693,7 +708,7 @@ const skipSetup = async (page, touch = false) => {
     localStorage.setItem(k, JSON.stringify(users));
   });
   await page.evaluate(() => window.__puckTrainer.account.logout());
-  await page.click('#btn-settings'); await page.click('#btn-settings-login'); // 게임 중 로그인 창
+  await more(page, '#btn-settings'); await page.click('#btn-settings-login'); // 게임 중 로그인 창
   await page.waitForSelector('#panel-login:not(.hidden)');
   await page.fill('#auth-id', '옛친구'); await page.fill('#auth-pin', '135790');
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
@@ -720,7 +735,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${upOk ? 'PASS' : 'FAIL'} old nickname + 6-digit account: login opens "create ID", then only the ID + new password works (${JSON.stringify({ upForm, upWho: upWho.trim().slice(0, 30), upAfter })})`);
   if (!upOk) failed = true;
   // 내 정보 > 비밀번호 바꾸기: 확인이 다르면 안내, 맞으면 바뀌고 새 비밀번호로만 로그인
-  await page.click('#btn-me');
+  await more(page, '#btn-me');
   await page.waitForSelector('#me-body:not(.hidden)');
   await page.click('#me-pw-toggle');
   const pwOpen = await page.evaluate(() => ({ form: !document.querySelector('#me-pw').classList.contains('hidden'), user: document.querySelector('#me-pw-user').value, ph: document.querySelector('#me-pw-new').placeholder }));
@@ -749,7 +764,7 @@ const skipSetup = async (page, touch = false) => {
   if (!pwOk) failed = true;
   // 비밀번호를 잊었어요 -> 인스타 DM 안내. 운영자가 임시 비밀번호를 주면: 로그인 -> 새 비밀번호만 정하는 화면(아이디 칸 없음) -> 임시 비밀번호는 못 씀 -> 정하면 로그인
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a._setTempPassword('bungae11', 'abcd-efgh-2345'); a.logout(); });
-  await page.click('#btn-settings'); await page.click('#btn-settings-login');
+  await more(page, '#btn-settings'); await page.click('#btn-settings-login');
   await page.waitForSelector('#panel-login:not(.hidden)');
   const fgHidden = await page.evaluate(() => document.querySelector('#auth-forgot-box').classList.contains('hidden'));
   await page.click('#auth-forgot');
@@ -783,7 +798,7 @@ const skipSetup = async (page, touch = false) => {
   const freeRes = await page.evaluate(() => ({ guest: !document.querySelector('#result-guest').classList.contains('hidden'), rank: document.querySelector('#result-rank').textContent.trim().slice(0, 40),
     best: JSON.parse(localStorage.getItem('puck-trainer.scores-ranked.v1')).filter((x) => x.mode === 'wide@60' && x.nick === '번개손').map((x) => x.score) }));
   await page.click('[data-close="panel-result"]');
-  await page.click('#btn-settings'); await page.click('[data-close="panel-settings"]');
+  await more(page, '#btn-settings'); await page.click('[data-close="panel-settings"]');
   const chip3 = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
   const freeOk = !freeRes.guest && freeRes.rank.includes('위') && Math.max(...freeRes.best) >= 99 && !chip3;
   console.log(`${freeOk ? 'PASS' : 'FAIL'} free forever: an old beta end date in the past does not end membership (score ranked, no 'beta ended' chip or DM notice) (${JSON.stringify({ ...freeRes, chip3 })})`);
@@ -1096,12 +1111,12 @@ const skipSetup = async (page, touch = false) => {
   // 모든 패널을 열어 남은 한국어가 없는지 확인
   const left = [];
   for (const [btn, panel] of [['#btn-mode', 'panel-mode'], ['#btn-settings', 'panel-settings'], ['#btn-calib', 'panel-calib'], ['#btn-rank', 'panel-rank'], ['#btn-me', 'panel-me']]) {
-    await page.click(btn); await page.waitForSelector(`#${panel}:not(.hidden)`); await tick(panel === 'panel-me' ? 600 : 150); // 내 정보는 기록·순위를 불러온 뒤
+    await more(page, btn); await page.waitForSelector(`#${panel}:not(.hidden)`); await tick(panel === 'panel-me' ? 600 : 150); // 내 정보는 기록·순위를 불러온 뒤
     left.push(...(await leftover()));
     await page.click(`[data-close="${panel}"]`);
   }
   const hud = await page.evaluate(() => ({ mode: document.querySelector('#hud-mode').textContent, start: document.querySelector('#btn-start').textContent, ctl: [...document.querySelectorAll('#controls .btn')].map((b) => b.textContent).join('|') }));
-  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Fit the floor|Register puck & stick|Settings|Ranking|My info|Start', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
+  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Settings|Start|More|Fit the floor|Register puck & stick|Ranking|My info|Settings', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
 
   // ---- 커뮤니티: 9번 칸 ----
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
@@ -1124,13 +1139,13 @@ const skipSetup = async (page, touch = false) => {
     await page.evaluate((lt) => { const g = window.__puckTrainer.game; g.stats.laps = lt.length; g.stats.lapTimes = lt; }, lapTimes);
     for (const p of pts) { await toUV([p.x, p.y]); await tick(450); }
     await page.waitForSelector('#panel-result:not(.hidden)');
-    await page.waitForSelector('#result-share:not(.hidden)');
+    await page.waitForSelector('#result-share:not(.hidden)', { state: 'attached' }); // 기록 남기기 안 (접혀 있음)
     await page.evaluate(() => { delete window.__puckTrainer.tracker.update; });
     return page.evaluate(() => ({ msg: document.querySelector('#result-share .share-msg').textContent.replace(/\s+/g, ' ').trim(), btn: document.querySelector('#btn-share')?.textContent }));
   };
   const run1 = await finish(Array(9).fill(4));
   ok(/First record!/.test(run1.msg) && /first record holder/.test(run1.msg) && run1.btn === 'View record board', 'finishing a challenge puts the first record on the board', JSON.stringify(run1));
-  await page.click('#btn-share');
+  await openKeep(page); await page.click('#btn-share');
   await page.waitForSelector('#panel-community:not(.hidden)'); await tick(200);
   const board1 = await page.evaluate(() => ({ resultHidden: document.querySelector('#panel-result').classList.contains('hidden'), selected: document.querySelector('#comm-list .post.selected')?.dataset.id, count: document.querySelector('#comm-detail .detail-count')?.textContent.replace(/\s+/g, ' ').trim(), rows: [...document.querySelectorAll('#comm-detail .detail-board li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()) }));
   ok(board1.resultHidden && board1.selected === 'starter-wide' && /^1\s*challenged$/.test(board1.count) && board1.rows.length === 1 && /^1\s*Ace\s*avg \d\.\ds\s*best \d\.\ds$/.test(board1.rows[0]), 'record board opens on the right with the holder', JSON.stringify(board1));
@@ -1146,7 +1161,7 @@ const skipSetup = async (page, touch = false) => {
   const holder = await page.evaluate(() => window.__puckTrainer.app.challenge.holder);
   const run2 = await finish(Array(9).fill(1));
   ok(holder.nick === 'Ace' && /New record!/.test(run2.msg) && /Record beaten: Ace avg \d\.\ds → \d\.\ds/.test(run2.msg) && run2.btn === 'Share new record', 'a faster player beats the record and can share it', JSON.stringify(run2));
-  await page.click('#btn-share');
+  await openKeep(page); await page.click('#btn-share');
   await page.waitForSelector('#comm-form:not(.hidden)');
   const draft = await page.evaluate(() => ({ title: document.querySelector('#comm-title').value, typeHidden: document.querySelector('#comm-type').classList.contains('hidden'), pv: document.querySelector('#comm-preview').textContent.replace(/\s+/g, ' ').trim(), off: document.querySelector('#comm-submit').disabled }));
   await page.fill('#comm-body', 'Who is next?');
@@ -1181,7 +1196,7 @@ const skipSetup = async (page, touch = false) => {
   const playArcade = async (score) => {
     await page.click('#btn-start'); await tick(300);
     await page.evaluate((s) => { const g = window.__puckTrainer.game; g.score = s; if (g.arcade) g.arcade.score = s; g.stop('time'); }, score);
-    await page.waitForSelector('#result-share:not(.hidden)');
+    await page.waitForSelector('#result-share:not(.hidden)', { state: 'attached' }); // 기록 남기기 안 (접혀 있음)
     await tick(200); // 도전 기록 등록(비동기) 결과까지
     return page.evaluate(() => ({ msg: document.querySelector('#result-share .share-msg').textContent.replace(/\s+/g, ' ').trim(), btn: document.querySelector('#btn-share')?.textContent, btn2: document.querySelector('#btn-share-2')?.textContent }));
   };
@@ -1189,7 +1204,7 @@ const skipSetup = async (page, touch = false) => {
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
   await page.click('#mode-list .mode-card:nth-child(1)'); await tick(100);
   const shareBtn = (await playArcade(1230)).btn;
-  await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(150);
+  await openKeep(page); await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(150);
   const recPv = await page.evaluate(() => ({ active: document.querySelector('#comm-type .active')?.dataset.type, pv: document.querySelector('#comm-preview').textContent.replace(/\s+/g, ' ').trim(), replace: !!document.querySelector('#comm-preview .replace-note'), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Finally!'); await page.click('#comm-submit'); await tick(250);
   const rec = await page.evaluate(() => { const p = document.querySelector('#comm-list .post'); return { cls: p.className, score: p.querySelector('.post-score b').textContent, sub: p.querySelector('.post-score span').textContent, act: p.querySelector('.post-foot [data-act="mode"]').textContent, sum: p.querySelector('.post-sum').textContent.replace(/\s+/g, ' ').trim(), detail: document.querySelector('#comm-detail .detail-rule')?.textContent.replace(/\s+/g, ' ').trim() }; });
@@ -1228,7 +1243,7 @@ const skipSetup = async (page, touch = false) => {
   ok(took.mode === 'arcade' && took.closed && /^Arcade, 1 min\. Beat 660 points! Your own post/.test(took.toast) && /Challenge: Bee, 660 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
   // 기록 자랑은 모드마다 하나: 더 높은 점수로 다시 자랑하면 그 글이 바뀐다 (응원은 그대로)
   const own = await playArcade(1500);
-  await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(300);
+  await openKeep(page); await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(300);
   const replPv = await page.evaluate(() => ({ note: document.querySelector('#comm-preview .replace-note')?.textContent.replace(/\s+/g, ' ').trim(), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Even better'); await page.click('#comm-submit'); await tick(300);
   const replaced = { toast: await page.textContent('#toast'), posts: await bragPosts(), first: await page.evaluate(() => document.querySelector('#comm-list .post h3').textContent) };
@@ -1241,10 +1256,10 @@ const skipSetup = async (page, touch = false) => {
   const oldToast = await page.textContent('#toast');
   const oldRun = await playArcade(2000);
   await page.evaluate(async () => { const a = window.__puckTrainer.account; a.logout(); await a.register({ loginId: 'kidplayer', password: 'kid12345', nick: 'Kid', country: 'KR', team: 'Cubs', age: 10, guardian: true, code: 'TEAMBETA' , stick: 'L' }); });
-  await page.click('#btn-share-2'); await page.waitForSelector('#panel-community:not(.hidden)'); await tick(200);
+  await openKeep(page); await page.click('#btn-share-2'); await page.waitForSelector('#panel-community:not(.hidden)'); await tick(200);
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const kidRun = await playArcade(900);
-  await page.click('#btn-share-2'); await page.waitForSelector('#panel-community:not(.hidden)'); await tick(250);
+  await openKeep(page); await page.click('#btn-share-2'); await page.waitForSelector('#panel-community:not(.hidden)'); await tick(250);
   const board = await page.evaluate((id) => ({
     selected: document.querySelector('#comm-list .post.selected')?.dataset.id,
     count: document.querySelector('#comm-detail .detail-count')?.textContent.replace(/\s+/g, ' ').trim(),
@@ -1419,7 +1434,7 @@ const skipSetup = async (page, touch = false) => {
   ok(lv.set === 'hard' && lv.game === 'hard' && lv.active === 'hard' && lv.saved === 'hard' && /어려움/.test(hudMode) && res.key === 'arcade@60-hard' && res.level === 'hard' && /어려움/.test(res.title) && !res.best,
     'difficulty picked in the mode window: saved, shown in HUD and result, ranked separately (arcade@60-hard); a 0 score is not a new best', JSON.stringify({ lv, hudMode, res }));
   await page.tap('[data-close="panel-result"]');
-  await page.tap('#btn-rank'); await page.waitForSelector('#panel-rank:not(.hidden)');
+  await more(page, '#btn-rank', true); await page.waitForSelector('#panel-rank:not(.hidden)');
   const rk1 = await page.evaluate(() => ({ shown: !document.querySelector('#rank-level').classList.contains('hidden'), value: document.querySelector('#rank-level').value }));
   await page.selectOption('#rank-mode', 'figure8'); await tick(150);
   const rk3 = await page.evaluate(() => !document.querySelector('#rank-level').classList.contains('hidden'));
@@ -1428,7 +1443,7 @@ const skipSetup = async (page, touch = false) => {
   ok(rk1.shown && rk1.value === 'hard' && rk3 && !rk2, 'ranking filter has a difficulty choice for every game but wide dribble / quick hands (figure 8 now too)', JSON.stringify({ rk1, rk3, rk2 }));
   await page.tap('[data-close="panel-rank"]');
   // 설정: 게임 영역·난이도 칸은 없고, 인식 세부 조정은 접혀 있다. 기록 초기화는 확인을 묻는다 (취소하면 그대로)
-  await page.tap('#btn-settings'); await page.waitForSelector('#panel-settings:not(.hidden)');
+  await more(page, '#btn-settings', true); await page.waitForSelector('#panel-settings:not(.hidden)');
   const st = await page.evaluate(() => ({ floor: !!document.querySelector('#set-floorMode'), diff: !!document.querySelector('#set-difficulty'), adv: document.querySelector('.settings-adv') && !document.querySelector('.settings-adv').open }));
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
@@ -1452,7 +1467,7 @@ const skipSetup = async (page, touch = false) => {
     'settings: the auto-tune line shows the tuned value and a separate hand-set value when a slider moves; "view detection check" reopens the card, closing it returns to settings', JSON.stringify({ tuneLine, again }));
   await page.tap('[data-close="panel-settings"]');
   // 휴대폰 가로(TV 미러링) 보정 창: 버튼이 창 밖으로 나가지 않는다
-  await page.tap('#btn-calib'); await page.waitForSelector('#panel-calib:not(.hidden)');
+  await more(page, '#btn-calib', true); await page.waitForSelector('#panel-calib:not(.hidden)');
   const calibFit = await page.evaluate(() => { const c = document.querySelector('#panel-calib .modal-card').getBoundingClientRect(); return [...document.querySelectorAll('#panel-calib .calib-item .btn')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= c.left - 1 && r.right <= c.right + 1 && r.width > 40; }); });
   ok(calibFit, 'calibration panel buttons stay inside the card on a phone in landscape');
   await page.tap('[data-close="panel-calib"]');
@@ -1482,8 +1497,8 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
   const p1 = await shown();
   const later = await page.evaluate(() => { const b = document.querySelector('#setup-later'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
-  ok(p0.btns === 'setup-back,setup-touch' && p0.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
-    'puck step without a registered puck: "tap to set" from the start; after a while a help line and "do it later" appear (no keyboard needed)', JSON.stringify({ p0, p1, later }));
+  ok(p0.btns === 'setup-back,setup-touch,setup-later' && p0.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
+    'puck step without a registered puck: "tap to set" and "do it later" from the start; after a while a help line appears (no keyboard needed)', JSON.stringify({ p0, p1, later }));
   // 터치로 지정: 퍽을 누르게 하고, 못 잡으면 원으로 돌아와 도움말을 다시 보인다. 잡으면 스틱 등록으로
   await page.tap('#setup-touch');
   const p2 = await shown();
@@ -1595,6 +1610,7 @@ const skipSetup = async (page, touch = false) => {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const b2 = `http://127.0.0.1:${srv.address().port}`;
   const context = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1180, height: 820 } });
+  await context.addInitScript(() => { window.__puckNoLineBreak = true; });
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await context.route(/gstatic\.com\/firebasejs/, (r) => r.abort());
   const page = await context.newPage();
@@ -1648,7 +1664,7 @@ const skipSetup = async (page, touch = false) => {
   });
   await page.click('#btn-camera');
   await skipSetup(page);
-  await page.click('#btn-settings');
+  await more(page, '#btn-settings');
   await page.click('#btn-settings-admin');
   await page.waitForSelector('#panel-admin:not(.hidden)');
   const vis = (sel) => page.evaluate((s) => !document.querySelector(s).classList.contains('hidden'), sel);
@@ -1701,6 +1717,42 @@ const skipSetup = async (page, touch = false) => {
     && left.join() === '2026-11-30' && back.ops && !back.seo && !errors.length;
   console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility tab, pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted ${JSON.stringify({ start, switched, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
   if (!ok) failed = true;
+  await context.close();
+}
+
+// ---- 줄내림 (src/linebreak.js): 글자는 그대로 두고 줄이 갈리는 자리만 정한다 (한국어 화면만) ----
+{
+  const ok = (cond, name, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed = true; };
+  const { glue } = await import('../src/linebreak.js');
+  const plain = (t) => t.replace(/\u00a0/g, ' ');
+  const samples = ['게임을 누르면 위 화면에서 카메라 없이 체험할 수 있어요.', '월회비 말고 드는 비용과 입단 전에 클럽에 물어볼 것을 정리했어요.', '가입 없이 바로 해요. 랭킹에 올리려면 무료 가입 (만 14세 미만은 보호자 동의)', '퍽을 네 모서리 표적에', '1분 × 3'];
+  const glued = samples.map(glue);
+  ok(glued.every((g, i) => plain(g) === samples[i]) && glued[0].includes('수\u00a0있어요') && glued[0].includes('카메라\u00a0없이') && glued[1].includes('물어볼\u00a0것을') && glued[2].includes('(만\u00a014세') && glued[4] === '1분\u00a0×\u00a03',
+    'line breaks: only spaces between words that belong together become non-breaking, the words stay the same', JSON.stringify(glued.map((g) => g.replace(/\u00a0/g, '_'))));
+  const context = await newCtx({ lineBreaks: true, viewport: { width: 390, height: 844 }, permissions: ['camera'] });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // 첫 화면: 이번 달 챌린지 설명(두 문장)은 문장마다 줄을 잡는다
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.querySelector('.h-week-text')?.textContent.trim().length > 0);
+  await page.waitForTimeout(400);
+  const hub = await page.evaluate(() => { const p = document.querySelector('.h-week-text'); return { snt: p.querySelectorAll(':scope > .snt').length, text: p.textContent.trim() }; });
+  ok(hub.snt === 2 && /\.\s/.test(hub.text), 'line breaks: the home challenge text keeps each of its two sentences together', JSON.stringify(hub));
+  // 게임 화면: 뒤에 긴 괄호가 붙은 안내는 괄호를 통째로 다음 줄로. 게임 중 영어로 바꾸면 원문으로 되돌린 뒤 번역되고(한국어가 남지 않음), 한국어로 돌아오면 다시
+  await page.goto(`${base}/play/index.html`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.click('#auth-guest');
+  await skipSetup(page);
+  const note = () => page.evaluate(() => { const n = document.querySelector('.rank-note'); return { snt: n.querySelectorAll('.snt').length, text: n.textContent.trim(), nb: document.querySelector('#app').textContent.includes('\u00a0') }; });
+  const ko1 = await note();
+  await more(page, '#btn-settings');
+  await page.click('#panel-settings [data-lang="en"]'); await page.waitForTimeout(400);
+  const en = await note();
+  await page.click('#panel-settings [data-lang="ko"]'); await page.waitForTimeout(400);
+  const ko2 = await note();
+  ok(ko1.snt === 2 && ko1.nb && en.snt === 0 && !en.nb && /^Separate rankings/.test(en.text) && !/[가-힣]/.test(en.text) && ko2.snt === 2 && ko2.text === ko1.text && !errors.length,
+    'line breaks in the game: a long trailing note in brackets moves to its own line; switching to English mid-game translates cleanly and switching back re-applies', JSON.stringify({ ko1, en, ko2, errors }));
   await context.close();
 }
 

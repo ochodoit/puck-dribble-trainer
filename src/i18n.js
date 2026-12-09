@@ -1,7 +1,7 @@
 // 언어 전환 (한국어 · English · 日本語).
 // 코드와 저장 데이터는 한국어 원문을 그대로 쓰고, 화면에 나가는 경계에서만 번역한다:
 //  - DOM: 텍스트 노드와 placeholder/title/aria-label/data-label/alt 속성을 MutationObserver로 따라가며 바꾼다
-//  - 캔버스: theme.js 의 text()/pill() 이 tr() 을 거친다
+//  - 캔버스: theme.js 의 text()/caption() 이 tr() 을 거친다
 // 사용자가 쓴 글(별명·팀·커뮤니티 글)은 data-ugc 속성 아래에 두면 번역하지 않는다.
 
 import { ITCH, itchPage } from './edition.js';
@@ -262,6 +262,7 @@ export function setLang(next) {
   wanted = next;
   if (!LANGS.includes(next) || next === lang) { paintButtons(); return; }
   if (LOADERS[next] && !DICTS[next]) { loadLang(next).then(() => { if (wanted === next) setLang(next); }, () => paintButtons()); return; }
+  for (const fn of beforeListeners) fn(next);
   lang = next;
   cache.clear();
   try { localStorage.setItem(KEY, lang); } catch { /* 사생활 보호 모드 */ }
@@ -275,6 +276,9 @@ export function setLang(next) {
 const listeners = new Set();
 /** 언어가 바뀔 때 다시 그려야 하는 화면(입력값 등 DOM 텍스트가 아닌 곳)을 위한 알림 */
 export function onLangChange(fn) { listeners.add(fn); }
+const beforeListeners = new Set();
+/** 언어를 바꾸기 직전(아직 이전 언어 글일 때) 알림: 화면 글을 손본 곳(src/linebreak.js)이 원문으로 되돌릴 수 있게 */
+export function beforeLangChange(fn) { beforeListeners.add(fn); }
 
 /** [data-lang] 버튼·링크: 누르면 pick(언어) (기본은 그 자리에서 전환), 현재 언어에 active 표시 */
 export function bindLangButtons(root = document, pick = setLang) {

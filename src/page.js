@@ -1,5 +1,9 @@
 // 안내 페이지(허브·칼럼·가이드·게임·FAQ)용: 방문 통계 (공식 주소에서만, 개인정보 없이). 게임 코드는 불러오지 않는다
 import { initAnalytics, track, playLinkInfo } from './analytics.js';
+import { initLineBreaks } from './linebreak.js';
+
+// 한국어 페이지: 안내문장이 애매한 자리에서 줄을 바꾸지 않게 (src/linebreak.js)
+initLineBreaks();
 
 // 2026-12-05 부터 첫 화면은 하키 허브, 게임은 /play/. 예전 주소로 오는 것은 게임으로 넘긴다:
 //  - 초대 링크 /?c=코드, 도전 링크 /?ch=…  - 홈 화면에 추가한 예전 앱(전체 화면으로 열림)

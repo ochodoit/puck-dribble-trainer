@@ -329,21 +329,33 @@
       </div>
 
       <!-- 하단 컨트롤 -->
+      <!-- 아래 단추 줄: 게임 고르기, 시작, 더 보기 셋만. 나머지는 더 보기 목록에 (설정 단추는 플레이 중에만 중지 옆에 보인다) -->
       <nav id="controls" class="controls">
         <button id="btn-mode" class="btn">Pick a game</button>
-        <button id="btn-floor-lock" class="btn">Fit the floor</button>
-        <button id="btn-calib" class="btn">Register puck &amp; stick</button>
         <button id="btn-settings" class="btn">Settings</button>
-        <button id="btn-rank" class="btn">Ranking</button>
-        <button id="btn-me" class="btn">My info</button>
         <button id="btn-start" class="btn btn-primary">Start</button>
+        <span class="more-wrap">
+          <button type="button" id="btn-more" class="btn btn-more" aria-expanded="false" aria-controls="more-menu">More</button>
+          <div id="more-menu" class="more-menu">
+            <button id="btn-floor-lock" class="btn">Fit the floor</button>
+            <button id="btn-calib" class="btn">Register puck &amp; stick</button>
+            <button id="btn-rank" class="btn">Ranking</button>
+            <button id="btn-me" class="btn">My info</button>
+            <button type="button" id="btn-more-settings" class="btn">Settings</button>
+          </div>
+        </span>
       </nav>
     </section>
 
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>Pick a game</h2>
+        <header class="mode-head"><h2>Pick a game</h2><button class="btn btn-ghost btn-close" data-close="panel-mode">Close</button></header>
+        <p class="pick-hint"><b class="pick-main">Tap the game you want to play</b> <span id="mode-pick-hint" class="muted hidden">With the puck: hold it in the middle of a card for 2 s</span></p>
+        <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
+        <div id="mode-list" class="mode-list"></div>
+        <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
+        <div class="mode-foot">
           <div class="mode-opts">
             <div id="time-seg" class="seg" role="group" aria-label="Game time">
               <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
@@ -357,14 +369,7 @@
               <button type="button" data-level="hard">Hard</button>
             </div>
           </div>
-          <div class="head-actions">
-            <button type="button" id="btn-mode-calib" class="btn btn-ghost">Register puck &amp; stick</button>
-            <button type="button" id="btn-mode-settings" class="btn btn-ghost">Settings</button>
-            <button class="btn btn-ghost btn-close" data-close="panel-mode">Close</button>
-          </div></header>
-        <p class="pick-hint"><b class="pick-main">Tap the game you want to play</b> <span id="mode-pick-hint" class="muted hidden">With the puck: hold it in the middle of a card for 2 s</span></p>
-        <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
-        <div id="mode-list" class="mode-list"></div>
+        </div>
         <p class="muted rank-note">Separate rankings per time and difficulty (Figure 8, Reaction Target, Free Practice: easier = bigger targets)</p>
         <div class="versus-row">
           <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>Invisible mode: your puck is hidden while you play, so you dodge by feel alone (ranked separately)</span></label>
@@ -572,33 +577,8 @@
       <div class="modal-card">
         <header><h2 id="result-title">Result</h2><button class="btn btn-ghost btn-close" data-close="panel-result">Close</button></header>
         <div id="result-body" class="result-body"></div>
-        <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음. 크기: 카드 4:5 (피드·카톡) · 스토리 9:16 (스토리·쇼츠·틱톡) -->
-        <div id="result-card" class="result-card hidden">
-          <div class="result-card-row">
-            <div id="card-size" class="seg" role="radiogroup" aria-label="Card size">
-              <button type="button" role="radio" data-size="card">Card 4:5</button>
-              <button type="button" role="radio" data-size="story">Story 9:16</button>
-            </div>
-            <button type="button" id="btn-result-card" class="btn">Share result card</button>
-          </div>
-          <small class="result-card-hint" data-size-hint="card">Fits an Instagram post or a chat message</small>
-          <small class="result-card-hint hidden" data-size-hint="story">Tall size that fills Instagram Stories, YouTube Shorts and TikTok</small>
-        </div>
-        <!-- 다시 오게: 연습 알림(캘린더 파일, 이메일 없이) · 소식 받기(허브의 동의 폼) -->
-        <p class="result-return"><button type="button" id="btn-result-cal" class="link-btn">Add the next practice reminder to my calendar</button> or <a id="result-news" href="/#news" target="_blank" rel="noopener">Get updates by email</a></p>
-        <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">Recognition felt off</button></p>
-        <!-- 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의한 회원 = 보내기 버튼 + 보낼 장면 한 프레임 미리 보기, 동의하지 않은 회원 = 안내 한 줄 (방문마다 한 번) -->
-        <div id="result-clip" class="result-clip hidden">
-          <img id="result-clip-img" class="result-clip-img hidden" alt="Preview of the clip to send" />
-          <div class="result-clip-side">
-            <button type="button" id="btn-result-clip" class="btn btn-primary">Send to the developer</button>
-            <p class="result-clip-note">Only the play-area part of the camera picture is sent, at low quality</p>
-          </div>
-        </div>
-        <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">Sending recognition error clips helps us fix them a lot. You can turn it on in My info</button></p>
+        <!-- 최고 기록과 순위는 바로 보이게, 그 아래 한 번 더와 게임 고르기 -->
         <p id="result-rank" class="result-rank hidden"></p>
-        <div id="result-guest" class="result-guest hidden"></div>
-        <div id="result-share" class="result-share hidden"></div>
         <div id="result-choice" class="choice">
           <button id="btn-result-again" class="choice-opt left"><span class="choice-fill"></span><span class="choice-label">Play again</span><small>← Puck to the left</small></button>
           <button id="btn-result-next" class="choice-opt left hidden"><span class="choice-fill"></span><span class="choice-label">Next player</span><small>← Puck to the left</small></button>
@@ -609,6 +589,37 @@
           </div>
           <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">Pick a game</span><small>Puck to the right →</small></button>
         </div>
+        <!-- 손님에게는 '정회원이었다면 몇 위'와 무료 가입을 접지 않고 보인다 (가입할 이유가 가장 큰 순간) -->
+        <div id="result-guest" class="result-guest hidden"></div>
+        <!-- 공유 카드, 연습 알림, 장면 보내기는 펼쳐서 (다음 판으로 가는 길을 먼저 보이게) -->
+        <details id="result-keep" class="keep">
+          <summary>Keep your record</summary>
+          <!-- 결과 공유 카드 (src/share-card.js): 점수 이미지 + 링크. 별명·얼굴·영상은 넣지 않음. 크기: 카드 4:5 (피드·카톡) · 스토리 9:16 (스토리·쇼츠·틱톡) -->
+          <div id="result-card" class="result-card hidden">
+            <div class="result-card-row">
+              <div id="card-size" class="seg" role="radiogroup" aria-label="Card size">
+                <button type="button" role="radio" data-size="card">Card 4:5</button>
+                <button type="button" role="radio" data-size="story">Story 9:16</button>
+              </div>
+              <button type="button" id="btn-result-card" class="btn">Share result card</button>
+            </div>
+            <small class="result-card-hint" data-size-hint="card">Fits an Instagram post or a chat message</small>
+            <small class="result-card-hint hidden" data-size-hint="story">Tall size that fills Instagram Stories, YouTube Shorts and TikTok</small>
+          </div>
+          <!-- 다시 오게: 연습 알림(캘린더 파일, 이메일 없이) · 소식 받기(허브의 동의 폼) -->
+          <p class="result-return"><button type="button" id="btn-result-cal" class="link-btn">Add the next practice reminder to my calendar</button> or <a id="result-news" href="/#news" target="_blank" rel="noopener">Get updates by email</a></p>
+          <p class="result-report"><button type="button" id="btn-result-report" class="btn btn-ghost hidden">Recognition felt off</button></p>
+          <!-- 인식 오류 장면 보내기 (opt-in, src/clip-report.js): 동의한 회원 = 보내기 버튼 + 보낼 장면 한 프레임 미리 보기, 동의하지 않은 회원 = 안내 한 줄 (방문마다 한 번) -->
+          <div id="result-clip" class="result-clip hidden">
+            <img id="result-clip-img" class="result-clip-img hidden" alt="Preview of the clip to send" />
+            <div class="result-clip-side">
+              <button type="button" id="btn-result-clip" class="btn btn-primary">Send to the developer</button>
+              <p class="result-clip-note">Only the play-area part of the camera picture is sent, at low quality</p>
+            </div>
+          </div>
+          <p id="result-clip-hint" class="result-clip-hint hidden"><button type="button" id="btn-result-clip-hint" class="link-btn">Sending recognition error clips helps us fix them a lot. You can turn it on in My info</button></p>
+          <div id="result-share" class="result-share hidden"></div>
+        </details>
       </div>
     </div>
 

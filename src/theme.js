@@ -6,8 +6,8 @@ export const C = {
   paper2: '#EAE5D9',
   ink: '#161616',     // 잉크 블랙
   inkSoft: '#4A4741',
-  mute: '#8C877C',
-  red: '#E03C31',     // PANTONE 179 C — 포인트 컬러 (플레이어의 퍽, 핵심 행동, 경고)
+  mute: '#6E6A61',
+  red: '#C8352B',     // PANTONE 179 C 계열 포인트 컬러 (플레이어의 퍽, 핵심 행동, 경고). 종이 위 작은 글자도 4.5:1
   yellow: '#FFC72C',  // PANTONE 123 C — 수집 아이템 전용
 };
 
@@ -39,8 +39,9 @@ export function text(ctx, str, x, y, size, { family = F.sans, weight = 600, colo
   ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
 
-/** 알약형 라벨: 종이 바탕 + 잉크 테두리 (inverse면 잉크/레드 바탕 + 종이 글자) */
-export function pill(ctx, str, x, y, size, { bg = C.paper, fg = C.ink, border = C.ink, weight = 600, family = F.sans, align = 'center', alpha = 0.94 } = {}) {
+/** 판 위에 뜨는 안내: 자막처럼 어두운 띠 + 종이색 글자, 모서리는 조금만 둥글게.
+ *  양 끝이 둥근 알약 모양은 누르는 단추에만 쓴다 (style.css .hud-instruction 과 같은 규칙). 경고는 bg: C.red */
+export function caption(ctx, str, x, y, size, { bg = C.ink, fg = C.paper, weight = 600, family = F.sans, align = 'center', alpha = 0.86 } = {}) {
   str = tr(str);
   ctx.font = font(family, size, weight);
   // 좁은 화면(휴대폰 세로·작은 창)에서 글자가 화면 밖으로 나가지 않게: 넓으면 글자를 줄이고, 알약을 화면 안으로 민다
@@ -54,9 +55,8 @@ export function pill(ctx, str, x, y, size, { bg = C.paper, fg = C.ink, border = 
   let left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   if (w < CW - 4) left = Math.min(Math.max(left, 2), CW - w - 2);
   if (h < CH - 4) y = Math.min(Math.max(y, h / 2 + 2), CH - h / 2 - 2);
-  ctx.beginPath(); ctx.roundRect(left, y - h / 2, w, h, h / 2);
-  ctx.fillStyle = bg === C.paper ? rgba(C.paper, alpha) : bg; ctx.fill();
-  if (border) { ctx.lineWidth = Math.max(1.2, size * 0.09); ctx.strokeStyle = border; ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(left, y - h / 2, w, h, h * 0.22);
+  ctx.fillStyle = bg === C.ink || bg === C.paper ? rgba(bg, alpha) : bg; ctx.fill();
   ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(str, left + w / 2, y + size * 0.04);
   return { w, h };

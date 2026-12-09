@@ -291,6 +291,8 @@ export const EN = {
   // ---------- 화면 버튼 · 상태 ----------
   '게임 고르기': 'Pick a game',
   '설정': 'Settings',
+  '더 보기': 'More',
+  '기록 남기기': 'Keep your record',
   '랭킹': 'Ranking',
   '중지': 'Stop',
   '닫기': 'Close',

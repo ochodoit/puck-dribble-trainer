@@ -332,7 +332,7 @@ export class Vision {
     puckMask.fill(0, 0, W * H);
     if (sm) { stickMask.fill(0, 0, W * H); this.bothMask.fill(0, 0, W * H); }
     const bothMask = this.bothMask;
-    let both = 0, puckPx = 0, scanned = 0; // 3/3 실시간 판정 재료 (result.mix)
+    let both = 0, puckPx = 0, scanned = 0; // 3/3 실시간 판정 재료 (result.mix). both 는 스틱 테이프를 고른 뒤 센다 (_keepTapeBoth)
     // 두 색에 다 맞는 픽셀은 더 가까운 색 쪽으로만 (퍽·스틱 색이 충분히 다를 때)
     const pKey = colorKey(pm), sKey = sm ? colorKey(sm) : null;
     const exclusive = !!sKey && Math.sqrt(colorDist2(sm.r, sm.g, sm.b, pKey)) >= SEPARATE_MIN;
@@ -347,7 +347,7 @@ export class Vision {
     if (pDark) darkMask.fill(0, 0, W * H);
     this.cutMask.fill(0, 0, W * H); this.holeMask.fill(0, 0, W * H);
     // 칠해진 테두리 (가는 줄 지우기·스틱 정리를 그 안에서만)
-    const pb = { x0: W, y0: H, x1: -1, y1: -1 }, sbb = { x0: W, y0: H, x1: -1, y1: -1 };
+    const pb = { x0: W, y0: H, x1: -1, y1: -1 }, sbb = { x0: W, y0: H, x1: -1, y1: -1 }, bbB = { x0: W, y0: H, x1: -1, y1: -1 };
     // 스틱을 읽는 행별 x 범위: 영역을 STICK_EDGE 만큼 안쪽으로 줄인 사각형 (가장자리 띠의 테이프 색은 스틱도 퍽도 아님)
     const scanS = sMatch ? quadScanlines(insetQuad(quadH, STICK_EDGE * roi.sx), H) : null;
     for (let y = y0; y <= y1; y++) {
@@ -364,7 +364,8 @@ export class Vision {
           if (mp && pCut) { if (k > pCut) mp = false; else if (k <= pDark) darkMask[i] = 1; }
           if (ms && sCut && k > sCut) ms = false;
         }
-        if (mp && ms && x >= sxa && x <= sxb) { both++; bothMask[i] = 1; } // 어느 쪽으로 나누기 전: 두 색이 겹치는 자리
+        // 어느 쪽으로 나누기 전: 두 색이 겹치는 자리 (스틱 테이프 밖은 아래 _keepTapeBoth 에서 지운다)
+        if (mp && ms && x >= sxa && x <= sxb) { bothMask[i] = 1; if (x < bbB.x0) bbB.x0 = x; if (x > bbB.x1) bbB.x1 = x; if (y < bbB.y0) bbB.y0 = y; bbB.y1 = y; }
         if (mp && ms && exclusive) { if (colorDist2(r, g, b, pKey) <= colorDist2(r, g, b, sKey)) ms = false; else mp = false; }
         if (ms && (x < sxa || x > sxb)) ms = false;
         if (mp) { puckMask[i] = 1; puckPx++; if (x < pb.x0) pb.x0 = x; if (x > pb.x1) pb.x1 = x; if (y < pb.y0) pb.y0 = y; pb.y1 = y; }
@@ -417,6 +418,8 @@ export class Vision {
     }
     // 스틱은 고른 덩어리(블레이드 테이프)만: 샤프트·바닥에 점처럼 섞인 테이프 색은 미리보기에도 칠하지 않는다
     if (sm) this._finishBlob(stickMask, sbb, W);
+    // 겹침(노랑)도 스틱 테이프 안에서만: 스틱은 테이프만 읽고 자루와 테이프 밖 날은 읽지 않으니, 그곳이 두 색에 다 맞아도 겹침이 아니다
+    if (sm && bbB.x1 >= 0) both = this._keepTapeBoth(W, sbb, bbB);
     // 블레이드 둘레에서 지운 퍽 색 줄(자루 아래쪽·스틱 그림자), 퍽 넓이 배수: 인식 점검(src/sep-check.js)이 '자루가 퍽과 비슷한 색'인지 보는 재료.
     // 블레이드 테두리를 블레이드 크기만큼 넓힌 곳 안에서만 센다 (영역 테두리 선·바닥 줄무늬처럼 스틱과 먼 줄은 빼고)
     result.shaftCut = 0;
@@ -893,6 +896,25 @@ export class Vision {
       if (jy > bb.y0 && mask[j - W] === 2) { mask[j - W] = 3; stack[sp++] = j - W; }
       if (jy < bb.y1 && mask[j + W] === 2) { mask[j + W] = 3; stack[sp++] = j + W; }
     }
+  }
+
+  /**
+   * 두 색에 다 맞는 픽셀(bothMask) 중 테이프나 퍽인 곳만 남기고 센다: 고른 스틱 덩어리(블레이드 테이프)의 테두리 안이거나, 퍽 색으로 남은 자리(퍽, 퍽만 한 덩어리).
+   * 가는 줄로 지운 자루와 그림자, 고른 테이프 밖에 점처럼 묻은 테이프 색은 빼고 지운다 (스틱은 테이프만 읽으니 그곳은 겹침이 아니다).
+   * 테두리로 보는 까닭: 퍽 색에 더 가까워 퍽 쪽으로 나뉜 테이프 픽셀도 겹침으로 세려고 (스틱 마스크에는 없다)
+   */
+  _keepTapeBoth(W, sbb, bb) {
+    const st = this.stickMask, bm = this.bothMask, cut = this.cutMask, pk = this.puckMask;
+    let tx0 = W, ty0 = -1, tx1 = -1, ty1 = -1;
+    if (sbb.x1 >= 0) for (let y = sbb.y0; y <= sbb.y1; y++) for (let x = sbb.x0, i = y * W + x; x <= sbb.x1; x++, i++) {
+      if (st[i] === 1) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (ty0 < 0) ty0 = y; ty1 = y; }
+    }
+    let n = 0;
+    for (let y = bb.y0; y <= bb.y1; y++) for (let x = bb.x0, i = y * W + x; x <= bb.x1; x++, i++) {
+      if (!bm[i]) continue;
+      if (!cut[i] && (pk[i] || (x >= tx0 && x <= tx1 && y >= ty0 && y <= ty1))) n++; else bm[i] = 0;
+    }
+    return n;
   }
 
   /** 스틱 마스크에 표시한 덩어리(3)만 남긴다 (1). 나머지 테이프 색은 0 — 블레이드를 못 찾았으면 모두 0 */
@@ -1386,8 +1408,9 @@ export class Vision {
       const i = this._roiIndex(x, y); // 마스크는 읽은 해상도라 처리 픽셀 가운데 점으로 본다 (_maskAt 과 같게)
       if (i >= 0 && withStick && bm[i]) { o[p] = 255; o[p + 1] = 199; o[p + 2] = 44; o[p + 3] = 220; } // 두 색에 다 맞음 (빨강 + 초록 = 노랑)
       else if (i >= 0 && pk[i]) { o[p] = 232; o[p + 1] = 38; o[p + 2] = 38; o[p + 3] = 190; }
-      else if (i >= 0 && withStick && st[i]) { o[p] = 24; o[p + 1] = 196; o[p + 2] = 72; o[p + 3] = 190; }
+      // 가는 줄로 지운 자루와 그림자는 회색(무시)이 먼저: 테이프 색과 겹쳐도 스틱으로 칠하지 않는다 (스틱은 테이프만)
       else if (i >= 0 && cut[i]) { o[p] = 120; o[p + 1] = 124; o[p + 2] = 134; o[p + 3] = 170; }
+      else if (i >= 0 && withStick && st[i]) { o[p] = 24; o[p + 1] = 196; o[p + 2] = 72; o[p + 3] = 190; }
       else o[p + 3] = 0;
     }
     return true;

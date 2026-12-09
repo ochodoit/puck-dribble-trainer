@@ -1494,6 +1494,8 @@ function bindUI() {
   $('#area-reset').addEventListener('click', () => { settings.manualQuad = defaultQuad(); positionHandles(); persist(); });
   // 시작 준비 2/3·3/3 막대의 버튼
   $('#setup-back').addEventListener('click', () => beginAreaSetup());
+  // 퍽 등록하기, 스틱 등록하기: 누르기 전에는 원만 보이고 세지 않는다. 누르면 원 안의 물체를 3초 센다 (하나씩 천천히)
+  $('#setup-go').addEventListener('click', () => startSetupCount());
   $('#setup-repuck').addEventListener('click', () => beginPuckSetup());
   // 퍽이나 스틱 날을 원에 두어도 안 잡힐 때: 화면에서 그 물체를 눌러 지정 (원 자동 지정은 잠시 멈췄다가, 지정을 못 하면 다시)
   $('#setup-touch').addEventListener('click', () => { quietCalibReset(); $('#setup-help').textContent = ''; beginCalibration(app.setup === 'stick' ? 'stick' : 'puck'); });
@@ -1902,8 +1904,7 @@ function setSetup(step) {
   $('#area-step').classList.toggle('hidden', step !== 'area');
   $('#setup-bar').classList.toggle('hidden', step !== 'puck' && step !== 'stick');
   $('#test-bar').classList.toggle('hidden', step !== 'test');
-  // 2/3·3/3 에는 게임 화면 위에 인식 칠하기 (setupOverlay) — 그 색 설명
-  $('#sep-legend').classList.toggle('hidden', !(step === 'puck' || step === 'stick' || step === 'test') || !!app.mouseMode);
+  app.setupGo = false; // 2/3 퍽, 스틱: 단계마다 등록하기를 눌러야 3초를 센다
   if (step === 'puck' || step === 'stick') paintSetupBar();
   armSetupHelp();
   if (step !== 'test') app.test = null;
@@ -1941,11 +1942,15 @@ function beginStickSetup() {
   beginAutoCalibration('stick');
 }
 
-/** 2/3 막대: 퍽 단계와 스틱 단계의 제목·안내·단추 */
+/** 2/3 막대: 퍽 단계와 스틱 단계의 제목·안내·단추. 등록하기를 누르기 전에는 놓고 누르라는 안내, 누른 뒤에는 3초 */
 function paintSetupBar() {
-  const stick = app.setup === 'stick';
+  const stick = app.setup === 'stick', go = app.setupGo;
   $('#setup-title').textContent = stick ? '2 / 3 스틱 등록' : '2 / 3 퍽 등록';
-  $('#setup-hint').textContent = stick ? '스틱 날(테이프)을 가운데 원에 3초' : '퍽을 가운데 원에 3초';
+  $('#setup-hint').textContent = stick
+    ? (go ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 날(테이프)을 가운데 원에 놓고 스틱 등록하기를 누르세요')
+    : (go ? '퍽을 원 안에 그대로 3초' : '퍽을 가운데 원에 놓고 퍽 등록하기를 누르세요');
+  $('#setup-go').textContent = stick ? '스틱 등록하기' : '퍽 등록하기';
+  $('#setup-go').classList.toggle('hidden', go);
   $('#setup-back').classList.toggle('hidden', stick);
   $('#setup-repuck').classList.toggle('hidden', !stick);
   $('#setup-skip').textContent = stick ? '등록된 스틱 쓰기' : '등록된 퍽 쓰기';
@@ -1967,7 +1972,7 @@ function armSetupHelp() {
   app.setupHelp = false;
   $('#setup-help').textContent = '';
   const step = app.setup;
-  if (step !== 'puck' && step !== 'stick') return;
+  if ((step !== 'puck' && step !== 'stick') || !app.setupGo) return; // 등록하기를 누른 뒤부터 잰다 (놓고 누를 때까지는 기다린다)
   let extra = 0;
   const check = () => {
     if (app.setup !== step) return;
@@ -1976,6 +1981,16 @@ function armSetupHelp() {
   };
   setupHelpTimer = setTimeout(check, app.setupHelpMs || SETUP_HELP_MS); // app.setupHelpMs: 테스트가 기다림을 줄일 때만
 }
+/** 2/3 등록하기: 이제부터 원 안의 물체를 3초 센다 */
+function startSetupCount() {
+  if (app.setup !== 'puck' && app.setup !== 'stick') return;
+  app.setupGo = true;
+  if (app.calib.manual) { app.calib.wait = false; app.calib.hold = 0; autoCal.reset(); }
+  sfx.tick();
+  paintSetupBar();
+  armSetupHelp();
+}
+
 function showSetupHelp() {
   const stick = app.setup === 'stick';
   app.setupHelp = true;
@@ -2005,7 +2020,7 @@ function beginTestSetup() {
 }
 
 /** 3/3 막대의 할 일 한 줄 */
-const TEST_HINT = { go: '시작하기를 누르거나 퍽을 가운데 원에 3초', fix: '색이 따로 보이게 고친 뒤 시작하기' };
+const TEST_HINT = { go: '시작하기를 누르거나 퍽을 가운데 원에 3초', fix: '아래 안내대로 고친 뒤 시작하기' };
 
 /**
  * 카메라 위치 점검 결과 -> 안내 글 (모드 창 위 안내).
@@ -2100,12 +2115,12 @@ function updateSetupTest(dt, now) {
   }
   if (t.targets.every((g) => g.hit)) {
     // 네 모서리 모두 잡힘 -> 이 집에 맞춰 인식 자동 맞춤 (허용 오차, 해상도, 카메라 프레임), 카메라 위치와 인식 점검.
-    // 바로 게임 고르기로 가지 않고 3/3 에 남아 색 칠하기를 보며 확인한다: 잘 나뉘면 [시작하기], 아니면 원인과 해결 단추 + [그래도 시작]
+    // 바로 게임 고르기로 가지 않고 3/3 에 남아 판정 한 줄로 확인한다: 잘 나뉘면 [시작하기], 아니면 원인과 해결 단추 + [그래도 시작]
     const pc = checkPlacement(t.meas);
     const advice = pc ? PLACEMENT_ADVICE[pc.verdict] : null;
     const tuneNote = autoTuneAfterTest(t.meas);
     sfx.target();
-    // 인식 점검 (설정 창 '인식 점검 다시 보기'에서도 본다): 밝기처럼 색 칠하기로는 안 보이는 것은 그 한 줄을 판정 뒤에 붙인다
+    // 인식 점검 (설정 창 '인식 점검 다시 보기'에서도 본다): 밝기와 물건처럼 판정 한 줄에 없는 것은 그 한 줄을 판정 뒤에 붙인다
     const check = runSepCheck(t.meas);
     const first = check.items.find((i) => i.key === check.first);
     t.note = first && first.grade === 'bad' && (first.key === 'light' || first.key === 'clutter') ? first.note : '';
@@ -2135,24 +2150,6 @@ function updateTestDone(t, dt, seen) {
   if (t.hold >= 3) { sfx.target(); goFromTest(); return; }
   const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.ready ? TEST_HINT.go : TEST_HINT.fix;
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
-}
-
-/**
- * 시작 준비 2/3·3/3: 게임 화면 위 인식 칠하기 — 빨강 퍽, 초록 등록한 스틱 테이프, 회색 퍽 색이지만 퍽으로 보지 않는 가는 줄(자루·그림자).
- * 화면을 보면서 퍽만 빨갛고 날만 초록인지 확인하게. 새 영상마다 한 번 그린다 (그 밖에는 null)
- */
-let ovCanvas = null, ovImg = null, ovAt = -1;
-function setupOverlay() {
-  if (app.mouseMode || app.calibTarget || !(app.setup === 'puck' || app.setup === 'stick' || app.setup === 'test')) return null;
-  const { PW, PH } = vision;
-  if (!ovCanvas) ovCanvas = document.createElement('canvas');
-  if (ovCanvas.width !== PW || ovCanvas.height !== PH) { ovCanvas.width = PW; ovCanvas.height = PH; ovImg = null; ovAt = -1; }
-  if (ovAt === app.lastFrameAt) return ovCanvas;
-  if (!ovImg) ovImg = new ImageData(PW, PH);
-  if (!vision.paintSetupOverlay(ovImg, !!settings.stickModel)) return null;
-  ovCanvas.getContext('2d').putImageData(ovImg, 0, 0);
-  ovAt = app.lastFrameAt;
-  return ovCanvas;
 }
 
 /** 3/3 에서 잰 값과 자동 맞춤 결과로 인식 점검 (src/sep-check.js). 결과는 설정 창에서 다시 볼 수 있게 남긴다 */
@@ -2496,7 +2493,7 @@ function loop(raw) {
   game.arcade.idleHold = app.idleHold;
   applyWash(); // 게임마다 다른 배경·퍽 투명도 규칙 (모드가 바뀌어도 바로)
   updatePuckCover(result, now);
-  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, overlay: setupOverlay(), areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
+  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
   drawTransparencyPreview(result);
   if (settings.debug && vision.debugImage) els.debug.getContext('2d').putImageData(vision.debugImage, 0, 0);
 
@@ -3633,13 +3630,14 @@ function bindFloorHandles() {
 }
 
 // =============== 보정 (가운데 원에 3초: 자동 물체 지정) ===============
-/** 보정 패널의 '원 안에 3초(자동)' 버튼: 지정 대상을 정해 명시적으로 학습 (스틱 포함) */
+/** 보정 패널의 '원 안에 3초(자동)' 버튼: 지정 대상을 정해 명시적으로 학습 (스틱 포함). 시작 준비 2/3 에서는 등록하기를 누르기 전까지 원만 보이고 세지 않는다 (wait) */
 function beginAutoCalibration(target) {
   if (game.running) game.stop('manual');
   app.calibFromMode = modeIsOpen();
   closeAllPanels();
   autoCal.reset();
-  app.calib = { active: true, manual: true, target, hold: 0, status: 'none', sample: null, circle: vision.calibCircle(1, target) };
+  const wait = (app.setup === 'puck' || app.setup === 'stick') && !app.setupGo;
+  app.calib = { active: true, manual: true, wait, target, hold: 0, status: 'none', sample: null, circle: vision.calibCircle(1, target) };
   app.calibTarget = null;
   $('#btn-replace-puck').classList.add('hidden');
   els.tapHint.classList.add('hidden');
@@ -3675,6 +3673,7 @@ function backToModeAfterCalib() {
 function updateAutoCalibration(dt) {
   const c = app.calib;
   c.circle = vision.calibCircle(1, c.target);
+  if (c.wait) { c.hold = 0; c.status = 'none'; c.sample = null; return; } // 등록하기를 누르기 전
   const sample = vision.autoCalibSample(c.target);
   const done = autoCal.update(sample, dt);
   c.hold = autoCal.hold; c.status = autoCal.status; c.sample = autoCal.sample;

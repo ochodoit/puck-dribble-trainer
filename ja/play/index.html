@@ -200,7 +200,7 @@
           <ol class="tips">
             <li><span><b>設置</b>：端末を1〜1.5mの高さに立てて床を斜めに見下ろすように置くか、スタンドで真上から床だけを映します。</span></li>
             <li><span><b>床に合わせる</b>：4つの角をドラッグして床に合わせます。</span></li>
-            <li><span><b>パック・スティック登録</b>：パック（ボール・フタもOK）、次にスティックのブレード（テープ）を真ん中の円に3秒ずつ置きます。</span></li>
+            <li><span><b>パック・スティック登録</b>：パック（ボール・フタもOK）、次にスティックのブレード（テープ）を真ん中の円に置いて登録を押し、3秒ずつそのままにします。</span></li>
             <li><span><b>動作チェック</b>：4つの角のターゲットにパックを動かしてみます。</span></li>
             <li><span><b>スタート</b>：ゲームを選んでパックを円に3秒置くとスタートします。</span></li>
           </ol>
@@ -289,11 +289,13 @@
         </div>
       </div>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
-           처음에는 건너뛰기 단추가 없다. 원에서 오래 못 잡으면 도움말 줄(#setup-help)과 '나중에 하기'가 나온다 (아이패드처럼 Esc 가 없는 기기도 빠져나가게) -->
+           원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
+           처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
       <div id="setup-bar" class="area-bar hidden">
         <b id="setup-title" class="setup-step">2 / 3 パック登録</b>
-        <span id="setup-hint" class="area-hint">パックを真ん中の円に3秒</span>
+        <span id="setup-hint" class="area-hint">パックを真ん中の円に置いて「パックを登録」を押してください</span>
         <div class="area-actions">
+          <button id="setup-go" class="btn btn-primary">パックを登録</button>
           <button id="setup-back" class="btn btn-ghost">床をやり直す</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">パックをやり直す</button>
           <button id="setup-touch" class="btn btn-ghost">タップで指定</button>
@@ -319,8 +321,6 @@
           <button id="test-go" class="btn btn-ghost hidden">それでもスタート</button>
         </div>
       </div>
-      <!-- 시작 준비 2/3, 3/3: 화면 위 칠하기 설명 (파랑 게임 판, 빨강 퍽, 초록 등록한 스틱 테이프, 노랑 두 색에 다 맞음, 회색 퍽 색이지만 퍽으로 안 보는 자루와 그림자) -->
-      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-area">プレーエリア</span><span class="lg lg-puck">パック</span><span class="lg lg-stick">スティックテープ</span><span class="lg lg-both">重なり</span><span class="lg lg-skip">無視（シャフト・影）</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">横向きにすると画面が広くなります</p>
 

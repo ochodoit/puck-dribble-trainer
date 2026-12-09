@@ -200,7 +200,7 @@
           <ol class="tips">
             <li><span><b>Set up</b>: Stand the device 1–1.5 m high, looking down at the floor at an angle, or on a stand looking straight down at the floor.</span></li>
             <li><span><b>Fit the floor</b>: Drag the four corners onto the floor.</span></li>
-            <li><span><b>Register puck &amp; stick</b>: Hold the puck (a ball or cap works too), then the stick blade (tape), in the center circle for 3 s each.</span></li>
+            <li><span><b>Register puck &amp; stick</b>: Place the puck (a ball or cap works too), then the stick blade (tape), in the center circle, press Register and hold for 3 s each.</span></li>
             <li><span><b>Test move</b>: Take the puck to the four corner targets.</span></li>
             <li><span><b>Start</b>: Pick a game and hold the puck in the circle for 3 s to start.</span></li>
           </ol>
@@ -289,11 +289,13 @@
         </div>
       </div>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
-           처음에는 건너뛰기 단추가 없다. 원에서 오래 못 잡으면 도움말 줄(#setup-help)과 '나중에 하기'가 나온다 (아이패드처럼 Esc 가 없는 기기도 빠져나가게) -->
+           원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
+           처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
       <div id="setup-bar" class="area-bar hidden">
         <b id="setup-title" class="setup-step">2 / 3 Puck</b>
-        <span id="setup-hint" class="area-hint">Puck in the center circle for 3 s</span>
+        <span id="setup-hint" class="area-hint">Place the puck in the center circle, then press Register puck</span>
         <div class="area-actions">
+          <button id="setup-go" class="btn btn-primary">Register puck</button>
           <button id="setup-back" class="btn btn-ghost">Redo floor</button>
           <button id="setup-repuck" class="btn btn-ghost hidden">Redo puck</button>
           <button id="setup-touch" class="btn btn-ghost">Set by tap</button>
@@ -319,8 +321,6 @@
           <button id="test-go" class="btn btn-ghost hidden">Start anyway</button>
         </div>
       </div>
-      <!-- 시작 준비 2/3, 3/3: 화면 위 칠하기 설명 (파랑 게임 판, 빨강 퍽, 초록 등록한 스틱 테이프, 노랑 두 색에 다 맞음, 회색 퍽 색이지만 퍽으로 안 보는 자루와 그림자) -->
-      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-area">Play area</span><span class="lg lg-puck">Puck</span><span class="lg lg-stick">Stick tape</span><span class="lg lg-both">Overlap</span><span class="lg lg-skip">Ignored (shaft, shadows)</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">Turn sideways for a wider view</p>
 

@@ -1447,12 +1447,12 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.tap('#setup-back'); await page.waitForSelector('#area-step:not(.hidden)');
   const backArea = await page.evaluate(() => window.__puckTrainer.app.setup === 'area' && window.__puckTrainer.app.areaEditing && !window.__puckTrainer.app.calib.manual);
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
-  const legendPuck = await page.isVisible('#sep-legend');
+  const goPuck = await page.evaluate(() => ({ go: document.querySelector('#setup-go').textContent, shown: document.querySelector('#setup-go').offsetParent !== null, legend: !!document.querySelector('#sep-legend') }));
   await page.tap('#setup-skip'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
   const stickUi = await page.evaluate(() => ({ title: document.querySelector('#setup-title').textContent, hint: document.querySelector('#setup-hint').textContent, calib: window.__puckTrainer.app.calib.manual && window.__puckTrainer.app.calib.target,
-    btns: [...document.querySelectorAll('#setup-bar button')].filter((b) => b.offsetParent !== null).map((b) => b.id).join(','), skip: document.querySelector('#setup-skip').textContent, legend: !document.querySelector('#sep-legend').classList.contains('hidden') }));
-  ok(legendPuck && stickUi.title === '2 / 3 스틱 등록' && /스틱 날/.test(stickUi.hint) && stickUi.calib === 'stick' && stickUi.btns === 'setup-repuck,setup-touch,setup-skip' && stickUi.skip === '등록된 스틱 쓰기' && stickUi.legend,
-    'after the puck comes stick tape registration (center circle, tap to set, no skip button unless a stick is registered); the red/green/grey legend shows', JSON.stringify(stickUi));
+    btns: [...document.querySelectorAll('#setup-bar button')].filter((b) => b.offsetParent !== null).map((b) => b.id).join(','), skip: document.querySelector('#setup-skip').textContent, go: document.querySelector('#setup-go').textContent }));
+  ok(goPuck.go === '퍽 등록하기' && goPuck.shown && !goPuck.legend && stickUi.title === '2 / 3 스틱 등록' && /스틱 날/.test(stickUi.hint) && stickUi.calib === 'stick' && stickUi.btns === 'setup-go,setup-repuck,setup-touch,setup-skip' && stickUi.go === '스틱 등록하기' && stickUi.skip === '등록된 스틱 쓰기',
+    'after the puck comes stick tape registration (center circle, Register stick button, tap to set, no skip button unless a stick is registered); no on-screen color legend', JSON.stringify({ goPuck, stickUi }));
   await page.tap('#setup-skip'); await page.waitForSelector('#test-bar:not(.hidden)');
   const t0 = await page.evaluate(() => ({ count: document.querySelector('#test-count').textContent, cls: document.querySelector('#app').classList.contains('setting-up'), hud: getComputedStyle(document.querySelector('#hud')).display, mode: !document.querySelector('#panel-mode').classList.contains('hidden') }));
   ok(backArea && t0.count === '0 / 4' && t0.cls && t0.hud === 'none' && !t0.mode, 'setup steps go back and forth; registered puck leads to the 3/3 test step (0 / 4, HUD hidden, no mode window yet)', JSON.stringify(t0));
@@ -1581,11 +1581,14 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.evaluate(() => { window.__puckTrainer.app.setupHelpMs = 400; });
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
   const p0 = await shown();
+  await page.waitForTimeout(900); // 퍽 등록하기를 누르기 전에는 도움말 시간도 재지 않는다
+  const p0b = await shown();
+  await page.tap('#setup-go');
   await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
   const p1 = await shown();
   const later = await page.evaluate(() => { const b = document.querySelector('#setup-later'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
-  ok(p0.btns === 'setup-back,setup-touch,setup-later' && p0.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
-    'puck step without a registered puck: "tap to set" and "do it later" from the start; after a while a help line appears (no keyboard needed)', JSON.stringify({ p0, p1, later }));
+  ok(p0.btns === 'setup-go,setup-back,setup-touch,setup-later' && p0.help === '' && p0b.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
+    'puck step without a registered puck: "Register puck", "tap to set" and "do it later" from the start; a while after pressing Register a help line appears (no keyboard needed)', JSON.stringify({ p0, p0b, p1, later }));
   // 터치로 지정: 퍽을 누르게 하고, 못 잡으면 원으로 돌아와 도움말을 다시 보인다. 잡으면 스틱 등록으로
   await page.tap('#setup-touch');
   const p2 = await shown();
@@ -1600,7 +1603,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   ok(p2.pick === 'puck' && p2.help === '' && /퍽을 터치/.test(p2.tap) && p3.setup === 'puck' && p3.manual && p3.target === 'puck' && /^퍽이 잘/.test(p3.help)
     && p4.puck.r === 20 && p4.puck.area > 0 && p4.title === '2 / 3 스틱 등록' && p4.help === '',
     'puck step "tap to set": a missed tap goes back to the circle with the help line; a hit registers the puck and moves on to the stick', JSON.stringify({ p2, p3, p4 }));
-  // 스틱도 못 잡으면 같은 도움말과 '나중에 하기' -> 준비를 마치고 게임 고르기 창, 무엇이 달라지는지 알림
+  // 스틱도 스틱 등록하기를 누른 뒤 못 잡으면 같은 도움말과 '나중에 하기' -> 준비를 마치고 게임 고르기 창, 무엇이 달라지는지 알림
+  await page.tap('#setup-go');
   await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
   const s1 = await shown();
   await page.tap('#setup-later');
@@ -1609,6 +1613,49 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later' && s2.setup === null && /스틱은 나중에 등록해도 돼요/.test(s2.toast) && s2.help === '',
     'stick step: the same help appears; "do it later" ends setup, opens the game list and says what skipping means', JSON.stringify({ s1, s2 }));
   ok(errors.length === 0, 'setup escape on a tablet: no console errors', errors.join(' | '));
+  await context.close();
+}
+
+// ---- 9-2) 2/3 은 등록하기를 눌러야 3초를 센다: 퍽을 마치자마자 스틱을 세지 않는다 (하나씩 천천히, 2026-12-09) ----
+{
+  const context = await newCtx({ viewport: { width: 1280, height: 800 }, permissions: ['camera'], deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const ok = (cond, name, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed = true; };
+  const state = () => page.evaluate(() => { const a = window.__puckTrainer.app, go = document.querySelector('#setup-go');
+    return { setup: a.setup, wait: !!a.calib.wait, hold: a.calib.hold, go: go.offsetParent !== null ? go.textContent : '', hint: document.querySelector('#setup-hint').textContent,
+      puck: window.__puckTrainer.settings.puckModel.area > 0, stick: !!window.__puckTrainer.settings.stickModel }; });
+  await page.goto(`${base}/play/index.html`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.click('#btn-camera');
+  await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
+  // 원 안에 늘 물체가 있다고 친다 (퍽은 검정, 스틱 테이프는 주황): 예전에는 퍽을 마치자마자 같은 자리의 물체로 스틱을 셌다
+  await page.evaluate(() => {
+    const v = window.__puckTrainer.vision;
+    v.autoCalibSample = (target = 'puck') => (target === 'stick'
+      ? { status: 'ok', r: 249, g: 115, b: 22, area: 120, cx: 60, cy: 40, bg: { r: 240, g: 240, b: 236 }, dist: 150, need: 30 }
+      : { status: 'ok', r: 20, g: 24, b: 39, area: 60, cx: 60, cy: 40, bg: { r: 240, g: 240, b: 236 }, dist: 140, need: 20 });
+  });
+  await page.click('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
+  await page.waitForTimeout(1500);
+  const w1 = await state();
+  await page.click('#setup-go');
+  await page.waitForTimeout(400);
+  const c1 = await state();
+  await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick', null, { timeout: 6000 });
+  await page.waitForTimeout(1500);
+  const w2 = await state();
+  ok(w1.setup === 'puck' && w1.wait && w1.hold === 0 && w1.go === '퍽 등록하기' && /퍽 등록하기를 누르세요/.test(w1.hint) && !w1.puck
+    && c1.setup === 'puck' && !c1.wait && c1.go === '' && /그대로 3초/.test(c1.hint)
+    && w2.puck && w2.setup === 'stick' && w2.wait && w2.hold === 0 && w2.go === '스틱 등록하기' && /스틱 등록하기를 누르세요/.test(w2.hint) && !w2.stick,
+    'setup 2/3: the 3 s count starts only after Register puck; after the puck the stick waits for Register stick even with something in the circle', JSON.stringify({ w1, c1, w2 }));
+  await page.click('#setup-go');
+  await page.waitForSelector('#test-bar:not(.hidden)', { timeout: 6000 });
+  const s3 = await page.evaluate(() => ({ stick: window.__puckTrainer.settings.stickModel?.r, legend: !!document.querySelector('#sep-legend') }));
+  ok(s3.stick === 249 && !s3.legend, 'pressing Register stick counts 3 s, registers the tape and moves on to 3/3 (no color legend on screen)', JSON.stringify(s3));
+  ok(errors.length === 0, 'setup 2/3 step by step: no console errors', errors.join(' | '));
   await context.close();
 }
 

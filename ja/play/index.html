@@ -308,15 +308,20 @@
         <b class="setup-step">3 / 3 動作チェック</b>
         <span id="test-hint" class="area-hint">パックを4つの角のターゲットへ</span>
         <b id="test-count" class="test-count">0 / 4</b>
+        <!-- 실시간 색 구분 (src/sep-check.js liveSep): 잘 나뉘는지, 아니면 원인과 할 일 한 줄. 원인에 맞는 해결 단추는 진하게 (.fix) -->
+        <span class="bar-break"></span>
+        <p id="sep-live" class="sep-live" role="status" aria-live="polite" data-grade="wait"></p>
         <div class="area-actions">
           <button id="test-repuck" class="btn btn-ghost">パックをやり直す</button>
           <button id="test-restick" class="btn btn-ghost">スティックをやり直す</button>
+          <button id="test-tune" class="btn btn-ghost">自動調整</button>
           <button id="test-area" class="btn btn-ghost">床をやり直す</button>
           <button id="test-skip" class="btn btn-ghost">スキップ</button>
+          <button id="test-go" class="btn btn-ghost hidden">それでもスタート</button>
         </div>
       </div>
-      <!-- 시작 준비 2/3·3/3: 화면 위 인식 칠하기 설명 (빨강 퍽 · 초록 등록한 스틱 테이프 · 회색 퍽 색이지만 퍽으로 안 보는 자루·그림자) -->
-      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-puck">パック</span><span class="lg lg-stick">スティックテープ</span><span class="lg lg-skip">無視（シャフト・影）</span></p>
+      <!-- 시작 준비 2/3, 3/3: 화면 위 칠하기 설명 (파랑 게임 판, 빨강 퍽, 초록 등록한 스틱 테이프, 노랑 두 색에 다 맞음, 회색 퍽 색이지만 퍽으로 안 보는 자루와 그림자) -->
+      <p id="sep-legend" class="sep-legend hidden" aria-hidden="true"><span class="lg lg-area">プレーエリア</span><span class="lg lg-puck">パック</span><span class="lg lg-stick">スティックテープ</span><span class="lg lg-both">重なり</span><span class="lg lg-skip">無視（シャフト・影）</span></p>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">横向きにすると画面が広くなります</p>
 

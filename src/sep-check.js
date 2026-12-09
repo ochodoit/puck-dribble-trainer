@@ -73,3 +73,77 @@ export function sepCheck({ puckStatus = 'ok', stickStatus = 'ok', stick = true, 
   const first = FIX_ORDER.find((k) => g[k].grade !== 'good') || null;
   return { items, allGood: !first, first };
 }
+
+// ---- 3/3 움직여 보기 동안의 실시간 판정 (화면의 색 칠하기와 같은 재료) ----
+// 영상마다 vision 이 세는 값(result.mix): 두 색에 다 맞는 픽셀(노랑으로 칠함)이 퍽 넓이의 몇 배인지, 영역에서 퍽 색인 비율,
+// 퍽만 한 다른 빨간 덩어리 수. 최근 LIVE_N 장 중 몇 장이 그랬는지로 판정한다 (한두 장 튀는 것은 무시)
+
+/** 실시간 판정에 쓰는 최근 영상 수 (30fps 에서 약 1.5초) */
+export const LIVE_N = 45;
+/** 한 영상에서 두 색에 다 맞는 픽셀이 퍽 넓이의 이 비율을 넘으면 그 영상은 '겹침' */
+export const LIVE_BOTH = 0.3;
+/** 영역에서 이 비율 넘게 퍽 색이면 그 영상은 '바닥이 퍽 색' (autotune FLOOR_RATIO 와 같은 값) */
+export const LIVE_FLOOR = 0.05;
+/** 최근 영상 중 이 비율 넘게 그러면 그 문제로 본다 */
+export const LIVE_SHARE = 0.4;
+/** 판정하려면 최근 영상이 이만큼은 있어야 한다 */
+export const LIVE_MIN = 12;
+
+export const LIVE_TEXT = {
+  wait: '퍽은 빨강, 스틱 테이프는 초록으로 보이면 돼요',
+  nostick: '스틱 날도 게임 판 안에서 움직여 보세요',
+  clash: '퍽과 스틱 테이프 색이 비슷해요(노랑). 날에 다른 색 테이프를 감고 스틱 다시',
+  floor: '바닥도 빨갛게 보여요. 자동 맞추기를 눌러 보세요',
+  decoy: '게임 판 안에 퍽과 비슷한 물건이 빨갛게 보여요. 치우거나 자동 맞추기',
+  good: '잘 나뉘어요. 퍽은 빨강, 스틱은 초록',
+  goodNoStick: '퍽이 잘 보여요. 스틱도 등록하면 초록으로 보여요',
+};
+/** 원인별로 먼저 눌러 볼 단추 (3/3 막대): restick 스틱 다시, tune 자동 맞추기 */
+export const LIVE_FIX = { clash: 'restick', floor: 'tune', decoy: 'tune' };
+
+/**
+ * 최근 영상 세기 -> 판정. counts: { n 영상 수, puck 퍽이 보인 수, stick 스틱 날이 보인 수, both 겹침 수, floor 바닥이 퍽 색인 수, decoy 다른 빨간 덩어리가 있던 수 },
+ * stickModel: 스틱 테이프를 등록했는지, clash: 등록한 두 색이 거의 같은지 (colorsTooClose, 보지 않아도 겹침).
+ * 반환: { key, grade: 'good' | 'wait' | 'bad', text, fix: 'restick' | 'tune' | null }
+ */
+export function liveSep({ n = 0, puck = 0, stick = 0, both = 0, floor = 0, decoy = 0 } = {}, { stickModel = true, clash = false } = {}) {
+  const out = (key, grade) => ({ key, grade, text: LIVE_TEXT[key], fix: LIVE_FIX[key] || null });
+  if (stickModel && clash) return out('clash', 'bad');
+  if (n < LIVE_MIN) return out('wait', 'wait');
+  const over = (k) => k / n > LIVE_SHARE;
+  if (stickModel && over(both)) return out('clash', 'bad');
+  if (over(floor)) return out('floor', 'bad');
+  if (over(decoy)) return out('decoy', 'bad');
+  if (puck / n < 0.3) return out('wait', 'wait');
+  if (stickModel && stick / n < 0.1) return out('nostick', 'wait');
+  return out(stickModel ? 'good' : 'goodNoStick', 'good');
+}
+
+/** 최근 LIVE_N 장의 영상별 표시를 모아 세는 창. push(flags) 로 넣고 counts() 로 센다 */
+export const LIVE_BITS = { puck: 1, stick: 2, both: 4, floor: 8, decoy: 16 };
+export function liveWindow(N = LIVE_N) {
+  const ring = new Uint8Array(N);
+  let len = 0, at = 0;
+  return {
+    push(f) { ring[at] = f; at = (at + 1) % N; if (len < N) len++; },
+    reset() { len = 0; at = 0; },
+    counts() {
+      const c = { n: len, puck: 0, stick: 0, both: 0, floor: 0, decoy: 0 };
+      for (let i = 0; i < len; i++) { const f = ring[i]; for (const k in LIVE_BITS) if (f & LIVE_BITS[k]) c[k]++; }
+      return c;
+    },
+  };
+}
+
+/** 한 영상의 vision 결과 -> 창에 넣을 표시. seen: 추적기가 퍽을 보고 있는지 */
+export function liveFlags(res, seen) {
+  const m = res?.mix, B = LIVE_BITS;
+  let f = seen ? B.puck : 0;
+  if (res?.stick) f |= B.stick;
+  if (m) {
+    if (m.both > LIVE_BOTH) f |= B.both;
+    if (m.floor > LIVE_FLOOR) f |= B.floor;
+    if (m.decoys > 0) f |= B.decoy;
+  }
+  return f;
+}

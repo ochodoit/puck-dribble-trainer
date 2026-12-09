@@ -9,6 +9,7 @@ export const C = {
   mute: '#6E6A61',
   red: '#C8352B',     // PANTONE 179 C 계열 포인트 컬러 (플레이어의 퍽, 핵심 행동, 경고). 종이 위 작은 글자도 4.5:1
   yellow: '#FFC72C',  // PANTONE 123 C — 수집 아이템 전용
+  blue: '#2563EB',    // 시작 준비에서 잡은 게임 판(영역) 표시 전용 (투명하게)
 };
 
 export const F = {

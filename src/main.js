@@ -6,7 +6,7 @@ import { Tracker } from './tracker.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
-import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD } from './sep-check.js';
+import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD, liveSep, liveWindow, liveFlags } from './sep-check.js';
 import { Game, MODES, PLAY_MINUTES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore } from './game.js';
 import { C, rgba } from './theme.js';
 import { Renderer, dodgeField, FLOOR_MODES, FLOOR_FLIP_MODES } from './render.js';
@@ -1507,6 +1507,9 @@ function bindUI() {
   $('#test-repuck').addEventListener('click', () => beginPuckSetup());
   $('#test-restick').addEventListener('click', () => beginStickSetup());
   $('#test-area').addEventListener('click', () => beginAreaSetup());
+  // 자동 맞추기: 지금 영상으로 허용 오차를 다시 (설정 창의 '지금 영상으로 자동 맞추기'와 같다). 바뀐 값으로 색 구분을 처음부터 다시 본다
+  $('#test-tune').addEventListener('click', () => { tuneNow(); if (app.test) { app.test.live.reset(); app.test.sep = null; app.test.ready = false; paintTest(); } });
+  $('#test-go').addEventListener('click', () => goFromTest());
   $('#test-skip').addEventListener('click', () => {
     // 움직여 보기를 건너뛰어도, 영역 모양만으로 카메라가 너무 낮아 보이면 알려 준다
     const pc = checkPlacement();
@@ -1649,7 +1652,7 @@ function bindUI() {
       case 'm': case 'M': renderModeList(); open(els.panelMode); break;
       case 'a': case 'A': if (app.setup && app.setup !== 'area') beginAreaSetup(); else toggleAreaEdit(); break;
       case 'd': case 'D': settings.debug = !settings.debug; els.debug.classList.toggle('hidden', !settings.debug); persist(); break; // 개발용 (게임 중에는 숨김)
-      case 'Escape': closeAllPanels(); if (app.calibTarget) endPick(); else if (app.calib.manual) cancelAutoCalibration('자동 지정 취소'); else if (app.setup === 'test') finishSetup(); break;
+      case 'Escape': closeAllPanels(); if (app.calibTarget) endPick(); else if (app.calib.manual) cancelAutoCalibration('자동 지정 취소'); else if (app.setup === 'test') { if (app.test?.done) goFromTest(); else finishSetup(); } break;
     }
   });
 }
@@ -1918,8 +1921,12 @@ function quietCalibReset() {
   autoCal.reset();
 }
 
+/** 게임 판을 투명한 파랑으로 보여 주는 시작 준비 단계 (영역을 잡은 뒤부터 움직여 보기까지) */
+const SETUP_STEPS = new Set(['area', 'puck', 'stick', 'test']);
+
 function beginAreaSetup() {
   if (app.calib.manual) quietCalibReset();
+  app.testDone = null; // 바닥을 다시 잡으면 카메라 위치 점검(네 모서리)도 다시
   setSetup('area');
   if (!app.areaEditing) toggleAreaEdit();
 }
@@ -1992,11 +1999,18 @@ function beginTestSetup() {
   setSetup('test');
   // meas: 카메라 위치 점검용 — 표적에 닿았을 때 퍽 크기(먼 쪽·가까운 쪽), 먼 쪽 절반에 있는 동안 놓친 영상 수
   // hist·noise: 자동 맞춤 재료 — 네 모서리를 도는 동안 퍽 한가운데 색 거리, 영상 잡음 (autoTuneAfterTest)
+  // live: 실시간 색 구분 판정 창 (src/sep-check.js liveSep). done: 네 모서리를 다 돌았음, ready: 색이 잘 나뉨, hold: 가운데 원에 퍽을 둔 시간
   app.test = { targets: TEST_TARGETS.map(([x, y]) => ({ x, y, hit: false })), r: TEST_R, lostFor: 0, lastV: null, frameAt: -1, noiseState: {},
-    meas: { far: [], near: [], farFrames: 0, farMissed: 0, hist: new Uint32Array(257), noise: [], stickFrames: 0, shaftFrames: 0 } };
-  $('#test-hint').textContent = '퍽을 네 모서리 표적에';
+    meas: { far: [], near: [], farFrames: 0, farMissed: 0, hist: new Uint32Array(257), noise: [], stickFrames: 0, shaftFrames: 0 },
+    live: liveWindow(), sep: null, done: false, ready: false, hold: 0 };
+  // 한 번 다 돌았으면(스틱 다시, 퍽 다시 등록 뒤) 네 모서리를 또 돌지 않고 바로 색 확인으로
+  if (app.testDone) { for (const g of app.test.targets) g.hit = true; app.test.done = true; app.test.note = app.testDone.note || ''; }
+  $('#test-hint').textContent = app.test.done ? TEST_HINT.fix : '퍽을 네 모서리 표적에';
   paintTest();
 }
+
+/** 3/3 막대의 할 일 한 줄 */
+const TEST_HINT = { go: '시작하기를 누르거나 퍽을 가운데 원에 3초', fix: '색이 따로 보이게 고친 뒤 시작하기' };
 
 /**
  * 카메라 위치 점검 결과 -> 안내 글 (모드 창 위 안내).
@@ -2021,6 +2035,43 @@ function checkPlacement(measured = null) {
 function paintTest() {
   const t = app.test; if (!t) return;
   $('#test-count').textContent = `${t.targets.filter((g) => g.hit).length} / ${t.targets.length}`;
+  // 다 돌면 '건너뛰기' 대신 시작 단추: 색이 잘 나뉘면 [시작하기](빨강), 아니면 [그래도 시작](갇히지 않게)
+  const go = $('#test-go');
+  go.classList.toggle('hidden', !t.done);
+  $('#test-skip').classList.toggle('hidden', t.done);
+  go.textContent = t.ready ? '시작하기' : '그래도 시작';
+  go.classList.toggle('btn-primary', t.ready);
+  go.classList.toggle('btn-ghost', !t.ready);
+  // 실시간 색 구분 한 줄과, 원인에 맞는 해결 단추 강조
+  const sep = t.sep, line = $('#sep-live');
+  const text = sep ? (t.done && sep.grade === 'good' && t.note ? `${sep.text}. ${t.note}` : sep.text) : '';
+  if (line.dataset.text !== text) { line.dataset.text = text; line.textContent = text; } // 번역(i18n)이 글을 바꿔도 같은 판정이면 다시 쓰지 않는다
+  line.dataset.grade = sep?.grade || 'wait';
+  $('#test-restick').classList.toggle('fix', sep?.fix === 'restick');
+  $('#test-tune').classList.toggle('fix', sep?.fix === 'tune');
+}
+
+/** 3/3 실시간 색 구분: 새 영상마다 창에 넣고 판정이 바뀌면 막대를 다시 그린다 */
+function updateLiveSep(t, res, seen) {
+  t.live.push(liveFlags(res, seen));
+  const sm = settings.stickModel;
+  const sep = liveSep(t.live.counts(), { stickModel: !!sm, clash: !!sm && colorsTooClose(settings.puckModel, sm) });
+  const ready = sep.grade === 'good';
+  if (sep.key === t.sep?.key && ready === t.ready) return;
+  t.sep = sep; t.ready = ready;
+  if (t.done) $('#test-hint').textContent = ready ? TEST_HINT.go : TEST_HINT.fix;
+  paintTest();
+}
+
+/** 3/3 끝: 시작하기(단추, 또는 퍽을 가운데 원에 3초), 그래도 시작, Esc. 게임 고르기 창을 열고 카메라 위치와 자동 맞춤 결과를 알린다 */
+function goFromTest() {
+  const d = app.testDone;
+  app.testDone = null;
+  quietCalibReset(); setSetup(null);
+  openModeAfterStart();
+  if (!d) return;
+  const msg = d.advice || '준비 완료. 게임을 고르세요';
+  toast(`${msg}${d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `. ${d.tuneNote}` : ''}`, 6000);
 }
 
 function updateSetupTest(dt, now) {
@@ -2041,7 +2092,9 @@ function updateSetupTest(dt, now) {
     if (nz != null) t.meas.noise.push(nz);
     // 인식 점검 재료: 스틱이 보인 영상 중 블레이드 둘레에서 퍽 색 줄(자루·그림자)을 지운 영상 (sep-check '자루가 퍽과 비슷한 색')
     if (res.stick) { t.meas.stickFrames++; if ((res.shaftCut || 0) >= SHAFT_CUT_MIN) t.meas.shaftFrames++; }
+    updateLiveSep(t, res, seen);
   }
+  if (t.done) { updateTestDone(t, dt, seen); return; }
   if (seen) {
     for (const g of t.targets) {
       if (!g.hit && Math.hypot(tracker.pos.x - g.x, tracker.pos.y - g.y) < t.r) {
@@ -2051,19 +2104,21 @@ function updateSetupTest(dt, now) {
     }
   }
   if (t.targets.every((g) => g.hit)) {
-    // 네 모서리 모두 잡힘 -> 바로 모드 창 (카메라 높이 점검 결과는 모드 창 위 안내로)
+    // 네 모서리 모두 잡힘 -> 이 집에 맞춰 인식 자동 맞춤 (허용 오차, 해상도, 카메라 프레임), 카메라 위치와 인식 점검.
+    // 바로 게임 고르기로 가지 않고 3/3 에 남아 색 칠하기를 보며 확인한다: 잘 나뉘면 [시작하기], 아니면 원인과 해결 단추 + [그래도 시작]
     const pc = checkPlacement(t.meas);
     const advice = pc ? PLACEMENT_ADVICE[pc.verdict] : null;
-    // 이 집에 맞춰 인식 자동 맞춤 (허용 오차·해상도·카메라 프레임). 바꾼 것이 있으면 안내 끝에 붙인다
     const tuneNote = autoTuneAfterTest(t.meas);
     sfx.target();
-    // 인식 점검: 퍽·스틱·바닥 구분, 밝기, 영역 안 물건. 고칠 것이 있으면 모드 창 대신 점검 카드 ([이대로 시작] 하면 모드 창)
+    // 인식 점검 (설정 창 '인식 점검 다시 보기'에서도 본다): 밝기처럼 색 칠하기로는 안 보이는 것은 그 한 줄을 판정 뒤에 붙인다
     const check = runSepCheck(t.meas);
-    quietCalibReset(); setSetup(null);
-    if (!check.allGood) { showSepCheck(check, { after: true, verdict: pc?.verdict }); return; }
-    openModeAfterStart();
-    const msg = advice || '준비 완료. 게임을 고르세요';
-    toast(`${msg}. ${SEP_ALL_GOOD}${tuneNote ? `. ${tuneNote}` : ''}`, 6000);
+    const first = check.items.find((i) => i.key === check.first);
+    t.note = first && first.grade === 'bad' && (first.key === 'light' || first.key === 'clutter') ? first.note : '';
+    app.testDone = { advice, tuneNote, check, note: t.note };
+    t.done = true; t.hold = 0; t.live.reset(); t.sep = null; t.ready = false; // 자동 맞춤으로 바뀐 허용 오차로 다시 본다
+    $('#test-hint').textContent = TEST_HINT.fix;
+    updateLiveSep(t, res, seen);
+    paintTest();
     return;
   }
   const farLost = t.meas.farFrames > 40 && t.meas.farMissed / t.meas.farFrames > 0.35 && t.lastV != null && t.lastV < 0.35;
@@ -2072,9 +2127,19 @@ function updateSetupTest(dt, now) {
 }
 
 function finishSetup() {
+  app.testDone = null;
   quietCalibReset();
   setSetup(null);
   openModeAfterStart();
+}
+
+/** 3/3 을 다 돈 뒤: 퍽이 안 보이면 알리고, 색이 잘 나뉘는 동안 퍽을 가운데 원에 3초 두면 시작하기 (손에 스틱을 쥔 채로) */
+function updateTestDone(t, dt, seen) {
+  const inCenter = seen && t.ready && Math.hypot(tracker.pos.x - 0.5, tracker.pos.y - 0.5) < t.r * 0.8;
+  t.hold = inCenter ? t.hold + dt : Math.max(0, t.hold - dt * 2);
+  if (t.hold >= 3) { sfx.target(); goFromTest(); return; }
+  const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.ready ? TEST_HINT.go : TEST_HINT.fix;
+  if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
 
 /**
@@ -2436,7 +2501,7 @@ function loop(raw) {
   game.arcade.idleHold = app.idleHold;
   applyWash(); // 게임마다 다른 배경·퍽 투명도 규칙 (모드가 바뀌어도 바로)
   updatePuckCover(result, now);
-  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, overlay: setupOverlay() });
+  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, overlay: setupOverlay(), areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
   drawTransparencyPreview(result);
   if (settings.debug && vision.debugImage) els.debug.getContext('2d').putImageData(vision.debugImage, 0, 0);
 

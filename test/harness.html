@@ -8,7 +8,7 @@
 <script type="module">
   import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, darkCut, stickSizeUnknown, stickArea } from '../src/vision.js';
   import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX, NOISE_HIGH } from '../src/autotune.js';
-  import { sepCheck, SEP_ORDER, SHAFT_CUT_MIN } from '../src/sep-check.js';
+  import { sepCheck, SEP_ORDER, SHAFT_CUT_MIN, liveSep, liveWindow, liveFlags, LIVE_BOTH, LIVE_FLOOR } from '../src/sep-check.js';
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
   import { placementCheck } from '../src/placement.js';
@@ -1946,6 +1946,21 @@
       check('SEP4 what to fix first: cheapest first (light, clutter, tape, then the puck)',
         tape.first === 'stick' && g(tape, 'floor') === 'fair' && junk.first === 'light' && g(junk, 'clutter') === 'bad' && sepCheck({ puckStatus: 'narrow' }).first === 'floor',
         { tape: tape.first, junk: junk.first });
+      // SEP5 3/3 실시간 판정 (liveSep): 최근 영상 중 40% 넘게 겹침, 바닥, 다른 빨간 물건이면 그 원인과 해결 단추. 한두 장 튀는 것은 무시
+      const win = (frames) => { const w = liveWindow(); for (const [f, k] of frames) for (let i = 0; i < k; i++) w.push(f); return w.counts(); };
+      const P = 1, S = 2, BOTH = 4, FL = 8, DC = 16;
+      const lv = {
+        empty: liveSep(win([])), clashStatic: liveSep(win([]), { clash: true }),
+        good: liveSep(win([[P | S, 20], [P, 25]])), blip: liveSep(win([[P | S | BOTH, 5], [P | S, 40]])),
+        both: liveSep(win([[P | S | BOTH, 25], [P | S, 20]])), floor: liveSep(win([[P | FL, 30], [P | S, 15]])), decoy: liveSep(win([[P | S | DC, 30], [P | S, 15]])),
+        lost: liveSep(win([[S, 40], [P | S, 5]])), nostick: liveSep(win([[P, 45]])), noModel: liveSep(win([[P, 45]]), { stickModel: false }),
+      };
+      const flags = liveFlags({ stick: {}, mix: { both: LIVE_BOTH + 0.1, floor: LIVE_FLOOR + 0.01, decoys: 1 } }, true);
+      check('SEP5 live check while moving (3/3): overlap -> redo stick, red floor or a puck-like object -> auto-tune, short blips ignored, puck and stick both seen = good',
+        lv.empty.key === 'wait' && lv.clashStatic.key === 'clash' && lv.good.key === 'good' && lv.good.grade === 'good' && lv.blip.key === 'good'
+        && lv.both.key === 'clash' && lv.both.fix === 'restick' && lv.floor.key === 'floor' && lv.floor.fix === 'tune' && lv.decoy.key === 'decoy' && lv.decoy.fix === 'tune'
+        && lv.lost.grade === 'wait' && lv.nostick.key === 'nostick' && lv.noModel.key === 'goodNoStick' && flags === (P | S | BOTH | FL | DC) && liveFlags(null, false) === 0,
+        Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, v.key])));
     }
     // SH) 스틱은 테이프만, 퍽은 퍽만 읽는다: 퍽과 같은 색(검정) 샤프트, 스틱·날의 그림자, 사람 그림자는 퍽으로 칠하지 않고(미리보기 빨강·추적),
     //     샤프트에 섞인 테이프 색 점은 스틱으로 칠하지 않는다(초록). 고치기 전: 샤프트 전체와 그림자 줄·날 그림자가 빨강, 테이프 색 점이 초록
@@ -2045,6 +2060,22 @@
         check('SH19 setup overlay: puck red, blade tape green, puck-colored shaft grey (ignored), floor clear; shaftCut flags a black shaft, not a blue one',
           painted && got.puck === 'red' && got.blade === 'green' && got.shaft === 'grey' && got.floor === 'none' && r1.r.shaftCut >= SHAFT_CUT_MIN && rb.r.shaftCut < SHAFT_CUT_MIN && !!rb.r.stick && rb.at !== null && rb.at < 1.5,
           { painted, got, cut: r1.r.shaftCut, blue: rb.r.shaftCut, blueAt: rb.at });
+      }
+      // SH20 3/3 실시간 판정 재료 (result.mix)와 노랑 칠하기: 보통 장면은 겹침 0, 다른 빨간 덩어리 0.
+      //      테이프를 퍽과 같은 색으로 등록하면 퍽이 두 색에 다 맞아 노랑으로 칠해지고 겹침이 퍽 넓이만큼. 판 안에 퍽이 하나 더 있으면 다른 덩어리 1
+      {
+        const runWith = (sc, set) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(sc.cv, base); v.seedPuck(sc.P.x * k, sc.P.y * k, puckModel.area); return { r: v.process(sc.cv, set), v }; };
+        const same = runWith(mkS(), { ...sT, stickModel: { ...puckModel, area: stickModel.area }, stickTol: bs.tol });
+        const img = new ImageData(same.v.PW, same.v.PH); same.v.paintSetupOverlay(img, true);
+        const at = (X, Y) => { const p = (Math.floor(Y * k) * img.width + Math.floor(X * k)) * 4; return [img.data[p], img.data[p + 1], img.data[p + 2]].join(','); };
+        const two = mkS(); const tc = two.cv.getContext('2d'); tc.fillStyle = 'rgb(20,20,22)'; tc.beginPath(); tc.ellipse(300, 560, 30, 24, 0, 0, Math.PI * 2); tc.fill();
+        const dec = runWith(two, sT);
+        const rugS = mkS(); const rc = rugS.cv.getContext('2d'); rc.fillStyle = 'rgb(28,28,30)'; rc.fillRect(40, 40, 440, 260); // 퍽 색에 가까운 어두운 깔개
+        const rug = runWith(rugS, sT);
+        check('SH20 live check inputs: a normal scene (black shaft, shadows) has no overlap, no red floor, no decoy; tape registered in the puck color paints the puck yellow (overlap); a second puck is a decoy; a dark rug reads as red floor',
+          !!r1.r.mix && r1.r.mix.both < LIVE_BOTH && r1.r.mix.decoys === 0 && r1.r.mix.floor < LIVE_FLOOR && same.r.mix.both > LIVE_BOTH && at(900, 420) === '255,199,44' && dec.r.mix.decoys >= 1 && dec.r.puck && Math.hypot(dec.r.puck.x - 900 * k, dec.r.puck.y - 420 * k) < 2
+          && rug.r.mix.floor > LIVE_FLOOR,
+          { normal: r1.r.mix, same: same.r.mix, color: at(900, 420), decoy: dec.r.mix, rug: rug.r.mix });
       }
       // SH2 아주 진한 그림자 (바닥의 30% — 밝기로는 못 가름): 가늘고 긴 모양으로 지운다 (그림자 줄·날 그림자).
       //     뒤꿈치에서 샤프트와 그림자가 붙어 퍽만큼 두꺼워진 곳은 남는다 (그림자의 5% 남짓: 퍽 구멍 메우기가 그 안의 잡음 구멍도 메워서)

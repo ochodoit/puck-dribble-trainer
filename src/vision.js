@@ -120,6 +120,7 @@ export class Vision {
     this.cutMask = new Uint8Array(n);  // 가는 줄로 지운 퍽 색 픽셀 (샤프트·그림자 줄) — 샤프트 아래 끝 후보 찾기
     this.holeMask = new Uint8Array(n); // 구멍 메우기로 칠한 픽셀 (로고) — 로고 구멍이 있는 덩어리는 샤프트가 아니다
     this.stickMask = new Uint8Array(n);
+    this.bothMask = new Uint8Array(n); // 퍽과 스틱 테이프 두 색에 다 맞는 픽셀 (시작 준비 칠하기의 노랑, 3/3 실시간 판정)
     this.stack = new Int32Array(n);
     this.list = new Int32Array(n);   // 가는 줄 지우기: 한 덩어리의 픽셀 번호
     this.dtA = new Uint16Array(n);   // 가는 줄 지우기: 거리 (챔퍼 3-4)
@@ -329,7 +330,9 @@ export class Vision {
     const sMatch = sm ? makeMatcher(sm, settings.stickTol) : null;
     const puckMask = this.puckMask, stickMask = this.stickMask;
     puckMask.fill(0, 0, W * H);
-    if (sm) stickMask.fill(0, 0, W * H);
+    if (sm) { stickMask.fill(0, 0, W * H); this.bothMask.fill(0, 0, W * H); }
+    const bothMask = this.bothMask;
+    let both = 0, puckPx = 0, scanned = 0; // 3/3 실시간 판정 재료 (result.mix)
     // 두 색에 다 맞는 픽셀은 더 가까운 색 쪽으로만 (퍽·스틱 색이 충분히 다를 때)
     const pKey = colorKey(pm), sKey = sm ? colorKey(sm) : null;
     const exclusive = !!sKey && Math.sqrt(colorDist2(sm.r, sm.g, sm.b, pKey)) >= SEPARATE_MIN;
@@ -352,6 +355,7 @@ export class Vision {
       if (xa < 0) continue;
       const xEnd = Math.min(W - 1, xb), lrow = fl ? fl.cy[y] * fl.GX : 0;
       const sxa = scanS && scanS[y * 2] >= 0 ? scanS[y * 2] : W, sxb = scanS && scanS[y * 2] >= 0 ? scanS[y * 2 + 1] : -1;
+      if (xEnd >= xa) scanned += xEnd - xa + 1;
       for (let x = xa, i = y * W + xa, p = i * 4; x <= xEnd; x++, i++, p += 4) {
         const r = d[p], g = d[p + 1], b = d[p + 2];
         let mp = matchPixel(pMatch, r, g, b), ms = !!sMatch && matchPixel(sMatch, r, g, b);
@@ -360,9 +364,10 @@ export class Vision {
           if (mp && pCut) { if (k > pCut) mp = false; else if (k <= pDark) darkMask[i] = 1; }
           if (ms && sCut && k > sCut) ms = false;
         }
+        if (mp && ms && x >= sxa && x <= sxb) { both++; bothMask[i] = 1; } // 어느 쪽으로 나누기 전: 두 색이 겹치는 자리
         if (mp && ms && exclusive) { if (colorDist2(r, g, b, pKey) <= colorDist2(r, g, b, sKey)) ms = false; else mp = false; }
         if (ms && (x < sxa || x > sxb)) ms = false;
-        if (mp) { puckMask[i] = 1; if (x < pb.x0) pb.x0 = x; if (x > pb.x1) pb.x1 = x; if (y < pb.y0) pb.y0 = y; pb.y1 = y; }
+        if (mp) { puckMask[i] = 1; puckPx++; if (x < pb.x0) pb.x0 = x; if (x > pb.x1) pb.x1 = x; if (y < pb.y0) pb.y0 = y; pb.y1 = y; }
         if (ms) { stickMask[i] = 1; if (x < sbb.x0) sbb.x0 = x; if (x > sbb.x1) sbb.x1 = x; if (y < sbb.y0) sbb.y0 = y; sbb.y1 = y; }
       }
     }
@@ -561,6 +566,22 @@ export class Vision {
       last.missed++;
       last.vx *= 0.8; last.vy *= 0.8;
       if (last.missed > 15) this.lastPuck = null;
+    }
+
+    // 3/3 움직여 보기 실시간 판정 재료 (src/sep-check.js liveSep): 두 색에 다 맞는 픽셀이 퍽 넓이의 몇 배인지, 영역에서 퍽 색인 비율,
+    // 퍽으로 헷갈릴 만한 다른 덩어리 수 (고른 퍽과 스틱 날 둘레는 빼고: 블레이드에 가려 쪼개진 퍽 조각, 자루 끝)
+    if (calibrated) {
+      const pick = result.puck ? best : null, far = 3 * rP;
+      let decoys = 0;
+      for (const c of result.puckCandidates) {
+        if (c === pick || !(c.score >= 0.18) || c.area < minA || c.edgeThin || c.hosel) continue;
+        if (pick && Math.hypot(c.cx - pick.cx, c.cy - pick.cy) < far) continue;
+        if (sBox && c.maxx >= sBox[0] - far && c.minx <= sBox[2] + far && c.maxy >= sBox[1] - far && c.miny <= sBox[3] + far) continue;
+        decoys++;
+      }
+      // floor: 퍽 색으로 읽힌 픽셀 중 고른 퍽과 가는 줄(자루, 그림자)로 지운 것을 뺀 나머지 = 화면에 빨갛게 남는 바닥, 옷, 물건
+      const other = Math.max(0, puckPx - this.thinRemoved - (pick ? pick.area * hiArea : 0));
+      result.mix = { both: +(both / Math.max(1, pm.area * hiArea)).toFixed(2), floor: scanned ? +(other / scanned).toFixed(3) : 0, decoys };
     }
 
     if (settings.debug) this._buildDebug(sm);
@@ -1354,16 +1375,17 @@ export class Vision {
 
   /**
    * 시작 준비(2/3 퍽·스틱 등록, 3/3 움직여 보기)에 게임 화면 위에 겹쳐 그리는 인식 칠하기: out(PW×PH ImageData)에
-   * 퍽(빨강)·등록한 스틱 테이프(초록)로 잡힌 자리, 퍽 색이지만 가는 줄이라 퍽으로 보지 않은 자리(회색: 스틱 자루·그림자·바닥 선)를 칠하고
+   * 퍽(빨강)과 등록한 스틱 테이프(초록)로 잡힌 자리, 두 색에 다 맞는 자리(노랑: 퍽과 테이프 색이 겹침), 퍽 색이지만 가는 줄이라 퍽으로 보지 않은 자리(회색: 스틱 자루, 그림자, 바닥 선)를 칠하고
    * 나머지는 투명. 카메라 영상은 그 아래에 그대로 보인다. 영역을 아직 안 읽었으면 false
    */
   paintSetupOverlay(out, withStick) {
     const { PW, PH } = this;
     if (!this.roi || out.width !== PW || out.height !== PH) return false;
-    const o = out.data, pk = this.puckMask, st = this.stickMask, cut = this.cutMask;
+    const o = out.data, pk = this.puckMask, st = this.stickMask, cut = this.cutMask, bm = this.bothMask;
     for (let y = 0, p = 0; y < PH; y++) for (let x = 0; x < PW; x++, p += 4) {
       const i = this._roiIndex(x, y); // 마스크는 읽은 해상도라 처리 픽셀 가운데 점으로 본다 (_maskAt 과 같게)
-      if (i >= 0 && pk[i]) { o[p] = 232; o[p + 1] = 38; o[p + 2] = 38; o[p + 3] = 190; }
+      if (i >= 0 && withStick && bm[i]) { o[p] = 255; o[p + 1] = 199; o[p + 2] = 44; o[p + 3] = 220; } // 두 색에 다 맞음 (빨강 + 초록 = 노랑)
+      else if (i >= 0 && pk[i]) { o[p] = 232; o[p + 1] = 38; o[p + 2] = 38; o[p + 3] = 190; }
       else if (i >= 0 && withStick && st[i]) { o[p] = 24; o[p + 1] = 196; o[p + 2] = 72; o[p + 3] = 190; }
       else if (i >= 0 && cut[i]) { o[p] = 120; o[p + 1] = 124; o[p + 2] = 134; o[p + 3] = 170; }
       else o[p + 3] = 0;

@@ -158,6 +158,18 @@ html:lang(ko) .hud-label, html:lang(ko) .stat small, html:lang(ko) .detail-head 
 @media (max-height: 500px) and (orientation: landscape) { .area-bar .setup-help { max-width: min(40%, 19em); margin-right: auto; } }
 /* 나중에 하기: 2/3 에서 처음부터 보이는 빠져나갈 길 (진한 단추) */
 #setup-later { min-height: 44px; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* 3/3 실시간 색 구분 한 줄: 카메라 영상 위라 자막 띠 (어두운 판 + 종이색 글자). 1.5~2m 떨어져서도 읽히게 크게. 앞의 점 = 판정 */
+.area-bar .sep-live { flex: 0 1 auto; max-width: min(36em, 100%); margin: 4px 0 0; padding: 8px 16px; display: flex; align-items: center; gap: 10px;
+  background: rgba(22, 22, 22, 0.86); color: var(--paper); border-radius: 8px; font-size: 20px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+.area-bar .sep-live:empty { display: none; }
+.area-bar .bar-break:has(+ .sep-live:empty) { display: none; }
+.area-bar .sep-live::before { content: ""; width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--yellow); }
+.area-bar .sep-live[data-grade="good"]::before { background: #3FD07A; }
+.area-bar .sep-live[data-grade="bad"]::before { background: #FF6B5E; }
+/* 원인에 맞는 해결 단추 (스틱 다시, 자동 맞추기): 진한 단추로 먼저 눈에 띄게 */
+.area-bar .btn.fix { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (max-width: 600px) { .area-bar .sep-live { font-size: 17px; padding: 7px 12px; } }
+@media (max-height: 500px) and (orientation: landscape) { .area-bar .sep-live { font-size: 16px; padding: 6px 12px; } }
 /* 시작 준비·영역 편집 중: HUD·아래 버튼·인식 칩을 걷어 카메라 화면을 넓게 */
 #app.setting-up .hud, #app.setting-up .controls, #app.setting-up .status,
 #app.area-editing .hud, #app.area-editing .controls, #app.area-editing .status { display: none; }
@@ -165,10 +177,12 @@ html:lang(ko) .hud-label, html:lang(ko) .stat small, html:lang(ko) .detail-head 
 /* 시작 준비 2/3·3/3: 화면 위 인식 칠하기 색 설명 (빨강 퍽 · 초록 스틱 테이프 · 회색 무시) — 왼쪽 아래, 누르기는 통과 */
 .sep-legend { position: absolute; left: calc(var(--safe-left) + 14px); bottom: calc(var(--safe-bottom) + 14px); z-index: 4; margin: 0; pointer-events: none;
   display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; max-width: calc(100% - 100px);
-  background: rgba(244, 241, 234, 0.9); border-radius: 8px; padding: 5px 12px; font-size: 12px; line-height: 1.3; }
-.sep-legend .lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.sep-legend .lg::before { content: ""; width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  background: rgba(244, 241, 234, 0.9); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.sep-legend .lg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sep-legend .lg::before { content: ""; width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.sep-legend .lg-area::before { background: rgba(37, 99, 235, 0.45); border: 1.5px solid #2563EB; }
 .sep-legend .lg-puck::before { background: rgb(232, 38, 38); }
+.sep-legend .lg-both::before { background: rgb(255, 199, 44); }
 .sep-legend .lg-stick::before { background: rgb(24, 196, 72); }
 .sep-legend .lg-skip::before { background: rgb(120, 124, 134); }
 @media (orientation: portrait) and (max-width: 600px) { .sep-legend { bottom: calc(var(--safe-bottom) + 50px); } }

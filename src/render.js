@@ -39,7 +39,7 @@ export class Renderer {
   /**
    * vision: Vision 결과, puck: Tracker, game: Game, procSize: {PW,PH}, now: ms
    */
-  draw({ vision, puck, game, procSize, now, showCandidates, idleHold = 0, calib = null, areaEditing = false, areaDragging = false, cover = null, setupTest = null, peek = false, pick = null, overlay = null }) {
+  draw({ vision, puck, game, procSize, now, showCandidates, idleHold = 0, calib = null, areaEditing = false, areaDragging = false, cover = null, setupTest = null, peek = false, pick = null, overlay = null, areaTint = false }) {
     const { ctx, canvas } = this;
     this.peek = peek; // 설정의 투명도 슬라이더를 끄는 동안: 게임 전이어도 플레이 중처럼 (내 퍽 투명도 적용)
     const W = canvas.width, H = canvas.height;
@@ -54,9 +54,15 @@ export class Renderer {
       g.addColorStop(0, `rgba(${col},${cover.alpha})`); g.addColorStop(0.62, `rgba(${col},${cover.alpha})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
     }
-    // 시작 준비의 인식 칠하기 (빨강 퍽 · 초록 스틱 테이프 · 회색 퍽으로 안 보는 자루·그림자): 처리 해상도 그림을 화면 크기로 — 영상과 같은 좌표
-    if (overlay) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(overlay, 0, 0, W, H); ctx.restore(); }
     const floor = vision?.floor;
+    // 시작 준비: 잡은 게임 판(영역)을 투명한 파랑으로 (그 위 인식 칠하기의 빨강, 초록, 노랑과 겹쳐도 구분되게 옅게)
+    if (areaTint && floor?.quad) {
+      ctx.beginPath();
+      floor.quad.forEach(([x, y], i) => { const [cx, cy] = toC(x, y); i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); });
+      ctx.closePath(); ctx.fillStyle = rgba(C.blue, 0.2); ctx.fill();
+    }
+    // 시작 준비의 인식 칠하기 (빨강 퍽, 초록 스틱 테이프, 노랑 두 색에 다 맞음, 회색 퍽으로 안 보는 자루와 그림자): 처리 해상도 그림을 화면 크기로 (영상과 같은 좌표)
+    if (overlay) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(overlay, 0, 0, W, H); ctx.restore(); }
     const mapping = floor?.mapping;
     const uvToC = (u, v) => { const [px, py] = mapping.toPx(u, v); return toC(px, py); };
     const unit = Math.min(W, H);                 // 크기 기준
@@ -541,7 +547,8 @@ export class Renderer {
 
   /** 시작 준비 3/3: 바닥 네 모서리 근처 표적 (원근대로 찌그러진 원 = 실제 판정 범위). 닿으면 빨강 + 체크 */
   _drawSetupTest(ctx, t, uvToC, unit, hair, fs) {
-    for (const g of t.targets) {
+    // 네 모서리를 다 돈 뒤에는 표적을 지운다 (빨간 표적이 빨강 퍽 칠하기와 헷갈리지 않게. 다 돈 것은 위 막대의 4 / 4 로)
+    if (!t.done) for (const g of t.targets) {
       ctx.beginPath();
       for (let k = 0; k <= 36; k++) {
         const a = (k / 36) * Math.PI * 2;
@@ -549,12 +556,18 @@ export class Renderer {
         if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
       ctx.closePath();
-      ctx.fillStyle = g.hit ? rgba(C.red, 0.6) : rgba(C.paper, 0.5); ctx.fill();
+      // 옅게: 표적 안에 들어온 퍽(빨강)과 날(초록) 칠하기가 바래지 않게
+      ctx.fillStyle = g.hit ? rgba(C.red, 0.4) : rgba(C.paper, 0.25); ctx.fill();
       ctx.setLineDash(g.hit ? [] : [unit * 0.012, unit * 0.009]);
       inkStroke(ctx, hair * 1.6, g.hit ? C.red : C.ink);
       ctx.setLineDash([]);
       const [cx, cy] = uvToC(g.x, g.y);
       if (g.hit) text(ctx, '✓', cx, cy, fs * 1.5, { weight: 900, color: C.paper, halo: false });
+    }
+    // 네 모서리를 다 돌았고 색이 잘 나뉘면: 가운데 시작 원 (퍽을 3초 두면 시작하기와 같다. 손에 스틱을 쥔 채로)
+    if (t.done && t.ready) {
+      const [cx, cy] = uvToC(0.5, 0.5), [ex, ey] = uvToC(0.5 + t.r * 0.8, 0.5);
+      this._drawHoldCircle(ctx, [cx, cy], Math.hypot(ex - cx, ey - cy), Math.min(1, (t.hold || 0) / 3), hair, fs, true);
     }
   }
 

@@ -7,11 +7,11 @@
 // 쓰는 곳: 안내 페이지(src/page.js), 게임 화면(src/main.js). 게임 화면은 다른 언어로 바꾸기 직전에 되돌린다 (undoLineBreaks:
 // 번역 사전이 원문 그대로를 열쇠로 찾으므로). 원문에는 U+00A0 을 쓰지 않는다 (되돌릴 때 모두 보통 빈칸으로 바꾼다)
 
-const NB = ' ';
+const NB = '\u00a0'; // 줄이 안 갈리는 빈칸 (글자 그대로 넣으면 눈에 안 보여 이스케이프로)
 // 손대지 않는 곳: 입력 칸, 그림, 코드, 화면 읽기 전용 글, 그리고 게임이 매 순간 다시 쓰는 글(머리줄, 상태 칩, 고르기 안내)
 const SKIP = [
   'script', 'style', 'noscript', 'textarea', 'input', 'select', 'option', 'svg', 'canvas', 'code', 'pre', '[contenteditable]', '[data-ugc]',
-  '.h-sr', '.sr-only', '.hud', '.status', '#test-hint', '#choice-hint', '.choice-track', '.h-try-hud',
+  '.h-sr', '.sr-only', '.hud', '.status', '#test-hint', '#sep-live', '#choice-hint', '.choice-track', '.h-try-hud',
 ].join(', ');
 // 문장 단위로 감싸지 않는 곳: 긴 글(칼럼 본문)과 단추 이름
 const NO_SENTENCE = 'article.column p, article.column li, article.column blockquote, article.column dd, button, summary, label, .btn';

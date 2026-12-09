@@ -1473,14 +1473,33 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   // 스틱 테이프를 퍽과 거의 같은 색으로 바꿔 두면 끝에 인식 점검 카드가 뜬다 ('퍽 ↔ 스틱' 고쳐 주세요)
   await page.evaluate(() => { window.__puckTrainer.settings.stickModel = { r: 22, g: 26, b: 40, area: 120 }; });
   for (const [u, v] of [[0.5, 0.5], [0.14, 0.16], [0.86, 0.14], [0.85, 0.86], [0.16, 0.85]]) { await forceUV(u, v); await tick(350); counts.push(await page.textContent('#test-count')); }
-  await page.waitForSelector('#panel-sepcheck:not(.hidden)', { timeout: 3000 });
-  const card = await page.evaluate(() => ({ head: document.querySelector('#sc-head').textContent, rows: [...document.querySelectorAll('#sc-list .sc-item')].map((li) => li.className.replace('sc-item ', '') + ':' + li.querySelector('.sc-label').textContent),
-    tape: document.querySelector('#sc-list .sc-item:nth-child(2) .sc-note').textContent, go: document.querySelector('#sc-go').textContent, redo: !document.querySelector('#sc-redo').classList.contains('hidden'), mode: !document.querySelector('#panel-mode').classList.contains('hidden') }));
-  await page.tap('#sc-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
-  const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden') }));
-  ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then the mode window opens', JSON.stringify({ lostHint, counts, done }));
-  ok(card.rows.length === 4 && /퍽 ↔ 바닥$/.test(card.rows[0]) && /^sc-bad.*퍽 ↔ 스틱$/.test(card.rows[1]) && /테이프/.test(card.tape) && /^먼저 고쳐 볼 것: /.test(card.head) && card.go === '이대로 시작' && card.redo && !card.mode,
-    'end of setup: detection check card (four rows; tape the puck color = fix this) before the mode window; "start as is" opens it', JSON.stringify(card));
+  // 4 / 4 를 다 돌아도 바로 게임 고르기로 가지 않는다: 3/3 에 남아 색 칠하기로 확인. 테이프가 퍽과 같은 색이면 원인 한 줄 + '스틱 다시' 진하게 + [그래도 시작]
+  await tick(400);
+  const liveUi = () => page.evaluate(() => ({ live: document.querySelector('#sep-live').textContent, grade: document.querySelector('#sep-live').dataset.grade, hint: document.querySelector('#test-hint').textContent,
+    go: document.querySelector('#test-go').offsetParent ? document.querySelector('#test-go').textContent : null, primary: document.querySelector('#test-go').classList.contains('btn-primary'),
+    fix: [...document.querySelectorAll('#test-bar .btn.fix')].map((b) => b.id).join(','), skip: !!document.querySelector('#test-skip').offsetParent, card: !document.querySelector('#panel-sepcheck').classList.contains('hidden'),
+    mode: !document.querySelector('#panel-mode').classList.contains('hidden'), setup: window.__puckTrainer.app.setup, ready: !!window.__puckTrainer.app.test?.ready }));
+  const bad = await liveUi();
+  // 고쳤다고 치기 (주황 테이프로 다시 감음 + 화면에 날이 보이고 겹침이 없음): 1.5초 안에 '잘 나뉘어요', [시작하기] 빨강
+  await page.evaluate(() => {
+    const T = window.__puckTrainer; T.settings.stickModel = { r: 249, g: 115, b: 22, area: 120 };
+    const v = T.vision; window.__origProcess = v.process;
+    v.process = function (...a) { const r = window.__origProcess.apply(this, a); if (r) { r.stick = r.stick || { x: 20, y: 20, area: 40, bbox: [16, 16, 24, 24], bottomX: 20, bottomY: 24 }; r.mix = { both: 0, floor: 0.01, decoys: 0 }; } return r; };
+  });
+  await page.waitForFunction(() => window.__puckTrainer.app.test?.ready, null, { timeout: 5000 });
+  const good = await liveUi();
+  // 손이 바쁘면 퍽을 가운데 원에: 두는 동안 채워지고, 빼면 줄어든다 (끝까지 채우면 시작하기와 같다)
+  await forceUV(0.5, 0.5); await tick(1500);
+  const held = await page.evaluate(() => window.__puckTrainer.app.test.hold);
+  await forceUV(0.16, 0.85); await tick(900);
+  const dropped = await page.evaluate(() => window.__puckTrainer.app.test.hold);
+  await page.tap('#test-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
+  await page.evaluate(() => { window.__puckTrainer.vision.process = window.__origProcess; });
+  const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden'), check: window.__puckTrainer.app.sepCheck?.first }));
+  ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then Start opens the mode window', JSON.stringify({ lostHint, counts, done }));
+  ok(bad.setup === 'test' && !bad.card && !bad.mode && bad.grade === 'bad' && /퍽과 스틱 테이프 색이 비슷해요/.test(bad.live) && bad.fix === 'test-restick' && bad.go === '그래도 시작' && !bad.primary && !bad.skip && !bad.ready
+    && good.grade === 'good' && /^잘 나뉘어요/.test(good.live) && good.go === '시작하기' && good.primary && good.fix === '' && good.hint === '시작하기를 누르거나 퍽을 가운데 원에 3초' && held > 1 && dropped < held && done.check === 'stick',
+    'after 4 / 4 the setup stays on 3/3: tape like the puck = cause line + Redo stick highlighted + Start anyway; once colors separate = Nicely separated + red Start; the center circle fills while the puck sits in it', JSON.stringify({ bad, good, held, dropped }));
   // 시작 준비 직후 모드 창: 마지막 표적(왼쪽 앞) 자리 = 아케이드 카드 위. 가운데 칸(puck)에 한 번 두기 전에는 퍽으로 고르지 않는다
   // (카드를 벗어났다 돌아와 2초 넘게 있어도 아케이드가 골라져 시작되지 않음). 가운데 칸에 오면 그때부터 고를 수 있다
   const need0 = await page.evaluate(() => ({ need: document.querySelector('#mode-list .mode-wait').classList.contains('need'), flag: window.__puckTrainer.app.modeNeedCenter }));

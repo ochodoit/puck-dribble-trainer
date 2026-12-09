@@ -1,10 +1,13 @@
-// 하키 허브 첫 화면: 7가지 게임 미리 해 보기. 진짜 게임 코드(game.js·render.js·tracker.js)를 그대로 쓰고,
-// 카메라 대신 마우스·손가락(또는 화살표 키)이 퍽이다 — 게임 화면의 '카메라 없이 체험'(mouse-input.js)과 같은 방식.
+// 하키 허브 첫 화면: 게임 미리 해 보기. 진짜 게임 코드(game.js·render.js·tracker.js)를 그대로 쓰고,
+// 카메라 대신 마우스·손가락(또는 화살표 키)이 퍽이다 — 게임 화면의 ‘카메라 없이 체험’(mouse-input.js)과 같은 방식.
+//  - 화면 아래 단추: 랭킹이 있는 6가지 게임 (자유 연습은 숨은 단추, 육각형의 자유 연습 카드로만)
 //  - 기다리는 동안: 자동으로 퍽을 움직여 고른 게임을 보여 준다 (게임마다 목표를 따라감)
-//  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수와 '카메라로 진짜 하기'
+//  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수, 이 게임 1위, ‘1위 탈환하러 가기’, ‘다음 게임’
+//  - 화면 바로 아래 줄: 고른 게임의 진짜 1위 기록 (1분 판, 나이와 난이도 상관없이: topFor = src/week-top.js readGameTop)과
+//    ‘1위 탈환하러 가기’ = 그 판의 도전 링크 ?ch=게임.60.난이도.점수 (게임 화면이 ‘도전장이 왔어요! ○점을 넘겨 보세요’). 기록이 없으면 ‘첫 1위 차지하러 가기’
 //  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고(손가락은 가만히 톡 눌러야 시작), 하는 동안만 화면이 손가락을 잡는다 (touch-action)
 //  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
-//  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기)
+//  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기: tabs 단추 | hex 육각형 | next 끝난 화면의 다음 게임)
 import { Game } from './game.js';
 import { FIELD_MARGIN } from './arcade.js';
 import { Renderer, dodgeField, FLOOR_FLIP_MODES } from './render.js';
@@ -24,13 +27,13 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 const PREROLL_S = 2.6;
 
-export function initDemo(root) {
+export function initDemo(root, { topFor } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
   const $ = (s) => root.querySelector(s);
   const hud = $('[data-try-hud]'), startBtn = $('[data-try-start]'), end = $('[data-try-end]');
   const modeBtns = [...root.querySelectorAll('[data-mode]')];
-  const modes = $('.h-try-modes'), more = $('[data-try-more]'), back = $('[data-try-back]');
+  const back = $('[data-try-back]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 캔버스 글꼴: 첫 화면에 이미 받은 글꼴로 (게임 화면의 Fraunces·Poppins 는 여기서 받지 않는다)
@@ -56,7 +59,57 @@ export function initDemo(root) {
   let dribble = 0, arcPick = 0.5, arcHold = 0, reactFor = null, reactAt = 0; // 드리블 세기 · 아케이드에서 골라 둔 칸 · 반응 타겟 출발 시각
   let t = 0, last = 0, raf = 0, onScreen = true, restartAt = 0, hudAt = 0, PH = 200;
   let input = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; // 마지막으로 시작한 방법 (통계: mouse | touch | key)
-  let pickFrom = 'tabs';  // 게임을 어디서 골랐나 (통계: tabs 화면 아래 단추 | hex 육각형 카드)
+  let pickFrom = 'tabs';  // 게임을 어디서 골랐나 (통계: tabs 화면 아래 단추 | hex 육각형 카드 | next 끝난 화면의 ‘다음 게임’)
+
+  // ---- 1위 탈환 줄: 고른 게임의 진짜 1위 (topFor) ----
+  const bar = $('[data-try-top]'), vs = $('[data-try-vs]'), nextBtn = $('[data-try-next]');
+  const goLinks = [$('[data-try-go]')].filter(Boolean);
+  const order = modeBtns.filter((b) => !b.hidden).map((b) => b.dataset.mode); // ‘다음 게임’ 차례 (보이는 6가지)
+  const nameOf = (id) => modeBtns.find((b) => b.dataset.mode === id)?.dataset.name || '';
+  const nextOf = (id) => order[(order.indexOf(id) + 1) % order.length];
+  const pts = (n) => `${Number(n).toLocaleString()}${/^[a-z]/i.test(root.dataset.pts) ? ' ' : ''}${root.dataset.pts}`; // 187점, 187 pts, 187点
+  let topId = null, topTok = 0, top = { state: 'loading', rec: null }; // state: loading | top | none(기록 없음) | fail(못 읽음) | free(자유 연습)
+  const levelOf = (rec) => (rec && rec.level !== 'normal' ? JSON.parse(bar?.dataset.levels || '{}')[rec.level] || '' : '');
+
+  /** 지금 top 을 줄과 끝난 화면의 단추에 그린다. 단추 = 그 판의 도전 링크 (1위 점수가 있으면 점수까지) */
+  function paintTop(id) {
+    const has = top.state === 'top', rec = top.rec;
+    const href = id === 'free' ? root.dataset.play : `${root.dataset.play}?ch=${id}.60.${has ? rec.level : 'normal'}${has ? `.${rec.score}` : ''}`;
+    const d = bar?.dataset || {};
+    const text = has ? d.go : top.state === 'none' ? d.first : d.real || '';
+    for (const a of goLinks) { a.href = href; const s = a.querySelector('[data-go-text]'); if (s && text) s.textContent = text; }
+    if (!bar) return;
+    bar.dataset.state = top.state;
+    $('[data-top-rank]').textContent = top.state === 'fail' || top.state === 'free' ? d.note : d.rank.replace('{0}', nameOf(id));
+    const lv = $('[data-top-lv]'), lvText = has ? levelOf(rec) : '';
+    lv.textContent = lvText; lv.hidden = !lvText;
+    $('[data-top-score]').textContent = has ? rec.score.toLocaleString() : '';
+    $('[data-top-unit]').hidden = !has;
+    $('[data-top-name]').textContent = has ? [rec.who, rec.team].filter(Boolean).join(', ') : top.state === 'none' ? d.none : top.state === 'loading' ? d.loading : '';
+  }
+  async function loadTop(id) {
+    const tok = ++topTok;
+    if (id === 'free' || !topFor) { top = { state: id === 'free' ? 'free' : 'fail', rec: null }; paintTop(id); return; }
+    top = { state: 'loading', rec: null }; paintTop(id);
+    try {
+      const rec = await topFor(id);
+      if (tok !== topTok) return;
+      top = rec === undefined ? { state: 'fail', rec: null } : rec ? { state: 'top', rec } : { state: 'none', rec: null };
+    } catch {
+      if (tok !== topTok) return;
+      top = { state: 'fail', rec: null };
+    }
+    paintTop(id);
+  }
+  /** 게임이 바뀔 때만 읽는다. 처음 한 번은 첫 화면이 다 그려진 뒤에 (Firebase 를 받느라 첫 화면이 늦어지지 않게) */
+  function showTop(id) {
+    if (id === topId) return;
+    const first = topId === null;
+    topId = id;
+    if (!first) { loadTop(id); return; }
+    top = { state: 'loading', rec: null }; paintTop(id);
+    (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { if (topId === id) loadTop(id); }, { timeout: 2000 });
+  }
 
   function layout() {
     const r = canvas.getBoundingClientRect();
@@ -85,21 +138,19 @@ export function initDemo(root) {
   });
 
   /** 게임 시작 (as: 'attract' 자동 | 'play' 내가) */
-  /** 카메라로 진짜 하기: 고른 게임의 도전 링크 (자유 연습은 그냥 게임) */
-  const setReal = (id) => { $('[data-try-real]').href = id === 'free' ? root.dataset.play : `${root.dataset.play}?ch=${id}.60.normal`; };
-
   function begin(id, as) {
     switching = true;
     if (game.running) game.stop('manual');
     switching = false;
     modeId = id;
-    setReal(id);
+    showTop(id);
     game.playSeconds = DEMO_SEC[id] || 60;
     game.setMode(id);
     if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: DEMO_DURATION[id] }; game.resetState(); }
     layout();
     state = as;
     root.classList.toggle('is-playing', as === 'play');
+    root.classList.remove('is-ended');
     if (as === 'play') track('demo_play', { mode: id, input });
     end.hidden = true;
     startBtn.hidden = as === 'play';
@@ -129,12 +180,20 @@ export function initDemo(root) {
     fin.textContent = String(n);
     const unit = document.createElement('small'); unit.textContent = laps ? root.dataset.laps : root.dataset.pts;
     fin.append(unit);
-    // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + '다시 하기'를 앞에 (hub.css .is-zero)
+    // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + ‘다시 하기’를 앞에 (hub.css .is-zero)
     const zero = n === 0;
     track('demo_end', { mode: game.mode.id, score: n });
     end.classList.toggle('is-zero', zero);
     $('[data-try-zero]').hidden = !zero;
+    // 이 게임의 진짜 1위 (카메라로 1분) 한 줄과 ‘다음 게임: ○○’ (6가지를 차례로 맛보게). 1위 탈환은 바로 아래 줄의 노란 단추
+    const has = top.state === 'top' && topId === game.mode.id;
+    if (vs) {
+      vs.hidden = !has;
+      if (has) { const lv = levelOf(top.rec); vs.textContent = `${bar.dataset.rank.replace('{0}', nameOf(topId))} ${pts(top.rec.score)}${lv ? ` (${lv})` : ''}`; }
+    }
+    if (nextBtn) { nextBtn.hidden = order.length < 2; nextBtn.textContent = `${bar?.dataset.next || ''}: ${nameOf(nextOf(game.mode.id))} →`; }
     end.hidden = false;
+    root.classList.add('is-ended'); // 아래 ‘1위 탈환하러 가기’ 단추가 한 번 빛난다 (hub.css)
   };
 
   /**
@@ -261,23 +320,26 @@ export function initDemo(root) {
     client = null;
     cur = { u: clamp01(cur.u + k[0] * KEY_STEP), v: clamp01(cur.v + k[1] * KEY_STEP * (flipV ? -1 : 1)) };
   });
-  // 큰 화면의 게임 고르기: 3개 + '더 보기' (스크립트가 있을 때만 접는다 — hub.css .is-short)
-  const openModes = () => { modes.classList.remove('is-short'); more?.setAttribute('aria-expanded', 'true'); };
-  if (more) {
-    modes.classList.add('is-short');
-    more.addEventListener('click', () => { openModes(); modes.querySelector('.is-extra')?.focus(); });
+  // 게임 고르기: 하는 중이면 바로 그 게임으로 한 판, 아니면 자동으로 보여 주기
+  function pick(b, as) {
+    modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('[data-try-what]').textContent = b.dataset.what;
+    track('demo_pick', { mode: b.dataset.mode, from: pickFrom });
+    begin(b.dataset.mode, as);
   }
-  for (const b of modeBtns) {
-    b.addEventListener('click', () => {
-      if (b.classList.contains('is-extra')) openModes();
-      modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      $('[data-try-what]').textContent = b.dataset.what;
-      track('demo_pick', { mode: b.dataset.mode, from: pickFrom });
-      begin(b.dataset.mode, state === 'play' ? 'play' : 'attract');
-    });
-  }
+  for (const b of modeBtns) b.addEventListener('click', () => pick(b, state === 'play' ? 'play' : 'attract'));
+  // 끝난 화면의 ‘다음 게임: ○○’: 다음 게임으로 바로 한 판 (내 마우스·손가락으로)
+  nextBtn?.addEventListener('click', (e) => {
+    const b = modeBtns.find((x) => x.dataset.mode === nextOf(modeId));
+    if (!b) return;
+    const h = how(e);
+    if (h) input = h;
+    client = null;
+    pickFrom = 'next'; pick(b, 'play'); pickFrom = 'tabs';
+    canvas.focus({ preventScroll: true });
+  });
   // 아래 육각형의 게임 카드 (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다.
-  // 화면 위에 '육각형으로 돌아가기' 단추가 생겨 누른 카드로 되돌아간다 (직접 스크롤해 화면을 벗어나면 사라짐)
+  // 화면 위에 ‘육각형으로 돌아가기’ 단추가 생겨 누른 카드로 되돌아간다 (직접 스크롤해 화면을 벗어나면 사라짐)
   let backTo = null;
   const hideBack = () => { backTo = null; if (back) back.hidden = true; };
   back?.addEventListener('click', () => {
@@ -293,7 +355,6 @@ export function initDemo(root) {
     if (!b) return;
     e.preventDefault();
     pickFrom = 'hex'; b.click(); pickFrom = 'tabs';
-    b.parentElement.scrollLeft = b.offsetLeft - 20; // 휴대폰: 옆으로 넘기는 줄에서 고른 버튼이 보이게
     backTo = card;
     if (back) back.hidden = false;
     root.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });

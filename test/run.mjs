@@ -1310,6 +1310,74 @@ const skipSetup = async (page, touch = false) => {
   await ctx.close();
 }
 
+// ---- 6-1) 첫 화면 체험 상자 (src/hub-demo.js): 게임 6가지 단추, 고른 게임의 진짜 1위 줄과 '1위 탈환하러 가기' 도전 링크 (src/week-top.js readGameTop) ----
+{
+  const errors = [];
+  const watch = (pg) => { pg.on('pageerror', (e) => errors.push(e.message)); };
+  const bar = (pg) => pg.evaluate(() => { const t = document.querySelector('[data-try-top]'), go = document.querySelector('[data-try-go]');
+    return { state: t.dataset.state, rec: document.querySelector('.h-try-rec').textContent, lv: document.querySelector('[data-top-lv]').hidden ? '' : document.querySelector('[data-top-lv]').textContent,
+      go: go.getAttribute('href'), text: go.textContent, pressed: document.querySelector('.h-try-modes [aria-pressed="true"]')?.dataset.mode,
+      tabs: [...document.querySelectorAll('.h-try-modes button')].filter((b) => b.offsetParent).map((b) => b.dataset.mode).join(','), free: document.querySelector('.h-try-modes [data-mode="free"]').hidden }; });
+  const settled = (pg, st) => pg.waitForFunction((x) => { const s = document.querySelector('[data-try-top]')?.dataset.state; return x ? s === x : s && s !== 'loading'; }, st, { timeout: 8000 }).catch(() => {});
+  // Firebase 설정이 없으면(이 시험): 1위를 모르니 기록 없이 '게임 시작하기'와 그 게임의 도전 링크
+  const ctx1 = await newCtx({ viewport: { width: 1366, height: 800 } });
+  const p1 = await ctx1.newPage(); watch(p1);
+  await p1.goto(`${base}/`);
+  await settled(p1);
+  const noFb = await bar(p1);
+  // 판마다 1위 하나씩 -> 보이는 점수(난이도 배율)가 가장 큰 기록
+  const pick = await p1.evaluate(async () => {
+    const m = await import('/src/week-top.js'), g = await import('/src/game.js');
+    const docs = [{ nick: 'easyone', number: 3, team: 'A', score: 300 }, { nick: 'midone', score: 260 }, { nick: 'hardone', number: 9, team: 'B', score: 250 }];
+    const lv = m.topLevels('arcade'), shown = lv.map((l, i) => g.shownScore(g.rankKey('arcade', 60, false, l), docs[i].score));
+    const best = shown.indexOf(Math.max(...shown));
+    return { arc: m.pickGameTop('arcade', docs, '선수'), want: { level: lv[best], score: shown[best] }, wide: m.pickGameTop('wide', [{ nick: 'w', score: 300 }], '선수'),
+      none: m.pickGameTop('obstacle', [null, null, null], '선수'), lv: [lv.join(','), m.topLevels('quick').join(',')] };
+  });
+  await ctx1.close();
+  // 1위 기록이 있을 때 (readGameTop 만 가짜로): 아케이드 = 어려움 판 187점, 퍽 피하기 = 기록 없음, 퀵 핸즈 = 못 읽음, 반응 타겟 = 보통 판 42점
+  const STUB = `export * from '/src/week-top.js?real';
+const FIX = { arcade: { who: '테스트선수 #7', team: '테스트 팀', score: 187, level: 'hard' }, obstacle: null, reaction: { who: '예시 #1', team: '', score: 42, level: 'normal' } };
+export async function readGameTop(id) { if (id === 'quick') throw new Error('offline'); return id in FIX ? FIX[id] : { who: '예시 #2', team: '', score: 99, level: 'normal' }; }`;
+  const ctx2 = await newCtx({ viewport: { width: 1366, height: 800 } });
+  await ctx2.route(/\/src\/week-top\.js$/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: STUB }));
+  const p2 = await ctx2.newPage(); watch(p2);
+  await p2.goto(`${base}/`);
+  await settled(p2, 'top');
+  const top = await bar(p2);
+  await p2.click('.h-try-modes [data-mode="obstacle"]'); await settled(p2, 'none');
+  const none = await bar(p2);
+  await p2.click('.h-try-modes [data-mode="quick"]'); await settled(p2, 'fail');
+  const fail = await bar(p2);
+  await p2.click('.h-hex-free'); await settled(p2, 'free');
+  const free = await bar(p2);
+  // 한 판 끝: 반응 타겟(20초)을 내 마우스로 -> 끝난 화면에 이 게임 1위 한 줄, '다음 게임: 아케이드', 아래 단추가 빛남(.is-ended). 다음 게임을 누르면 아케이드로 바로 한 판
+  await p2.click('.h-try-modes [data-mode="reaction"]'); await settled(p2, 'top');
+  await p2.evaluate(() => document.querySelector('#try').scrollIntoView({ block: 'center' }));
+  await p2.click('[data-try-start]');
+  await p2.waitForFunction(() => !document.querySelector('[data-try-end]').hidden, null, { timeout: 30000 }).catch(() => {});
+  const end = await p2.evaluate(() => ({ shown: !document.querySelector('[data-try-end]').hidden, vs: document.querySelector('[data-try-vs]').hidden ? '' : document.querySelector('[data-try-vs]').textContent,
+    next: document.querySelector('[data-try-next]').textContent, ended: document.querySelector('#try').classList.contains('is-ended'), go: document.querySelector('[data-try-go]').getAttribute('href') }));
+  await p2.click('[data-try-next]'); await p2.waitForTimeout(400);
+  const after = await p2.evaluate(() => ({ playing: document.querySelector('#try').classList.contains('is-playing'), ended: document.querySelector('#try').classList.contains('is-ended'), pressed: document.querySelector('.h-try-modes [aria-pressed="true"]').dataset.mode }));
+  await p2.goto(`${base}/en/`);
+  await settled(p2, 'top');
+  const en = await bar(p2);
+  await ctx2.close();
+  const ok = noFb.state === 'fail' && noFb.tabs === 'arcade,obstacle,wide,figure8,quick,reaction' && noFb.free && noFb.go === '/play/?ch=arcade.60.normal' && noFb.text === '게임 시작하기 →' && /실제 연습은/.test(noFb.rec)
+    && pick.arc?.level === pick.want.level && pick.arc?.score === pick.want.score && pick.lv[0] === 'easy,normal,hard' && pick.lv[1] === 'normal' && pick.wide?.level === 'normal' && pick.none === null
+    && top.state === 'top' && /아케이드 1위/.test(top.rec) && /187/.test(top.rec) && /테스트선수 #7, 테스트 팀/.test(top.rec) && top.lv === '어려움' && top.go === '/play/?ch=arcade.60.hard.187' && top.text === '1위 탈환하러 가기 →'
+    && none.state === 'none' && /퍽 피하기 1위/.test(none.rec) && /아직 1위 기록이 없어요/.test(none.rec) && none.go === '/play/?ch=obstacle.60.normal' && none.text === '첫 1위 차지하러 가기 →'
+    && fail.state === 'fail' && fail.go === '/play/?ch=quick.60.normal' && fail.text === '게임 시작하기 →'
+    && free.state === 'free' && free.pressed === 'free' && free.go === '/play/'
+    && end.shown && /반응 타겟 1위 42점/.test(end.vs) && end.next === '다음 게임: 아케이드 →' && end.ended && end.go === '/play/?ch=reaction.60.normal.42'
+    && after.playing && !after.ended && after.pressed === 'arcade'
+    && en.go === '/en/play/?ch=arcade.60.hard.187' && en.text === 'Take the #1 spot →' && /#1 in Arcade/.test(en.rec) && en.lv === 'Hard'
+    && !errors.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} home trial box: 6 game buttons (free practice only from the hexagon), the chosen game's real #1 (any age or level, highest shown score) with a 'take the #1 spot' challenge link, 'be the first' when empty, plain start link when unknown, end screen shows the #1 line and 'next game' (${JSON.stringify({ noFb, pick, top, none, fail, free, end, after, en, errors })})`);
+  if (!ok) failed = true;
+}
+
 // ---- 7) 번역 누락 검사: 소스의 모든 한국어 문구가 영어 사전에 있어야 함 ----
 {
   const { checkCoverage } = await import('./i18n-coverage.mjs');

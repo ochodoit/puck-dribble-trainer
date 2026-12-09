@@ -6,9 +6,10 @@
 //    욕설 같은 별명은 '선수 #등번호'로 가린다 (src/nick-guard.js)
 //  - 다섯 나이대가 다 비면 목록 대신 한 줄(data-top-all)과 '실시간' 숨김, 못 읽으면 data-top-fail. 1위가 바뀔 때만 숨은 알림(data-top-say)
 // 그 아래 '이번 달 팀 순위'(showMonthTeams)도 여기서 그린다 — 계산은 src/team-rank.js
+// 첫 화면 체험 상자의 '1위 탈환' 줄(readGameTop, src/hub-demo.js)도 같은 Firestore 를 쓴다
 import { firebaseConfig } from './firebase-config.js';
 import { enableAppCheck } from './app-check.js';
-import { rankKey, shownScore } from './game.js';
+import { rankKey, shownScore, MODES } from './game.js';
 import { rankIdx, SCORE_MAX } from './account.js';
 import { shownNick } from './nick-guard.js';
 import { teamRanking, readMonthBoards, monthStart, cachedTeams, saveTeams } from './team-rank.js';
@@ -33,6 +34,44 @@ export const weekKey = (modeId) => rankKey(modeId, 60, false, 'normal');
 
 /** 화면에 보일 이름: 별명 + 등번호 (#9). 거른 별명은 anon ('선수') */
 export const whoOf = (d, anon) => `${shownNick(String(d.nick || '').slice(0, 12), anon)}${Number.isInteger(d.number) ? ` #${d.number}` : ''}`;
+
+const TOP_KEY = 'puck.gameTop.v1';
+const TOP_TTL = 10 * 60 * 1000;
+/** 이 게임 1위를 찾을 판: 1분, 투명 아님. 난이도가 있는 게임은 쉬움·보통·어려움 판 모두 */
+export const topLevels = (modeId) => (MODES.find((m) => m.id === modeId)?.levels ? ['easy', 'normal', 'hard'] : ['normal']);
+
+/** 판마다 1위 문서 하나씩(levels 와 같은 순서, 없으면 null) -> 보이는 점수가 가장 큰 기록 { who, team, score, level } 또는 null */
+export function pickGameTop(modeId, docs, anon = '') {
+  let best = null;
+  topLevels(modeId).forEach((lv, i) => {
+    const d = docs[i];
+    if (!d) return;
+    const score = shownScore(rankKey(modeId, 60, false, lv), d.score);
+    if (best && score <= best.score) return;
+    best = { who: whoOf(d, anon), team: shownNick(String(d.team || '').slice(0, 30), ''), score, level: lv };
+  });
+  return best;
+}
+
+/**
+ * 첫 화면 체험 상자의 '1위 탈환' 줄 (src/hub-demo.js): 이 게임 1분 판에서 나이와 난이도에 상관없이 가장 높은 기록 하나 (투명 모드는 뺀다).
+ * 판마다 점수 순 1건을 읽어 보이는 점수(shownScore: 어려울수록 배율이 크다)로 비교한다. 공개 랭킹 문서의 별명·등번호·팀·점수만 쓴다.
+ *  - 돌려줌: { who, team, score, level } | null (아직 기록 없음) | undefined (읽을 곳이 없음: Firebase 설정 없음)
+ *  - 읽기: 판마다 1건 (게임 하나에 1~3건). 10분 동안 기기에 기억해 같은 게임을 다시 골라도 읽지 않는다. 못 읽으면 throw
+ */
+export async function readGameTop(modeId, anon = '', storage = globalThis.localStorage) {
+  if (!firebaseConfig) return undefined;
+  let all = {};
+  try { all = JSON.parse(storage?.getItem(TOP_KEY) || '{}') || {}; } catch { all = {}; }
+  const hit = all[modeId], now = Date.now();
+  if (hit && now - hit.at >= 0 && now - hit.at < TOP_TTL && (hit.rec === null || Number.isFinite(hit.rec?.score))) return hit.rec;
+  const { F, db } = await hubDb();
+  const snaps = await Promise.all(topLevels(modeId).map((lv) => F.getDocs(F.query(F.collection(db, `scores_${rankKey(modeId, 60, false, lv)}`), F.orderBy('score', 'desc'), F.limit(1)))));
+  const rec = pickGameTop(modeId, snaps.map((s) => (s.empty ? null : s.docs[0].data())), anon);
+  all[modeId] = { at: now, rec };
+  try { storage?.setItem(TOP_KEY, JSON.stringify(all)); } catch { /* 저장이 안 되면 다음에 다시 읽는다 */ }
+  return rec;
+}
 
 export async function watchWeekTop(root, modeId) {
   if (!firebaseConfig) { // 순위를 읽을 곳이 없으면 '불러오는 중'에 멈추지 않게 '—'

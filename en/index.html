@@ -62,17 +62,24 @@
         <figure class="h-try" id="try" data-try data-play="/en/play/" data-pts="pts" data-laps="laps">
           <button type="button" class="h-try-back" data-try-back hidden>Back to the skills hexagon</button>
           <div class="h-screen">
-            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="Try all 7 games: move the puck with your mouse or finger"></canvas>
-            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-            <button type="button" class="h-try-start" data-try-start><span class="m">Try it without a camera</span><span class="t">Try it without a camera</span></button>
-            <div class="h-try-end" data-try-end hidden>
-              <p class="h-try-done">Preview over!</p>
-              <p class="h-try-final" data-try-final></p>
-              <p class="h-try-zero" data-try-zero hidden><span class="m">Move your mouse and the puck follows. Give it another go?</span><span class="t">Drag your finger and the puck follows. Give it another go?</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="/en/play/">Start playing →</a><button type="button" class="h-link" data-try-again>Play again</button></p>
+            <div class="h-stage">
+              <canvas data-try-canvas width="640" height="440" tabindex="0" aria-label="Try the games without a camera: move the puck with your mouse or finger"></canvas>
+              <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+              <button type="button" class="h-try-start" data-try-start><span class="m">Try it without a camera</span><span class="t">Try it without a camera</span></button>
+              <div class="h-try-end" data-try-end hidden>
+                <p class="h-try-done">Preview over!</p>
+                <p class="h-try-final" data-try-final></p>
+                <p class="h-try-zero" data-try-zero hidden><span class="m">Move your mouse and the puck follows. Give it another go?</span><span class="t">Drag your finger and the puck follows. Give it another go?</span></p>
+                <p class="h-try-vs" data-try-vs hidden></p>
+                <p class="h-try-acts"><button type="button" class="h-btn h-try-next" data-try-next>Next game</button><button type="button" class="h-link" data-try-again>Play again</button></p>
+              </div>
+            </div>
+            <div class="h-try-top" data-try-top data-state="loading" data-anon="Player" data-rank="#1 in {0}" data-go="Take the #1 spot" data-first="Be the first #1" data-none="No #1 record yet" data-loading="Loading the #1 record" data-real="Start playing" data-note="Real practice is with a stick and puck." data-next="Next game" data-levels="{&quot;easy&quot;:&quot;Easy&quot;,&quot;hard&quot;:&quot;Hard&quot;}">
+              <p class="h-try-rec" aria-live="polite"><span class="h-try-rank" data-top-rank>#1 in Arcade</span><span class="h-try-lv" data-top-lv hidden></span><span class="h-try-who"><b data-top-score></b><small data-top-unit hidden>pts</small><span data-top-name>Loading the #1 record</span></span></p>
+              <a class="h-btn h-try-go" data-try-go data-cta="trytop" href="/en/play/?ch=arcade.60.normal"><span data-go-text>Take the #1 spot</span> →</a>
             </div>
           </div>
-          <div class="h-try-modes" role="group" aria-label="Pick a game"><button type="button" data-mode="arcade" data-what="Move your puck left and right to dodge the red pucks and collect coins." aria-pressed="true"><span>01</span>Arcade</button><button type="button" data-mode="obstacle" data-what="Avoid red pucks flying in from all four sides." aria-pressed="false"><span>02</span>Dodge</button><button type="button" data-mode="wide" data-what="Take the puck into the red zones out on each side." aria-pressed="false"><span>03</span>Wide Dribble</button><button type="button" data-mode="figure8" data-what="Weave a figure 8 around two cones through the gates." aria-pressed="false" class="is-extra"><span>04</span>Figure 8</button><button type="button" data-mode="quick" data-what="Touch side to side as fast as you can inside the box." aria-pressed="false" class="is-extra"><span>05</span>Quick Hands</button><button type="button" data-mode="reaction" data-what="Get the puck to targets that pop up anywhere, fast." aria-pressed="false" class="is-extra"><span>06</span>Reaction Target</button><button type="button" data-mode="free" data-what="Go around the numbered points in order, three laps." aria-pressed="false" class="is-extra"><span>07</span>Free Practice</button><button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+4</span>more</button></div>
+          <div class="h-try-modes" role="group" aria-label="Pick a game"><button type="button" data-mode="arcade" data-name="Arcade" data-what="Move your puck left and right to dodge the red pucks and collect coins." aria-pressed="true">Arcade</button><button type="button" data-mode="obstacle" data-name="Dodge" data-what="Avoid red pucks flying in from all four sides." aria-pressed="false">Dodge</button><button type="button" data-mode="wide" data-name="Wide Dribble" data-what="Take the puck into the red zones out on each side." aria-pressed="false">Wide Dribble</button><button type="button" data-mode="figure8" data-name="Figure 8" data-what="Weave a figure 8 around two cones through the gates." aria-pressed="false">Figure 8</button><button type="button" data-mode="quick" data-name="Quick Hands" data-what="Touch side to side as fast as you can inside the box." aria-pressed="false">Quick Hands</button><button type="button" data-mode="reaction" data-name="Reaction Target" data-what="Get the puck to targets that pop up anywhere, fast." aria-pressed="false">Reaction Target</button><button type="button" data-mode="free" data-name="Free Practice" data-what="Go around the numbered points in order, three laps." aria-pressed="false" hidden>Free Practice</button></div>
           <figcaption class="h-try-what"><b data-try-what>Move your puck left and right to dodge the red pucks and collect coins.</b><small>Real practice is with a stick and puck.</small></figcaption>
         </figure>
       </div>

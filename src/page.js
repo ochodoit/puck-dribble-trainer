@@ -23,7 +23,9 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   }, true);
   if (document.querySelector('[data-week], [data-ads], form[data-news], [data-calendar], [data-unsub]')) import('./hub.js').then((m) => m.initHub());
   const demo = document.querySelector('[data-try]'); // 허브 첫 화면: 7가지 게임 미리 해 보기 (진짜 게임 코드)
-  if (demo) import('./hub-demo.js').then((m) => m.initDemo(demo));
+  // 1위 기록(src/week-top.js readGameTop)은 고른 게임마다 읽는다 (Firebase 는 처음 읽을 때 받는다)
+  const topFor = (id) => import('./week-top.js').then((w) => w.readGameTop(id, demo.querySelector('[data-try-top]')?.dataset.anon || ''));
+  if (demo) import('./hub-demo.js').then((m) => m.initDemo(demo, { topFor }));
 }
 
 // 사용 가이드의 목차: 지금 읽는 절을 표시한다. 넓은 화면은 왼쪽에 따라다니는 목차, 휴대폰·태블릿은 위에 붙는 가로 띠 —

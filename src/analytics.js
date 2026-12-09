@@ -5,7 +5,7 @@
 //   game_start { mode, member }   game_end { mode, member, completed, play_seconds, score }
 //   sign_up { method }   login { method }   camera_start   camera_error { error }   puck_registered
 //   install_prompt { outcome }   install_help { kind }   app_installed   (바로가기 만들기, src/install.js)
-//   첫 화면 미리 해 보기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from }
+//   첫 화면 미리 해 보기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from: tabs | hex | next }
 //   게임으로 가는 링크 클릭 (src/page.js, 안내 페이지 전부): play_click { from, mode? } — from = 어느 단추(data-cta), mode = 도전 링크의 게임
 //   sep_check { result }   (시작 준비 끝 인식 점검: 'good' 또는 먼저 고칠 항목 floor·stick·light·clutter, src/sep-check.js)
 //   share_card { mode, method, size }   (결과 카드 공유·저장. size = '4:5' 카드 | '9:16' 세로 스토리 — 보려면 측정기준 size 도 등록)

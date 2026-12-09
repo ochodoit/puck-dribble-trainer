@@ -32,12 +32,14 @@ export const HUB = {
     ctaHow: '준비 방법 보기',
     // 시작 단추 아래 안심 한 줄: [설치, 카메라 영상, 자세히(FAQ 링크)] ('가입 없이'는 위 소개 글에). 예외(회원이 직접 보내는 인식 오류 장면)는 FAQ 에 있어 '기본적으로'
     safe: ['설치 없이 브라우저에서 바로 시작해요.', '카메라 영상은 기본적으로 이 기기 안에서만 처리돼요.', '자세히'],
-    demoLabel: '7가지 게임 카메라 없이 체험하기: 마우스나 손가락으로 퍽을 움직여요',
+    demoLabel: '카메라 없이 게임 체험하기: 마우스나 손가락으로 퍽을 움직여요',
     // 첫 화면의 미리 해 보기 (src/hub-demo.js): [마우스일 때, 터치일 때] 시작 단추 · 게임 고르기 · 끝난 화면
     tryStart: ['카메라 없이 체험하기', '카메라 없이 체험하기'],
     tryModes: '게임 고르기',
-    // 큰 화면의 게임 고르기는 3개만 먼저 (+4 더 보기). 육각형 카드로 위 화면에 올라왔을 때 되돌아가는 단추
-    tryMore: '더 보기',
+    // 체험 상자 아래 '1위 탈환' 줄과 끝난 화면 (src/hub-demo.js). 기록은 src/week-top.js readGameTop: 이 게임 1분 판에서 나이와 난이도에 상관없이 가장 높은 기록.
+    // rank 의 {0} = 게임 이름. levels = 쉬움·어려움 판의 기록일 때 붙는 꼬리표 (보통은 안 붙임). next = 끝난 화면의 '다음 게임: 퍽 피하기'
+    tryTop: { rank: '{0} 1위', go: '1위 탈환하러 가기', first: '첫 1위 차지하러 가기', none: '아직 1위 기록이 없어요', loading: '1위 기록을 불러오는 중이에요', next: '다음 게임', levels: { easy: '쉬움', hard: '어려움' } },
+    // 육각형 카드로 위 화면에 올라왔을 때 되돌아가는 단추
     tryBack: '능력치 육각형으로 돌아가기',
     // 미리 해 보기에서 고른 게임의 한 줄 (짧게, 미리 해 보기 기준: 시간 선택·공유 같은 본 게임 이야기는 빼고). 키 = 게임 id
     demoWhat: { arcade: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요.', obstacle: '네 변에서 날아오는 빨간 퍽을 피해요.', wide: '좌우 끝의 빨간 구역에 퍽을 차례로 넣어요.', figure8: '두 콘 사이를 8자로 돌며 게이트를 지나요.', quick: '박스 안에서 최대한 빠르게 좌우로 터치해요.', reaction: '나타나는 타겟으로 최대한 빨리 퍽을 가져가요.', free: '번호 순서대로 코스를 세 바퀴 돌아요.' },
@@ -131,10 +133,10 @@ export const HUB = {
     cta: 'Start playing',
     ctaHow: 'See how to set up',
     safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],
-    demoLabel: 'Try all 7 games: move the puck with your mouse or finger',
+    demoLabel: 'Try the games without a camera: move the puck with your mouse or finger',
     tryStart: ['Try it without a camera', 'Try it without a camera'],
     tryModes: 'Pick a game',
-    tryMore: 'more',
+    tryTop: { rank: '#1 in {0}', go: 'Take the #1 spot', first: 'Be the first #1', none: 'No #1 record yet', loading: 'Loading the #1 record', next: 'Next game', levels: { easy: 'Easy', hard: 'Hard' } },
     tryBack: 'Back to the skills hexagon',
     demoWhat: { arcade: 'Move your puck left and right to dodge the red pucks and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the red zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
     tryZero: ['Move your mouse and the puck follows. Give it another go?', 'Drag your finger and the puck follows. Give it another go?'],
@@ -216,10 +218,10 @@ export const HUB = {
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
     safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラ映像は基本的に端末内だけで処理します。', '詳しく'],
-    demoLabel: '7つのゲームをお試し：マウスや指でパックを動かせます',
+    demoLabel: 'カメラなしでゲームをお試し：マウスや指でパックを動かせます',
     tryStart: ['カメラなしで体験する', 'カメラなしで体験する'],
     tryModes: 'ゲームを選ぶ',
-    tryMore: 'もっと',
+    tryTop: { rank: '{0}の1位', go: '1位を奪いに行く', first: '最初の1位になる', none: 'まだ1位の記録がありません', loading: '1位の記録を読み込み中', next: '次のゲーム', levels: { easy: 'かんたん', hard: 'むずかしい' } },
     tryBack: '能力値の六角形に戻る',
     demoWhat: { arcade: '落ちてくる赤いパックを左右によけて、コインを集めます。', obstacle: '四方から飛んでくる赤いパックをよけます。', wide: '左右の端の赤いゾーンへ、順番にパックを運びます。', figure8: '2つのコーンの間を8の字に回って、ゲートを通ります。', quick: 'ボックスの中で、できるだけ速く左右にタッチします。', reaction: '現れたターゲットへ、できるだけ速くパックを運びます。', free: '番号の順にコースを3周します。' },
     tryZero: ['マウスを動かすと、パックがついてきます。もう一度やってみる？', '指をつけたまま動かすと、パックがついてきます。もう一度やってみる？'],

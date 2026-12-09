@@ -116,23 +116,33 @@ export function buildHub(h) {
     const screen = v.src
       ? `<video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.demoLabel)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video>`
       : null;
-    // 7가지 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리
-    const MODES_FIRST = 3; // 큰 화면에서 먼저 보이는 게임 수 (나머지는 '더 보기', 휴대폰은 옆으로 넘기는 한 줄에 모두)
+    // 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리.
+    // 아래 단추는 랭킹이 있는 6가지 게임 (자유 연습은 숨은 단추: 육각형의 자유 연습 카드로만 고른다). 화면 아래 줄 = 고른 게임의 1위 기록과 '1위 탈환하러 가기'
+    const t = u.tryTop;
+    for (const k of ['rank', 'go', 'first', 'none', 'loading', 'next']) if (!t?.[k]) throw new Error(`hub-content ${lang}.tryTop.${k} 없음`);
+    if (!t.rank.includes('{0}') || !t.levels?.easy || !t.levels?.hard) throw new Error(`hub-content ${lang}.tryTop.rank 에 {0} 없음, 또는 levels 없음`);
     const demoWhat = (id) => { const t = u.demoWhat[id]; if (!t) throw new Error(`hub-content ${lang}.demoWhat.${id} 없음`); return t; };
     const tryBox = `<figure class="h-try" id="try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
           <button type="button" class="h-try-back" data-try-back hidden>${esc(u.tryBack)}</button>
           <div class="h-screen">
-            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
-            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-            <button type="button" class="h-try-start" data-try-start><span class="m">${esc(u.tryStart[0])}</span><span class="t">${esc(u.tryStart[1])}</span></button>
-            <div class="h-try-end" data-try-end hidden>
-              <p class="h-try-done">${esc(u.tryDone)}</p>
-              <p class="h-try-final" data-try-final></p>
-              <p class="h-try-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="${play}">${esc(u.tryReal)} →</a><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
+            <div class="h-stage">
+              <canvas data-try-canvas width="640" height="440" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
+              <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+              <button type="button" class="h-try-start" data-try-start><span class="m">${esc(u.tryStart[0])}</span><span class="t">${esc(u.tryStart[1])}</span></button>
+              <div class="h-try-end" data-try-end hidden>
+                <p class="h-try-done">${esc(u.tryDone)}</p>
+                <p class="h-try-final" data-try-final></p>
+                <p class="h-try-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
+                <p class="h-try-vs" data-try-vs hidden></p>
+                <p class="h-try-acts"><button type="button" class="h-btn h-try-next" data-try-next>${esc(t.next)}</button><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
+              </div>
+            </div>
+            <div class="h-try-top" data-try-top data-state="loading" data-anon="${esc(u.topAnon)}" data-rank="${esc(t.rank)}" data-go="${esc(t.go)}" data-first="${esc(t.first)}" data-none="${esc(t.none)}" data-loading="${esc(t.loading)}" data-real="${esc(u.tryReal)}" data-note="${esc(u.tryNote)}" data-next="${esc(t.next)}" data-levels="${esc(JSON.stringify(t.levels))}">
+              <p class="h-try-rec" aria-live="polite"><span class="h-try-rank" data-top-rank>${esc(t.rank.replace('{0}', GAMES[0][lang].name))}</span><span class="h-try-lv" data-top-lv hidden></span><span class="h-try-who"><b data-top-score></b><small data-top-unit hidden>${esc(u.tryPts)}</small><span data-top-name>${esc(t.loading)}</span></span></p>
+              <a class="h-btn h-try-go" data-try-go data-cta="trytop" href="${play}?ch=${GAMES[0].id}.60.normal"><span data-go-text>${esc(t.go)}</span> →</a>
             </div>
           </div>
-          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${i >= MODES_FIRST ? ' class="is-extra"' : ''}><span>${String(i + 1).padStart(2, '0')}</span>${esc(g[lang].name)}</button>`).join('')}<button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+${GAMES.length - MODES_FIRST}</span>${esc(u.tryMore)}</button></div>
+          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-name="${esc(g[lang].name)}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${g.id === 'free' ? ' hidden' : ''}>${esc(g[lang].name)}</button>`).join('')}</div>
           <figcaption class="h-try-what"><b data-try-what>${esc(demoWhat(GAMES[0].id))}</b><small>${esc(u.tryNote)}</small></figcaption>
         </figure>`;
     const weekNames = Object.fromEntries(MONTHLY_MODES.map((id) => [id, gameName(lang, id)]));

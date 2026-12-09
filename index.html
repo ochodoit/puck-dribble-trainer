@@ -65,17 +65,24 @@
         <figure class="h-try" id="try" data-try data-play="/play/" data-pts="점" data-laps="바퀴">
           <button type="button" class="h-try-back" data-try-back hidden>능력치 육각형으로 돌아가기</button>
           <div class="h-screen">
-            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7가지 게임 카메라 없이 체험하기: 마우스나 손가락으로 퍽을 움직여요"></canvas>
-            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-            <button type="button" class="h-try-start" data-try-start><span class="m">카메라 없이 체험하기</span><span class="t">카메라 없이 체험하기</span></button>
-            <div class="h-try-end" data-try-end hidden>
-              <p class="h-try-done">체험 끝!</p>
-              <p class="h-try-final" data-try-final></p>
-              <p class="h-try-zero" data-try-zero hidden><span class="m">마우스를 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span><span class="t">손가락을 댄 채 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="/play/">게임 시작하기 →</a><button type="button" class="h-link" data-try-again>한 번 더</button></p>
+            <div class="h-stage">
+              <canvas data-try-canvas width="640" height="440" tabindex="0" aria-label="카메라 없이 게임 체험하기: 마우스나 손가락으로 퍽을 움직여요"></canvas>
+              <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+              <button type="button" class="h-try-start" data-try-start><span class="m">카메라 없이 체험하기</span><span class="t">카메라 없이 체험하기</span></button>
+              <div class="h-try-end" data-try-end hidden>
+                <p class="h-try-done">체험 끝!</p>
+                <p class="h-try-final" data-try-final></p>
+                <p class="h-try-zero" data-try-zero hidden><span class="m">마우스를 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span><span class="t">손가락을 댄 채 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?</span></p>
+                <p class="h-try-vs" data-try-vs hidden></p>
+                <p class="h-try-acts"><button type="button" class="h-btn h-try-next" data-try-next>다음 게임</button><button type="button" class="h-link" data-try-again>한 번 더</button></p>
+              </div>
+            </div>
+            <div class="h-try-top" data-try-top data-state="loading" data-anon="선수" data-rank="{0} 1위" data-go="1위 탈환하러 가기" data-first="첫 1위 차지하러 가기" data-none="아직 1위 기록이 없어요" data-loading="1위 기록을 불러오는 중이에요" data-real="게임 시작하기" data-note="실제 연습은 스틱과 퍽으로 해요." data-next="다음 게임" data-levels="{&quot;easy&quot;:&quot;쉬움&quot;,&quot;hard&quot;:&quot;어려움&quot;}">
+              <p class="h-try-rec" aria-live="polite"><span class="h-try-rank" data-top-rank>아케이드 1위</span><span class="h-try-lv" data-top-lv hidden></span><span class="h-try-who"><b data-top-score></b><small data-top-unit hidden>점</small><span data-top-name>1위 기록을 불러오는 중이에요</span></span></p>
+              <a class="h-btn h-try-go" data-try-go data-cta="trytop" href="/play/?ch=arcade.60.normal"><span data-go-text>1위 탈환하러 가기</span> →</a>
             </div>
           </div>
-          <div class="h-try-modes" role="group" aria-label="게임 고르기"><button type="button" data-mode="arcade" data-what="내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요." aria-pressed="true"><span>01</span>아케이드</button><button type="button" data-mode="obstacle" data-what="네 변에서 날아오는 빨간 퍽을 피해요." aria-pressed="false"><span>02</span>퍽 피하기</button><button type="button" data-mode="wide" data-what="좌우 끝의 빨간 구역에 퍽을 차례로 넣어요." aria-pressed="false"><span>03</span>와이드 드리블</button><button type="button" data-mode="figure8" data-what="두 콘 사이를 8자로 돌며 게이트를 지나요." aria-pressed="false" class="is-extra"><span>04</span>8자 드리블</button><button type="button" data-mode="quick" data-what="박스 안에서 최대한 빠르게 좌우로 터치해요." aria-pressed="false" class="is-extra"><span>05</span>퀵 핸즈</button><button type="button" data-mode="reaction" data-what="나타나는 타겟으로 최대한 빨리 퍽을 가져가요." aria-pressed="false" class="is-extra"><span>06</span>반응 타겟</button><button type="button" data-mode="free" data-what="번호 순서대로 코스를 세 바퀴 돌아요." aria-pressed="false" class="is-extra"><span>07</span>자유 연습</button><button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+4</span>더 보기</button></div>
+          <div class="h-try-modes" role="group" aria-label="게임 고르기"><button type="button" data-mode="arcade" data-name="아케이드" data-what="내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요." aria-pressed="true">아케이드</button><button type="button" data-mode="obstacle" data-name="퍽 피하기" data-what="네 변에서 날아오는 빨간 퍽을 피해요." aria-pressed="false">퍽 피하기</button><button type="button" data-mode="wide" data-name="와이드 드리블" data-what="좌우 끝의 빨간 구역에 퍽을 차례로 넣어요." aria-pressed="false">와이드 드리블</button><button type="button" data-mode="figure8" data-name="8자 드리블" data-what="두 콘 사이를 8자로 돌며 게이트를 지나요." aria-pressed="false">8자 드리블</button><button type="button" data-mode="quick" data-name="퀵 핸즈" data-what="박스 안에서 최대한 빠르게 좌우로 터치해요." aria-pressed="false">퀵 핸즈</button><button type="button" data-mode="reaction" data-name="반응 타겟" data-what="나타나는 타겟으로 최대한 빨리 퍽을 가져가요." aria-pressed="false">반응 타겟</button><button type="button" data-mode="free" data-name="자유 연습" data-what="번호 순서대로 코스를 세 바퀴 돌아요." aria-pressed="false" hidden>자유 연습</button></div>
           <figcaption class="h-try-what"><b data-try-what>내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요.</b><small>실제 연습은 스틱과 퍽으로 해요.</small></figcaption>
         </figure>
       </div>

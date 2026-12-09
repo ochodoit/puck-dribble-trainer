@@ -62,17 +62,24 @@
         <figure class="h-try" id="try" data-try data-play="/ja/play/" data-pts="点" data-laps="周">
           <button type="button" class="h-try-back" data-try-back hidden>能力値の六角形に戻る</button>
           <div class="h-screen">
-            <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="7つのゲームをお試し：マウスや指でパックを動かせます"></canvas>
-            <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-            <button type="button" class="h-try-start" data-try-start><span class="m">カメラなしで体験する</span><span class="t">カメラなしで体験する</span></button>
-            <div class="h-try-end" data-try-end hidden>
-              <p class="h-try-done">お試し終了！</p>
-              <p class="h-try-final" data-try-final></p>
-              <p class="h-try-zero" data-try-zero hidden><span class="m">マウスを動かすと、パックがついてきます。もう一度やってみる？</span><span class="t">指をつけたまま動かすと、パックがついてきます。もう一度やってみる？</span></p>
-              <p class="h-try-acts"><a class="h-btn" data-try-real data-cta="try" href="/ja/play/">ゲームをはじめる →</a><button type="button" class="h-link" data-try-again>もう一回</button></p>
+            <div class="h-stage">
+              <canvas data-try-canvas width="640" height="440" tabindex="0" aria-label="カメラなしでゲームをお試し：マウスや指でパックを動かせます"></canvas>
+              <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+              <button type="button" class="h-try-start" data-try-start><span class="m">カメラなしで体験する</span><span class="t">カメラなしで体験する</span></button>
+              <div class="h-try-end" data-try-end hidden>
+                <p class="h-try-done">お試し終了！</p>
+                <p class="h-try-final" data-try-final></p>
+                <p class="h-try-zero" data-try-zero hidden><span class="m">マウスを動かすと、パックがついてきます。もう一度やってみる？</span><span class="t">指をつけたまま動かすと、パックがついてきます。もう一度やってみる？</span></p>
+                <p class="h-try-vs" data-try-vs hidden></p>
+                <p class="h-try-acts"><button type="button" class="h-btn h-try-next" data-try-next>次のゲーム</button><button type="button" class="h-link" data-try-again>もう一回</button></p>
+              </div>
+            </div>
+            <div class="h-try-top" data-try-top data-state="loading" data-anon="選手" data-rank="{0}の1位" data-go="1位を奪いに行く" data-first="最初の1位になる" data-none="まだ1位の記録がありません" data-loading="1位の記録を読み込み中" data-real="ゲームをはじめる" data-note="本番の練習はスティックとパックで。" data-next="次のゲーム" data-levels="{&quot;easy&quot;:&quot;かんたん&quot;,&quot;hard&quot;:&quot;むずかしい&quot;}">
+              <p class="h-try-rec" aria-live="polite"><span class="h-try-rank" data-top-rank>アーケードの1位</span><span class="h-try-lv" data-top-lv hidden></span><span class="h-try-who"><b data-top-score></b><small data-top-unit hidden>点</small><span data-top-name>1位の記録を読み込み中</span></span></p>
+              <a class="h-btn h-try-go" data-try-go data-cta="trytop" href="/ja/play/?ch=arcade.60.normal"><span data-go-text>1位を奪いに行く</span> →</a>
             </div>
           </div>
-          <div class="h-try-modes" role="group" aria-label="ゲームを選ぶ"><button type="button" data-mode="arcade" data-what="落ちてくる赤いパックを左右によけて、コインを集めます。" aria-pressed="true"><span>01</span>アーケード</button><button type="button" data-mode="obstacle" data-what="四方から飛んでくる赤いパックをよけます。" aria-pressed="false"><span>02</span>パックよけ</button><button type="button" data-mode="wide" data-what="左右の端の赤いゾーンへ、順番にパックを運びます。" aria-pressed="false"><span>03</span>ワイドドリブル</button><button type="button" data-mode="figure8" data-what="2つのコーンの間を8の字に回って、ゲートを通ります。" aria-pressed="false" class="is-extra"><span>04</span>8の字ドリブル</button><button type="button" data-mode="quick" data-what="ボックスの中で、できるだけ速く左右にタッチします。" aria-pressed="false" class="is-extra"><span>05</span>クイックハンズ</button><button type="button" data-mode="reaction" data-what="現れたターゲットへ、できるだけ速くパックを運びます。" aria-pressed="false" class="is-extra"><span>06</span>リアクションターゲット</button><button type="button" data-mode="free" data-what="番号の順にコースを3周します。" aria-pressed="false" class="is-extra"><span>07</span>フリー練習</button><button type="button" class="h-try-more" data-try-more aria-expanded="false"><span>+4</span>もっと</button></div>
+          <div class="h-try-modes" role="group" aria-label="ゲームを選ぶ"><button type="button" data-mode="arcade" data-name="アーケード" data-what="落ちてくる赤いパックを左右によけて、コインを集めます。" aria-pressed="true">アーケード</button><button type="button" data-mode="obstacle" data-name="パックよけ" data-what="四方から飛んでくる赤いパックをよけます。" aria-pressed="false">パックよけ</button><button type="button" data-mode="wide" data-name="ワイドドリブル" data-what="左右の端の赤いゾーンへ、順番にパックを運びます。" aria-pressed="false">ワイドドリブル</button><button type="button" data-mode="figure8" data-name="8の字ドリブル" data-what="2つのコーンの間を8の字に回って、ゲートを通ります。" aria-pressed="false">8の字ドリブル</button><button type="button" data-mode="quick" data-name="クイックハンズ" data-what="ボックスの中で、できるだけ速く左右にタッチします。" aria-pressed="false">クイックハンズ</button><button type="button" data-mode="reaction" data-name="リアクションターゲット" data-what="現れたターゲットへ、できるだけ速くパックを運びます。" aria-pressed="false">リアクションターゲット</button><button type="button" data-mode="free" data-name="フリー練習" data-what="番号の順にコースを3周します。" aria-pressed="false" hidden>フリー練習</button></div>
           <figcaption class="h-try-what"><b data-try-what>落ちてくる赤いパックを左右によけて、コインを集めます。</b><small>本番の練習はスティックとパックで。</small></figcaption>
         </figure>
       </div>

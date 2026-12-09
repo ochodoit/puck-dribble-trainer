@@ -79,12 +79,12 @@ export const RETIRED = {
   ko: {
     sub: ['보정', '세팅', '모드 선택', '게임 선택', '모드 창', '사다리꼴', '미지정', '(조작)', '도전하기', '카메라로 진짜 하기', '지금 무료로 시작하기', '바로 해 보기',
       '게임으로 바로 연습하기', '미리 해 보기', '마우스로 체험하기', '손가락으로 체험하기', '처음 설정', '영역 다시', '/ 3 영역', '게임 영역', '(영역)', '영역(', '영역 맞추기',
-      '영역 버튼', '‘영역’', '등록을 건너뛰었어요', '첫 화면에서 로그인', '로그인 없이 하면 게스트'],
+      '영역 버튼', '‘영역’', '등록을 건너뛰었어요', '첫 화면에서 로그인', '로그인 없이 하면 게스트', '허용 오차', '게스트로 시작'],
     exact: ['모드', '영역', '다시 하기'],
   },
   en: {
     sub: ['Calibrat', 'Choose mode', 'trapezoid', 'Take the challenge', 'Play for real', 'Start free now', 'First-time setup', '(control)', 'Practice it as a game',
-      'Try it with your mouse', 'Try it with your finger', 'No login = guest', 'mode window', 'Fit the area', 'Area button', 'first screen'],
+      'Try it with your mouse', 'Try it with your finger', 'No login = guest', 'mode window', 'Fit the area', 'Area button', 'first screen', 'color tolerance', 'Start as guest'],
     exact: ['Mode'],
   },
   ja: {

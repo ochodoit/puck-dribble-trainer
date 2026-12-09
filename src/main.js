@@ -184,10 +184,6 @@ async function setupAuth() {
   $('#auth-age').addEventListener('input', guardianRow);
   els.authForm.addEventListener('submit', onAuthSubmit);
   $('#auth-forgot').addEventListener('click', () => showForgot($('#auth-forgot-box').classList.contains('hidden')));
-  $('#auth-guest').addEventListener('click', () => {
-    els.authForm.classList.add('hidden'); els.authNote.textContent = '게스트: 기록이 랭킹에 올라가지 않습니다.';
-    if (!app.started && !els.btnCamera.disabled) startCamera(); // 게스트로 시작 = 바로 카메라 시작
-  });
   $('#btn-logout').addEventListener('click', doLogout);
   $('#auth-cancel').addEventListener('click', doLogout); // 예전 계정: 아이디를 만들지 않고 나가기
   $('#btn-settings-logout').addEventListener('click', doLogout);
@@ -367,7 +363,6 @@ function setAuthTab(tab) {
   if (tab !== 'login') showForgot(false);
   $$('.new-pw').forEach((e) => e.classList.toggle('hidden', !reg && !up));
   $('#auth-tabs').classList.toggle('hidden', up);
-  $('#auth-guest').classList.toggle('hidden', up);
   if (up) $('#auth-upgrade-nick').textContent = pend?.nick || '';
   if (temp) $('#auth-temp-id').textContent = pend.loginId || '';
   els.authSubmit.textContent = reg ? '가입하고 시작' : temp ? '새 비밀번호 정하기' : up ? '아이디 만들기' : '로그인';

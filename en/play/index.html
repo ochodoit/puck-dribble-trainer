@@ -190,7 +190,6 @@
             <p id="auth-error" class="error hidden"></p>
             <div class="row" style="justify-content:center">
               <button type="submit" id="auth-submit" class="btn btn-primary">Log in</button>
-              <button type="button" id="auth-guest" class="btn btn-ghost">Start as guest (not ranked)</button>
               <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">Log out</button>
             </div>
           </form>
@@ -433,11 +432,11 @@
             <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">Auto-tune from the current view</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">View detection check</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
             <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>Detection preview: red puck, green stick, circle = where the puck was found</figcaption></figure>
-            <label>Puck color tolerance <output id="out-puckTol"></output>
+            <label>Puck color range <output id="out-puckTol"></output>
               <input type="range" id="set-puckTol" min="20" max="200" step="1" />
               <small class="hint">Raise it if the puck is only partly red or disappears in shade or fast moves; lower it if shoes, shadows or floor patterns turn red too</small>
             </label>
-            <label>Stick color tolerance <output id="out-stickTol"></output>
+            <label>Stick tape color range <output id="out-stickTol"></output>
               <input type="range" id="set-stickTol" min="20" max="200" step="1" />
               <small class="hint">Raise it if the blade tape is only partly green; lower it if other objects turn green too</small>
             </label>

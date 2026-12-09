@@ -190,7 +190,6 @@
             <p id="auth-error" class="error hidden"></p>
             <div class="row" style="justify-content:center">
               <button type="submit" id="auth-submit" class="btn btn-primary">로그인</button>
-              <button type="button" id="auth-guest" class="btn btn-ghost">게스트로 시작 (랭킹 미등록)</button>
               <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">로그아웃</button>
             </div>
           </form>
@@ -433,11 +432,11 @@
             <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">지금 영상으로 자동 맞추기</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">인식 점검 다시 보기</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
             <figure class="mask-preview"><canvas id="mask-preview" aria-hidden="true"></canvas><figcaption>인식 미리보기: 빨강 퍽, 초록 스틱, 동그라미 = 퍽으로 고른 자리</figcaption></figure>
-            <label>퍽 색 허용 오차 <output id="out-puckTol"></output>
+            <label>퍽으로 볼 색 범위 <output id="out-puckTol"></output>
               <input type="range" id="set-puckTol" min="20" max="200" step="1" />
               <small class="hint">퍽이 덜 칠해지거나 그늘이나 빠른 움직임에 사라지면 올리고, 신발, 그림자, 바닥 무늬까지 빨개지면 내리세요</small>
             </label>
-            <label>스틱 색 허용 오차 <output id="out-stickTol"></output>
+            <label>스틱 테이프로 볼 색 범위 <output id="out-stickTol"></output>
               <input type="range" id="set-stickTol" min="20" max="200" step="1" />
               <small class="hint">블레이드 테이프가 덜 칠해지면 올리고, 다른 물체까지 초록이 되면 내리세요</small>
             </label>

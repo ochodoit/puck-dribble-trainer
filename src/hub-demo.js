@@ -44,7 +44,7 @@ export function initDemo(root, { topFor } = {}) {
   const game = new Game(null);
   const tracker = new Tracker();
   const renderer = new Renderer(canvas);
-  renderer.topInset = 0; renderer.wash = 1; renderer.puckAlpha = 1;
+  renderer.topInset = 0; renderer.wash = 1; renderer.puckAlpha = 1; renderer.drillLabel = false; // 위 칩(시간, 안내, 점수)이 대신 알린다
   Object.assign(game.arcade, { wash: 1, puckAlpha: 1, idleAutoStart: false, flipY: true });
   game.course = { points: COURSE.map((p) => ({ ...p })), reach: 0.04, cycles: FREE_CYCLES };
   // 앞뒤 방향은 게임 화면의 기본값과 같게 (와이드만 그대로, 나머지는 위아래 반대) — 마우스 좌표는 pointerToUV 가 되돌려 맞춘다

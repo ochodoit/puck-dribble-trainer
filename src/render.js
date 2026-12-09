@@ -25,6 +25,7 @@ export class Renderer {
     this.ctx = canvas.getContext('2d');
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.topInset = 0;
+    this.drillLabel = true; // 와이드 드리블 훈련 번호 (첫 화면 체험 상자는 끔: 작은 캔버스라 읽히지 않고 위 칩에 가린다)
     this.wash = 0.88;   // 평면 경기장 종이 배경의 불투명도
     this.puckAlpha = 1; // 플레이 중 내 퍽 표시 농도 (1 = 또렷이, 0 = 안 보임)
   }
@@ -348,8 +349,8 @@ export class Renderer {
     const K = this._floorField(ctx, W, H, game, uvToC);
     const { f, A, hair, fs } = K;
     const yc = A / 2, bh = WIDE_BAND * A;
-    // 훈련 번호: 바닥 영역 왼쪽 위 (위쪽 점수판에 가리지 않게)
-    text(ctx, `DRILL ${stage + 1}/${WIDE_DRILLS.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
+    // 훈련 번호: 바닥 영역 왼쪽 위 (위쪽 점수판에 가리지 않게). 화면 언어로 (영어 Drill, 일본어 ドリル)
+    if (this.drillLabel) text(ctx, `훈련 ${stage + 1}/${WIDE_DRILLS.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
 
     // 구역만 그린다: 지금 가야 할 곳 = 진한 빨강(맥박), 그다음 = 옅은 빨강.
     // 훈련 시작 전 = 가운데 대기 동그라미(3초 동안 차오름). 게임 전에는 훈련 1의 시작 화면 미리보기

@@ -713,7 +713,7 @@ const skipSetup = async (page, touch = false) => {
   await page.fill('#auth-id', '옛친구'); await page.fill('#auth-pin', '135790');
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
   await page.waitForSelector('#auth-cancel:not(.hidden)');
-  const upForm = await page.evaluate(() => ({ tabs: document.querySelector('#auth-tabs').classList.contains('hidden'), guest: document.querySelector('#auth-guest').classList.contains('hidden'),
+  const upForm = await page.evaluate(() => ({ tabs: document.querySelector('#auth-tabs').classList.contains('hidden'),
     nick: document.querySelector('#auth-upgrade-nick').textContent, pin2: !!document.querySelector('#auth-pin2').offsetParent, btn: document.querySelector('#auth-submit').textContent,
     cur: window.__puckTrainer.account.current(), logged: !document.querySelector('#auth-logged').classList.contains('hidden') }));
   await page.fill('#auth-id', 'oldfriend'); await page.fill('#auth-pin', 'newpass12'); await page.fill('#auth-pin2', 'newpass12');
@@ -730,7 +730,7 @@ const skipSetup = async (page, touch = false) => {
     await a.login('bungae11', 'puck2026');
     return { byNick, oldPin, who };
   });
-  const upOk = upForm.tabs && upForm.guest && upForm.nick === '옛친구' && upForm.pin2 && upForm.btn === '아이디 만들기' && upForm.cur === null && !upForm.logged
+  const upOk = upForm.tabs && upForm.nick === '옛친구' && upForm.pin2 && upForm.btn === '아이디 만들기' && upForm.cur === null && !upForm.logged
     && upWho.includes('옛친구') && upAfter.byNick === '이제 아이디로 로그인하세요 (아이디를 잊었으면 운영자에게 문의하세요)' && upAfter.oldPin === '아이디 또는 비밀번호가 맞지 않습니다' && upAfter.who === '옛친구';
   console.log(`${upOk ? 'PASS' : 'FAIL'} old nickname + 6-digit account: login opens "create ID", then only the ID + new password works (${JSON.stringify({ upForm, upWho: upWho.trim().slice(0, 30), upAfter })})`);
   if (!upOk) failed = true;
@@ -936,7 +936,7 @@ const skipSetup = async (page, touch = false) => {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.tap('#auth-guest'); // 게스트로 시작 = 바로 카메라 시작
+  await page.tap('#btn-camera'); // 로그인 없이 카메라 켜고 시작
   await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
   await skipSetup(page, true);
   await page.waitForTimeout(500);
@@ -967,7 +967,7 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.click('#auth-guest'); // 게스트로 시작 = 카메라 시작 (실패 -> 진단)
+  await page.click('#btn-camera'); // 로그인 없이 카메라 시작 (실패 -> 진단)
   await page.waitForSelector('#splash-diag:not(.hidden)', { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector('#diag-info').textContent.length > 0); // 진단 내용은 비동기로 채워짐
   const errText = await page.textContent('#splash-error');
@@ -994,7 +994,7 @@ const skipSetup = async (page, touch = false) => {
   const page = await context.newPage();
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.click('#auth-guest');
+  await page.click('#btn-camera');
   await page.waitForSelector('#splash-error:not(.hidden)', { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector('#diag-info').textContent.length > 0); // 진단(복사용)까지 끝난 뒤
   const errText = (await page.textContent('#splash-error')).trim();
@@ -1431,7 +1431,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   // 첫 화면: 카메라 시작이 로그인 칸보다 위, 게스트로 시작 = 바로 카메라
   const order = await page.evaluate(() => document.querySelector('#btn-camera').getBoundingClientRect().top < document.querySelector('#auth-card').getBoundingClientRect().top);
   ok(order, 'start camera button sits above the login card');
-  await page.tap('#auth-guest');
+  await page.tap('#btn-camera');
   await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 8000 });
   // 등록된 퍽이 있으면 2/3 에서 '등록된 퍽 쓰기'가 보이고, 화면을 터치해도 준비가 취소되지 않는다
@@ -1576,7 +1576,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const tapView = async () => { const vb = await (await page.$('#view')).boundingBox(); await page.mouse.click(vb.x + vb.width * 0.5, vb.y + vb.height * 0.6); await page.waitForTimeout(150); };
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.tap('#auth-guest');
+  await page.tap('#btn-camera');
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
   await page.evaluate(() => { window.__puckTrainer.app.setupHelpMs = 400; });
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
@@ -1857,7 +1857,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   // 게임 화면: 뒤에 긴 괄호가 붙은 안내는 괄호를 통째로 다음 줄로. 게임 중 영어로 바꾸면 원문으로 되돌린 뒤 번역되고(한국어가 남지 않음), 한국어로 돌아오면 다시
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.click('#auth-guest');
+  await page.click('#btn-camera');
   await skipSetup(page);
   const note = () => page.evaluate(() => { const n = document.querySelector('.rank-note'); return { snt: n.querySelectorAll('.snt').length, text: n.textContent.trim(), nb: document.querySelector('#app').textContent.includes('\u00a0') }; });
   const ko1 = await note();

@@ -7,7 +7,8 @@
 // 점검 결과 한 건 (모든 칸은 없어도 됨, date 만 꼭):
 // { v: 1, date: '2026-11-30', at: '09:12' (점검을 마친 시각), auto: true (예약 작업이 넣었으면), summary: '한 줄 요약',
 //   consoles: { google: { indexed, notIndexed, sitemapPages, clicks, impressions, ctr, position, period, note,
-//                         queries: [{ name, clicks, impressions }], pages: [...], countries: [...] },
+//                         queries: [{ name, clicks, impressions }], pages: [...], countries: [...],
+//                         daily: [{ date: '2026-12-01', clicks, impressions }] },   // 날짜별 숫자 (옛것부터, 추이 그래프)
 //               bing: { indexed, clicks, impressions, period, note }, naver: {...}, daum: {...} },
 //   traffic: { users7d, views7d, organic7d, realtime30m, note },          // Google 애널리틱스
 //   searches: [{ q, google: 1, bing: null, naver: null, daum: 7 }],      // 숫자 = 몇 번째, null = 안 나옴, 칸 없음 = 확인 안 함
@@ -39,6 +40,8 @@ const statRow = (r) => {
   const name = txt(r?.name ?? r?.q ?? r?.url, 120);
   return name ? { name, clicks: num(r.clicks) ?? 0, impressions: num(r.impressions) ?? 0 } : null;
 };
+/** 날짜별 숫자 한 줄 (구글 서치 콘솔 실적의 '날짜' 표) */
+const dayRow = (r) => (/^20\d\d-[01]\d-[0-3]\d$/.test(txt(r?.date, 10)) ? { date: txt(r.date, 10), clicks: num(r.clicks) ?? 0, impressions: num(r.impressions) ?? 0 } : null);
 const consoleOf = (c = {}) => ({
   indexed: num(c.indexed), clicks: num(c.clicks), impressions: num(c.impressions), period: txt(c.period, 40), note: txt(c.note, 400),
 });
@@ -57,6 +60,7 @@ export function cleanSnapshot(raw) {
       google: {
         ...consoleOf(g), notIndexed: num(g.notIndexed), sitemapPages: num(g.sitemapPages), ctr: num(g.ctr), position: num(g.position),
         queries: list(g.queries, 20, statRow), pages: list(g.pages, 20, statRow), countries: list(g.countries, 20, statRow),
+        daily: list(g.daily, 60, dayRow).sort((x, y) => (x.date < y.date ? -1 : 1)),
       },
       bing: consoleOf(c.bing), naver: consoleOf(c.naver), daum: consoleOf(c.daum),
     },
@@ -107,7 +111,9 @@ export function parseSnapshots(text) {
   return arr.map(cleanSnapshot);
 }
 
-// ---------- 화면 ----------
+// ---------- 화면 (대시보드) ----------
+// 위에서 아래로: 요약과 지표 칸 → 할 일 → 구글 검색 추이(그래프) → 검색 순위 격자 → AI 답변 격자 → 검색엔진별 칸 → 서치 콘솔 표 → 방문자 → 외부 언급.
+// 색은 잉크 한 가지(진할수록 좋음)와 빨강(나빠짐, 강조)만 쓴다. 뜻은 늘 글자로도 적는다 (색만으로 알리지 않음).
 const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US'));
 const pages = (v) => (v === null || v === undefined ? '—' : `${fmt(v)}쪽`);
 /** 지난 점검과의 차이 (숫자가 클수록 좋음) */
@@ -116,61 +122,139 @@ function diff(now, prev) {
   const d = Math.round((now - prev) * 10) / 10;
   return ` <small class="vis-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</small>`;
 }
-const tile = (value, label, sub = '', d = '') => `<div class="me-stat"><b>${value}${d}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+/** 채움 막대: n / total (둘 다 있을 때만) */
+const meter = (n, total) => (fin(n) && fin(total) && total > 0
+  ? `<span class="vis-meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, Math.round((n / total) * 100)))}%"></i></span>` : '');
+/** 지표 칸의 작은 추이선: 점검할 때마다의 값 (옛것부터). 두 점 이상일 때만 그린다 */
+function spark(vals) {
+  const pts = vals.filter(fin);
+  if (pts.length < 2) return '';
+  const W = 96, H = 26, pad = 4, lo = Math.min(...pts), span = Math.max(...pts) - lo || 1;
+  const xy = pts.map((v, i) => [pad + (i * (W - pad * 2)) / (pts.length - 1), H - pad - ((v - lo) * (H - pad * 2)) / span]);
+  const [ex, ey] = xy[xy.length - 1];
+  return `<svg class="vis-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3"/></svg>`;
+}
+const kpi = (label, value, d = '', sub = '', extra = '') => `<div class="me-stat vis-kpi"><span>${label}</span><b>${value}${d}</b>${sub ? `<small>${sub}</small>` : ''}${extra}</div>`;
 
+/** 검색어 중 어느 검색엔진에서든 10위 안에 든 것의 수 (첫 쪽) */
+const firstPage = (x) => (x ? x.searches.filter((r) => VIS_ENGINES.some(([k]) => Number.isInteger(r[k]) && r[k] <= 10)).length : null);
+const recs = (x) => (x ? x.ai.filter((a) => a.result === 'recommended').length : null);
+const answered = (x) => (x ? x.ai.filter((a) => a.result !== 'unknown' && a.result !== 'login').length : null);
+
+const niceMax = (v) => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+const md = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+/**
+ * 추이 그래프 한 장 (SVG). pts = [{ label: '12/1', v }], kind = 'bar' (막대) | 'line' (선).
+ * 축은 하나, 계열도 하나라 범례가 없다 (제목이 무엇인지 말한다). 점마다 .vis-pt 에 올리면 값 말풍선 (createVisibility)
+ */
+function trendChart(pts, kind, label) {
+  const W = 320, H = 132, L = 30, R = 12, top = 16, base = 104;
+  const max = niceMax(Math.max(1, ...pts.map((p) => p.v)));
+  const step = (W - L - R) / pts.length;
+  const x = (i) => L + step * i + step / 2, y = (v) => base - ((base - top) * v) / max;
+  const grid = [0, max / 2, max].map((t) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 5}" y="${y(t) + 3}" text-anchor="end">${fmt(t)}</text>`).join('');
+  const marks = [...new Set([0, Math.floor((pts.length - 1) / 2), pts.length - 1])];
+  const xs = marks.map((i) => `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(pts[i].label)}</text>`).join('');
+  const bw = Math.min(14, Math.max(2, step - 2));
+  let body = '';
+  if (kind === 'line') {
+    const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+    const last = pts.length - 1;
+    body = `<polygon class="area" points="${x(0).toFixed(1)},${base} ${line} ${x(last).toFixed(1)},${base}"/><polyline class="ln" points="${line}"/>`
+      + `<circle class="end" cx="${x(last).toFixed(1)}" cy="${y(pts[last].v).toFixed(1)}" r="4"/><text class="val" x="${x(last).toFixed(1)}" y="${(y(pts[last].v) - 8).toFixed(1)}" text-anchor="end">${fmt(pts[last].v)}</text>`;
+  } else {
+    const hi = pts.reduce((m, p, i) => (p.v > pts[m].v ? i : m), 0);
+    if (pts[hi].v > 0) body = `<text class="val" x="${x(hi).toFixed(1)}" y="${(y(pts[hi].v) - 4).toFixed(1)}" text-anchor="middle">${fmt(pts[hi].v)}</text>`;
+  }
+  const hits = pts.map((p, i) => {
+    const cx = x(i).toFixed(1), cy = y(p.v).toFixed(1);
+    const mark = kind === 'line' ? `<line class="cross" x1="${cx}" x2="${cx}" y1="${top}" y2="${base}"/><circle class="dot" cx="${cx}" cy="${cy}" r="4"/>`
+      : (p.v > 0 ? `<rect class="bar" x="${(x(i) - bw / 2).toFixed(1)}" y="${cy}" width="${bw.toFixed(1)}" height="${(base - y(p.v)).toFixed(1)}" rx="${Math.min(2, bw / 2)}"/>` : '');
+    return `<g class="vis-pt" data-tip="${esc(p.label)}: ${fmt(p.v)}"><rect class="hit" x="${(L + step * i).toFixed(1)}" y="${top - 8}" width="${step.toFixed(1)}" height="${base - top + 8}"/>${mark}</g>`;
+  }).join('');
+  return `<figure class="vis-chart"><figcaption>${label}</figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid}${xs}${body}${hits}</svg></figure>`;
+}
+
+/** 순위 칸: 1~3위 진하게, 4~10위 옅게, 그 아래는 글자만. null = 안 나옴(줄표), undefined = 확인 안 함(빈칸) */
 function rankCell(now, prev) {
   if (now === undefined) return '<td class="vis-na"></td>';
   if (now === null) return `<td class="vis-miss">—${Number.isInteger(prev) ? ' <small class="vis-d down">빠짐</small>' : ''}</td>`;
   let d = '';
   if (Number.isInteger(prev) && prev !== now) d = ` <small class="vis-d ${now < prev ? 'up' : 'down'}">${now < prev ? '▲' : '▼'}${Math.abs(prev - now)}</small>`;
   else if (prev === null) d = ' <small class="vis-d up">새로</small>';
-  return `<td><b>${now}위</b>${d}</td>`;
+  return `<td class="vis-rank ${now <= 3 ? 't3' : now <= 10 ? 't10' : 't20'}"><b>${now}위</b>${d}</td>`;
 }
+/** '검색어 (미국)' → ['검색어', '미국']. 나라가 안 붙었으면 ['검색어', ''] */
+const splitCountry = (q) => { const m = /^(.*\S)\s*\((미국|캐나다|일본|한국)\)$/.exec(q); return m ? [m[1], m[2]] : [q, '']; };
 
 function statTable(title, rows) {
   if (!rows.length) return '';
-  const body = rows.map((r) => `<tr><td data-ugc>${esc(r.name)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${fmt(r.impressions)}</td></tr>`).join('');
+  const top = Math.max(1, ...rows.map((r) => r.impressions));
+  const body = rows.map((r) => `<tr><td><span data-ugc>${esc(r.name.replace(/^https?:\/\/(www\.)?puck-trainer\.com(?=\/)/, ''))}</span><i class="vis-bar" style="width:${Math.round((r.impressions / top) * 100)}%"></i></td><td class="num">${fmt(r.clicks)}</td><td class="num">${fmt(r.impressions)}</td></tr>`).join('');
   return `<div class="vis-mini"><div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>${title}</th><th>클릭</th><th>노출</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 
-/** 점검 한 건을 그린다. prev = 바로 앞 점검 (비교용, 없으면 비교 안 함) */
-export function renderSnapshot(s, prev) {
+/**
+ * 점검 한 건을 대시보드로 그린다. prev = 바로 앞 점검 (비교용, 없으면 비교 안 함),
+ * hist = 이 점검까지의 기록 (옛것부터, 이 점검 포함. 지표 칸의 추이선과 날짜별 숫자가 없을 때의 그래프에 씀)
+ */
+export function renderSnapshot(s, prev, hist = []) {
   if (!s) return `<section class="adm-sec"><p class="muted">아직 점검 기록이 없습니다. 아래 '점검 결과 넣기'에 붙여 넣으세요.</p></section>`;
   const g = s.consoles.google, pg = prev?.consoles.google || {};
   const pc = prev?.consoles || {};
-  const recs = (x) => (x ? x.ai.filter((a) => a.result === 'recommended').length : null);
-  const answered = (x) => (x ? x.ai.filter((a) => a.result !== 'unknown' && a.result !== 'login').length : null);
   const checked = answered(s);
   const t = s.traffic, pt = prev?.traffic || {};
   const out = [];
+  const series = (f) => spark(hist.map(f));
 
   // 칸 글자는 따로 만든다 (템플릿 안의 템플릿은 번역 검사(test/i18n-coverage.mjs)가 읽지 못함)
-  const gSub = [g.sitemapPages !== null && `사이트맵 ${g.sitemapPages}쪽 중`].filter(Boolean).join(', ');
-  const clickSub = [g.impressions !== null && `노출 ${fmt(g.impressions)}`, g.position !== null && `평균 ${g.position}위`].filter(Boolean).join(', ');
-  const bingSub = s.consoles.bing.clicks !== null ? `클릭 ${fmt(s.consoles.bing.clicks)}` : '';
+  const gSub = g.sitemapPages !== null ? `사이트맵 ${g.sitemapPages}쪽 중` : '';
+  const clickSub = g.ctr !== null ? `클릭률 ${g.ctr}%` : '';
+  const impSub = g.position !== null ? `평균 ${g.position}위` : '';
   const nowSub = t.realtime30m !== null ? `지금(30분) ${fmt(t.realtime30m)}명` : '';
   const aiValue = checked ? `${recs(s)}/${checked}` : '—';
+  const rankValue = s.searches.length ? `${firstPage(s)}/${s.searches.length}` : '—';
   const cmp = prev ? `${esc(prev.date)} 점검과 비교` : '처음 점검이라 비교할 기록이 없습니다';
   const when = [s.auto && '<span>자동 점검</span>', s.at && `<span>점검 시각 ${s.at}</span>`].filter(Boolean).join('. ');
   const tiles = [
-    tile(pages(g.indexed), '구글 색인', gSub, diff(g.indexed, pg.indexed)),
-    tile(fmt(g.clicks), '구글 클릭', clickSub, diff(g.clicks, pg.clicks)),
-    tile(fmt(s.consoles.bing.impressions), 'Bing 노출', bingSub, diff(s.consoles.bing.impressions, pc.bing?.impressions)),
-    tile(pages(s.consoles.naver.indexed), '네이버 색인', '', diff(s.consoles.naver.indexed, pc.naver?.indexed)),
-    tile(pages(s.consoles.daum.indexed), '다음 색인', '', diff(s.consoles.daum.indexed, pc.daum?.indexed)),
-    tile(aiValue, 'AI 추천', '추천에 나온 답 / 확인한 답', diff(recs(s), recs(prev))),
-    tile(fmt(t.users7d), '방문자 7일', nowSub, diff(t.users7d, pt.users7d)),
+    kpi('구글 클릭', fmt(g.clicks), diff(g.clicks, pg.clicks), clickSub, series((x) => x.consoles.google.clicks)),
+    kpi('구글 노출', fmt(g.impressions), diff(g.impressions, pg.impressions), impSub, series((x) => x.consoles.google.impressions)),
+    kpi('구글 색인', pages(g.indexed), diff(g.indexed, pg.indexed), gSub, meter(g.indexed, g.sitemapPages)),
+    kpi('첫 쪽에 나온 검색어', rankValue, diff(firstPage(s), firstPage(prev)), '10위 안 / 점검한 검색어', meter(firstPage(s), s.searches.length)),
+    kpi('AI 추천', aiValue, diff(recs(s), recs(prev)), '추천에 나온 답 / 확인한 답', meter(recs(s), checked)),
+    kpi('방문자 7일', fmt(t.users7d), diff(t.users7d, pt.users7d), nowSub, series((x) => x.traffic.users7d)),
   ].join('');
   const sum = s.summary ? `<p class="vis-sum" data-ugc>${esc(s.summary)}</p>` : '';
-  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${when ? `${when}. ` : ''}<span>${cmp}</span></p><div class="me-stats">${tiles}</div></section>`);
+  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${when ? `${when}. ` : ''}<span>${cmp}</span></p><div class="me-stats vis-kpis">${tiles}</div></section>`);
+
+  if (s.todo.length) out.push(`<section class="adm-sec vis-todo"><h3>할 일</h3><ol class="vis-list" data-ugc>${s.todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`);
+
+  // 구글 검색 추이: 날짜별 숫자(daily)가 있으면 그것으로, 없으면 점검한 날마다의 숫자로 (두 번 이상 점검했을 때)
+  const daily = g.daily.length >= 2;
+  const byCheck = hist.filter((x) => x.consoles.google.clicks !== null || x.consoles.google.impressions !== null);
+  if (daily || byCheck.length >= 2) {
+    const src = daily ? g.daily.map((r) => ({ label: md(r.date), date: r.date, clicks: r.clicks, impressions: r.impressions }))
+      : byCheck.map((x) => ({ label: md(x.date), date: x.date, clicks: x.consoles.google.clicks ?? 0, impressions: x.consoles.google.impressions ?? 0 }));
+    const charts = trendChart(src.map((r) => ({ label: r.label, v: r.clicks })), 'bar', '구글 클릭') + trendChart(src.map((r) => ({ label: r.label, v: r.impressions })), 'line', '구글 노출');
+    const rows = src.map((r) => `<tr><td>${esc(r.date)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${fmt(r.impressions)}</td></tr>`).join('');
+    const note = daily ? '날짜별 숫자입니다 (구글 서치 콘솔 실적).' : '점검한 날마다 본 숫자입니다. 날짜별 숫자는 다음 점검부터 쌓입니다.';
+    out.push(`<section class="adm-sec"><h3>구글 검색 추이</h3><p class="muted">${note}</p><div class="vis-charts">${charts}</div>
+      <details class="adm-more"><summary>표로 보기</summary><div class="vis-mini"><div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>날짜</th><th>클릭</th><th>노출</th></tr></thead><tbody>${rows}</tbody></table></div></div></details></section>`);
+  }
 
   if (s.searches.length) {
+    let group = '';
     const rows = s.searches.map((r) => {
       const p = prev?.searches.find((x) => x.q === r.q);
-      return `<tr><td data-ugc>${esc(r.q)}</td>${VIS_ENGINES.map(([k]) => rankCell(r[k], p ? p[k] : undefined)).join('')}</tr>`;
+      const [q, country] = splitCountry(r.q);
+      const head = country && country !== group ? `<tr class="vis-grp"><th colspan="${VIS_ENGINES.length + 1}">${country}</th></tr>` : '';
+      group = country;
+      return `${head}<tr><td data-ugc>${esc(q)}</td>${VIS_ENGINES.map(([k]) => rankCell(r[k], p ? p[k] : undefined)).join('')}</tr>`;
     }).join('');
     out.push(`<section class="adm-sec"><h3>검색 순위</h3>
       <p class="muted">숫자는 검색 결과에서 이 사이트가 처음 나온 자리입니다. 줄표는 안 나옴, 빈칸은 확인 안 함, ▲▼는 지난 점검과 비교한 변화입니다.</p>
+      <p class="vis-key"><span><i class="t3"></i>1~3위</span><span><i class="t10"></i>4~10위</span><span><i class="t20"></i>11위부터</span></p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>검색어</th>${VIS_ENGINES.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`);
   }
 
@@ -182,14 +266,27 @@ export function renderSnapshot(s, prev) {
       if (!a) return '<td class="vis-na"></td>';
       const p = prev?.ai.find((x) => x.q === q && x.ai === k);
       const was = p && p.result !== a.result ? ` <small class="vis-d ${a.result === 'recommended' ? 'up' : 'down'}">전: ${VIS_AI_RESULT[p.result]}</small>` : '';
-      return `<td class="vis-ai ${a.result}">${VIS_AI_RESULT[a.result]}${a.rank ? ` (${a.rank}번째)` : ''}${was}</td>`;
+      return `<td class="vis-ai ${a.result}">${VIS_AI_RESULT[a.result]}${a.rank && a.result === 'recommended' ? `<span> (${a.rank}번째)</span>` : ''}${was}</td>`;
     }).join('')}</tr>`).join('');
-    const notes = s.ai.filter((a) => a.note || a.prompt);
+    const notes = s.ai.filter((a) => a.note);
+    const noteList = notes.length ? `<ul class="vis-list">${notes.map((a) => `<li><b>${VIS_AIS.find(([k]) => k === a.ai)[1]}</b> <span data-ugc>${esc(a.q)}: ${esc(a.note)}</span></li>`).join('')}</ul>` : '';
+    const asked = qs.map((q) => [q, s.ai.find((a) => a.q === q && a.prompt)?.prompt]).filter(([, p]) => p);
+    const askedList = asked.length ? `<details class="adm-more"><summary>실제로 물어본 질문</summary><ul class="vis-list" data-ugc>${asked.map(([q, p]) => `<li><b>${esc(q)}</b> ${esc(p)}</li>`).join('')}</ul></details>` : '';
     out.push(`<section class="adm-sec"><h3>AI 답변</h3>
       <p class="muted">같은 질문을 AI 에 물어 이 사이트를 추천하는지 봅니다. 추천에 나오면 몇 번째로 나왔는지 괄호에 적습니다.</p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>질문</th>${ais.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-      ${notes.length ? `<ul class="vis-list">${notes.map((a) => `<li><b>${VIS_AIS.find(([k]) => k === a.ai)[1]}</b> <span data-ugc>${esc(a.q)}${a.prompt ? ` ("${esc(a.prompt)}")` : ''}${a.note ? `: ${esc(a.note)}` : ''}</span></li>`).join('')}</ul>` : ''}</section>`);
+      ${noteList}${askedList}</section>`);
   }
+
+  // 검색엔진별 칸: 색인 수(지난 점검과 차이), 클릭과 노출, 메모
+  const engs = VIS_ENGINES.map(([k, label]) => {
+    const c = s.consoles[k];
+    const meta = [c.clicks !== null && `클릭 ${fmt(c.clicks)}`, c.impressions !== null && `노출 ${fmt(c.impressions)}`].filter(Boolean).join(', ');
+    const period = c.period ? `<small data-ugc>${esc(c.period)}</small>` : '';
+    const note = c.note ? `<p class="vis-note" data-ugc>${esc(c.note)}</p>` : '';
+    return `<div class="vis-eng"><h4>${label}</h4><b>${pages(c.indexed)}${diff(c.indexed, pc[k]?.indexed)}</b><span>색인</span>${meta ? `<small>${meta}</small>` : ''}${period}${note}</div>`;
+  }).join('');
+  out.push(`<section class="adm-sec"><h3>검색엔진별</h3><div class="vis-engs">${engs}</div></section>`);
 
   const gMeta = [g.period && `기간 ${g.period}`, g.clicks !== null && `클릭 ${fmt(g.clicks)}`, g.impressions !== null && `노출 ${fmt(g.impressions)}`,
     g.ctr !== null && `클릭률 ${g.ctr}%`, g.position !== null && `평균 ${g.position}위`, g.notIndexed !== null && `색인 안 됨 ${g.notIndexed}쪽`].filter(Boolean).join(', ');
@@ -200,15 +297,10 @@ export function renderSnapshot(s, prev) {
     t.realtime30m !== null && `지금(30분) ${fmt(t.realtime30m)}명`].filter(Boolean).join(', ');
   if (tMeta || t.note) out.push(`<section class="adm-sec"><h3>방문자 (Google 애널리틱스)</h3><p class="muted">${esc(tMeta)}</p>${t.note ? `<p class="vis-note" data-ugc>${esc(t.note)}</p>` : ''}</section>`);
 
-  const notes = CONSOLES.map((k) => [k, s.consoles[k].note]).filter(([, n]) => n);
-  if (notes.length) {
-    out.push(`<section class="adm-sec"><h3>엔진별 메모</h3><ul class="vis-list">${notes.map(([k, n]) => `<li><b>${VIS_ENGINES.find(([e]) => e === k)[1]}</b> <span data-ugc>${esc(n)}</span></li>`).join('')}</ul></section>`);
-  }
   if (s.mentions.length) {
     out.push(`<section class="adm-sec"><h3>외부 언급</h3><ul class="vis-list" data-ugc>${s.mentions.map((m) => `<li>${m.where ? `<b>${esc(m.where)}</b> ` : ''}${m.url
       ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a>` : esc(m.title)}${m.note ? `: ${esc(m.note)}` : ''}</li>`).join('')}</ul></section>`);
   }
-  if (s.todo.length) out.push(`<section class="adm-sec"><h3>할 일</h3><ol class="vis-list" data-ugc>${s.todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`);
   return out.join('');
 }
 
@@ -237,8 +329,25 @@ export function createVisibility(root, getStore) {
     sel.innerHTML = snaps.map((s, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(s.date)}</option>`).join('');
     sel.disabled = !snaps.length;
     q('#vis-del').disabled = !snaps.length;
-    q('#vis-body').innerHTML = renderSnapshot(snaps[cur], snaps[cur + 1]);
+    q('#vis-body').innerHTML = renderSnapshot(snaps[cur], snaps[cur + 1], snaps.slice(cur, cur + 12).reverse());
   };
+  // 그래프의 값 말풍선: 점(.vis-pt)에 마우스를 올리거나 손가락으로 누르면 그 날짜와 값을 보여 준다
+  const tip = document.createElement('div');
+  tip.className = 'vis-tip hidden';
+  tip.setAttribute('data-ugc', '');
+  root.append(tip);
+  const showTip = (e) => {
+    const pt = e.target.closest?.('.vis-pt');
+    if (!pt) { tip.classList.add('hidden'); return; }
+    const r = pt.getBoundingClientRect();
+    tip.textContent = pt.dataset.tip;
+    tip.style.left = `${r.left + r.width / 2}px`;
+    tip.style.top = `${r.top}px`;
+    tip.classList.remove('hidden');
+  };
+  q('#vis-body').addEventListener('pointerover', showTip);
+  q('#vis-body').addEventListener('pointerdown', showTip);
+  q('#vis-body').addEventListener('pointerleave', () => tip.classList.add('hidden'));
   async function refresh() {
     const a = getStore();
     if (!a?.listVisibility || busy) return;

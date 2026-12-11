@@ -1810,10 +1810,11 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     { v: 1, date: '2026-11-26', at: '25:99', consoles: { google: { indexed: 6, clicks: 3 }, naver: { indexed: 0 } },
       searches: [{ q: '퍽 드리블 트레이너', google: 3, naver: null }], ai: [{ ai: 'gemini', q: '한국어 추천', result: 'absent' }] },
     { v: 1, date: '2026-11-30', at: '09:12', auto: true, summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
-      queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
+      queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }], pages: [{ name: 'https://puck-trainer.com/en/games/', clicks: 2, impressions: 9 }],
+      daily: [{ date: '2026-11-29', clicks: 2, impressions: 30 }, { date: 'bad', clicks: 9 }, { date: '2026-11-28', clicks: 1, impressions: 12 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
       traffic: { users7d: 38, realtime30m: 0 },
-      searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }],
-      ai: [{ ai: 'gemini', q: '한국어 추천', result: 'recommended', rank: 1 }, { ai: 'chatgpt', q: '한국어 추천', result: 'weird' }],
+      searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }, { q: 'stick handling game (미국)', google: 12, bing: null }],
+      ai: [{ ai: 'gemini', q: '한국어 추천', result: 'recommended', rank: 1 }, { ai: 'chatgpt', q: '한국어 추천', result: 'weird', rank: 3 }],
       mentions: [{ where: 'Threads', title: '<img src=x onerror="window.__xss=1">들어가 봤습니다', url: 'https://www.threads.com/@a/post/1' },
         { where: 'X', title: '나쁜 주소', url: 'javascript:alert(1)' }],
       todo: ['네이버 블로그 글 발행'] },
@@ -1827,7 +1828,13 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     const rankRow = [...body.querySelectorAll('.vis-table tbody tr')][0]?.textContent.replace(/\s+/g, ' ').trim();
     const ai = [...body.querySelectorAll('.vis-ai')].map((x) => x.textContent.replace(/\s+/g, ' ').trim());
     const links = [...body.querySelectorAll('.vis-list a')].map((a) => [a.getAttribute('href'), a.rel]);
-    return { first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
+    // 대시보드: 추이 그래프(날짜별 숫자, 옛것부터), 나라별 묶음 줄, 순위 진하기, 검색엔진별 칸, 내 사이트 주소는 경로만
+    const dash = { charts: body.querySelectorAll('.vis-chart svg').length, tips: [...body.querySelectorAll('.vis-chart')].map((c) => [...c.querySelectorAll('.vis-pt')].map((p) => p.dataset.tip).join(' | ')),
+      grp: [...body.querySelectorAll('.vis-table tr.vis-grp')].map((r) => r.textContent.trim()), grouped: body.querySelector('.vis-table tr.vis-grp + tr')?.textContent.replace(/\s+/g, ' ').trim(),
+      shades: [...body.querySelectorAll('.vis-table .vis-rank')].map((c) => c.className.replace('vis-rank ', '')).join(), engs: [...body.querySelectorAll('.vis-eng')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+      page: body.querySelector('.vis-minis')?.textContent.includes('/en/games/') && !body.querySelector('.vis-minis')?.textContent.includes('https://puck-trainer.com'),
+      meters: body.querySelectorAll('.vis-kpi .vis-meter').length, sparks: body.querySelectorAll('.vis-kpi .vis-spark').length };
+    return { dash, first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
       xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent,
       auto: { head: document.querySelector('#vis-auto b')?.textContent, state: document.querySelector('#vis-auto')?.dataset.state } };
   });
@@ -1861,8 +1868,12 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     && shown.auto.head === `매일 오전 ${autoCases.H}시 자동 점검` && ['wait', 'late'].includes(shown.auto.state)
     && autoCases.done.state === 'done' && autoCases.done.text === '오늘 09:12 점검이 들어와 있어요' && autoCases.doneNoAt === '오늘 점검이 들어와 있어요'
     && autoCases.wait === 'wait' && autoCases.late === 'late' && autoCases.empty === 'late'
-    && left.join() === '2026-11-30' && back.ops && !back.seo && !errors.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility tab, pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted; daily automatic check time and today's status shown, check time kept only when valid ${JSON.stringify({ start, switched, autoCases, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
+    && left.join() === '2026-11-30' && back.ops && !back.seo && !errors.length
+    && shown.dash.charts === 2 && shown.dash.tips[0] === '11/28: 1 | 11/29: 2' && shown.dash.tips[1] === '11/28: 12 | 11/29: 30'
+    && shown.dash.grp.join() === '미국' && /^stick handling game\s*12위/.test(shown.dash.grouped || '') && shown.dash.shades === 't3,t10,t20'
+    && shown.dash.engs.length === 4 && /^구글\s*8쪽 \+2\s*색인/.test(shown.dash.engs[0]) && shown.dash.engs[2].includes('콘솔 로그인 필요') && shown.dash.page
+    && shown.dash.meters === 3 && shown.dash.sparks >= 1 && /1\/2/.test(t) && !shown.ai.some((x) => /3번째/.test(x));
+  console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility dashboard (KPI tiles, daily trend charts, rank grid by country, engine cards), pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted; daily automatic check time and today's status shown, check time kept only when valid ${JSON.stringify({ start, switched, autoCases, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
   if (!ok) failed = true;
   // ?ops=seo 주소: 운영자로 로그인돼 있으면 카메라 없이 운영자 화면의 노출 정보 탭이 바로 열리고, 주소에서 ?ops 는 지운다 (예약 점검, 휴대폰 즐겨찾기)
   await page.goto(`${base}/play/?ops=seo`);

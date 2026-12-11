@@ -922,6 +922,86 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .vis-links .btn { text-decoration: none; }
 .vis-json { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: var(--line) solid var(--ink);
   background: var(--paper); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.45; resize: vertical; }
+/* 운영자 > 노출 정보 대시보드 (src/visibility.js): 지표 칸, 추이 그래프, 순위와 AI 격자, 검색엔진별 칸.
+   색은 잉크 한 가지(진할수록 좋음)와 빨강(나빠짐, 강조)만. 뜻은 글자로도 적는다 */
+.modal-card.admin:has(#adm-tab-seo:not(.hidden)) { width: min(1040px, 100%); }
+.vis-pick label { flex: 0 1 230px; }
+.vis-auto b { display: inline; margin-right: 6px; }
+.vis-kpis { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; }
+.vis-kpi { padding: 12px 14px 13px; gap: 3px; }
+.vis-kpi > span { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.vis-kpi b { font-size: 28px; }
+.vis-kpi b .vis-d { display: inline-block; white-space: nowrap; }
+.vis-kpi small { line-height: 1.35; }
+.vis-meter { display: block; height: 6px; margin-top: auto; border-radius: 3px; background: rgba(22, 22, 22, 0.12); overflow: hidden; }
+.vis-kpi .vis-meter, .vis-kpi .vis-spark { margin-top: auto; }
+.vis-kpi small + .vis-meter, .vis-kpi small + .vis-spark { transform: translateY(4px); }
+.vis-meter i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
+.vis-spark { width: 96px; height: 26px; display: block; }
+.vis-spark polyline { fill: none; stroke: var(--ink-soft); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.vis-spark circle { fill: var(--red); }
+.vis-todo { background: var(--paper-2); border-top: 0; border-radius: 14px; padding: 12px 16px 14px; margin: 2px 0 14px; }
+.vis-todo + .adm-sec { border-top: 0; }
+.vis-todo h3 { font-size: 17px; }
+.vis-todo .vis-list { margin-top: 4px; font-size: 14px; }
+.vis-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 22px; }
+.vis-chart { margin: 0; }
+.vis-chart figcaption { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.vis-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.vis-chart .grid { stroke: rgba(22, 22, 22, 0.14); stroke-width: 1; }
+.vis-chart text { font-family: var(--sans); font-size: 8.5px; fill: var(--mute); font-variant-numeric: tabular-nums; }
+.vis-chart text.val { font-size: 9.5px; font-weight: 700; fill: var(--ink); }
+.vis-chart .bar { fill: var(--ink); }
+.vis-chart .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vis-chart .area { fill: var(--ink); opacity: 0.1; }
+.vis-chart .end { fill: var(--red); stroke: var(--paper); stroke-width: 2; }
+.vis-pt .hit { fill: transparent; }
+.vis-pt .cross { stroke: var(--ink); stroke-width: 1; opacity: 0; }
+.vis-pt .dot { fill: var(--ink); stroke: var(--paper); stroke-width: 2; opacity: 0; }
+.vis-pt:hover .cross, .vis-pt:hover .dot { opacity: 1; }
+.vis-pt:hover .bar { fill: var(--red); }
+.vis-pt:hover .hit { fill: rgba(22, 22, 22, 0.05); }
+.vis-tip { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -115%); padding: 4px 9px; border-radius: 9px; background: var(--ink); color: var(--paper);
+  font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* 순위 격자: 1~3위 진하게, 4~10위 옅게, 그 아래는 글자만 */
+.vis-rank b { display: inline-block; min-width: 44px; padding: 3px 9px; border-radius: 999px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+.vis-rank.t3 b { background: var(--ink); color: var(--paper); }
+.vis-rank.t10 b { background: rgba(22, 22, 22, 0.13); }
+.vis-rank.t20 b { border-color: rgba(22, 22, 22, 0.3); font-weight: 600; }
+.vis-table .vis-miss { padding-left: 26px; }
+.vis-table tr.vis-grp th { position: static; padding: 14px 8px 5px; border-bottom: 1px solid rgba(22, 22, 22, 0.3); font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-align: left; text-transform: none; color: var(--ink); background: transparent; }
+.vis-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; font-size: 12px; color: var(--ink-soft); }
+.vis-key span { display: inline-flex; align-items: center; gap: 5px; }
+.vis-key i { width: 18px; height: 12px; border-radius: 999px; border: 1px solid transparent; }
+.vis-key i.t3 { background: var(--ink); }
+.vis-key i.t10 { background: rgba(22, 22, 22, 0.13); }
+.vis-key i.t20 { border-color: rgba(22, 22, 22, 0.3); }
+/* AI 격자: 상태는 모양(●◐○)과 글자로 함께 알린다 */
+.vis-ai::before { content: "○"; display: inline-block; width: 1.25em; font-weight: 400; }
+.vis-ai.recommended::before { content: "●"; }
+.vis-ai.mentioned::before { content: "◐"; }
+.vis-ai.login::before, .vis-ai.unknown::before { content: "?"; }
+.vis-ai.mentioned { color: var(--ink); }
+/* 검색엔진별 칸 */
+.vis-engs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.vis-eng { border: 1px solid rgba(22, 22, 22, 0.25); border-radius: 14px; padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.vis-eng h4 { margin: 0 0 4px; font-family: var(--sans); font-size: 13px; font-weight: 700; }
+.vis-eng > b { font-family: var(--display); font-weight: 900; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.vis-eng > span { font-size: 11.5px; color: var(--ink-soft); }
+.vis-eng > small { margin-top: 5px; font-size: 12px; color: var(--ink-soft); }
+.vis-eng > small + small { margin-top: 0; }
+.vis-eng .vis-note { margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); }
+/* 서치 콘솔 표: 이름 아래 가는 막대 = 노출 (그 표에서 가장 많은 것을 100으로) */
+.vis-mini td:first-child { font-family: var(--sans); font-size: 13.5px; font-weight: 600; width: auto; white-space: normal; overflow-wrap: anywhere; }
+.vis-mini td.num, .vis-mini th:not(:first-child) { font-family: var(--sans); font-size: 13.5px; font-weight: 600; text-align: right; width: 52px; }
+.vis-mini th:last-child { font-family: var(--sans); font-weight: 600; }
+.vis-bar { display: block; height: 3px; margin-top: 5px; border-radius: 2px; background: var(--ink); min-width: 2px; }
+.vis-mini .rank-table-wrap { max-height: none; }
+@media (max-width: 600px) {
+  .vis-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vis-kpi b { font-size: 26px; }
+  .vis-engs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* 운영자: 인식 기록과 녹화 */
 .adm-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 14px; font-weight: 600; }
 .adm-save { margin: 2px 0 8px; }

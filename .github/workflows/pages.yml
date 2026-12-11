@@ -90,26 +90,5 @@ jobs:
         if: steps.deploy3.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # 3) IndexNow: 사이트 배포가 끝나면 이번에 바뀐 페이지(index.html, guide/index.html …) 주소를 네이버·Bing 에 바로 알린다
-  #    (tools/indexnow.mjs, 키 파일은 위에서 같이 배포). 손으로 돌리면(workflow_dispatch) 모든 페이지를 알린다.
-  #    알림이 실패해도 사이트는 이미 배포됐으므로 경고만 남긴다
-  indexnow:
-    needs: deploy
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Notify search engines (IndexNow)
-        continue-on-error: true
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$EVENT" != "push" ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            node tools/indexnow.mjs --all
-          else
-            node tools/indexnow.mjs $(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-          fi
+  # IndexNow(검색엔진에 바뀐 페이지 알리기)는 배포할 때마다 하지 않는다: 하루 한 번 .github/workflows/indexnow.yml 이 지난 하루에 바뀐 페이지만 모아서 알린다
+  # (2026-12-11: 배포마다 알리니 49쪽 사이트에서 2주에 1,100건, 하루 596건까지 갔다)

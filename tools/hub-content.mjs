@@ -23,7 +23,7 @@ export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 export const HUB = {
   ko: {
     nav: '하키 홈',
-    title: '아이스하키 집 훈련 칼럼과 무료 스틱핸들링 게임 | Puck Dribble Trainer',
+    title: '아이스하키 스틱핸들링 게임 | Puck Dribble Trainer', // 40자 이내 (네이버 서치어드바이저 권장, 2026-12-11 에 49자에서 줄임)
     description: '집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.',
     eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],

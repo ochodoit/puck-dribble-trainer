@@ -1,0 +1,40 @@
+# IndexNow: 지난 하루 동안 바뀐 페이지 주소를 네이버와 Bing 등에 하루 한 번 모아서 알린다 (tools/indexnow.mjs)
+# 배포할 때마다 알리면 같은 주소를 하루에도 여러 번 보내게 된다 (2026-12-11 까지 2주에 1,100건). 검색엔진은 실제로 바뀐 주소만, 너무 잦지 않게 받기를 권한다.
+# 손으로 돌리면(Actions > Notify search engines > Run workflow) 모든 페이지를 알린다.
+name: Notify search engines (IndexNow)
+
+on:
+  schedule:
+    - cron: '17 18 * * *' # 매일 03:17 (한국 시각). 그때 main 은 이미 배포돼 있다
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Notify search engines (IndexNow)
+        continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then
+            node tools/indexnow.mjs --all
+            exit 0
+          fi
+          # 25시간 전의 마지막 커밋과 지금을 비교한다 (예약 실행이 조금 늦어도 빠지는 날이 없게 한 시간 겹친다)
+          BASE=$(git rev-list -1 --before="25 hours ago" HEAD)
+          if [ -z "$BASE" ]; then
+            echo "IndexNow: 비교할 예전 커밋이 없어 알리지 않습니다"
+            exit 0
+          fi
+          node tools/indexnow.mjs $(git diff --name-only "$BASE" HEAD)

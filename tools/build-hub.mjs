@@ -82,8 +82,9 @@ export function buildHub(h) {
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
   // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
-  // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 alt 비움. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
-  const rinkPhoto = (lazy) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;
+  // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 화면 낭독기에는 숨기고(aria-hidden), alt 는 검색엔진 점검(네이버·Bing 의 'alt 없음')에 맞춰 짧게 적는다. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
+  const RINK_ALT = { ko: '밤의 아이스하키 링크장', en: 'An ice hockey rink at night', ja: '夜のアイスホッケーリンク' };
+  const rinkPhoto = (lazy, lang) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="${RINK_ALT[lang]}" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;
   // 능력치 육각형 (게임 6개 = 능력 6개, src/ability.js). 판 크기 100 × 100, 가운데 (50, 50), 반지름 27. 게임 카드는 반지름 40 자리 (hub.css 의 .hx-n0~5)
   // 그림 속 나는 예시 숫자 (진짜 능력치는 게임 화면의 내 기록에서)
   const HX = { cx: 50, cy: 50, r: 27 };
@@ -151,7 +152,7 @@ export function buildHub(h) {
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
     const body = `    <section class="h-hero" aria-labelledby="hero-h">
-      ${rinkPhoto(false)}
+      ${rinkPhoto(false, lang)}
       <div class="h-in h-hero-in">
         <div class="h-copy">
           <p class="h-eyebrow">${esc(u.eyebrow)}</p>
@@ -217,7 +218,7 @@ export function buildHub(h) {
 ${localBlock(lang)}
     </div>
     <section class="h-close" aria-labelledby="close-h">
-      ${rinkPhoto(true)}
+      ${rinkPhoto(true, lang)}
       <div class="h-in h-close-in">
         <h2 id="close-h" class="h-title h-title-sm">${accent(u.closeTitle)}</h2>
         <p class="h-lead">${esc(u.closeText)}</p>

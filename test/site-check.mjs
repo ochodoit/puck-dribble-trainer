@@ -91,17 +91,20 @@ export async function checkSite() {
   const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
   check('SEO7 deploy copies the generated files', need.every((f) => new RegExp(`cp -r [^\\n]*\\b${f.replace('.', '\\.')}\\b`).test(yml)), need.filter((f) => !yml.includes(f)));
 
-  // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 배포 뒤 알림 작업
+  // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 하루 한 번 알림 작업
   const { urlsForFiles, payload, pageFiles } = await import('../tools/indexnow.mjs');
   let keyFile = null; try { keyFile = await readFile(join(ROOT, `${VERIFY.indexnow}.txt`), 'utf8'); } catch { /* 없음 */ }
+  // 알림은 배포 작업(pages.yml)이 아니라 하루 한 번 도는 작업(indexnow.yml)이 한다 (줄바꿈은 LF 로 맞춰 읽는다)
+  const nowYml = (await readFile(join(ROOT, '.github/workflows/indexnow.yml'), 'utf8')).replace(/\r\n/g, '\n');
   const picked = urlsForFiles(['guide/index.html', 'en/faq/index.html', 'src/app.js', 'sitemap.xml', 'index.html']);
   const body = payload(picked);
-  check('SEO8 IndexNow: key file holds the key; changed page files map to their URLs (others ignored); every page has a URL; the deploy notifies after the site is live',
+  check('SEO8 IndexNow: key file holds the key; changed page files map to their URLs (others ignored); every page has a URL; a daily job (not every deploy) notifies the pages changed in the last day',
     /^[0-9a-f]{32}$/.test(VERIFY.indexnow) && keyFile === VERIFY.indexnow
     && picked.join() === [`${SITE}/`, `${SITE}/guide/`, `${SITE}/en/faq/`].join() && urlsForFiles(['src/app.js', 'README.md']).length === 0
     && pageFiles().size === pages.length && pages.every((p) => pageFiles().get(p.file) === p.url)
     && body.host === new URL(SITE).host && body.key === VERIFY.indexnow && body.keyLocation === `${SITE}/${VERIFY.indexnow}.txt`
-    && /\n {2}indexnow:\n {4}needs: deploy\n/.test(yml) && /node tools\/indexnow\.mjs --all/.test(yml) && /node tools\/indexnow\.mjs \$\(git diff --name-only/.test(yml),
+    && !/node tools\/indexnow\.mjs/.test(yml) && /\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \*'/.test(nowYml) && !/\n {2}push:/.test(nowYml)
+    && /node tools\/indexnow\.mjs --all/.test(nowYml) && /node tools\/indexnow\.mjs \$\(git diff --name-only "\$BASE" HEAD\)/.test(nowYml),
     { picked, keyFile });
 
   // 글쓰기 기준 (docs/writing-style.md): 화면 글에 가운데점(·)과 문장 속 긴 줄표(—)가 없는지

@@ -79,6 +79,14 @@ const skipSetup = async (page, touch = false) => {
   if (!r.ok) failed = true;
 }
 
+// ---- 1-3) 드릴 영상에서 찾은 놓침 (합성 장면): 납작한 퍽 + 검정 블레이드, 테두리의 스케이트 앞코 ----
+{
+  const { checkVisionDrill } = await import('./vision-drill.mjs');
+  const r = await checkVisionDrill();
+  r.logs.forEach((l) => console.log(l));
+  if (!r.ok) failed = true;
+}
+
 // ---- 2) 실제 앱: 로드 -> 카메라 시작(가짜 장치) -> 모드 선택 -> 시작/중지, 콘솔 오류 없음 ----
 {
   const context = await newCtx({ viewport: { width: 1180, height: 820 }, permissions: ['camera'], deviceScaleFactor: 1 });

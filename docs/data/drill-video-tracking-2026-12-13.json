@@ -1,0 +1,864 @@
+{
+ "made": "2026-12-13",
+ "source": "https://hockeytraining.com/stickhandling-drills/ 에 걸린 유튜브 영상 구간",
+ "note": "영상 프레임은 저장하지 않는다. 구간 정보와 숫자만. 기준 경로는 자동으로 만든 것이라 완전하지 않다 (docs/tracking-video-test-2026-12-13.md 참고).",
+ "metric": {
+  "clear": "기준 경로가 또렷한 프레임 수",
+  "ok": "퍽 반지름 3배 안에서 따라간 비율(%)",
+  "wrong": "다른 것을 따라간 비율(%)",
+  "miss": "놓친 비율(%)",
+  "wrongConf": "확신 상태로 다른 것을 따라간 프레임 수"
+ },
+ "clips": [
+  {
+   "key": "atw",
+   "video": "qxzMas4lAp8",
+   "t0": 4,
+   "t1": 14,
+   "drill": "Around The World",
+   "scene": "지하실 A: 회색빛 흰 바닥, 검정 퍽, 검정 날, 흰 운동화",
+   "frames": 300,
+   "puckColor": [
+    76,
+    79,
+    83
+   ],
+   "puckAreaPx": 7,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 79,
+    "ok": 62,
+    "wrong": 19,
+    "miss": 19,
+    "wrongConf": 0,
+    "tracked": 77.7,
+    "confident": 4.3,
+    "jumps": 7,
+    "longestGap": 18,
+    "tol": 112
+   },
+   "after": {
+    "clear": 79,
+    "ok": 96.2,
+    "wrong": 2.5,
+    "miss": 1.3,
+    "wrongConf": 0,
+    "tracked": 87.3,
+    "confident": 13,
+    "jumps": 1,
+    "longestGap": 10,
+    "tol": 127
+   },
+   "motion": {
+    "widthCm": 223,
+    "turnsPerSec": 0.2,
+    "meanSpeedMps": 1.73,
+    "p90SpeedMps": 3.99
+   }
+  },
+  {
+   "key": "n2w",
+   "video": "5daeyw6mRzA",
+   "t0": 68,
+   "t1": 80,
+   "drill": "Narrow To Wide",
+   "scene": "지하실 A",
+   "frames": 360,
+   "puckColor": [
+    62,
+    66,
+    69
+   ],
+   "puckAreaPx": 13,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 130,
+    "ok": 86.2,
+    "wrong": 6.2,
+    "miss": 7.7,
+    "wrongConf": 1,
+    "tracked": 82.5,
+    "confident": 38.9,
+    "jumps": 2,
+    "longestGap": 17,
+    "tol": 173
+   },
+   "after": {
+    "clear": 130,
+    "ok": 100,
+    "wrong": 0,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 98.6,
+    "confident": 80.3,
+    "jumps": 0,
+    "longestGap": 1,
+    "tol": 155
+   },
+   "motion": {
+    "widthCm": 211,
+    "turnsPerSec": 1.34,
+    "meanSpeedMps": 1.58,
+    "p90SpeedMps": 3.5
+   }
+  },
+  {
+   "key": "vf8",
+   "video": "wMgj-GudY-M",
+   "t0": 56,
+   "t1": 66,
+   "drill": "Vertical Figure 8s",
+   "scene": "지하실 A, 같은 퍽 3개(장애물 2개)",
+   "frames": 300,
+   "puckColor": [
+    46,
+    53,
+    54
+   ],
+   "puckAreaPx": 14,
+   "stickTapeRegistered": false,
+   "referenceUsable": false,
+   "referenceNote": "같은 퍽 3개(장애물 2개). 어느 퍽이 다루는 퍽인지 색으로 알 수 없음",
+   "before": {
+    "clear": 83,
+    "ok": 34.9,
+    "wrong": 63.9,
+    "miss": 1.2,
+    "wrongConf": 38,
+    "tracked": 98.7,
+    "confident": 80.3,
+    "jumps": 0,
+    "longestGap": 1,
+    "tol": 150
+   },
+   "after": {
+    "clear": 83,
+    "ok": 34.9,
+    "wrong": 63.9,
+    "miss": 1.2,
+    "wrongConf": 52,
+    "tracked": 99.3,
+    "confident": 91.7,
+    "jumps": 1,
+    "longestGap": 2,
+    "tol": 150
+   }
+  },
+  {
+   "key": "qd",
+   "video": "JyB-C-W_yPM",
+   "t0": 0,
+   "t1": 6.4,
+   "drill": "Quick Dribbles",
+   "scene": "지하실 B: 흰 타일 매트, 둘레는 어두운 마루",
+   "frames": 192,
+   "puckColor": [
+    55,
+    59,
+    58
+   ],
+   "puckAreaPx": 12,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 103,
+    "ok": 75.7,
+    "wrong": 9.7,
+    "miss": 14.6,
+    "wrongConf": 0,
+    "tracked": 79.7,
+    "confident": 3.1,
+    "jumps": 1,
+    "longestGap": 7,
+    "tol": 151
+   },
+   "after": {
+    "clear": 103,
+    "ok": 100,
+    "wrong": 0,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 97.4,
+    "confident": 5.7,
+    "jumps": 0,
+    "longestGap": 1,
+    "tol": 151
+   },
+   "motion": {
+    "widthCm": 65,
+    "turnsPerSec": 2.36,
+    "meanSpeedMps": 1.67,
+    "p90SpeedMps": 3.67
+   }
+  },
+  {
+   "key": "s2s",
+   "video": "9YnPKTBpm3I",
+   "t0": 1,
+   "t1": 11,
+   "drill": "Side To Side With Dribbles",
+   "scene": "지하실 B",
+   "frames": 300,
+   "puckColor": [
+    55,
+    59,
+    58
+   ],
+   "puckAreaPx": 12,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 140,
+    "ok": 82.1,
+    "wrong": 2.9,
+    "miss": 15,
+    "wrongConf": 1,
+    "tracked": 72,
+    "confident": 13,
+    "jumps": 6,
+    "longestGap": 12,
+    "tol": 151
+   },
+   "after": {
+    "clear": 140,
+    "ok": 95,
+    "wrong": 0.7,
+    "miss": 4.3,
+    "wrongConf": 1,
+    "tracked": 87,
+    "confident": 28.7,
+    "jumps": 2,
+    "longestGap": 7,
+    "tol": 151
+   },
+   "motion": {
+    "widthCm": 174,
+    "turnsPerSec": 1.1,
+    "meanSpeedMps": 2.48,
+    "p90SpeedMps": 4.66
+   }
+  },
+  {
+   "key": "bhtp",
+   "video": "g7lnoDuSyQc",
+   "t0": 0.3,
+   "t1": 10,
+   "drill": "Backhand Toe Pulls",
+   "scene": "지하실 B",
+   "frames": 291,
+   "puckColor": [
+    55,
+    59,
+    58
+   ],
+   "puckAreaPx": 12,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 86,
+    "ok": 87.2,
+    "wrong": 1.2,
+    "miss": 11.6,
+    "wrongConf": 0,
+    "tracked": 64.9,
+    "confident": 19.9,
+    "jumps": 2,
+    "longestGap": 16,
+    "tol": 151
+   },
+   "after": {
+    "clear": 86,
+    "ok": 97.7,
+    "wrong": 0,
+    "miss": 2.3,
+    "wrongConf": 0,
+    "tracked": 85.6,
+    "confident": 41.9,
+    "jumps": 1,
+    "longestGap": 7,
+    "tol": 151
+   },
+   "motion": {
+    "widthCm": 174,
+    "turnsPerSec": 1.14,
+    "meanSpeedMps": 2.49,
+    "p90SpeedMps": 4.17
+   }
+  },
+  {
+   "key": "bhcb",
+   "video": "cpM2We7NxuM",
+   "t0": 24,
+   "t1": 32,
+   "drill": "Backhand Cutbacks",
+   "scene": "지하실 B",
+   "frames": 240,
+   "puckColor": [
+    55,
+    59,
+    58
+   ],
+   "puckAreaPx": 12,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 74,
+    "ok": 87.8,
+    "wrong": 0,
+    "miss": 12.2,
+    "wrongConf": 0,
+    "tracked": 32.9,
+    "confident": 25,
+    "jumps": 3,
+    "longestGap": 131,
+    "tol": 151
+   },
+   "after": {
+    "clear": 74,
+    "ok": 85.1,
+    "wrong": 0,
+    "miss": 14.9,
+    "wrongConf": 0,
+    "tracked": 31.7,
+    "confident": 24.2,
+    "jumps": 2,
+    "longestGap": 131,
+    "tol": 151
+   }
+  },
+  {
+   "key": "toe5",
+   "video": "DyoYhtlBRKI",
+   "t0": 4,
+   "t1": 14,
+   "drill": "5-Point Toe Drag",
+   "scene": "합성 얼음 링크: 흰 바닥, 검정 퍽, 검정 스케이트, 회색 바지",
+   "frames": 300,
+   "puckColor": [
+    130,
+    129,
+    125
+   ],
+   "puckAreaPx": 7,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 279,
+    "ok": 64.5,
+    "wrong": 26.5,
+    "miss": 9,
+    "wrongConf": 28,
+    "tracked": 90.3,
+    "confident": 53,
+    "jumps": 11,
+    "longestGap": 3,
+    "tol": 124
+   },
+   "after": {
+    "clear": 279,
+    "ok": 95.3,
+    "wrong": 1.1,
+    "miss": 3.6,
+    "wrongConf": 2,
+    "tracked": 94.7,
+    "confident": 80.3,
+    "jumps": 1,
+    "longestGap": 7,
+    "tol": 118
+   },
+   "motion": {
+    "widthCm": 125,
+    "turnsPerSec": 1.91,
+    "meanSpeedMps": 3.84,
+    "p90SpeedMps": 5.59
+   }
+  },
+  {
+   "key": "wide",
+   "video": "iusM5nBNIpE",
+   "t0": 26,
+   "t1": 36,
+   "drill": "Wide Stickhandling",
+   "scene": "빙상장: 얼음, 초록 줄, 빨강 원 줄, 검정 스케이트, 흰 테이프 날",
+   "frames": 240,
+   "puckColor": [
+    73,
+    72,
+    71
+   ],
+   "puckAreaPx": 18,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 88,
+    "ok": 4.5,
+    "wrong": 86.4,
+    "miss": 9.1,
+    "wrongConf": 65,
+    "tracked": 94.6,
+    "confident": 82.9,
+    "jumps": 4,
+    "longestGap": 2,
+    "tol": 157
+   },
+   "after": {
+    "clear": 88,
+    "ok": 72.7,
+    "wrong": 22.7,
+    "miss": 4.5,
+    "wrongConf": 16,
+    "tracked": 83.3,
+    "confident": 50.4,
+    "jumps": 5,
+    "longestGap": 14,
+    "tol": 157
+   },
+   "motion": {
+    "widthCm": 401,
+    "turnsPerSec": 0.9,
+    "meanSpeedMps": 1.49,
+    "p90SpeedMps": 4.1
+   }
+  },
+  {
+   "key": "l2l",
+   "video": "Mjw41BI_7QA",
+   "t0": 14,
+   "t1": 24,
+   "drill": "Stickhandling From Line To Line",
+   "scene": "빙상장: 얼음, 초록 줄 3개, 빨강 줄",
+   "frames": 240,
+   "puckColor": [
+    87,
+    96,
+    94
+   ],
+   "puckAreaPx": 20,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 100,
+    "ok": 12,
+    "wrong": 71,
+    "miss": 17,
+    "wrongConf": 33,
+    "tracked": 87.1,
+    "confident": 40,
+    "jumps": 8,
+    "longestGap": 4,
+    "tol": 115
+   },
+   "after": {
+    "clear": 100,
+    "ok": 46,
+    "wrong": 42,
+    "miss": 12,
+    "wrongConf": 19,
+    "tracked": 81.7,
+    "confident": 25.8,
+    "jumps": 9,
+    "longestGap": 10,
+    "tol": 115
+   }
+  },
+  {
+   "key": "mcd",
+   "video": "BfcbwcheIWc",
+   "t0": 14,
+   "t1": 24,
+   "drill": "McDavid Lateral Crossover",
+   "scene": "체육관: 검정 고무 바닥, 주황 공, 흰 테이프 날, 바닥에 스틱 2개",
+   "frames": 240,
+   "puckColor": [
+    238,
+    105,
+    47
+   ],
+   "puckAreaPx": 21,
+   "stickTapeRegistered": true,
+   "referenceUsable": true,
+   "before": {
+    "clear": 72,
+    "ok": 100,
+    "wrong": 0,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 80,
+    "confident": 29.6,
+    "jumps": 3,
+    "longestGap": 19,
+    "tol": 41
+   },
+   "after": {
+    "clear": 72,
+    "ok": 100,
+    "wrong": 0,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 77.1,
+    "confident": 27.9,
+    "jumps": 6,
+    "longestGap": 20,
+    "tol": 41
+   }
+  },
+  {
+   "key": "d35a",
+   "video": "fT7OCwimZVs",
+   "t0": 13,
+   "t1": 21,
+   "drill": "5-Point Toe Drags (35)",
+   "scene": "스튜디오: 흰 타일, 검정 퍽, 흰 운동화, 검정 장갑",
+   "frames": 192,
+   "puckColor": [
+    69,
+    86,
+    93
+   ],
+   "puckAreaPx": 11,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 71,
+    "ok": 49.3,
+    "wrong": 39.4,
+    "miss": 11.3,
+    "wrongConf": 5,
+    "tracked": 79.2,
+    "confident": 22.4,
+    "jumps": 5,
+    "longestGap": 10,
+    "tol": 141
+   },
+   "after": {
+    "clear": 71,
+    "ok": 84.5,
+    "wrong": 9.9,
+    "miss": 5.6,
+    "wrongConf": 4,
+    "tracked": 81.8,
+    "confident": 27.6,
+    "jumps": 2,
+    "longestGap": 7,
+    "tol": 168
+   },
+   "motion": {
+    "widthCm": 319,
+    "turnsPerSec": 1.13,
+    "meanSpeedMps": 4.03,
+    "p90SpeedMps": 7.91
+   }
+  },
+  {
+   "key": "d35c",
+   "video": "fT7OCwimZVs",
+   "t0": 164,
+   "t1": 174,
+   "drill": "Kane Puck Gauntlet (35)",
+   "scene": "스튜디오: 같은 퍽 11개가 바닥에",
+   "frames": 240,
+   "puckColor": [
+    85,
+    105,
+    113
+   ],
+   "puckAreaPx": 11,
+   "stickTapeRegistered": false,
+   "referenceUsable": false,
+   "referenceNote": "같은 퍽 11개. 엔진과 기준 모두 가만히 있는 퍽에 붙음",
+   "before": {
+    "clear": 95,
+    "ok": 0,
+    "wrong": 92.6,
+    "miss": 7.4,
+    "wrongConf": 75,
+    "tracked": 93.3,
+    "confident": 77.9,
+    "jumps": 8,
+    "longestGap": 2,
+    "tol": 173
+   },
+   "after": {
+    "clear": 95,
+    "ok": 0,
+    "wrong": 97.9,
+    "miss": 2.1,
+    "wrongConf": 85,
+    "tracked": 98.3,
+    "confident": 92.1,
+    "jumps": 2,
+    "longestGap": 2,
+    "tol": 173
+   }
+  },
+  {
+   "key": "h20a",
+   "video": "j1aHxpsm3AI",
+   "t0": 6,
+   "t1": 13,
+   "drill": "Wide Horizontal Figure 8s (20)",
+   "scene": "지하실 C: 밝은 흰 타일, 초록 퍽, 검정 퍽 2개(장애물)",
+   "frames": 168,
+   "puckColor": [
+    151,
+    245,
+    193
+   ],
+   "puckAreaPx": 15,
+   "stickTapeRegistered": false,
+   "referenceUsable": false,
+   "referenceNote": "자동 기준 경로가 빈 자리에 붙어 있음. 눈으로 보면 엔진은 흐린 프레임까지 초록 퍽을 따라감",
+   "before": {
+    "clear": 113,
+    "ok": 63.7,
+    "wrong": 31,
+    "miss": 5.3,
+    "wrongConf": 27,
+    "tracked": 82.7,
+    "confident": 58.9,
+    "jumps": 2,
+    "longestGap": 9,
+    "tol": 65
+   },
+   "after": {
+    "clear": 113,
+    "ok": 63.7,
+    "wrong": 31,
+    "miss": 5.3,
+    "wrongConf": 27,
+    "tracked": 82.7,
+    "confident": 58.9,
+    "jumps": 2,
+    "longestGap": 9,
+    "tol": 65
+   },
+   "motion": {
+    "widthCm": 248,
+    "turnsPerSec": 1.15,
+    "meanSpeedMps": 4.76,
+    "p90SpeedMps": 6.85
+   }
+  },
+  {
+   "key": "h20c",
+   "video": "j1aHxpsm3AI",
+   "t0": 96,
+   "t1": 103,
+   "drill": "Wide With One Hand Release (20)",
+   "scene": "지하실 C: 초록 퍽, 한 손 놓고 멀리",
+   "frames": 168,
+   "puckColor": [
+    151,
+    245,
+    193
+   ],
+   "puckAreaPx": 15,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 77,
+    "ok": 94.8,
+    "wrong": 3.9,
+    "miss": 1.3,
+    "wrongConf": 0,
+    "tracked": 82.7,
+    "confident": 64.9,
+    "jumps": 1,
+    "longestGap": 8,
+    "tol": 73
+   },
+   "after": {
+    "clear": 77,
+    "ok": 94.8,
+    "wrong": 3.9,
+    "miss": 1.3,
+    "wrongConf": 0,
+    "tracked": 81.5,
+    "confident": 63.7,
+    "jumps": 1,
+    "longestGap": 8,
+    "tol": 73
+   },
+   "motion": {
+    "widthCm": 357,
+    "turnsPerSec": 1.15,
+    "meanSpeedMps": 5.1,
+    "p90SpeedMps": 6.75
+   }
+  },
+  {
+   "key": "h20d",
+   "video": "j1aHxpsm3AI",
+   "t0": 106,
+   "t1": 113,
+   "drill": "Triangle Puck Swap (20)",
+   "scene": "지하실 C: 초록 퍽, 검정 퍽 2개",
+   "frames": 168,
+   "puckColor": [
+    151,
+    245,
+    193
+   ],
+   "puckAreaPx": 15,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 29,
+    "ok": 96.6,
+    "wrong": 3.4,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 98.8,
+    "confident": 91.7,
+    "jumps": 0,
+    "longestGap": 1,
+    "tol": 59
+   },
+   "after": {
+    "clear": 29,
+    "ok": 96.6,
+    "wrong": 3.4,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 98.8,
+    "confident": 91.7,
+    "jumps": 0,
+    "longestGap": 1,
+    "tol": 59
+   },
+   "motion": {
+    "widthCm": 191,
+    "turnsPerSec": 0.14,
+    "meanSpeedMps": 1.02,
+    "p90SpeedMps": 4.31
+   }
+  },
+  {
+   "key": "mrb",
+   "video": "YNf38ouUlwk",
+   "t0": 150,
+   "t1": 162,
+   "drill": "Forehand Ls (morning)",
+   "scene": "지하실 C: 초록 퍽, 화면 아래 빨강 자막 띠",
+   "frames": 288,
+   "puckColor": [
+    97,
+    185,
+    134
+   ],
+   "puckAreaPx": 12,
+   "stickTapeRegistered": false,
+   "referenceUsable": true,
+   "before": {
+    "clear": 110,
+    "ok": 59.1,
+    "wrong": 40.9,
+    "miss": 0,
+    "wrongConf": 35,
+    "tracked": 93.4,
+    "confident": 63.2,
+    "jumps": 0,
+    "longestGap": 4,
+    "tol": 180
+   },
+   "after": {
+    "clear": 110,
+    "ok": 80,
+    "wrong": 18.2,
+    "miss": 1.8,
+    "wrongConf": 10,
+    "tracked": 89.6,
+    "confident": 59.7,
+    "jumps": 3,
+    "longestGap": 4,
+    "tol": 180
+   }
+  },
+  {
+   "key": "iceb",
+   "video": "7FSPiFF9QIs",
+   "t0": 64,
+   "t1": 74,
+   "drill": "Figure 8s w/ Dribbles (on-ice)",
+   "scene": "빙상장: 얼음, 퍽 3개, 검정 옷과 스케이트",
+   "frames": 300,
+   "puckColor": [
+    54,
+    61,
+    65
+   ],
+   "puckAreaPx": 17,
+   "stickTapeRegistered": false,
+   "referenceUsable": false,
+   "referenceNote": "다루는 퍽과 같은 장애물 퍽. 기준과 엔진 모두 장애물 퍽에 붙음",
+   "before": {
+    "clear": 300,
+    "ok": 98.3,
+    "wrong": 1,
+    "miss": 0.7,
+    "wrongConf": 0,
+    "tracked": 99.3,
+    "confident": 94,
+    "jumps": 0,
+    "longestGap": 2,
+    "tol": 162
+   },
+   "after": {
+    "clear": 300,
+    "ok": 94,
+    "wrong": 4,
+    "miss": 2,
+    "wrongConf": 3,
+    "tracked": 98,
+    "confident": 93,
+    "jumps": 2,
+    "longestGap": 2,
+    "tol": 162
+   }
+  },
+  {
+   "key": "roll",
+   "video": "myFyKeYGQvY",
+   "t0": 5,
+   "t1": 9,
+   "drill": "Pull Back + Quick Cut Back (roller)",
+   "scene": "야외 콘크리트: 햇빛과 짙은 그림자, 주황 퍽, 검정 퍽 콘",
+   "frames": 96,
+   "puckColor": [
+    111,
+    68,
+    62
+   ],
+   "puckAreaPx": 30,
+   "stickTapeRegistered": false,
+   "referenceUsable": false,
+   "referenceNote": "퍽이 아주 작고(넓이 9~12) 카메라가 움직임. 맑은 기준 프레임 2장뿐",
+   "before": {
+    "clear": 2,
+    "ok": 0,
+    "wrong": 100,
+    "miss": 0,
+    "wrongConf": 0,
+    "tracked": 70.8,
+    "confident": 12.5,
+    "jumps": 0,
+    "longestGap": 9,
+    "tol": 34
+   },
+   "after": {
+    "clear": 2,
+    "ok": 0,
+    "wrong": 0,
+    "miss": 100,
+    "wrongConf": 0,
+    "tracked": 7.3,
+    "confident": 0,
+    "jumps": 1,
+    "longestGap": 67,
+    "tol": 56
+   }
+  }
+ ]
+}

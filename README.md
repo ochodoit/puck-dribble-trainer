@@ -566,6 +566,7 @@ test/                 합성 영상 기반 인식 테스트 (Playwright)
 ```bash
 node test/run.mjs   # 합성 프레임 인식(기본 + 회귀 R1~R9) + 앱 흐름 검사 + 영어 화면·커뮤니티 흐름 + 번역 누락 검사
 node test/i18n-coverage.mjs   # 번역 누락만 빠르게 확인 (영어·일본어)
+node test/vision-drill.mjs    # 드릴 영상에서 찾은 놓침을 합성 장면으로 (납작한 퍽과 검정 날, 테두리의 스케이트 앞코). run.mjs 에서도 함께 돈다
 node test/rank-firebase.mjs   # 온라인 랭킹 순위 계산(가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리
 node test/remote-cam.mjs      # 휴대폰 카메라 연결: 두 탭(노트북·휴대폰, 가짜 카메라)으로 QR 코드 연결·영상·지연 표시·카메라 전환·끊김 뒤 재연결
 ```

@@ -59,6 +59,7 @@ const S2_ON = true, S2_A = 0.03, S2_D = 22, S2_T = 0.3, S2_EVERY = 3;
 // 드릴 영상 시험 (2026-12-13, ChatGPT 회의 3~4차, 24구간 883 프레임 정답 기준 오류 8.5% -> 2.0%):
 // H2: 따라가던 퍽이 움직이며 직접 보일 때 다른 자리에서 같이 보인 것 = 다른 물체. co 번 넘게 같이 보였으면 점수를 깎는다.
 //   깎는 세기는 마지막으로 같이 보인 뒤 지난 프레임으로 (15 안 0.15배, 30 안 0.5배, 그 뒤 그대로). 시작 원 자리는 퍽이 떠난 것을 보기 전까지 깎지 않는다.
+// G2F (2026-12-14 집 녹화): 블레이드로 이어 붙이는 동안(holdPuckAt)은 missed 가 6 에 묶여 G2S 가 계속 켜져 있었다. 이어 붙인 프레임 수(held)도 같이 본다.
 // G2S: 추적 중(놓친 지 G2_HOLD 프레임 안) 예측에서 G2K*R + 1.5*속도*(1+놓친 수) 넘게 먼 후보로는 건너뛰지 않는다. 지난 프레임에도 그 자리에 있던 것(가만히 있는 같은 색 물체)만.
 // I1A: 다시 잡는 중 예측 자리에 걸친 큰 덩어리(블레이드, 발에 붙은 퍽)도 떼어 내기를 시도한다.
 const H2_CO = 6, H2_CO_MIN = 3, H2_SEP = 2, H2_KEEP = 0.8, H2_K = 0.15, H2_MAX = 24, H2_TTL = 150, H2_HOLD = 60;
@@ -777,7 +778,7 @@ export class Vision {
       this._prevCandsOld = this._prevCands; this._prevCands = result.puckCandidates.map((c) => [c.cx, c.cy]);
     }
     // G2S: 추적 중에는 예측에서 먼, 지난 프레임에도 그 자리에 있던 후보(가만히 있는 같은 색 물체)로 한 번에 건너뛰지 않는다. 이번 프레임은 못 찾음으로
-    if (G2_ON && best && last && last.missed <= G2_HOLD && !switched) {
+    if (G2_ON && best && last && Math.max(last.missed, last.held || 0) <= G2_HOLD && !switched) {
       const lim = G2K * rP + 1.5 * Math.hypot(last.vx, last.vy) * (1 + last.missed);
       const still = (this._prevCandsOld || []).some((q) => Math.hypot(q[0] - best.cx, q[1] - best.cy) < 0.5 * rP);
       if (still && Math.hypot(best.cx - predX, best.cy - predY) > lim) { best = null; bestScore = 0; }
@@ -1638,6 +1639,7 @@ export class Vision {
     const l = this.lastPuck;
     if (!l) return;
     l.x = px; l.y = py; l.vx = 0; l.vy = 0; l.missed = Math.min(l.missed, 6);
+    l.held = (l.held || 0) + 1; // G2F: 블레이드 자리로 이어 붙인 프레임 수. missed 는 6 에 묶이므로 이것으로 G2S 가 끝없이 걸리지 않게 한다 (2026-12-14 집 녹화)
   }
 
   /** 보정 터치 위치를 추적 시작점으로 사용 (같은 색의 다른 물체에 처음부터 붙는 것을 방지) */

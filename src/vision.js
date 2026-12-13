@@ -81,8 +81,7 @@ export class Vision {
   constructor(procWidth = 240) {
     this.PW = procWidth;
     this.PH = Math.round(procWidth * 3 / 4);
-    this.canvas = document.createElement('canvas');   // 영역(ROI)을 읽는 캔버스
-    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+    this.canvas = null; this.ctx = null; // 영역(ROI)을 읽는 캔버스: 영상에서 처음 읽을 때 만든다 (읽어 둔 영역만 다시 돌릴 때는 캔버스 없이 — processRoi)
     this.fullCanvas = null;     // 화면 전체(처리 해상도)를 읽는 캔버스: 보정·흰 바닥 자동·설정 미리보기에서만, 필요할 때
     this.mirror = true;
     this._frame = null;         // 화면 전체 ImageData (처리 해상도). frame 으로 읽으면 그때 그린다
@@ -196,11 +195,21 @@ export class Vision {
     s = Math.max(1, Math.floor(s * 4) / 4);
     const W = Math.max(2, Math.round(rw * s)), H = Math.max(2, Math.round(rh * s));
     const kx = vw / PW, ky = vh / PH;
+    if (!this.canvas) { this.canvas = document.createElement('canvas'); this.ctx = this.canvas.getContext('2d', { willReadFrequently: true }); }
     const img = this._grab(this.canvas, this.ctx, video, (this.mirror ? PW - x1 : x0) * kx, y0 * ky, rw * kx, rh * ky, W, H, 'roi');
     // 영역이 곧 화면 전체(배율 1)면 보정용 화면 전체로도 쓴다 (다시 그리지 않게)
     if (x0 === 0 && y0 === 0 && x1 === PW && y1 === PH && W === PW && H === PH) this._frame = img;
-    // budget: 픽셀 수만 따진 배율 (해상도·카메라 원본과 무관한 영역 크기 몫) — 인식 해상도를 바꾸면 배율이 어떻게 될지 어림할 때 (autotune)
-    return { x0, y0, x1, y1, W, H, sx: W / rw, sy: H / rh, data: img.data, budget: Math.sqrt((PW * PH) / (rw * rh)) };
+    return makeRoi(PW, PH, { x0, y0, x1, y1, W, H, data: img.data });
+  }
+
+  /**
+   * 이번 프레임에 읽은 영역을 따로 떠 둔다 (픽셀은 복사: 읽는 버퍼는 다음 프레임에 덮어쓴다). 무손실 녹화가 이것을 담고,
+   * processRoi 에 그대로 넣으면 그 프레임을 카메라 없이 똑같이 다시 인식한다. 아직 읽은 영역이 없으면 null
+   */
+  roiRecord() {
+    const r = this.roi;
+    if (!r) return null;
+    return { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, W: r.W, H: r.H, data: r.data.slice(0, r.W * r.H * 4) };
   }
 
   /** 처리 좌표 (x,y) 픽셀이 읽은 영역 버퍼에서 몇 번째인지 (영역 밖이면 -1) */
@@ -242,13 +251,45 @@ export class Vision {
   /** 화면(정규화 0-1) 좌표 -> 처리 픽셀 좌표 */
   toProc(nx, ny) { return [nx * this.PW, ny * this.PH]; }
 
-  /** 매 프레임 호출. settings: {whiteV, whiteC, puckTol, stickTol, puckModel, stickModel, floorMode, manualQuad, debug} */
+  /**
+   * 매 프레임 호출. settings: {whiteV, whiteC, puckTol, stickTol, puckModel, stickModel, floorMode, manualQuad, debug}
+   * 하는 일은 셋: 바닥 영역 정하기(_decideFloor) -> 그 영역만 영상에서 읽기(_readRoi: 카메라·캔버스를 쓰는 곳은 여기뿐) -> 읽은 픽셀 분석(analyze).
+   * 읽은 픽셀을 떠 두었다가(roiRecord) processRoi 에 넣으면 같은 프레임을 카메라 없이 다시 돌릴 수 있다
+   */
   process(video, settings) {
     const { PW, PH } = this;
     // 새 프레임: 화면 전체는 필요할 때(보정·흰 바닥 자동·미리보기) frame 으로 읽을 때 그린다
     this._video = video; this._frame = null; this._whiteValid = false;
+    const floor = this._decideFloor(settings);
+    // 게임 영역만 잘라 읽기 (흰 바닥 자동은 이미 읽은 화면 전체를 그대로)
+    let roi = null;
+    if (floor.quad) {
+      roi = this._whiteValid
+        ? makeRoi(PW, PH, { x0: 0, y0: 0, x1: PW, y1: PH, W: PW, H: PH, data: this.frame.data })
+        : this._readRoi(video, quadBounds(floor.quad));
+    }
+    return this.analyze(roi, floor, settings);
+  }
 
-    // ---- 1) 바닥 영역 결정 (흰 바닥 검사는 '흰 바닥 자동' 모드에서만: 지금 앱은 늘 네 모서리 영역이라 건너뛴다) ----
+  /**
+   * 읽어 둔 영역 픽셀로 한 프레임 인식 (카메라·캔버스 없이). 무손실 녹화를 다시 돌릴 때: 같은 픽셀·같은 설정·같은 앞 상태면 process 와 결과가 같다.
+   * rec: { x0, y0, x1, y1 (처리 px), W, H (읽은 px), data (RGBA, W×H×4) } — roiRecord 가 뜬 것. 인식 해상도(PW·PH)는 녹화 때와 같아야 한다.
+   * 화면 전체가 필요한 것(보정·흰 바닥 자동)은 rec 가 화면 전체(PW×PH)일 때만 된다
+   */
+  processRoi(rec, settings) {
+    const { PW, PH } = this;
+    const full = rec.x0 === 0 && rec.y0 === 0 && rec.x1 === PW && rec.y1 === PH && rec.W === PW && rec.H === PH;
+    this._video = null; this._whiteValid = false;
+    this._frame = full ? { width: PW, height: PH, data: rec.data } : null;
+    const manual = settings.floorMode === 'full' || (settings.floorMode === 'manual' && !!settings.manualQuad);
+    if (!manual && !full) throw new Error('흰 바닥 자동 모드는 화면 전체 픽셀이 있어야 다시 돌릴 수 있습니다');
+    const floor = this._decideFloor(settings);
+    return this.analyze(floor.quad ? makeRoi(PW, PH, rec) : null, floor, settings);
+  }
+
+  /** 1) 바닥 영역 결정 (흰 바닥 검사는 '흰 바닥 자동' 모드에서만: 지금 앱은 늘 네 모서리 영역이라 건너뛴다). 반환: { quad (처리 px), detected } */
+  _decideFloor(settings) {
+    const { PW, PH } = this;
     let floorDetected = false;
     let quad = null;
     if (settings.floorMode === 'full') {
@@ -292,7 +333,16 @@ export class Vision {
         this.floorFallback = true;
       }
     }
+    return { quad, detected: floorDetected };
+  }
 
+  /**
+   * 읽은 영역 픽셀 분석: 퍽·스틱 색 칠하기 -> 덩어리 -> 고르기. 영상·캔버스·시계를 쓰지 않는다 (들어온 픽셀과 설정, 앞 프레임에서 이어 온 상태만).
+   * roi: _readRoi / makeRoi 가 만든 것, floor: _decideFloor 가 정한 것
+   */
+  analyze(roi, floor, settings) {
+    const { PW, PH } = this;
+    const { quad, detected: floorDetected } = floor;
     const mapping = quad ? makeFloorMapping(quad) : null;
     this.useArea(mapping, { area: settings.puckModel?.area || 0, widthM: settings.floorWidthM || 0 });
     this.scan = mapping ? quadScanlines(quad, PH) : null; // 게임 영역 행별 x 범위 (가운데 원의 배경색을 영역 안에서만 재는 데도 씀)
@@ -309,11 +359,8 @@ export class Vision {
       return result;
     }
 
-    // ---- 2) 게임 영역만 잘라 읽기 (흰 바닥 자동은 이미 읽은 화면 전체를 그대로) ----
+    // ---- 2) 읽어 온 게임 영역 ----
     const bounds = quadBounds(quad);
-    const roi = this._whiteValid
-      ? { x0: 0, y0: 0, x1: PW, y1: PH, W: PW, H: PH, sx: 1, sy: 1, data: this.frame.data }
-      : this._readRoi(video, bounds);
     this.roi = roi;
     const { W, H, data: d } = roi;
     this._ensureCap(W * H);
@@ -1421,6 +1468,16 @@ export class Vision {
  * 3-4 챔퍼 거리 (앞뒤로 두 번 훑기, 3 = 1px). A: 0 = 거리 0인 곳(그대로 둠), 나머지는 큰 값에서 시작.
  * 테두리 [x0..x1]×[y0..y1] 바깥 이웃은 out 으로 본다 (0 = 바닥, 0xffff = 없음)
  */
+/**
+ * 영역 기록 -> 인식이 쓰는 영역: 읽은 배율(sx·sy)과 budget 을 붙인다.
+ * rec: { x0, y0, x1, y1 (처리 px 의 자른 자리), W, H (읽은 px), data (RGBA) }
+ * budget: 픽셀 수만 따진 배율 (해상도·카메라 원본과 무관한 영역 크기 몫) — 인식 해상도를 바꾸면 배율이 어떻게 될지 어림할 때 (autotune)
+ */
+export function makeRoi(PW, PH, { x0, y0, x1, y1, W, H, data }) {
+  const rw = x1 - x0, rh = y1 - y0;
+  return { x0, y0, x1, y1, W, H, sx: W / rw, sy: H / rh, data, budget: Math.sqrt((PW * PH) / (rw * rh)) };
+}
+
 function chamfer(A, W, x0, y0, x1, y1, out) {
   for (let y = y0; y <= y1; y++) {
     const top = y > y0;

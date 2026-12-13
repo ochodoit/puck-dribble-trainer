@@ -2262,6 +2262,51 @@
           { glove: glove.puck && [+glove.puck.x.toFixed(1), +glove.puck.y.toFixed(1), +glove.puck.area.toFixed(1)], gloveRatio: +gloveRatio.toFixed(2), half: half.puck && +half.puck.area.toFixed(1) });
       }
     }
+    // VC) 읽기와 분석 나누기: 영상에서 읽어 인식한 결과(process)와, 그때 읽은 영역 픽셀을 떠 두었다가 카메라 없이 다시 돌린 결과(processRoi)가 같다.
+    //     무손실 녹화를 다시 돌리는 길의 바탕 (같은 입력·같은 앞 상태 -> 같은 결과). Node 만으로 도는 짝 검사는 test/vision-core.mjs
+    {
+      const W = 1280, H = 720;
+      const mk = (i) => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        c.fillStyle = 'rgb(120,124,130)'; c.fillRect(0, 0, W, H);
+        c.fillStyle = 'rgb(232,230,224)'; c.beginPath(); c.moveTo(330, 150); c.lineTo(950, 150); c.lineTo(1180, 660); c.lineTo(100, 660); c.closePath(); c.fill();
+        const px = 640 + 260 * Math.sin(i * 0.23), py = 430 + 90 * Math.sin(i * 0.11), cover = i % 12 >= 9; // 가끔 블레이드가 퍽을 덮는다
+        const bx = cover ? px - 40 : px + 46, by = cover ? py - 10 : py + 4;
+        c.strokeStyle = 'rgb(22,60,40)'; c.lineWidth = 14; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx + 70, by); c.lineTo(bx + 230, by - 420); c.stroke(); // 퍽 색 자루
+        c.fillStyle = 'rgb(22,60,40)'; c.beginPath(); c.ellipse(px, py, 30, 24, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgb(40,90,220)'; c.beginPath(); c.roundRect(bx, by - 13, 84, 26, 8); c.fill();
+        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        return out;
+      };
+      const frames = Array.from({ length: 36 }, (_, i) => mk(i));
+      const sig = (v, r) => JSON.stringify({ puck: r.puck, stick: r.stick, shaftCut: r.shaftCut, mix: r.mix, cands: r.puckCandidates.map((c) => [c.cx, c.cy, c.area, c.score]),
+        thin: v.thinRemoved, holes: v.holesFilled, last: v.lastPuck, lastStick: v.lastStick, split: v.splitRun, floor: r.floor.quad });
+      // big: 영역이 화면 대부분 (많이 줄여 읽음: 2×2 평균 길), small: 영역이 작음 (크게 읽음: 한 번에 그리는 길)
+      const quads = { big: [[330 / W, 150 / H], [950 / W, 150 / H], [1180 / W, 660 / H], [100 / W, 660 / H]], small: [[0.36, 0.42], [0.64, 0.42], [0.68, 0.78], [0.32, 0.78]] };
+      const run = (quad, mirror) => {
+        const s = { ...settings, floorMode: 'manual', manualQuad: quad, puckTol: 60, stickTol: 70, debug: false,
+          puckModel: { r: 22, g: 60, b: 40, area: Math.PI * 30 * 24 * (240 / W) * (240 / W) }, stickModel: { r: 40, g: 90, b: 220, area: 84 * 26 * (240 / W) * (240 / W) } };
+        const live = new Vision(240), again = new Vision(240);
+        live.mirror = mirror; live.setSourceSize(W, H);
+        again.mirror = mirror; again.setSourceSize(W, H); // 인식 해상도(PW·PH)만 맞춘다: 영상은 주지 않는다
+        let same = 0, found = 0, first = null, scale = 0;
+        frames.forEach((cv, i) => {
+          const a = live.process(cv, s), rec = live.roiRecord();
+          const b = again.processRoi(rec, s);
+          scale = live.roi.sx;
+          if (a.puck) found++;
+          if (sig(live, a) === sig(again, b) && again.roi.sx === live.roi.sx && again.roi.budget === live.roi.budget) same++;
+          else if (!first) first = { i, a: sig(live, a).slice(0, 140), b: sig(again, b).slice(0, 140) };
+        });
+        return { same, found, first, scale, noCanvas: again.canvas === null && !again.canvas2 && !again.fullCanvas };
+      };
+      const big = run(quads.big, false), small = run(quads.small, false), mir = run(quads.big, true);
+      check('VC8 re-running the recorded region pixels gives the same result as reading the video, frame by frame (area read at 1x with 2x2 averaging)',
+        big.same === frames.length && big.found > 20 && big.scale === 1, big);
+      check('VC9 same when the area is small and read enlarged', small.same === frames.length && small.scale > 1, small);
+      check('VC10 same in mirror mode (the record is already in the direction the engine read)', mir.same === frames.length && mir.found > 20, mir);
+      check('VC11 the re-run never creates a canvas (analysis is separate from reading)', big.noCanvas && small.noCanvas && mir.noCanvas, { big: big.noCanvas, small: small.noCanvas, mir: mir.noCanvas });
+    }
     // CF) 확실한 자리로만 감점: 퍽이 스틱에 가려진 순간 스틱(샤프트)을 퍽으로 잡아 튄 자리·블레이드로 이은 자리로 콘·날아오는 퍽에 '닿았다'고 하지 않는다
     {
       // CF1 추적기: 직접 본 측정이 150ms 이어져야 확실. 블레이드로 이은 자리·애매한 조각·튄 직후·다시 보인 직후는 아님

@@ -71,6 +71,14 @@ const skipSetup = async (page, touch = false) => {
   await page.close();
 }
 
+// ---- 1-2) 인식 엔진을 카메라 없이 (Node 만): 읽어 둔 영역 픽셀로 다시 돌리기, 같은 입력에 늘 같은 결과 ----
+{
+  const { checkVisionCore } = await import('./vision-core.mjs');
+  const r = await checkVisionCore();
+  r.logs.forEach((l) => console.log(l));
+  if (!r.ok) failed = true;
+}
+
 // ---- 2) 실제 앱: 로드 -> 카메라 시작(가짜 장치) -> 모드 선택 -> 시작/중지, 콘솔 오류 없음 ----
 {
   const context = await newCtx({ viewport: { width: 1180, height: 820 }, permissions: ['camera'], deviceScaleFactor: 1 });

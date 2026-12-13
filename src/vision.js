@@ -49,6 +49,8 @@ const DECOY_R = 2, DECOY_K = 0.3, DECOY_TTL = 300, DECOY_MAX = 4;
 // 예측 자리 가까이(nearR)면, 그 둘레(OBST_REACH)에 다른 퍽 후보가 있을 때만 깎는다 (장애물에 한 번 붙은 뒤에도 진짜 퍽이 옆으로 다시 보이면 옮겨 간다).
 // 굳은 것은 퍽으로 고른 뒤에도 잊지 않는다. 시작 원의 퍽은 처음부터 따라가던 퍽 자리라 장애물로 굳지 않는다. seedPuck(시작 원)에서 모두 지운다.
 // 거리 조건에 화면 폭 기준(ChatGPT 원안 0.12·폭)을 두지 않는다: 퍽이 작게 찍힌 세로 8자 영상에서 장애물이 늘 그 안이라 한 번도 켜지지 않았다
+const OB2_ON = true; // OB2: 굳은 장애물 기억을 놓친 동안에도 지키기 (놓친 동안 새로 찾기에서 그 자리를 깎음)
+const OB3_ON = true, OB3_R = 1.5, OB3_MAX = 40; // OB3: 따라간 자리는 장애물 감점에서 보호
 const OBST_ON = true, OBST_AGE = 4, OBST_SAME = 0.4, OBST_FAR = 4, OBST_K = 0.2, OBST_MAX = 12, OBST_TTL = 5, OBST_REACH = 8;
 // 테두리에서 갈아타기 안전장치 (2026-12-13, ChatGPT 검토): 기준 점수(0.18) 넘는 후보로만, 테두리에 붙들린 뒤에 쌓은 것만.
 // '갈아탄 프레임은 애매한 자리로'도 시험했지만 빙상 넓은 드리블에서 추적기가 갈아탄 자리를 받지 않아 73.9% -> 61.4% 로 떨어져 넣지 않았다
@@ -659,6 +661,7 @@ export class Vision {
       const score = fill * (0.5 + 0.5 * aspect) * (0.35 + 0.65 * prox) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1) * (c.hosel ? HOSEL_K : 1) * (shaftEnds && !last && c.ct >= SHAFT_END_CT ? SHAFT_END_FRESH_K : 1) * (calibrated && c.edge ? (!last ? EDGE_FRESH_K : Math.hypot(cx - predX, cy - predY) > EDGE_FAR_R * rP ? EDGE_FAR_K : 1) : 1);
       c.cx = cx; c.cy = cy; c.score = score;
       if (c.edge && this.decoys.length) for (const q of this.decoys) if (Math.hypot(cx - q.x, cy - q.y) < DECOY_R * rP) { c.decoy = true; c.score = score * DECOY_K; q.x += (cx - q.x) * 0.2; q.y += (cy - q.y) * 0.2; q.ttl = DECOY_TTL; break; }
+      if (OB2_ON && OBST_ON && calibrated && !last) { const m = this.obst.find((q) => q.fixed && Math.hypot(cx - q.x, cy - q.y) <= Math.max(1, OBST_SAME * rP)); if (m && !(OB3_ON && this.trail && this.trail.some((p) => Math.hypot(cx - p[0], cy - p[1]) < OB3_R * rP))) { m.seen = true; c.stationary = true; c.score *= OBST_K; } } // OB2: 놓친 동안 새로 찾기에서도 굳은 장애물 자리는 깎는다
       if (OBST_ON && calibrated && last) {
         const m = this.obst.find((q) => Math.hypot(cx - q.x, cy - q.y) <= Math.max(1, OBST_SAME * rP));
         if (m) { m.age++; m.ttl = OBST_TTL; m.seen = true; }
@@ -668,7 +671,7 @@ export class Vision {
       result.puckCandidates.push(c);
       if (c.score > bestScore) { bestScore = c.score; best = c; }
     }
-    if (this.obst.length) this.obst = this.obst.filter((q) => { const keep = q.seen || --q.ttl > 0; q.seen = false; return keep; });
+    if (this.obst.length) this.obst = this.obst.filter((q) => { const keep = q.seen || (OB2_ON && !last && q.fixed) || --q.ttl > 0; q.seen = false; return keep; });
     if (OBST_ON && result.puckCandidates.some((c) => c.obstNear)) {
       const other = result.puckCandidates.some((c) => !c.obstNear && !c.stationary && c.score >= 0.18 && !c.edge && !(shaftEnds && c.ct >= SHAFT_END_CT) && Math.hypot(c.cx - predX, c.cy - predY) < OBST_REACH * rP);
       if (other) {
@@ -820,6 +823,7 @@ export class Vision {
         const f = Math.max(FLAT_MIN, Math.min(1, result.puck.h / Math.max(1, result.puck.w)));
         this.flat += (f - this.flat) * FLAT_EMA;
       }
+      if (OB3_ON && calibrated && !result.puck.doubtful) { const tr = this.trail || (this.trail = []); const lp = tr[tr.length - 1]; if (!lp || Math.hypot(best.cx - lp[0], best.cy - lp[1]) > rP) { tr.push([best.cx, best.cy]); if (tr.length > OB3_MAX) tr.shift(); } } // OB3: 제대로 따라간 퍽 자리 기록 (정지 장애물로 깎지 않게)
       if (last && last.missed === 0 && !switched) {
         const vx = best.cx - last.x, vy = best.cy - last.y;
         this.lastPuck = { x: best.cx, y: best.cy, area: partial ? last.area : last.area + (best.area - last.area) * 0.3, vx: last.vx + (vx - last.vx) * 0.6, vy: last.vy + (vy - last.vy) * 0.6, missed: 0 };
@@ -1646,7 +1650,7 @@ export class Vision {
   seedPuck(px, py, area) {
     this.lastPuck = { x: px, y: py, area: Math.max(3, area), vx: 0, vy: 0, missed: 0 };
     this.h3Seed = { x: px, y: py, on: true, near: true }; this.h3Hist = []; this.h3Moving = false; this.h2Map = []; this.h2Lost = 0;
-    this.obst = []; this.decoys = []; this.edgeWatch = []; this.still = null; this.alt = null; // 다시 맞춤: 지난 자리 기억은 버린다
+    this.trail = []; this.obst = []; this.decoys = []; this.edgeWatch = []; this.still = null; this.alt = null; // 다시 맞춤: 지난 자리 기억은 버린다
     this.s2Seed = { x: px, y: py }; // S2: 시작 자리는 바탕을 모르는 곳으로
   }
 

@@ -19,6 +19,8 @@ export const NARROW = [0.95, 0.85, 0.75];
 export const FLOOR_RATIO = 0.05;
 /** 바닥과의 색 차이에 대한 상한 비율: 이보다 넓히면 물체 둘레(바닥과 섞인 테두리·그림자)까지 물체로 번진다 */
 export const BG_CAP = 0.6;
+/** 등록이 흐려 need 가 커도 넘지 않는 절대 상한 비율 */
+export const BG_HARD = 0.7;
 
 /**
  * 허용 오차 tol 로 칠했을 때 영역에 생기는 '가짜' 덩어리 (등록한 물체 자리는 distanceMap 에서 이미 뺐다).
@@ -54,7 +56,8 @@ export function falseBlobs(map, tol, area, kind = 'puck') {
  */
 export function chooseTolerance({ need, map = null, area = 0, bgDist = 0, kind = 'puck' }) {
   need = clamp(Math.round(need || 0), TOL_MIN, TOL_MAX);
-  const cap = bgDist > 0 ? Math.max(need, bgDist * BG_CAP) : TOL_MAX;
+  // need 가 바닥과의 차이보다 커도(흐린 등록) 허용치는 바닥 차이의 BG_HARD 배를 넘지 않는다: 넘으면 바닥이 퍽으로 칠해진다 (2026-12-13 v19 시험)
+  const cap = Math.min(bgDist > 0 ? Math.max(need, bgDist * BG_CAP) : TOL_MAX, bgDist > 0 ? Math.max(TOL_MIN, bgDist * BG_HARD) : Infinity);
   const fit = (k) => clamp(Math.round(Math.min(need * k, cap)), 20, 200);
   if (!map || !(area > 0)) return { tol: fit(WIDEN[1]), need, status: 'ok', worst: 0 };
   for (const k of WIDEN) { const t = fit(k), f = falseBlobs(map, t, area, kind); if (!f.bad) return { tol: t, need, status: 'ok', worst: 0 }; }

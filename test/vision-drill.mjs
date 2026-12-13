@@ -127,6 +127,25 @@ export async function checkVisionDrill() {
       okMove >= moving.length - 1 && held >= rest.length * 0.9, { okMove, ofMove: moving.length, held, ofRest: rest.length, flat: +(vision.flat ?? 1).toFixed(2) });
     check('DV5b a round puck is not learned as flat', (vision.flat ?? 1) > 0.8, { flat: +(vision.flat ?? 1).toFixed(2) });
   }
+  // DV6 세로 8자처럼 같은 색 장애물 퍽이 가만히 있고, 다루는 퍽이 그 옆을 지나다 잠깐 날 밑에 가려진 뒤 반대쪽으로 다시 나온다
+  //     -> 장애물에 붙어 남지 않고 다시 나온 퍽으로 옮겨 간다 (ChatGPT 1차 패치의 고정 장애물 기억을 보완해 옮긴 것, 2026-12-13)
+  {
+    const O = [130, 112], y = 104;
+    // 34~43 프레임 장애물 바로 위쪽에서 가려짐. 움직이는 퍽은 조금 번져 납작하게(4.3×3.4), 장애물은 또렷한 원이라 모양 점수는 장애물이 높다
+    const at = (k) => (k < 34 ? [70 + k * 1.6, y] : k < 44 ? null : [132 + (k - 44) * 1.2, y]);
+    const scene = (k) => { const p = at(k), shapes = [disc(O[0], O[1], 4.3)]; if (p) shapes.push(ellipse(p[0], p[1], 4.3, 3.4)); if (k >= 32 && k < 46) shapes.push(line(122, 100, 150, 30, 1.2)); return { shapes, want: p }; };
+    const vision = new Vision(PW), out = [];
+    for (let k = 0; k < 75; k++) {
+      if (k === 2) vision.seedPuck(at(k)[0], at(k)[1], Math.PI * 4.3 * 4.3); // 시작 원에서 다루는 퍽을 잡고 시작 (앱과 같게)
+      const sc = scene(k), r = vision.processRoi(frame(sc.shapes, k), roundPuck);
+      out.push({ k, puck: r.puck, err: r.puck && sc.want ? Math.hypot(r.puck.x - sc.want[0], r.puck.y - sc.want[1]) : null, onO: r.puck ? Math.hypot(r.puck.x - O[0], r.puck.y - O[1]) < 3 : false });
+    }
+    const late = out.filter((o) => o.k >= 52), good = late.filter((o) => o.err !== null && o.err < 3).length;
+    check('DV6 a still look-alike obstacle puck does not keep the tracking after the real puck passes it hidden under the blade and comes out the other side',
+      good >= late.length - 2, { good, of: late.length, onObstacle: late.filter((o) => o.onO).length, at60: out[60].puck && [+out[60].puck.x.toFixed(1), +out[60].puck.y.toFixed(1)] });
+    const early = out.filter((o) => o.k >= 3 && o.k < 31), okEarly = early.filter((o) => o.err !== null && o.err < 2.5).length;
+    check('DV6b before that, the real puck is followed while it moves toward the obstacle', okEarly >= early.length - 1, { okEarly, of: early.length });
+  }
   return { ok, logs };
 }
 

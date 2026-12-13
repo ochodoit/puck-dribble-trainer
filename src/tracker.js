@@ -4,6 +4,8 @@ const OCCLUDED_MS = 1500;     // 영역 안쪽에서 사라지면(스틱·발에
 const EDGE = 0.06;            // 이보다 가장자리에 가까운 곳에서 사라지면 영역 밖으로 나간 것으로 봄
 const REACQUIRE_MS = 250;     // 이만큼 넘게 안 보였다가 가까운 곳에서 다시 보이면 이상치 판정 없이 그 자리로 (가림이 풀린 자리)
 const REACQUIRE_DIST = 0.3;   // 그 '가까운 곳'의 범위 (바닥 폭 기준)
+// 직접 측정 없이 이만큼 지난 뒤 튀는 측정이 오면 '추적 중'이 아니라 '예측'으로 낸다. 옛 자리를 확실한 자리처럼 내지 않게 (2026-12-13 드릴 영상 시험: 확신 오류 감소)
+const STALE_MS = 60;
 const DIR_THRESHOLD = 0.35;   // 방향 전환 인정 최소 속도 (바닥폭/초)
 const DEADBAND = 0.004;       // 정지 시 이 이하 움직임은 무시 (미세 떨림 억제)
 const OUTLIER_FRAMES = 3;     // 튀는 측정값을 몇 프레임 연속이면 진짜 이동으로 받아들일지
@@ -18,6 +20,7 @@ const FAST_MIN = 0.006;         // 이보다 덜 움직였으면 같은 영상�
 // 확실한 자리(감점 판정에 씀): 영상에서 퍽 자체를 직접 본 측정이 이만큼 이어져야 한다. 처음 잡았을 때·튄 자리로 옮긴 뒤·가림이 풀린 뒤에는
 // 다시 이만큼 기다린다 (퍽이 가려진 순간 스틱을 퍽으로 잡아 튄 자리로 콘·날아오는 퍽에 '닿았다'고 감점하지 않게)
 export const CONFIRM_MS = 150;
+const SNAP_FROM = 0.006, SNAP_FULL = 0.02; // 바닥폭
 
 export class Tracker {
   constructor() { this.reset(); }
@@ -132,7 +135,7 @@ export class Tracker {
         }
         this.outliers++; this.rejected++;
         this._coast(dt, now);
-        this.state = this.outliers >= 2 ? 'predicted' : 'tracked';
+        this.state = this.outliers >= 2 || now - this.lastSeen > STALE_MS ? 'predicted' : 'tracked';
       } else {
         used = true;
         if (this.outliers >= OUTLIER_FRAMES) {
@@ -148,7 +151,9 @@ export class Tracker {
             this.vel.x *= 0.6; this.vel.y *= 0.6;
           } else {
             // 알파-베타 필터: 예측 + 잔차 보정 (느릴수록 더 부드럽게)
-            const alpha = slow ? 0.45 : 0.7, beta = slow ? 0.15 : 0.35;
+            let alpha = slow ? 0.45 : 0.7; const beta = slow ? 0.15 : 0.35;
+            // 직접 본 측정이 예측에서 떨림보다 크게 벗어나면(퍽이 움직이기 시작함) 부드럽게 하지 않고 거의 그 자리로. 화면 퍽이 뒤처지지 않게 (2026-12-13 손 정답: 2~3 반지름 늦음)
+            if (direct) alpha += (0.95 - alpha) * Math.min(1, Math.max(0, (innovation - SNAP_FROM) / (SNAP_FULL - SNAP_FROM)));
             const nx = pred.x + alpha * ix, ny = pred.y + alpha * iy;
             if (dt > 0) { this.vel.x += (beta * ix) / dt; this.vel.y += (beta * iy) / dt; }
             this.distance += Math.hypot(nx - this.pos.x, ny - this.pos.y);
@@ -174,7 +179,8 @@ export class Tracker {
     // 확실한 자리: 직접 본 측정이 끊기지 않고(튀어서 옮기지 않고) CONFIRM_MS 넘게 이어졌는지.
     // 빠른 이동의 첫 측정을 잠깐 버린 프레임(keepChain)은 끊긴 것으로 보지 않는다 — 다음 프레임에 이어 받으면 확실한 자리 그대로
     const seenNow = used && direct;
-    if (seenNow) { if (jumped || !this.seen) this.seenSince = now; }
+    // 인식이 다른 덩어리로 갈아탄 측정(meas.switched, 테두리에 붙들렸다 풀려난 프레임)은 자리로는 받되 확실한 자리는 CONFIRM_MS 뒤부터 (2026-12-13, ChatGPT 검토 C4)
+    if (seenNow) { if (jumped || !this.seen || meas.switched) this.seenSince = now; }
     else if (!keepChain) this.seenSince = 0;
     this.seen = seenNow || (keepChain && this.seen);
     this.bridged = used && !!meas.bridged;

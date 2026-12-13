@@ -38,6 +38,10 @@ mkdir -p $DRILL_DIR/{clips,frames,overview,out}
    ```
 
 8. 퍽이 움직인 폭과 빠르기: `node tools/video-replay/motion.mjs <구간...>`
+9. 좌우 스윙 횟수 세기(꺾임점 방식 시안): `MAT=1.2 node tools/video-replay/swing.mjs <tag 또는 -> <구간...>`
+   - `run` 이 남긴 궤적(`out/<구간>[.tag].rows.json`)을 읽어 좁음, 중간, 넓음으로 나눠 센다. `MAT` 를 주면 바닥 폭을 그 매트 폭 기준으로 바꾼다.
+
+`clips.json` 의 `seed: true` 는 시작 원 흉내다 (기준 경로가 또렷한 첫 프레임에서 `seedPuck`). `seedK` 를 주면 그 프레임에서 잡는다. 같은 퍽이 여럿인 구간에서 다루는 퍽이 또렷한 프레임을 고를 때 쓴다.
 
 ## 숫자 읽는 법
 

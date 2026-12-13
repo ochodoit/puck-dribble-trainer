@@ -8,6 +8,13 @@ const ROW_RATIO = 0.10;        // 바닥으로 인정할 행/열의 흰색 비�
 const MIN_FLOOR_SPAN = 0.25;   // 바닥 최소 크기(프레임 대비)
 const PUCK_DIAMETER_M = 0.076; // 하키 퍽 지름 (등록 전 퍽 크기 추정)
 const CIRCLE_PUCK_RATIO = 2;   // 가운데 원 지름 = 퍽 지름 × 2
+// V9 (2026-12-13 ChatGPT 회의 5~8차, 드릴 영상 41구간 정답으로 고름. 개발 CORE 놓침 7.35% -> 4.03%, 오류 0 유지)
+// SP3: 퍽 넓이의 1.5배 넘는 중간 크기 덩어리(퍽 + 날 끝)도 예측 자리에 걸치면 떼어 내기를 해 본다 (그 전엔 '너무 큼' 기준을 넘어야만 했음)
+const SP3_AREA = 1.5;
+// TP: 가는 줄(자루) 지우기가 자루에 닿은 퍽까지 지웠을 때, 따라가던 퍽의 다음 자리 둘레(TP_R × 퍽 반지름)만 되살린다 (놓친 프레임 TP_MISS 이하).
+// 지우기 전 그 둘레에 퍽 넓이 절반 넘게 칠해져 있었는데 지운 뒤 TP_LEFT 비율 아래로 남았을 때만 (온전한 퍽 가장자리를 조금 깎은 것은 그대로).
+// 되살린 프레임은 퍽 크기와 납작한 정도를 배우지 않는다 (그것이 다음 프레임 지우기 기준을 바꿔 장애물 기억까지 엇갈리게 했음: 검증 v45r)
+const TP_R = 1.0, TP_MISS = 3, TP_LEFT = 0.5;
 const SPLIT_MAX_FRAMES = 45;   // 같은 색 물체에 붙은 퍽을 떼어 내는 것만으로 이어 가는 최대 프레임 (~1.5초)
 // 카메라가 낮으면 퍽이 납작한 타원으로 보인다 (세로/가로 0.5 안팎). 온전히 보인 퍽의 테두리 비율을 기억해(this.flat) 떼어 낼 때 그 모양으로 찾는다.
 // 2026-12-13 드릴 영상: 검정 퍽이 검정 블레이드 끝에 닿으면, 원으로 찾던 예전 방식은 퍽보다 두꺼운 블레이드 끝(둥근 토)을 퍽으로 골랐다
@@ -37,6 +44,25 @@ const EDGE_FAR_R = 2.5, EDGE_FAR_K = 0.5;
 // 풀어 낸 자리는 기억한다: 테두리에 걸친 후보가 그 자리(퍽 반지름의 DECOY_R 배 안)에 있으면 점수를 DECOY_K 배로 — 퍽을 잠깐 놓칠 때마다 같은 스케이트로 돌아가지 않게.
 // 그 자리에 덩어리가 있는 동안은 기억이 이어지고(천천히 옮겨 가면 따라감), 없어진 뒤 DECOY_TTL 프레임이면 잊는다
 const DECOY_R = 2, DECOY_K = 0.3, DECOY_TTL = 300, DECOY_MAX = 4;
+// 가만히 있는 같은 색 물체 기억 (2026-12-13, ChatGPT 1차 패치의 '고정 장애물 기억'을 옮김): 세로 8자 장애물 퍽, 퍽 바꾸기의 쉬는 퍽.
+// 따라가던 퍽에서 퍽 반지름의 OBST_FAR 배 넘게 떨어져 처음 보인 후보가 제자리(OBST_SAME)에 OBST_AGE 프레임 이어서 있으면 가만히 있는 물체로 굳히고 점수를 OBST_K 배로.
+// 예측 자리 가까이(nearR)면, 그 둘레(OBST_REACH)에 다른 퍽 후보가 있을 때만 깎는다 (장애물에 한 번 붙은 뒤에도 진짜 퍽이 옆으로 다시 보이면 옮겨 간다).
+// 굳은 것은 퍽으로 고른 뒤에도 잊지 않는다. 시작 원의 퍽은 처음부터 따라가던 퍽 자리라 장애물로 굳지 않는다. seedPuck(시작 원)에서 모두 지운다.
+// 거리 조건에 화면 폭 기준(ChatGPT 원안 0.12·폭)을 두지 않는다: 퍽이 작게 찍힌 세로 8자 영상에서 장애물이 늘 그 안이라 한 번도 켜지지 않았다
+const OBST_ON = true, OBST_AGE = 4, OBST_SAME = 0.4, OBST_FAR = 4, OBST_K = 0.2, OBST_MAX = 12, OBST_TTL = 5, OBST_REACH = 8;
+// 테두리에서 갈아타기 안전장치 (2026-12-13, ChatGPT 검토): 기준 점수(0.18) 넘는 후보로만, 테두리에 붙들린 뒤에 쌓은 것만.
+// '갈아탄 프레임은 애매한 자리로'도 시험했지만 빙상 넓은 드리블에서 추적기가 갈아탄 자리를 받지 않아 73.9% -> 61.4% 로 떨어져 넣지 않았다
+const ALT_SAFE = true;
+// S2: 애매한 조각(doubtful)이 그 자리 바탕 밝기와 거의 같으면(원래 있던 검은 판, 가만있는 장애물 퍽) 퍽으로 받지 않는다 (2026-12-13 ChatGPT 5~8차).
+// 바탕은 느린 평균(S2_A, S2_EVERY 프레임마다 갱신), 퍽 원 안에서 S2_D 넘게 달라진 픽셀이 S2_T 비율 아래면 거른다. 검증 HARD 오류 13% -> 6.5%, 튐 4.9% -> 0
+const S2_ON = true, S2_A = 0.03, S2_D = 22, S2_T = 0.3, S2_EVERY = 3;
+// 드릴 영상 시험 (2026-12-13, ChatGPT 회의 3~4차, 24구간 883 프레임 정답 기준 오류 8.5% -> 2.0%):
+// H2: 따라가던 퍽이 움직이며 직접 보일 때 다른 자리에서 같이 보인 것 = 다른 물체. co 번 넘게 같이 보였으면 점수를 깎는다.
+//   깎는 세기는 마지막으로 같이 보인 뒤 지난 프레임으로 (15 안 0.15배, 30 안 0.5배, 그 뒤 그대로). 시작 원 자리는 퍽이 떠난 것을 보기 전까지 깎지 않는다.
+// G2S: 추적 중(놓친 지 G2_HOLD 프레임 안) 예측에서 G2K*R + 1.5*속도*(1+놓친 수) 넘게 먼 후보로는 건너뛰지 않는다. 지난 프레임에도 그 자리에 있던 것(가만히 있는 같은 색 물체)만.
+// I1A: 다시 잡는 중 예측 자리에 걸친 큰 덩어리(블레이드, 발에 붙은 퍽)도 떼어 내기를 시도한다.
+const H2_CO = 6, H2_CO_MIN = 3, H2_SEP = 2, H2_KEEP = 0.8, H2_K = 0.15, H2_MAX = 24, H2_TTL = 150, H2_HOLD = 60;
+const G2_ON = true, G2K = 4, G2_HOLD = 8;
 const SHAFT_END_REACH = 6;     // 자루 끝 덩어리에서 퍽 반지름의 이 배수 안에 있는 떨어진 덩어리를 대신 고른다
 const SHAFT_END_FRESH_K = 0.6; // 처음 잡을 때(따라가던 퍽이 없을 때) 자루 끝 덩어리의 점수 배율: 둥근 블레이드 끝이 납작한 퍽보다 모양 점수가 높아 먼저 잡히던 것
 // 이보다 가늘고 긴 조각(짧은 축/긴 축)은 '애매한 조각': 퍽과 같은 색 스틱 샤프트 토막일 수 있다.
@@ -130,6 +156,8 @@ export class Vision {
     this.still = null;          // 따라가는 덩어리가 영역 테두리에 걸친 채 제자리인 프레임 수 {x, y, run}
     this.alt = null;            // 영역 안쪽에서 움직이는 다른 퍽 후보 {x, y, x0, y0, vx, vy, run, miss}
     this.decoys = [];           // 퍽이 아니라고 풀어 낸 테두리 자리 {x, y, ttl}
+    this.obst = [];             // 가만히 있는 같은 색 물체 {x, y, age, ttl}
+    this.h2Map = []; this.h2Lost = 0; this.frameNo = 0; this.h3Hist = []; this.h3Moving = false; this.h3Seed = null; // H2: 따라가던 퍽과 같이 보인 자리 기억
     this.edgeWatch = [];        // 퍽을 따라가는 동안 테두리에 가만히 걸쳐 있는 다른 후보 {x, y, run}
     this._prevCands = [];       // 앞 프레임 후보 자리 (가만히 있던 것은 '움직이는 다른 후보'로 시작하지 않는다)
     this.lastStick = null;
@@ -504,7 +532,13 @@ export class Vision {
       //   남는 자루 끝 토막은 아래 '자루 끝' 규칙(SHAFT_END_*)이 거른다
       const ft = !sm ? (this.flat < FLAT_USE ? 1 : 0) : Math.max(0, Math.min(1, (FLAT_THIN - this.flat) / (FLAT_THIN - FLAT_THIN_FULL)));
       this.thinK = 1 + ft * (Math.sqrt(Math.max(FLAT_MIN, this.flat)) - 1);
+      this.tpBack = 0; const lp = this.lastPuck, tp = lp && lp.missed <= TP_MISS ? { x: (lp.x + lp.vx - roi.x0) * roi.sx, y: (lp.y + lp.vy - roi.y0) * roi.sy, r: TP_R * R } : null, tpSave = [];
+      if (tp) for (let y = Math.max(0, Math.floor(tp.y - tp.r)); y <= Math.min(H - 1, Math.ceil(tp.y + tp.r)); y++) for (let x = Math.max(0, Math.floor(tp.x - tp.r)); x <= Math.min(W - 1, Math.ceil(tp.x + tp.r)); x++) if (Math.hypot(x - tp.x, y - tp.y) <= tp.r && puckMask[y * W + x]) tpSave.push(y * W + x);
       if (R >= 1.5) { this.thinRemoved = this._dropThin(W, H, pb, R, mapping, roi, sm && sbb.x1 >= 0 ? { mask: stickMask, bb: sbb } : null); depthOK = true; }
+      if (tp && tpSave.length >= 0.5 * Math.PI * R * R) {
+        let left = 0; for (const i of tpSave) if (puckMask[i]) left++;
+        if (left < TP_LEFT * tpSave.length) { let back = 0; for (const i of tpSave) if (!puckMask[i]) { puckMask[i] = 1; back++; } this.thinRemoved -= back; this.tpBack = back; }
+      }
     }
     // 스틱은 고른 덩어리(블레이드 테이프)만: 샤프트·바닥에 점처럼 섞인 테이프 색은 미리보기에도 칠하지 않는다
     if (sm) this._finishBlob(stickMask, sbb, W);
@@ -572,11 +606,16 @@ export class Vision {
       const cx = c.sx / c.area, cy = c.sy / c.area;
       const near = !!last && Math.hypot(cx - predX, cy - predY) < nearR;
       if (c.area > maxA && last && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true;
+      if (calibrated && last && c.area > expArea * SP3_AREA && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true; // SP3
       if (c.area < (near ? minNear : minA) || c.area > maxA) continue;
       // 놓친 뒤 재획득: 마지막으로 본 퍽과 크기가 비슷한 것만 허용 (바로 그 자리면 가려져 작아진 조각도)
       if (last && reacquiring) {
         const ratio = c.area / last.area;
-        if (ratio < (near ? 0.15 : 0.4) || ratio > 2.5) continue;
+        if (ratio < (near ? 0.15 : 0.4) || ratio > 2.5) {
+          // I1A: 예측 자리에 걸친 큰 덩어리(블레이드, 발에 붙은 퍽)는 버리기만 하지 말고 퍽 모양 떼어 내기를 시도하게
+          if (ratio > 2.5 && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true;
+          continue;
+        }
       }
       // 어두운 속이 없는 덩어리(손·피부·짙은 그림자): 퍽이 아니다 (퍽 색 허용 오차를 크게 키웠을 때 영역 끝에서 잡히던 것)
       if (pDark && c.darkFrac !== undefined && c.darkFrac < DARK_MIN) continue;
@@ -619,8 +658,52 @@ export class Vision {
       const score = fill * (0.5 + 0.5 * aspect) * (0.35 + 0.65 * prox) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1) * (c.hosel ? HOSEL_K : 1) * (shaftEnds && !last && c.ct >= SHAFT_END_CT ? SHAFT_END_FRESH_K : 1) * (calibrated && c.edge ? (!last ? EDGE_FRESH_K : Math.hypot(cx - predX, cy - predY) > EDGE_FAR_R * rP ? EDGE_FAR_K : 1) : 1);
       c.cx = cx; c.cy = cy; c.score = score;
       if (c.edge && this.decoys.length) for (const q of this.decoys) if (Math.hypot(cx - q.x, cy - q.y) < DECOY_R * rP) { c.decoy = true; c.score = score * DECOY_K; q.x += (cx - q.x) * 0.2; q.y += (cy - q.y) * 0.2; q.ttl = DECOY_TTL; break; }
+      if (OBST_ON && calibrated && last) {
+        const m = this.obst.find((q) => Math.hypot(cx - q.x, cy - q.y) <= Math.max(1, OBST_SAME * rP));
+        if (m) { m.age++; m.ttl = OBST_TTL; m.seen = true; }
+        else if (Math.hypot(cx - last.x, cy - last.y) > OBST_FAR * rP && this.obst.length < OBST_MAX) this.obst.push({ x: cx, y: cy, age: 1, ttl: OBST_TTL, seen: true });
+        if (m && m.age >= OBST_AGE) { m.fixed = true; if (!near) { c.stationary = true; c.score *= OBST_K; } else c.obstNear = true; }
+      }
       result.puckCandidates.push(c);
       if (c.score > bestScore) { bestScore = c.score; best = c; }
+    }
+    if (this.obst.length) this.obst = this.obst.filter((q) => { const keep = q.seen || --q.ttl > 0; q.seen = false; return keep; });
+    if (OBST_ON && result.puckCandidates.some((c) => c.obstNear)) {
+      const other = result.puckCandidates.some((c) => !c.obstNear && !c.stationary && c.score >= 0.18 && !c.edge && !(shaftEnds && c.ct >= SHAFT_END_CT) && Math.hypot(c.cx - predX, c.cy - predY) < OBST_REACH * rP);
+      if (other) {
+        best = null; bestScore = 0;
+        for (const c of result.puckCandidates) { if (c.obstNear) c.score *= OBST_K; if (c.score > bestScore) { bestScore = c.score; best = c; } }
+      }
+    }
+    // H2: 따라가던 퍽과 같은 때에 다른 자리에서 보이던 것은 다른 물체 (같은 색 장애물 퍽, 퍽 색 소품)
+    this.frameNo++;
+    if (last && last.missed === 0) {
+      const h = this.h3Hist; h.push([last.x, last.y]); if (h.length > 4) h.shift();
+      this.h3Moving = h.length >= 4 && Math.hypot(h[3][0] - h[0][0], h[3][1] - h[0][1]) >= rP; // 4프레임에 1R 넘게 움직였을 때만 '같이 보임'을 센다
+      const sd = this.h3Seed; if (sd && sd.on) { const ds = Math.hypot(last.x - sd.x, last.y - sd.y); if (ds <= 1.5 * rP) sd.near = true; else if (sd.near && ds >= 3 * rP) sd.on = false; }
+    } else { this.h3Hist = []; this.h3Moving = false; }
+    if (calibrated) {
+      const map = this.h2Map, sameR = Math.max(1, 0.5 * rP);
+      for (const q of map) q.hit = false;
+      for (const c of result.puckCandidates) {
+        let q = map.find((m) => Math.hypot(c.cx - m.x, c.cy - m.y) <= sameR);
+        if (!q && map.length < H2_MAX) { q = { x: c.cx, y: c.cy, co: 0, hit: false, miss: 0 }; map.push(q); }
+        if (!q || q.hit) continue;
+        q.hit = true; q.miss = 0;
+        if (last && last.missed === 0 && this.h3Moving && Math.hypot(c.cx - last.x, c.cy - last.y) > H2_SEP * rP) { q.co++; q.conf = this.frameNo; }
+        c.h2Co = q.co; c.h2Age = q.conf !== undefined ? this.frameNo - q.conf : 1e9;
+      }
+      this.h2Map = map.filter((m) => m.hit || ++m.miss <= H2_TTL);
+      if (last) this.h2Lost = 0; else this.h2Lost++;
+      let hit = false;
+      for (const c of result.puckCandidates) {
+        if (!(c.h2Co >= H2_CO_MIN) || c.longStill) continue;
+        if (this.h3Seed && this.h3Seed.on && Math.hypot(c.cx - this.h3Seed.x, c.cy - this.h3Seed.y) <= 1.5 * rP) continue; // 시작 원 자리
+        const k = c.h2Co < H2_CO ? 0.7 : c.h2Age <= 15 ? H2_K : c.h2Age <= 30 ? 0.5 : 1;
+        if (k >= 1) continue;
+        if (last ? Math.hypot(c.cx - last.x, c.cy - last.y) > H2_KEEP * rP : this.h2Lost <= H2_HOLD) { c.h2Other = true; c.longStill = k <= H2_K; c.score *= k; hit = true; }
+      }
+      if (hit && best && best.h2Other) { best = null; bestScore = 0; for (const c of result.puckCandidates) if (c.score > bestScore) { bestScore = c.score; best = c; } }
     }
     // 히스테리시스: 추적 중이면 예측 위치 근처의 후보를 멀리 있는 고득점 후보보다 우선 (한 프레임 점프 방지)
     if (best && last && !reacquiring) {
@@ -628,17 +711,28 @@ export class Vision {
       if (dBest > sigma) {
         let near = null, nearScore = 0;
         for (const c of result.puckCandidates) {
+          if (c.stationary || c.longStill) continue;
           const dd = Math.hypot(c.cx - predX, c.cy - predY);
           if (dd <= sigma * 0.8 && c.score > nearScore) { near = c; nearScore = c.score; }
         }
         if (near && nearScore >= bestScore * 0.45) { best = near; bestScore = nearScore; }
       }
     }
+    // H4: 위 sigma(처리 폭 12%)는 작은 퍽에서 반지름 7배쯤이라 그 안의 다른 물체로 넘어가는 것을 못 막는다.
+    // 추적 중 고른 것이 예측에서 퍽 반지름 3배 넘게 멀고, 예측 1.5배 안에 점수가 0.6배 이상인 후보가 있으면 그쪽 (2026-12-13 검증 v46r: 다리에 가리기 직전 신발로 넘어감)
+    if (best && last && last.missed <= 2 && !reacquiring && Math.hypot(best.cx - predX, best.cy - predY) > 3 * rP) {
+      let nb = null;
+      for (const c of result.puckCandidates) {
+        if (c === best || c.stationary || c.longStill || c.h2Other) continue;
+        if (Math.hypot(c.cx - predX, c.cy - predY) <= 1.5 * rP && c.score >= 0.6 * bestScore && (!nb || c.score > nb.score)) nb = c;
+      }
+      if (nb) { best = nb; bestScore = nb.score; }
+    }
     // 고른 것이 자루 끝 덩어리인데 가까이에 자루에 닿지 않은 후보가 있으면 그쪽이 퍽이다 (자루 끝 = 블레이드)
     if (best && shaftEnds && best.ct >= SHAFT_END_CT) {
       let free = null;
       for (const c of result.puckCandidates) {
-        if (c === best || c.ct >= SHAFT_END_CT || !(c.score >= 0.18) || c.area < minA || c.edgeThin) continue;
+        if (c === best || c.ct >= SHAFT_END_CT || c.stationary || !(c.score >= 0.18) || c.area < minA || c.edgeThin) continue;
         if (Math.hypot(c.cx - best.cx, c.cy - best.cy) > SHAFT_END_REACH * rP) continue;
         if (!free || c.score > free.score) free = c;
       }
@@ -651,9 +745,10 @@ export class Vision {
       const st = this.still;
       if (pick && pick.edge && st && Math.hypot(pick.cx - st.x, pick.cy - st.y) < rP) st.run++;
       else this.still = pick && pick.edge ? { x: pick.cx, y: pick.cy, run: 0 } : null;
+      if (ALT_SAFE && !this.still) this.alt = null; // 테두리에 붙들린 뒤에만 쌓는다
       let alt = this.alt, got = null, gd = Infinity;
-      for (const c of result.puckCandidates) {
-        if (c === pick || c.edge || c.edgeThin || c.hosel || (shaftEnds && c.ct >= SHAFT_END_CT)) continue;
+      if (!ALT_SAFE || this.still) for (const c of result.puckCandidates) {
+        if (c === pick || c.edge || c.edgeThin || c.hosel || c.stationary || (ALT_SAFE && !(c.score >= 0.18)) || (shaftEnds && c.ct >= SHAFT_END_CT)) continue;
         if (c.area < expArea * ALT_AREA_MIN || c.area > expArea * ALT_AREA_MAX) continue;
         if (pick && Math.hypot(c.cx - pick.cx, c.cy - pick.cy) < 3 * rP) continue;
         if (alt) { const dd = Math.hypot(c.cx - alt.x - alt.vx, c.cy - alt.y - alt.vy); if (dd < ALT_GATE * PW * (1 + alt.miss) && dd < gd) { gd = dd; got = c; } }
@@ -665,7 +760,7 @@ export class Vision {
       } else if (alt && ++alt.miss > ALT_MISS) this.alt = alt = null;
       if (pick && got && alt && this.still && this.still.run >= EDGE_STILL && alt.run >= ALT_RUN && Math.hypot(alt.x - alt.x0, alt.y - alt.y0) >= ALT_TRAVEL * rP) {
         this.decoys.push({ x: pick.cx, y: pick.cy, ttl: DECOY_TTL }); if (this.decoys.length > DECOY_MAX) this.decoys.shift();
-        best = got; bestScore = Math.max(0.18, got.score || 0); switched = true;
+        best = got; bestScore = ALT_SAFE ? got.score : Math.max(0.18, got.score || 0); switched = true;
         this.still = null; this.alt = null;
       }
       // 퍽을 따라가는 동안 테두리에 EDGE_STILL 프레임 넘게 가만히 걸쳐 있는 다른 후보(반대쪽 스케이트)도 미리 기억해 둔다
@@ -679,10 +774,17 @@ export class Vision {
         else watch.push(w);
       }
       this.edgeWatch = watch;
-      this._prevCands = result.puckCandidates.map((c) => [c.cx, c.cy]);
+      this._prevCandsOld = this._prevCands; this._prevCands = result.puckCandidates.map((c) => [c.cx, c.cy]);
+    }
+    // G2S: 추적 중에는 예측에서 먼, 지난 프레임에도 그 자리에 있던 후보(가만히 있는 같은 색 물체)로 한 번에 건너뛰지 않는다. 이번 프레임은 못 찾음으로
+    if (G2_ON && best && last && last.missed <= G2_HOLD && !switched) {
+      const lim = G2K * rP + 1.5 * Math.hypot(last.vx, last.vy) * (1 + last.missed);
+      const still = (this._prevCandsOld || []).some((q) => Math.hypot(q[0] - best.cx, q[1] - best.cy) < 0.5 * rP);
+      if (still && Math.hypot(best.cx - predX, best.cy - predY) > lim) { best = null; bestScore = 0; }
     }
     // 퍽이 같은 색 큰 덩어리에 붙어 사라졌으면(못 찾았거나, 찾은 게 예측 자리에서 먼 다른 물체면) 그 덩어리 안에서 퍽 모양 부분만 떼어 낸다.
     // 붙은 채로 너무 오래(1.5초) 이것만으로 이어지면 그만둔다 (퍽을 집어 갔는데 스케이트 앞코를 퍽으로 계속 잡는 일 방지)
+    if (OBST_ON && best && bestScore >= 0.18 && this.obst.length) this.obst = this.obst.filter((q) => q.fixed || Math.hypot(q.x - best.cx, q.y - best.cy) > 1.5 * rP); // 고른 퍽 자리는 잊는다 (장애물로 굳은 것은 남긴다)
     let split = false;
     if (!switched && bigNear && calibrated && this.splitRun < SPLIT_MAX_FRAMES && (!best || bestScore < 0.18 || Math.hypot(best.cx - predX, best.cy - predY) > sigma * 0.8)) {
       const spH = this._splitFromBlob((predX - lift.ax) * roi.sx, (predY - lift.ay) * roi.sy, last.area * hiArea, W, H, this.flat);
@@ -706,10 +808,14 @@ export class Vision {
       if (stub) { best.cx = best.dcx; best.cy = best.dcy; }
       result.puck = { x: best.cx, y: best.cy, area: best.area, w: best.maxx - best.minx + 1, h: best.maxy - best.miny + 1, score: bestScore, split, stub,
         elong: shape ? shape.elong : 1, edgeThin: !!best.edgeThin, hosel: !!best.hosel, switched, doubtful: split || best.area < minA || thin || !!best.edgeThin || !!best.hosel };
+      // S2: 애매한 조각이 바탕과 거의 같으면 이번 프레임은 못 찾음으로
+      const s2c = S2_ON && calibrated && this.bgY && result.puck.doubtful ? this._bgChange(best.cx, best.cy, rP, lift, roi) : 1;
+      if (s2c < S2_T) { result.puck = null; if (last) { last.missed++; last.vx *= 0.8; last.vy *= 0.8; if (last.missed > 15) this.lastPuck = null; } } else {
       // 가려져 작아진 조각·떼어 낸 부분·토막이 붙은 덩어리는 퍽 크기 기억을 바꾸지 않는다 (다시 다 보일 때 '크기가 다르다'고 거부하지 않게)
-      const partial = best.area < minA || split || stub;
+      const tpFix = this.tpBack > 0; // TP: 되살린 픽셀이 있는 프레임은 퍽 크기와 모양을 배우지 않는다
+      const partial = best.area < minA || split || stub || tpFix;
       // 온전히, 거의 멈춰 보인 퍽이면 납작한 정도를 배운다 (번진 퍽·애매한 조각·크기가 다른 덩어리는 빼고)
-      if (calibrated && !result.puck.doubtful && !stub && best.area > expArea * 0.6 && best.area < expArea * 1.7 && (!last || Math.hypot(last.vx, last.vy) < 0.008 * PW)) {
+      if (calibrated && !tpFix && !result.puck.doubtful && !stub && best.area > expArea * 0.6 && best.area < expArea * 1.7 && (!last || Math.hypot(last.vx, last.vy) < 0.008 * PW)) {
         const f = Math.max(FLAT_MIN, Math.min(1, result.puck.h / Math.max(1, result.puck.w)));
         this.flat += (f - this.flat) * FLAT_EMA;
       }
@@ -718,6 +824,7 @@ export class Vision {
         this.lastPuck = { x: best.cx, y: best.cy, area: partial ? last.area : last.area + (best.area - last.area) * 0.3, vx: last.vx + (vx - last.vx) * 0.6, vy: last.vy + (vy - last.vy) * 0.6, missed: 0 };
       } else {
         this.lastPuck = { x: best.cx, y: best.cy, area: partial && last ? last.area : best.area, vx: 0, vy: 0, missed: 0 };
+      }
       }
     } else if (last) {
       last.missed++;
@@ -741,10 +848,43 @@ export class Vision {
       result.mix = { both: +(both / Math.max(1, pm.area * hiArea)).toFixed(2), floor: scanned ? +(other / scanned).toFixed(3) : 0, decoys };
     }
 
+    if (S2_ON && calibrated) { this.s2N = (this.s2N || 0) + 1; if (!this.bgY || this.s2N % S2_EVERY === 0) this._bgUpdate(roi, lift, rP); }
     if (settings.debug) this._buildDebug(sm);
     else this.debugImage = null;
     return result;
   }
+
+  /** S2: 바탕 밝기(천천히 따라가는 평균). 따라가는 퍽 둘레 2.5R 은 배우지 않고, 시작 자리는 퍽이 떠난 뒤 처음 드러난 바닥으로 채운다 */
+  _bgUpdate(roi, lift, rP) {
+    const { W, H, data: d } = roi, n = W * H;
+    if (!this.bgY || this.bgY.length !== n || this.bgW !== W) { this.bgY = new Float32Array(n); this.bgUnk = new Uint8Array(n); this.bgW = W; for (let i = 0; i < n; i++) { const p = i * 4; this.bgY[i] = (2 * d[p] + 5 * d[p + 1] + d[p + 2]) / 8; } }
+    const lp = this.lastPuck, R = 2.5 * rP * roi.sx;
+    const hx = lp ? (lp.x - lift.ax) * roi.sx : -1e9, hy = lp ? (lp.y - lift.ay) * roi.sy : -1e9;
+    if (this.s2Seed) { const sx = (this.s2Seed.x - lift.ax) * roi.sx, sy = (this.s2Seed.y - lift.ay) * roi.sy; for (let y = Math.max(0, Math.floor(sy - R)); y <= Math.min(H - 1, Math.ceil(sy + R)); y++) for (let x = Math.max(0, Math.floor(sx - R)); x <= Math.min(W - 1, Math.ceil(sx + R)); x++) if (Math.hypot(x - sx, y - sy) <= R) this.bgUnk[y * W + x] = 1; this.s2Seed = null; }
+    const y0 = Math.floor(hy - R), y1 = Math.ceil(hy + R), x0 = Math.floor(hx - R), x1 = Math.ceil(hx + R), a = 1 - Math.pow(1 - S2_A, S2_EVERY), bg = this.bgY, un = this.bgUnk;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (y >= y0 && y <= y1 && x >= x0 && x <= x1 && (x - hx) * (x - hx) + (y - hy) * (y - hy) <= R * R) continue;
+      const i = y * W + x, p = i * 4, v = (2 * d[p] + 5 * d[p + 1] + d[p + 2]) / 8;
+      if (un[i]) { bg[i] = v; un[i] = 0; } else bg[i] += (v - bg[i]) * a;
+    }
+  }
+
+  /** S2: (cx,cy) 둘레 퍽 반지름 원 안에서 바탕과 밝기가 S2_D 넘게 다른 픽셀 비율. 바탕을 모르는 자리는 달라진 것으로 센다. 전체 밝기 변화는 빼고 잰다 */
+  _bgChange(cx, cy, rP, lift, roi) {
+    const { W, H, data: d } = roi, hx = (cx - lift.ax) * roi.sx, hy = (cy - lift.ay) * roi.sy, R = Math.max(1.5, rP * roi.sx);
+    let n = 0, ch = 0, ring = 0, rn = 0;
+    for (let y = Math.max(0, Math.floor(hy - 3 * R)); y <= Math.min(H - 1, Math.ceil(hy + 3 * R)); y++) for (let x = Math.max(0, Math.floor(hx - 3 * R)); x <= Math.min(W - 1, Math.ceil(hx + 3 * R)); x++) {
+      const r = Math.hypot(x - hx, y - hy), i = y * W + x, p = i * 4; if (r > 3 * R || this.bgUnk[i]) continue;
+      if (r >= 2 * R) { ring += (2 * d[p] + 5 * d[p + 1] + d[p + 2]) / 8 - this.bgY[i]; rn++; }
+    }
+    const off = rn ? ring / rn : 0;
+    for (let y = Math.max(0, Math.floor(hy - R)); y <= Math.min(H - 1, Math.ceil(hy + R)); y++) for (let x = Math.max(0, Math.floor(hx - R)); x <= Math.min(W - 1, Math.ceil(hx + R)); x++) {
+      if (Math.hypot(x - hx, y - hy) > R) continue; const i = y * W + x, p = i * 4; n++;
+      if (this.bgUnk[i] || Math.abs((2 * d[p] + 5 * d[p + 1] + d[p + 2]) / 8 - off - this.bgY[i]) > S2_D) ch++;
+    }
+    return n ? ch / n : 1;
+  }
+
 
   /** 흰 바닥 마스크 + 행/열 히스토그램 (화면 전체, 처리 해상도). '흰 바닥 자동' 모드에서만 */
   _whitePass(d, settings) {
@@ -1503,6 +1643,9 @@ export class Vision {
   /** 보정 터치 위치를 추적 시작점으로 사용 (같은 색의 다른 물체에 처음부터 붙는 것을 방지) */
   seedPuck(px, py, area) {
     this.lastPuck = { x: px, y: py, area: Math.max(3, area), vx: 0, vy: 0, missed: 0 };
+    this.h3Seed = { x: px, y: py, on: true, near: true }; this.h3Hist = []; this.h3Moving = false; this.h2Map = []; this.h2Lost = 0;
+    this.obst = []; this.decoys = []; this.edgeWatch = []; this.still = null; this.alt = null; // 다시 맞춤: 지난 자리 기억은 버린다
+    this.s2Seed = { x: px, y: py }; // S2: 시작 자리는 바탕을 모르는 곳으로
   }
 
   /** 색이 바닥(흰색)과 구분되는지 */

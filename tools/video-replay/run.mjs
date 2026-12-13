@@ -104,6 +104,9 @@ if (cmd === 'plan') {
 }
 
 /** 한 클립을 앱의 메인 루프와 같은 순서로: process -> 바닥 좌표 -> 블레이드로 잇기 -> 추적기 */
+// 받은 영상 머리의 읽은 영역 (v.roi 는 3/3 시험이 남긴 정지 화면 영역일 수 있어 시작 자리 좌표 바꾸기에 쓰면 안 된다)
+const headRo = (h) => ({ x0: h.roi.x0, y0: h.roi.y0, sx: h.W / (h.roi.x1 - h.roi.x0), sy: h.H / (h.roi.y1 - h.roi.y0) });
+
 export function runClip(name, { keep = null } = {}) {
   const clip = CLIPS[name], reg = JSON.parse(fs.readFileSync(DIR + 'clips/' + name + '.reg.json', 'utf8'));
   const pack = readPack(DIR + 'clips/' + name + '.pack'), head = pack.head;
@@ -133,12 +136,16 @@ export function runClip(name, { keep = null } = {}) {
     note.push(`test: seen ${seen}/${TESTN}, need ${need0}->${need1}, tol ${t0}->${tr.tol} (${tr.status})`);
     v.lastPuck = null; if (v.resetTracking) v.resetTracking();
   }
-  const tracker = new Tracker(), bridge = new StickBridge(); let seeded = false;
+  let tracker = new Tracker(); const bridge = new StickBridge(); let seeded = false;
+  // seedLabel: 손 정답의 첫 '보임' 프레임에서 시작 (앱에서 등록한 퍽을 이미 따라가고 있는 상태). 그 전 프레임은 채점에서 뺀다 (row.pre)
+  let seedL = null, seedNow = null;
+  if (clip.seedLabel) { const lf = DIR + 'labels/' + name + '.json'; if (fs.existsSync(lf)) { const L = JSON.parse(fs.readFileSync(lf, 'utf8')); const k0 = Object.keys(L.frames).map(Number).sort((a, b) => a - b).find((q) => L.frames[q].s === 'v'); if (k0 !== undefined) seedL = { k: k0, ...L.frames[k0] }; } }
   for (let k = 0; k < N; k++) {
     const img = pack.frame(k), now = head.frames[k].t * 1000;
     const rec = { ...head.roi, W: head.W, H: head.H, data: img.data };
     // 앱에서는 가운데 원에 둔 퍽으로 시작한다: 같은 퍽이 여러 개인 구간(clip.seed)은 기준이 처음 뚜렷이 본 자리에서 시작시킨다
-    if (clip.seed && ref && !seeded && v.roi && ref.path[k] && ref.path[k].r >= 0.7) { const ro = v.roi, p = ref.path[k]; v.seedPuck(p.x / ro.sx + ro.x0 - 0.5, p.y / ro.sy + ro.y0 - 0.5, settings.puckModel.area); seeded = k; note.push('seed@' + k); }
+    if (clip.seed && ref && !seeded && v.roi && ref.path[k] && (clip.seedK !== undefined ? k === clip.seedK : ref.path[k].r >= 0.7)) { const ro = headRo(head), p = ref.path[k]; v.seedPuck(p.x / ro.sx + ro.x0 - 0.5, p.y / ro.sy + ro.y0 - 0.5, settings.puckModel.area); seeded = k; note.push('seed@' + k); }
+    if (seedL && !seeded && v.roi && k === seedL.k) { const ro = headRo(head), sx = (seedL.x + 0.5) / ro.sx + ro.x0 - 0.5, sy = (seedL.y + 0.5) / ro.sy + ro.y0 - 0.5; v.seedPuck(sx, sy, settings.puckModel.area); seeded = k; seedNow = [sx, sy]; note.push('seed@' + k + ' (label)'); }
     const r = v.processRoi(rec, settings), m = r.floor.mapping;
     const toUV = (o) => { if (!m || !o) return null; const [u, w] = m.toUV(o.x, o.y); return u > -0.05 && u < 1.05 && w > -0.05 && w < 1.05 ? { u: clamp(u, 0, 1), v: clamp(w, 0, 1) } : null; };
     let meas;
@@ -147,15 +154,19 @@ export function runClip(name, { keep = null } = {}) {
       meas = bridge.step(pu, toUV(r.stick), now);
       if (meas?.bridged && m) { const [bx, by] = m.toPx(meas.u, meas.v); v.holdPuckAt(bx, by); }
     } else { meas = toUV(r.puck); if (meas && r.puck.doubtful) meas.doubtful = true; }
+    if (meas && r.puck && r.puck.switched) meas.switched = true; // 앱(main.js)과 같게
+    // 시작 자리를 알려 준 프레임: 앱에서 등록한 퍽으로 추적이 새로 시작하듯 추적기도 새로 시작한다
+    if (seedNow) { tracker = new Tracker(); const sm = toUV({ x: seedNow[0], y: seedNow[1] }); if (sm) meas = sm; seedNow = null; }
     const jumps0 = tracker.jumps;
     tracker.update(meas, now);
     const tp = tracker.pos && m ? m.toPx(tracker.pos.x, tracker.pos.y) : null;
-    const row = { k, t: head.frames[k].t, puck: r.puck ? { x: +r.puck.x.toFixed(2), y: +r.puck.y.toFixed(2), area: +r.puck.area.toFixed(1), score: +r.puck.score.toFixed(2), doubtful: r.puck.doubtful, split: r.puck.split, elong: +r.puck.elong.toFixed(2), hosel: r.puck.hosel, edgeThin: r.puck.edgeThin } : null,
+    const row = { k, t: head.frames[k].t, puck: r.puck ? { x: +r.puck.x.toFixed(2), y: +r.puck.y.toFixed(2), area: +r.puck.area.toFixed(1), score: +r.puck.score.toFixed(2), doubtful: r.puck.doubtful, split: r.puck.split, switched: !!r.puck.switched, elong: +r.puck.elong.toFixed(2), hosel: r.puck.hosel, edgeThin: r.puck.edgeThin } : null,
       stick: r.stick ? { x: +r.stick.x.toFixed(1), y: +r.stick.y.toFixed(1), area: +r.stick.area.toFixed(0), bbox: r.stick.bbox.map((n) => +n.toFixed(1)) } : null,
       nc: r.puckCandidates.length, cands: r.puckCandidates.map((c) => [+c.cx.toFixed(1), +c.cy.toFixed(1), +c.area.toFixed(0), +(c.score || 0).toFixed(2), (c.part ? "p" : "") + (c.edge ? "e" : "") + (c.decoy ? "d" : "") + (c.ct ? "c" + c.ct : "")]),
       thin: v.thinRemoved, meas: meas ? { u: +meas.u.toFixed(3), v: +meas.v.toFixed(3), b: !!meas.bridged, d: !!meas.doubtful } : null,
       state: tracker.state, conf: tracker.confident, est: tracker.estimate, jump: tracker.jumps > jumps0, tp: tp ? [+tp[0].toFixed(2), +tp[1].toFixed(2)] : null, uv: tracker.pos ? [+tracker.pos.x.toFixed(3), +tracker.pos.y.toFixed(3)] : null, speed: +tracker.speed.toFixed(2), mix: r.mix };
     if (ref) { const p = ref.path[k]; row.ref = p ? [p.x, p.y, p.r] : null; if (p && tp) { const ro = v.roi; row.err = +(Math.hypot((tp[0] + 0.5 - ro.x0) * ro.sx - 0.5 - p.x, (tp[1] + 0.5 - ro.y0) * ro.sy - 0.5 - p.y) / ref.rP).toFixed(2); } }
+    if ((clip.seedLabel && seedL) || (clip.seed && clip.seedK !== undefined)) row.pre = seeded === false;
     rows.push(row);
     if (keep && keep(k)) { row.view = renderFrame(v, img, head, reg, settings, row, r); if (flag('crop')) row.view = zoomPair(img, row.view, row); }
   }

@@ -91,7 +91,8 @@
   "stick": null,
   "env": "지하실 A, 같은 퍽 3개(장애물 2개)",
   "drill": "Vertical Figure 8s",
-  "seed": true
+  "seed": true,
+  "seedK": 20
  },
  "qd": {
   "id": "JyB-C-W_yPM",

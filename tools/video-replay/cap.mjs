@@ -5,8 +5,9 @@
 const fs = await import('node:fs/promises');
 const { writePack, DIR } = await import(new URL('./lib.mjs', import.meta.url).href);
 const jobs = JSON.parse(await fs.readFile(DIR + 'jobs.json', 'utf8'));
-const task = await taskSpace(1);
-const page = task.page('p1');
+// 작업 공간 번호와 탭 이름은 환경 변수로 (EGO_SPACE, EGO_PAGE)
+const task = await taskSpace(Number(process.env.EGO_SPACE || 1));
+const page = task.page(process.env.EGO_PAGE || 'p1');
 let curId = null, info = null;
 
 async function open(id) {

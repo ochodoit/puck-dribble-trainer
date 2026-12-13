@@ -2459,6 +2459,7 @@ function loop(raw) {
       meas = toUV(result.puck);
       if (meas && result.puck.doubtful) meas.doubtful = true; // 애매한 조각: 자리로는 쓰되 '확실한 자리'(감점 판정)로는 세지 않는다
     }
+    if (meas && !meas.bridged && result.puck?.switched) meas.switched = true; // 갈아탄 프레임: 확실한 자리는 잠깐 미룬다 (tracker.js)
     tracker.update(meas, now);
     // 인식 기록(숫자)·운영자 녹화 — 카메라 프레임마다, 게임 중에만. 기록이 실패해도 게임은 그대로 (한 번만 알림)
     if (game.running) { try { recordFrame(now, video, result, meas); } catch (e) { if (!app.recErr) { app.recErr = true; console.warn('vision log', e); } } }

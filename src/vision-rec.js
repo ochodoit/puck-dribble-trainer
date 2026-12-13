@@ -27,7 +27,7 @@ export function releaseClip(clip) {
 export const REC_MAX_W = 360;     // 잘라 담는 판 사진의 최대 폭 (px)
 export const REC_KEY = 'puck-trainer.rec.v1';
 /** 장면 이유 -> 화면 글 */
-export const REC_REASONS = { jump: '퍽이 튐', lost: '퍽을 놓침', hit: '충돌', unsure: '넘긴 충돌', report: '이상했어요' };
+export const REC_REASONS = { full: '판 전체', jump: '퍽이 튐', lost: '퍽을 놓침', hit: '충돌', unsure: '넘긴 충돌', report: '이상했어요' };
 
 /**
  * 플레이어 녹화 (장면 보내기에 동의한 회원, 운영자 녹화가 꺼져 있을 때). 운영자 녹화보다 가볍게:
@@ -148,12 +148,18 @@ export class VisionRecorder {
     this.pending = { reasons: [reason], marks: [{ t, reason }], from: t - this.preMs, until: t + this.postMs };
   }
 
+  /**
+   * 운영자 녹화: 판 전체를 장면 하나로 (2026-12-13 운영자 요청: 인식 정답을 찍고 엔진끼리 견주려면 처음부터 끝까지 이어진 영상이 필요).
+   * 게임 첫 프레임(t)부터 flush(게임 끝)까지 담는다. 그 사이 이상한 순간은 trigger 가 이 장면에 표시(marks)로 더한다
+   */
+  startFull(t) { this.pending = { reasons: ['full'], marks: [], from: t, until: Infinity }; }
+
   /** 게임이 끝남: 담는 중인 장면을 지금까지로 마무리 */
   flush() { return this.pending ? this._finish() : null; }
 
   /** '인식이 이상했어요' (게임이 끝난 뒤): 담아 둔 마지막 10초(플레이어 녹화는 6초)를 장면으로. t 를 주지 않으면 마지막으로 담은 프레임 시각 */
   report(t) {
-    if (!this.ring.length) return null;
+    if (!this.ring.length || this.pending) return null; // 판 전체를 담는 중이면 (게임 중) 따로 만들지 않는다
     const at = t ?? this.ring[this.ring.length - 1].t;
     this.trigger('report', at);
     this.pending.until = at;

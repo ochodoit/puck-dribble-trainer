@@ -595,8 +595,8 @@ export const EN = {
   '인식 기록과 녹화': 'Recognition log and recording',
   '카메라로 한 판을 하면 퍽 인식 상태를 숫자로 남깁니다(영상은 없음). 이 기기의 최근 30판은 아래 표에, 모든 사용자의 숫자는 Google 애널리틱스의 vision_quality 이벤트로 모입니다.':
     "Each camera game leaves numbers about how well the puck was recognized (no video). The last 30 games on this device are in the table below; everyone's numbers go to Google Analytics as the vision_quality event.",
-  "녹화를 켜면 게임 중 판 부분만 낮은 해상도로 이 기기 메모리에 담아 두고, 퍽이 튀거나 놓치거나 충돌하거나 결과 화면에서 '인식이 이상했어요'를 누르면 그 앞 10초와 뒤 2초를 장면으로 남깁니다. 운영자 녹화는 서버로 보내지 않습니다 (회원이 동의하고 직접 보낸 장면만 아래 '플레이어가 보낸 장면'에 모입니다). 저장 폴더를 고르면 장면이 생길 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome이나 Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.":
-    "With recording on, only the board area is kept in this device's memory at low resolution during games. When the puck jumps, is lost or hits something, or 'Recognition felt off' is pressed on the result screen, the 10 seconds before and 2 seconds after are kept as a clip. Operator recordings are never sent to a server (only clips that members agreed to and sent themselves arrive, under 'Clips sent by players' below). Pick a save folder and each clip file is saved straight into it as it is made (Chrome or Edge on a computer); otherwise download clips one by one below. Open clip files in the clip viewer to step through frames.",
+  "녹화를 켜면 게임마다 판 부분만 낮은 해상도로 처음부터 끝까지 이 기기 메모리에 담고, 판이 끝나면 장면 파일 하나로 남깁니다. 퍽이 튀거나 놓치거나 충돌한 순간은 그 파일 안에 표시되고, 결과 화면에서 '인식이 이상했어요'를 누르면 마지막 10초를 따로 남깁니다. 운영자 녹화는 서버로 보내지 않습니다 (회원이 동의하고 직접 보낸 장면만 아래 '플레이어가 보낸 장면'에 모입니다). 저장 폴더를 고르면 판이 끝날 때마다 그 폴더에 장면 파일을 바로 저장하고(컴퓨터의 Chrome이나 Edge), 고르지 않으면 아래에서 하나씩 내려받습니다. 1분 판 하나가 수십 MB라 저장 폴더를 고르는 것을 권합니다. 장면 파일은 장면 보기 도구에서 프레임마다 봅니다.":
+    "With recording on, every game keeps only the board area at low resolution in this device's memory from start to finish, and saves it as one clip file when the game ends. Moments when the puck jumps, is lost or hits something are marked inside that file, and pressing 'Recognition felt off' on the result screen also keeps the last 10 seconds as a separate clip. Operator recordings are never sent to a server (only clips that members agreed to and sent themselves arrive, under 'Clips sent by players' below). Pick a save folder and each clip file is saved straight into it when the game ends (Chrome or Edge on a computer); otherwise download clips one by one below. A one-minute game is tens of MB, so picking a save folder is recommended. Open clip files in the clip viewer to step through frames.",
   '게임 중 인식 녹화 (이 기기에만)': 'Record recognition during games (this device only)',
   // 녹화 장면을 고른 폴더에 바로 저장 (clip-save.js)
   '저장 폴더 고르기': 'Pick save folder',
@@ -641,6 +641,7 @@ export const EN = {
   '놓침': 'Lost',
   '튐': 'Jumps',
   '충돌 / 넘김': 'Hits / skipped',
+  '판 전체': 'Whole game',
   '퍽이 튐': 'Puck jumped',
   '퍽을 놓침': 'Puck lost',
   '넘긴 충돌': 'Skipped hit',

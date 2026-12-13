@@ -865,6 +865,7 @@ function captureBoard(video, result, maxW = REC_MAX_W, quality = 0.6, mask = fal
 function recordFrame(now, video, result, meas) {
   visionLog.frame(tracker, meas, vision);
   if (!recOn()) { recordPlayerFrame(now, video, result, meas); return; }
+  if (!app.recFull) { app.recFull = true; rec.startFull(now); } // 운영자 녹화는 판 처음부터 끝까지 장면 하나로 (이상한 순간은 그 안에 표시)
   const hits = penaltyCount(), unsure = unsureCount();
   rec.push({ t: now, ...captureBoard(video, result), r: frameSummary(result, meas, tracker, { score: game.score, hits, unsure }) });
   const w = app.recWatch;
@@ -890,7 +891,7 @@ function recordPlayerFrame(now, video, result, meas) {
 
 /** 새 게임: 인식 기록·녹화를 비우고, 녹화 장면 파일에 담을 인식 설정을 적어 둔다 */
 function startVisionLog() {
-  visionLog.reset(); rec.reset(); app.recWatch = null; app.lastQuality = null;
+  visionLog.reset(); rec.reset(); app.recWatch = null; app.lastQuality = null; app.recFull = false;
   rec.meta = {
     app: 'puck-trainer', mode: game.mode.id, rankKey: rankKey(game.mode.id, game.playSeconds, settings.invisible, settings.difficulty),
     src: { PW: vision.PW, PH: vision.PH },

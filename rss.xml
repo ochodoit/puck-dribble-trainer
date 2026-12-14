@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/rss.xml" rel="self" type="application/rss+xml" />
     <description>퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 11 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴</title>
       <link>https://puck-trainer.com/columns/stickhandling-practice-at-home/</link>
@@ -48,6 +48,13 @@
       <guid isPermaLink="true">https://puck-trainer.com/columns/youth-ice-hockey-cost/</guid>
       <description>어린이 아이스하키 비용을 항목별로 정리했습니다. 체험수업, 캠프, 스케이트 강습의 공개 가격, 월회비와 장비값을 비교하는 법, 취미반과 엘리트반 차이, 비용 줄이는 법까지.</description>
       <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>아이스하키 장비 처음 살 때: 목록과 사이즈, 새것과 중고, 연습용 퍽</title>
+      <link>https://puck-trainer.com/columns/ice-hockey-equipment-guide/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/columns/ice-hockey-equipment-guide/</guid>
+      <description>아이스하키 장비를 처음 살 때 필요한 12가지 목록과 부위별 사이즈 맞추는 법, 크게 사면 안 되는 이유, 새것과 중고 고르기, 대여, 연습용 퍽과 공까지 정리했습니다.</description>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat</title>
@@ -118,6 +125,13 @@
       <guid isPermaLink="true">https://puck-trainer.com/en/columns/dryland-hockey-training/</guid>
       <description>Dryland hockey training: what a session includes, how it changes with age, in-season vs off-season, and a sample week based on USA Hockey and Hockey Canada.</description>
       <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How to Size a Hockey Stick: Length, Size Chart and Flex</title>
+      <link>https://puck-trainer.com/en/columns/hockey-stick-size-chart/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/en/columns/hockey-stick-size-chart/</guid>
+      <description>How long should a hockey stick be? Measure in shoes or skates, use the size chart by age, height and weight, pick a flex, and know what cutting does.</description>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>自宅でできるアイスホッケーのハンドリング練習メニュー</title>

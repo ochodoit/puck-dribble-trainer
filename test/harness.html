@@ -9,10 +9,14 @@
   import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, darkCut, stickSizeUnknown, stickArea } from '../src/vision.js';
   import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX, NOISE_HIGH } from '../src/autotune.js';
   import { sepCheck, SEP_ORDER, SHAFT_CUT_MIN, liveSep, liveWindow, liveFlags, LIVE_BOTH, LIVE_FLOOR } from '../src/sep-check.js';
+  import { regSizeWindow, regSizePush, regSizeVerdict, REG_SIZE_SECONDS, REG_SIZE_MIN_FRAMES } from '../src/reg-size.js';
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
   import { placementCheck } from '../src/placement.js';
   import { Game } from '../src/game.js';
+  import { COURSE_MODES, findMode, modeKind, tempoPeriod, gauntletCones, figure8VWaypoints, SHAPES, MODES as MODES_LIST } from '../src/game.js';
+  import { COURSES, COURSE_CELLS, courseSeconds, hexMini } from '../src/course.js';
+  import { ABILITIES } from '../src/ability.js';
   import { sanitizeSettings, DEFAULT_SETTINGS } from '../src/storage.js';
   import { CameraRateAuto } from '../src/camera.js';
   import { linkStep, linkSample, newLinkState, LINK_LEVELS } from '../src/remote-cam.js';
@@ -1961,6 +1965,65 @@
         && lv.both.key === 'clash' && lv.both.fix === 'restick' && lv.floor.key === 'floor' && lv.floor.fix === 'tune' && lv.decoy.key === 'decoy' && lv.decoy.fix === 'tune'
         && lv.lost.grade === 'wait' && lv.nostick.key === 'nostick' && lv.noModel.key === 'goodNoStick' && flags === (P | S | BOTH | FL | DC) && liveFlags(null, false) === 0,
         Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, v.key])));
+    }
+    // RS) 등록 크기 검사 (src/reg-size.js): 3/3 에서 움직이는 퍽 3초의 크기 가운데값이 등록과 2배 넘게 다르면 다시 등록
+    {
+      // 30fps 로 n 장: 매 장 0.01 씩 옮기며(움직임) 넓이 area. still 이면 제자리
+      const feed = (area, n, { still = false, regArea = 50, gap = 33 } = {}) => { const w = regSizeWindow(); let v = null, at = 0; for (let i = 0; i < n && !v; i++) { at += gap; v = regSizePush(w, { at, pos: { x: still ? 0.5 : 0.2 + (i % 40) * 0.01, y: 0.5 }, area, regArea }); } return { w, v }; };
+      const ok = feed(60, 200), big = feed(130, 200), small = feed(20, 200), still = feed(130, 200, { still: true }), short = feed(130, 60);
+      check('RS1 moving puck about the registered size = ok; over 2x = big; under half = small (median of 3 s of motion)',
+        ok.v?.status === 'ok' && big.v?.status === 'big' && small.v?.status === 'small' && big.v.ratio === 2.6 && big.w.moveT >= REG_SIZE_SECONDS && big.v.frames >= REG_SIZE_MIN_FRAMES,
+        { ok: ok.v, big: big.v, small: small.v });
+      // 한두 장 붙은 덩어리(날에 닿음)는 가운데값이라 무시, 멈춘 퍽과 못 잡은 영상, 3초가 안 된 것은 판정하지 않음, 판정은 한 번만
+      const w = regSizeWindow(); let v = null, at = 0;
+      for (let i = 0; i < 150 && !v; i++) { at += 33; v = regSizePush(w, { at, pos: i % 10 === 9 ? null : { x: 0.2 + (i % 40) * 0.01, y: 0.5 }, area: i % 7 === 0 ? 400 : 55, regArea: 50 }); }
+      const again = regSizePush(w, { at: at + 33, pos: { x: 0.9, y: 0.5 }, area: 400, regArea: 50 });
+      check('RS2 blips ignored by the median; a still puck, lost frames and under 3 s are not judged; judged once',
+        v?.status === 'ok' && still.v === null && still.w.ratios.length === 0 && short.v === null && regSizeVerdict(short.w).status === 'wait' && again === null,
+        { v, still: still.w.ratios.length, short: regSizeVerdict(short.w) });
+    }
+    // CO) 코스 시안 (2026-12-14): 능력치마다 코스 하나, 게임 2~3개, 모든 게임이 있고, 한 코스 3분 안팎
+    {
+      const stagesOf = (id) => findMode(id)?.stages || 1;
+      const abil = new Set(ABILITIES.map((a) => a.id));
+      const okDefs = COURSES.length === 6 && COURSES.every((c) => abil.has(c.id) && c.steps.length >= 2 && c.steps.length <= 3 && c.steps.every((s) => !!findMode(s.mode) && s.sec > 0));
+      const secs = COURSES.map((c) => courseSeconds(c, stagesOf));
+      const distinct = COURSES.every((c) => new Set(c.steps.map((s) => s.mode)).size === c.steps.length);
+      check('CO1 코스 6개, 능력치마다 하나, 게임 2~3개(서로 다름), 한 코스 2.5~3.5분', okDefs && distinct && secs.every((s) => s >= 150 && s <= 210), JSON.stringify(secs));
+      const cells = new Set(COURSE_CELLS);
+      check('CO2 게임 고르기 칸: 코스 6개 + 자유 연습 + 가운데 + 커뮤니티 (9칸, 가운데는 퍽 대기)', COURSE_CELLS.length === 9 && COURSE_CELLS[4] === 'wait' && COURSES.every((c) => cells.has(c.id)) && cells.has('free') && cells.has('community'));
+      const kindsOk = COURSE_MODES.every((m) => ['wide', 'reaction', 'figure8', 'obstacle'].includes(modeKind(m.id)) && m.course) && modeKind('quick') === 'quick';
+      check('CO3 코스 전용 게임은 기존 엔진의 변형 (일반 게임 목록에는 없음)', kindsOk && COURSE_MODES.every((m) => !MODES_LIST.some((x) => x.id === m.id)));
+      check('CO4 박자 드리블: 1초에서 8박마다 빨라지고 0.5초 아래로는 안 감', tempoPeriod(0) === 1 && tempoPeriod(8) < tempoPeriod(7) && tempoPeriod(999) === 0.5);
+      const gc = gauntletCones(0.6, 6, { x: 0.5, y: 0.3 });
+      const gap = gc.every((a, i) => gc.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) >= 0.16));
+      check('CO5 장애물 숲 콘: 6개, 서로 떨어짐, 문(위아래 끝)과 내 퍽 자리 피함', gc.length === 6 && gap && gc.every((c) => c.y >= 0.198 - 1e-9 && c.y <= 0.402 + 1e-9 && Math.hypot(c.x - 0.5, c.y - 0.3) >= 0.14), JSON.stringify(gc.map((c) => [c.x.toFixed(2), c.y.toFixed(2)])));
+      const v = figure8VWaypoints(0.6);
+      check('CO6 세로 8자: 점이 평면 안, 콘(가운데 세로줄)을 위아래로 감음', v.every((p) => p.x > 0.1 && p.x < 0.9 && p.y > 0 && p.y < 0.6) && v.some((p) => p.y < 0.15) && v.some((p) => p.y > 0.45));
+      check('CO7 육각형: 기록 없음 = 빈 육각형, 기록 있음 = 내 육각형과 약한 능력 빨간 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
+      // 가짜 퍽으로 한 판씩: 점수가 오르고, 흔들리는 자리(confident=false)는 감점하지 않는다
+      const sim = (id, jitter) => {
+        const g = new Game(null); g.plane = { A: 0.6, flip: false }; g.setMode(id); g.playSeconds = 20;
+        const A = 0.6, pk = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', confident: true, touches: 0 };
+        g.start(pk, {}); let now = 1000; const dt = 1 / 30;
+        for (let f = 0; f < 30 * 20 * (g.mode.stages || 1) + 400 && g.running; f++) {
+          now += dt * 1000; const me = { x: pk.pos.x, y: pk.pos.y * A }; let tg = null; const k = g.kind;
+          if (k === 'wide') { const z = g.zones.find((q) => q.hold) || g.zones.find((q) => q.active && !q.done); tg = z ? { x: z.hold ? z.x : z.x + (z.edge === 'L' ? -0.02 : z.edge === 'R' ? 0.02 : 0), y: z.y } : me; }
+          else if (k === 'figure8') tg = g.f8Hold ? g.center : g.waypoints[g.wpIndex];
+          else if (k === 'reaction') tg = jitter ? (g.targets.find((q) => q.decoy) || g.targets[0]) : (g.targets.find((q) => q.home) || g.targets.find((q) => !q.decoy));
+          else if (k === 'obstacle') tg = g.targets.slice().sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+          if (tg) { const dx = tg.x - me.x, dy = tg.y - me.y, d = Math.hypot(dx, dy), s = Math.min(d, 1.2 * dt); if (d > 1e-6) { me.x += dx / d * s; me.y += dy / d * s; } }
+          pk.pos = { x: me.x, y: me.y / A }; pk.confident = !jitter;
+          g.update(dt, pk, now);
+        }
+        if (g.running) g.stop('time');
+        return g;
+      };
+      const runs = COURSE_MODES.map((m) => [m.id, sim(m.id, false)]);
+      check('CO8 코스 전용 게임 10개 모두 가짜 퍽으로 점수가 오름', runs.every(([, g]) => g.score > 0), runs.map(([id, g]) => id + ':' + g.score).join(' '));
+      const ch = sim('choice', true), sh = sim('shape', false);
+      check('CO9 진짜 타겟: 흔들리는 자리(confident 아님)로 회색에 닿으면 감점 안 함', ch.stats.wrong === 0, JSON.stringify({ wrong: ch.stats.wrong }));
+      check('CO10 모양 따라가기: 한 바퀴마다 다음 모양 (삼각형 다음 V자)', sh.stats.shapes >= 2 && SHAPES.length === 4, JSON.stringify(sh.stats));
     }
     // SH) 스틱은 테이프만, 퍽은 퍽만 읽는다: 퍽과 같은 색(검정) 샤프트, 스틱·날의 그림자, 사람 그림자는 퍽으로 칠하지 않고(미리보기 빨강·추적),
     //     샤프트에 섞인 테이프 색 점은 스틱으로 칠하지 않는다(초록). 고치기 전: 샤프트 전체와 그림자 줄·날 그림자가 빨강, 테이프 색 점이 초록

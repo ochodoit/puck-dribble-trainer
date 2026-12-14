@@ -1472,6 +1472,14 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.tap('#setup-skip'); await page.waitForSelector('#test-bar:not(.hidden)');
   const t0 = await page.evaluate(() => ({ count: document.querySelector('#test-count').textContent, cls: document.querySelector('#app').classList.contains('setting-up'), hud: getComputedStyle(document.querySelector('#hud')).display, mode: !document.querySelector('#panel-mode').classList.contains('hidden') }));
   ok(backArea && t0.count === '0 / 4' && t0.cls && t0.hud === 'none' && !t0.mode, 'setup steps go back and forth; registered puck leads to the 3/3 test step (0 / 4, HUD hidden, no mode window yet)', JSON.stringify(t0));
+  // 등록 크기 검사 (src/reg-size.js): 3/3 에서 움직이는 퍽이 등록보다 2배 넘게 크게 3초 넘게 보이면 [퍽 다시] 진하게 + 안내 한 줄 (아래 '퍽 다시'로 새 3/3 이 되면 사라짐)
+  await page.evaluate(() => { const T = window.__puckTrainer, v = T.vision, t = T.tracker; let i = 0;
+    v.__proc = v.process; v.process = function (...a) { const r = v.__proc.apply(v, a); r.puck = { x: 100, y: 80, area: 4 * T.settings.puckModel.area, doubtful: false, split: false }; return r; };
+    t.__upd = Object.getPrototypeOf(t).update; t.update = function (meas, now) { i++; return t.__upd.call(t, { u: 0.3 + (i % 30) * 0.01, v: 0.5 }, now); }; });
+  await page.waitForFunction(() => window.__puckTrainer.app.regSize, null, { timeout: 15000 }).catch(() => {});
+  const rsUi = await page.evaluate(() => { const T = window.__puckTrainer; T.vision.process = T.vision.__proc; delete T.tracker.update;
+    return { v: T.app.regSize, fix: document.querySelector('#test-repuck').classList.contains('fix'), hint: document.querySelector('#test-hint').textContent }; });
+  ok(rsUi.v?.status === 'big' && rsUi.v.ratio === 4 && rsUi.fix && rsUi.hint === '퍽 크기가 등록과 달라요. 퍽 다시', 'test step: a moving puck over twice the registered size for 3 s highlights "redo puck" with a one-line reason', JSON.stringify(rsUi));
   // '퍽 다시' -> 2/3 퍽 등록, Esc -> 스틱 등록, Esc -> 3/3 다시. '스틱 다시' -> 스틱 등록만, Esc -> 3/3
   await page.tap('#test-repuck'); await page.waitForSelector('#setup-bar:not(.hidden)');
   const repuck = await page.evaluate(() => window.__puckTrainer.app.setup === 'puck' && window.__puckTrainer.app.calib.manual);

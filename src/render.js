@@ -10,7 +10,7 @@ export function dodgeField(W, H, topInset = 0) {
 }
 
 /** 평면 판(화면 전체) 대신 카메라 영상 위 실제 바닥(영역 안)에 원근대로 그리는 모드 — 배경(카메라)이 보이는 게임 */
-export const FLOOR_MODES = new Set(['wide', 'quick']);
+export const FLOOR_MODES = new Set(['wide', 'quick', 'shuttle', 'tempo', 'widths', 'n2w']); // 코스 전용 와이드 엔진 게임도 바닥 위에
 /**
  * 바닥 위 게임 중 내 퍽의 위아래 움직임을 영상 속 진짜 퍽과 반대로 하는 모드: 퀵 핸즈.
  * 화면(카메라 영상·영역)은 그대로 두고, 평면 경기장(판정 좌표)을 영역 안에 그대로 그린다 — 평면이 뒤집혀 있으면(plane.flip)
@@ -128,11 +128,11 @@ export class Renderer {
 
     // ---- 와이드 드리블·퀵 핸즈: 카메라 영상 위 실제 바닥(영역 안)에 원근대로 (와이드의 내 퍽 = 영상 속 진짜 퍽 자리) ----
     if (view === 'floor') {
-      const drawFloor = { wide: this._drawWide, quick: this._drawQuick }[game.mode.id];
+      const drawFloor = { wide: this._drawWide, quick: this._drawQuick }[game.kind];
       drawFloor.call(this, ctx, W, H, game, puck, now, uvToC);
     } else {
       // ---- 퍽 피하기·8자 드리블·자유 연습·반응 타겟은 평면 경기장에서 (위에서 내려다본 흰 판 = 영역 전체. 판정도 같은 평면 좌표) ----
-      const drawField = { obstacle: this._drawDodge, figure8: this._drawFigure8, free: this._drawCourse, reaction: this._drawReaction }[game.mode.id] || this._drawDodge;
+      const drawField = { obstacle: this._drawDodge, figure8: this._drawFigure8, free: this._drawCourse, reaction: this._drawReaction }[game.kind] || this._drawDodge;
       drawField.call(this, ctx, W, H, game, puck, now, { calib, idleHold });
     }
 
@@ -348,7 +348,8 @@ export class Renderer {
     const { f, A, hair, fs } = K;
     const yc = A / 2, bh = WIDE_BAND * A;
     // 훈련 번호: 바닥 영역 왼쪽 위 (위쪽 점수판에 가리지 않게). 화면 언어로 (영어 Drill, 일본어 ドリル)
-    if (this.drillLabel) text(ctx, `훈련 ${stage + 1}/${WIDE_DRILLS.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
+    const drills = game.drills || WIDE_DRILLS;
+    if (this.drillLabel && drills.length > 1) text(ctx, `훈련 ${stage + 1}/${drills.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
 
     // 구역만 그린다: 지금 가야 할 곳 = 진한 빨강(맥박), 그다음 = 옅은 빨강.
     // 훈련 시작 전 = 가운데 대기 동그라미(3초 동안 차오름). 게임 전에는 훈련 1의 시작 화면 미리보기
@@ -364,7 +365,9 @@ export class Renderer {
         continue;
       }
       K.rect(z); // 실제 바닥 위의 구역 (원근대로: 먼 쪽은 좁게)
-      if (z.active) {
+      if (z.active && z.done) { // 박자 드리블: 이번 박자에 이미 찍음 (다음 박자를 기다림)
+        ctx.fillStyle = rgba(C.ink, 0.12); ctx.fill(); ctx.lineWidth = hair * 2; ctx.strokeStyle = C.ink; ctx.stroke();
+      } else if (z.active) {
         ctx.fillStyle = rgba(C.red, 0.5 + 0.14 * pulse); ctx.fill();
         ctx.lineWidth = hair * 2; ctx.strokeStyle = C.red; ctx.stroke();
       } else {
@@ -374,7 +377,10 @@ export class Renderer {
     }
 
     this._drawMeFloor(ctx, game, puck, now, K);
-    if (!game.running) {
+    if (!game.running && game.mode.course) {
+      text(ctx, game.mode.desc, f.x + f.w / 2, f.y + f.h * 0.42, fs, { weight: 600, color: C.inkSoft, halo: true });
+      text(ctx, '퍽을 가운데에 3초 두면 시작', f.x + f.w / 2, f.y + f.h * 0.42 + fs * 1.9, fs * 0.85, { weight: 600, color: C.red, halo: true });
+    } else if (!game.running) {
       const min = Math.round(game.playSeconds / 60);
       text(ctx, `시작하면 훈련 3가지를 ${min}분씩 이어서 합니다`, f.x + f.w / 2, f.y + f.h * 0.42, fs, { weight: 600, color: C.inkSoft, halo: true });
       WIDE_DRILLS.forEach((d, i) => text(ctx, d.label, f.x + f.w / 2, f.y + f.h * 0.42 + fs * (1.9 + i * 1.45), fs * 0.85, { weight: 500, color: C.mute, halo: true }));
@@ -412,6 +418,11 @@ export class Renderer {
       ctx.restore();
     }
 
+    for (const t of game.targets || []) { // 코인 모으기의 노란 코인
+      if (!t.coin) continue;
+      const [cx, cy] = P(t.x, t.y);
+      ctx.beginPath(); ctx.arc(cx, cy, t.r * S, 0, Math.PI * 2); ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineWidth = hair; ctx.strokeStyle = C.ink; ctx.stroke();
+    }
     const me = this._drawMe(ctx, game, puck, now, K);
     if (!me) {
       text(ctx, '퍽이 인식되면 여기에 표시됩니다', f.x + f.w / 2, f.y + f.h / 2, fs * 0.9, { weight: 500, color: C.mute, halo: false });
@@ -420,7 +431,7 @@ export class Renderer {
       // 범례
       const y = f.y + f.h * 0.3, r = fs * 0.55;
       ctx.beginPath(); ctx.arc(f.x + f.w / 2 - fs * 5.2, y, r, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
-      text(ctx, '사방에서 오는 빨간 퍽 피하기', f.x + f.w / 2 - fs * 5.2 + r * 1.8, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
+      text(ctx, game.mode.id === 'collect' ? '빨간 퍽 피하며 노란 코인 모으기' : '사방에서 오는 빨간 퍽 피하기', f.x + f.w / 2 - fs * 5.2 + r * 1.8, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
     }
     this._fieldEffects(ctx, game, K, W, 0.055);
     ctx.restore();
@@ -502,6 +513,8 @@ export class Renderer {
     const pulse = 0.5 + 0.5 * Math.sin(now / 180);
     for (const t of game.targets) {
       const [cx, cy] = P(t.x, t.y), r = t.r * S;
+      if (t.home) { this._drawHoldCircle(ctx, [cx, cy], r, 0, hair, fs, true); continue; } // 신호 출발: 가운데 대기 원 (언제 신호가 올지 모르게 차오르지 않는다)
+      if (t.decoy) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = rgba(C.ink, 0.28); ctx.fill(); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.5); ctx.stroke(); continue; }
       const age = (now - t.born) / 1000;
       if (age >= 0 && age < 0.3) {
         const k = 1 - age / 0.3;

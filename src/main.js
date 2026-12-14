@@ -7,7 +7,10 @@ import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
 import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD, liveSep, liveWindow, liveFlags } from './sep-check.js';
-import { Game, MODES, PLAY_MINUTES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore } from './game.js';
+import { regSizeWindow, regSizePush, REG_SIZE_NOTE, REG_SIZE_HINT } from './reg-size.js';
+import { Game, MODES, PLAY_MINUTES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore, findMode, modeKind } from './game.js';
+import { COURSES, COURSE_CELLS, findCourse, courseSeconds, courseSummary, hexMini } from './course.js';
+import { loadAbilities } from './ability.js';
 import { C, rgba } from './theme.js';
 import { Renderer, dodgeField, FLOOR_MODES, FLOOR_FLIP_MODES } from './render.js';
 import { Sfx } from './audio.js';
@@ -18,7 +21,7 @@ import { shownNick } from './nick-guard.js';
 import { findTeam } from './team-rank.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
-import { initMe } from './me-ui.js';
+import { initMe, gameKeyTools } from './me-ui.js';
 import { initMembers } from './members-ui.js';
 import { dayKey } from './activity.js';
 import { decideIdle, stepChoice, stepDwell, inCardCore, choiceSide, CHOICE_HOLD_S } from './idle-logic.js';
@@ -1537,6 +1540,7 @@ function bindUI() {
     toast(`${dir[0] === 'L' ? '왼쪽 먼저' : '오른쪽 먼저'}, ${f8Rot(dir) === 'cw' ? '↻ 시계방향' : '↺ 반시계방향'}`);
     updateHud();
   };
+  $$('#pick-view button').forEach((b) => b.addEventListener('click', () => setPickView(b.dataset.view))); // 코스 시안
   $$('#f8-side button').forEach((b) => b.addEventListener('click', () => setFigure8(f8Dir(b.dataset.side, f8Rot(settings.figure8Dir)))));
   $$('#f8-rot button').forEach((b) => b.addEventListener('click', () => setFigure8(f8Dir(settings.figure8Dir[0], b.dataset.rot))));
   els.invisibleToggle.addEventListener('change', () => {
@@ -1626,7 +1630,7 @@ function bindUI() {
   els.view.addEventListener('pointerdown', onViewTap);
 
   // 결과
-  els.btnAgain.addEventListener('click', () => { close(els.panelResult); if (els.btnAgain.dataset.rematch !== '1') app.versus = null; startRun(); });
+  els.btnAgain.addEventListener('click', () => { close(els.panelResult); if (app.courseAgain) { const d = app.courseAgain; app.courseAgain = null; startCourse(d, true); return; } if (els.btnAgain.dataset.rematch !== '1') app.versus = null; startRun(); });
   els.btnNext.addEventListener('click', () => { close(els.panelResult); startRun(); });
   $('#btn-result-mode').addEventListener('click', () => { close(els.panelResult); renderModeList(); open(els.panelMode); });
 
@@ -2013,7 +2017,8 @@ function beginTestSetup() {
   // live: 실시간 색 구분 판정 창 (src/sep-check.js liveSep). done: 네 모서리를 다 돌았음, ready: 색이 잘 나뉨, hold: 가운데 원에 퍽을 둔 시간
   app.test = { targets: TEST_TARGETS.map(([x, y]) => ({ x, y, hit: false })), r: TEST_R, lostFor: 0, lastV: null, frameAt: -1, noiseState: {},
     meas: { far: [], near: [], farFrames: 0, farMissed: 0, hist: new Uint32Array(257), noise: [], stickFrames: 0, shaftFrames: 0 },
-    live: liveWindow(), sep: null, done: false, ready: false, hold: 0 };
+    live: liveWindow(), sep: null, done: false, ready: false, hold: 0,
+    size: regSizeWindow(), sizeBad: null }; // 등록 크기 검사 (src/reg-size.js): 움직이는 퍽 3초의 크기가 등록과 2배 넘게 다르면 퍽 다시 등록 안내
   // 한 번 다 돌았으면(스틱 다시, 퍽 다시 등록 뒤) 네 모서리를 또 돌지 않고 바로 색 확인으로
   if (app.testDone) { for (const g of app.test.targets) g.hit = true; app.test.done = true; app.test.note = app.testDone.note || ''; }
   $('#test-hint').textContent = app.test.done ? TEST_HINT.fix : '퍽을 네 모서리 표적에';
@@ -2060,6 +2065,7 @@ function paintTest() {
   line.dataset.grade = sep?.grade || 'wait';
   $('#test-restick').classList.toggle('fix', sep?.fix === 'restick');
   $('#test-tune').classList.toggle('fix', sep?.fix === 'tune');
+  $('#test-repuck').classList.toggle('fix', !!t.sizeBad);
 }
 
 /** 3/3 실시간 색 구분: 새 영상마다 창에 넣고 판정이 바뀌면 막대를 다시 그린다 */
@@ -2104,6 +2110,9 @@ function updateSetupTest(dt, now) {
     // 인식 점검 재료: 스틱이 보인 영상 중 블레이드 둘레에서 퍽 색 줄(자루·그림자)을 지운 영상 (sep-check '자루가 퍽과 비슷한 색')
     if (res.stick) { t.meas.stickFrames++; if ((res.shaftCut || 0) >= SHAFT_CUT_MIN) t.meas.shaftFrames++; }
     updateLiveSep(t, res, seen);
+    // 등록 크기 검사: 온전히 보인 퍽(가려진 조각, 떼어 낸 조각 빼고)만 모은다
+    const sv = regSizePush(t.size, { at: app.lastFrameAt, pos: seen ? tracker.pos : null, area: res.puck && !res.puck.doubtful && !res.puck.split ? res.puck.area : 0, regArea: settings.puckModel.area });
+    if (sv) onRegSize(t, sv);
   }
   if (t.done) { updateTestDone(t, dt, seen); return; }
   if (seen) {
@@ -2133,8 +2142,19 @@ function updateSetupTest(dt, now) {
     return;
   }
   const farLost = t.meas.farFrames > 40 && t.meas.farMissed / t.meas.farFrames > 0.35 && t.lastV != null && t.lastV < 0.35;
-  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요. 카메라를 더 높이' : '퍽이 안 보여요. 퍽 다시 등록') : '퍽을 네 모서리 표적에';
+  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요. 카메라를 더 높이' : '퍽이 안 보여요. 퍽 다시 등록') : t.sizeBad ? REG_SIZE_HINT : '퍽을 네 모서리 표적에';
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
+}
+
+/** 등록 크기 판정이 나면(3/3 에서 한 번): 어긋났으면 [퍽 다시]를 강조하고 까닭을 알린다. 막지는 않는다 ([시작하기]·[그래도 시작]은 그대로) */
+function onRegSize(t, v) {
+  app.regSize = v; // 테스트·문제 확인용
+  track('reg_size', { result: v.status });
+  if (v.status === 'ok') return;
+  t.sizeBad = v.status;
+  toast(REG_SIZE_NOTE[v.status], 6000);
+  $('#test-hint').textContent = REG_SIZE_HINT;
+  paintTest();
 }
 
 function finishSetup() {
@@ -2149,7 +2169,7 @@ function updateTestDone(t, dt, seen) {
   const inCenter = seen && t.ready && Math.hypot(tracker.pos.x - 0.5, tracker.pos.y - 0.5) < t.r * 0.8;
   t.hold = inCenter ? t.hold + dt : Math.max(0, t.hold - dt * 2);
   if (t.hold >= 3) { sfx.target(); goFromTest(); return; }
-  const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.ready ? TEST_HINT.go : TEST_HINT.fix;
+  const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.sizeBad ? REG_SIZE_HINT : t.ready ? TEST_HINT.go : TEST_HINT.fix;
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
 
@@ -2787,7 +2807,7 @@ function updateIdleCircle(dt) {
   c.circle = vision.calibCircle();
   c.registered = app.mouseMode ? { r: 224, g: 60, b: 49, area: 1 } : settings.puckModel.area > 0 ? settings.puckModel : null; // 마우스 모드: 커서가 곧 등록된 퍽
   // 8자 드리블: 등록된 퍽이 있으면 시작 원과 퍽 인식을 흰 훈련 화면(평면 경기장)의 가운데 원에서 한다
-  c.plane = game.mode.id === 'figure8' && !!c.registered;
+  c.plane = game.kind === 'figure8' && !!c.registered;
   const circle = c.circle;
   const mapping = app.lastVision?.floor?.mapping;
   let puckInCircle = false;
@@ -3046,7 +3066,8 @@ function updateHud(force) {
   // 자유 연습 코스: 사이클 진행(완료/목표)과 평균·가장 빠른 사이클 시간
   const courseOn = game.mode.id === 'free' && game.course.points.length > 0;
   $('.hud-right .hud-label').textContent = courseOn ? '사이클' : '점수';
-  els.hudLives.classList.toggle('info', courseOn || !!game.mode.stages);
+  els.hudLives.classList.toggle('info', courseOn || !!game.mode.stages || !!app.course);
+  if (app.course) { const c = app.course; els.hudLives.textContent = `${c.def.name} ${c.i + 1}/${c.def.steps.length}${game.mode.stages > 1 ? `, 훈련 ${game.stage + 1}/${game.mode.stages}` : ''}`; }
   if (courseOn) {
     const lt = (game.running && game.stats.lapTimes) || [];
     els.hudScore.textContent = `${game.running ? game.stats.laps || 0 : 0}/${game.course.cycles}`;
@@ -3108,6 +3129,7 @@ function startRun(opts = {}) {
 }
 
 game.onEnd = (result) => {
+  if (app.course && courseStepEnd(result)) return;
   result.versus = !!app.versus;
   app.lastResult = result;
   // 0점은 최고 기록으로 치지 않는다 (처음 한 판을 바로 멈췄을 때 '최고 기록! 0' 방지)
@@ -3123,6 +3145,7 @@ game.onEnd = (result) => {
 };
 
 function showResult(result, isBest) {
+  $('#result-keep').classList.remove('hidden'); // 코스 결과에서 숨긴 것 되돌리기
   let title = result.mode.timed ? `${result.mode.name}, ${timeLabel(result.mode, result.seconds || result.limit)}` : result.mode.name;
   if (result.level && result.level !== 'normal') title += `, ${levelLabel(result.level)}`;
   if (result.invisible) title += ', 투명';
@@ -3514,10 +3537,128 @@ function timeLabel(m, seconds) {
   return m?.stages ? `${min} × ${m.stages}` : min;
 }
 
+// =============== 코스 (시안, src/course.js) ===============
+const PICK_VIEW_KEY = 'puck-trainer.pickView.v1';
+app.pickView = (() => { try { return localStorage.getItem(PICK_VIEW_KEY) === 'course' ? 'course' : 'game'; } catch { return 'game'; } })();
+/** 게임 고르기 위의 [게임 | 코스 시안] */
+function paintPickView() {
+  $$('#pick-view button').forEach((b) => { const on = b.dataset.view === app.pickView; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
+  $('#panel-mode').classList.toggle('course-view', app.pickView === 'course');
+}
+function setPickView(v) {
+  app.pickView = v === 'course' ? 'course' : 'game';
+  try { localStorage.setItem(PICK_VIEW_KEY, app.pickView); } catch { /* 이번 방문만 */ }
+  if (app.pickView === 'course') loadMyHex();
+  renderModeList();
+}
+/** 코스 칸: 가운데 = 내 육각형 + 퍽 대기, 둘레 = 코스 6개 (육각형 꼭짓점 방향), 가운데 줄 양옆 = 자유 연습, 커뮤니티 */
+function renderCourseList() {
+  loadMyHex();
+  const stagesOf = (id) => findMode(id)?.stages || 1;
+  const res = app.abilityRes, played = !!res?.list?.some((x) => x.value != null);
+  const weak = played ? res.weakest?.id : null; // 기록이 하나도 없으면 약한 능력을 표시하지 않는다
+  const weakLabel = played && res.weakest?.value == null ? '아직 안 해 본 능력' : '가장 약한 능력';
+  COURSE_CELLS.forEach((cell) => {
+    if (cell === 'wait') {
+      const w = document.createElement('div'); w.className = 'mode-wait course-hex';
+      w.innerHTML = `${hexMini(app.abilityRes)}<i></i><span>${app.abilityRes ? '내 능력치' : '퍽 대기'}</span>`;
+      els.modeList.appendChild(w); return;
+    }
+    if (cell === 'community') {
+      const card = document.createElement('button'); card.className = 'mode-card mode-community';
+      card.innerHTML = '<span class="time">공유</span><b>커뮤니티</b><em>Community</em><small>코스와 기록을 공유하고 도전하세요.</small>';
+      card.addEventListener('click', () => { close(els.panelMode); community.open(); });
+      els.modeList.appendChild(card); return;
+    }
+    if (cell === 'free') {
+      const m = findMode('free'), card = document.createElement('button'); card.className = 'mode-card';
+      card.innerHTML = `<span class="time">자유</span><b>${m.name}</b><em>${m.en}</em><small>${m.desc}</small>`;
+      card.addEventListener('click', () => { app.course = null; restorePlayTime(); game.setMode('free'); close(els.panelMode); updateHud(); toast(`${m.name} 선택됨`); });
+      els.modeList.appendChild(card); return;
+    }
+    const c = findCourse(cell), card = document.createElement('button');
+    card.className = 'mode-card course-card' + (cell === weak ? ' weak' : '') + (app.course?.def.id === cell ? ' selected' : '');
+    const min = Math.round(courseSeconds(c, stagesOf) / 60 * 10) / 10;
+    const games = c.steps.map((s) => findMode(s.mode)?.name || s.mode).join(', ');
+    card.innerHTML = `<span class="time">${min}분</span><b>${c.name}</b><em>${c.sub}</em><small>${games}</small>${cell === weak ? `<span class="best">${weakLabel}</span>` : ''}`;
+    card.addEventListener('click', () => { close(els.panelMode); startCourse(c, false); });
+    els.modeList.appendChild(card);
+  });
+}
+/** 내 능력치 (가운데 육각형): 로그인했으면 한 번 읽어 둔다 (게임이 끝나면 다시) */
+async function loadMyHex(force = false) {
+  const acc = app.account; if (!acc?.current?.() || !acc.abilityRef) return;
+  if (app.abilityRes && !force) return;
+  if (app.hexLoading) return; app.hexLoading = true;
+  try {
+    const { KEYS } = gameKeyTools({ MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel });
+    const [act, best] = await Promise.all([acc.getActivity().catch(() => null), acc.myScores(KEYS).catch(() => [])]);
+    app.abilityRes = await loadAbilities(acc, { act, best, ageGroup: acc.current()?.ageGroup });
+    if (app.pickView === 'course' && !els.panelMode.classList.contains('hidden')) renderModeList();
+  } catch { /* 빈 육각형 */ } finally { app.hexLoading = false; }
+}
+/** 코스를 고르면: 첫 게임을 고른 상태로 (시작은 다른 게임처럼 퍽을 가운데 원에 3초, 또는 시작 단추). now: 바로 시작 */
+function startCourse(def, now) {
+  if (game.running) game.stop('manual');
+  app.versus = null; app.courseAgain = null;
+  app.course = { def, i: 0, results: [] };
+  applyCourseStep();
+  if (now) { startRun(); return; }
+  toast(`${def.name}: ${def.steps.length}게임을 이어서 해요. 첫 게임 ${game.mode.name}. 퍽을 가운데 원에 3초`, 5000);
+}
+function applyCourseStep() {
+  const c = app.course, st = c.def.steps[c.i], m = findMode(st.mode);
+  game.setMode(st.mode);
+  game.playSeconds = st.sec; game.overrideSec = m.timed ? 0 : st.sec; game.resetState();
+  app.idleBlocked = false;
+  updateHud();
+}
+/** 코스를 마치거나 그만두면 고른 시간(1, 3, 5분)으로 되돌린다 */
+function restorePlayTime() { game.overrideSec = 0; game.playSeconds = settings.playMinutes * 60; }
+/**
+ * 코스 안 게임 하나가 끝났을 때. 기록은 랭킹, 최고 기록, 능력치에 넣지 않는다 (시안).
+ * 중지로 끝나면 코스를 그만둔다. 마지막 게임이 아니면 다음 게임을 고른 상태로 (퍽을 가운데 원에 3초 두면 시작), 마지막이면 코스 결과
+ */
+function courseStepEnd(result) {
+  const c = app.course;
+  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast('코스를 그만뒀어요'); app.idleBlocked = true; return true; }
+  c.results.push({ mode: result.mode, score: result.score, items: result.items, trackRate: result.trackRate });
+  if (c.i + 1 < c.def.steps.length) {
+    c.i++;
+    applyCourseStep();
+    toast(`${c.i}/${c.def.steps.length} 끝, ${result.score}점. 다음: ${game.mode.name}. 퍽을 가운데 원에 3초`, 6000);
+    return true;
+  }
+  app.course = null; restorePlayTime();
+  showCourseResult(c);
+  app.abilityRes = null;
+  updateHud();
+  return true;
+}
+function showCourseResult(c) {
+  const sum = courseSummary(c.results);
+  const body = [`<div class="stat full winner"><small>${esc(tr(c.def.name))} 합계</small><b>${sum.total}</b></div>`];
+  for (const r of c.results) body.push(`<div class="stat"><small>${esc(tr(r.mode.name))}</small><b>${r.score}</b></div>`);
+  const tr0 = c.results.map((r) => r.trackRate).filter((x) => x != null);
+  if (tr0.length) body.push(`<div class="stat"><small>퍽 추적률</small><b>${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</b></div>`);
+  els.resultTitle.textContent = `${c.def.name} 완주`;
+  els.resultBody.innerHTML = body.join('');
+  els.btnNext.classList.add('hidden'); els.btnAgain.classList.remove('hidden');
+  els.btnAgain.querySelector('.choice-label').textContent = '코스 다시'; els.btnAgain.dataset.rematch = '';
+  app.courseAgain = c.def;
+  $('#btn-result-report').classList.add('hidden'); $('#result-card').classList.add('hidden');
+  $('#result-keep').classList.add('hidden'); $('#result-guest').classList.add('hidden'); // 코스 기록은 시안이라 공유와 랭킹 안내 없음
+  app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: false };
+  paintChoice(null);
+  open(els.panelResult);
+}
+
 function renderModeList() {
   const scores = loadScores();
   paintPickHint();
   els.modeList.innerHTML = '';
+  paintPickView();
+  if (app.pickView === 'course') { renderCourseList(); return; }
   $$('#time-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.min) === settings.playMinutes));
   $$('#level-seg button').forEach((b) => b.classList.toggle('active', b.dataset.level === settings.difficulty));
   els.invisibleToggle.checked = settings.invisible;
@@ -3545,6 +3686,7 @@ function renderModeList() {
     card.innerHTML = `<span class="no">${String(cell + 1).padStart(2, '0')}</span><span class="time">${time}</span><b>${m.name}</b><em>${m.en}</em><small>${m.desc}</small>${best}`;
     card.addEventListener('click', () => {
       if (game.running) game.stop('manual');
+      if (app.course) { app.course = null; restorePlayTime(); }
       game.setMode(m.id);
       if (els.versusToggle.checked) {
         app.versus = { names: [els.p1.value.trim() || '플레이어 1', els.p2.value.trim() || '플레이어 2'], scores: [], current: 0 };
@@ -3922,7 +4064,7 @@ function drawPeek(now) {
  */
 function visualRules(modeId = game.mode.id) {
   const bgSet = settings.bgTransparency, puckSet = settings.puckTransparency;
-  switch (modeId) {
+  switch (modeKind(modeId)) {
     case 'arcade': case 'obstacle': case 'figure8': case 'free': case 'reaction':
       return { bg: 0, puck: puckSet, bgLock: true, puckLock: false };
     case 'wide':
@@ -3972,7 +4114,7 @@ function refreshVisualLocks() {
  */
 function depthFlip(modeId = game.mode.id) {
   // init() 중에도 불리므로 모듈 상수(const) 대신 여기서 바로 정한다 (선언 전에 쓰면 앱이 시작하지 않음)
-  const base = modeId !== 'wide'; // 와이드 드리블을 뺀 모든 게임: 카메라 쪽으로 밀면 위로
+  const base = modeKind(modeId) !== 'wide'; // 와이드 드리블(과 같은 엔진의 코스 게임)을 뺀 모든 게임: 카메라 쪽으로 밀면 위로
   return settings.reverseDepth ? !base : base;
 }
 

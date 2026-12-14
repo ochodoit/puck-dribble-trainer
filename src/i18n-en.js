@@ -1013,7 +1013,7 @@ export const EN = {
   '네이버 색인': 'Naver indexed',
   '다음 색인': 'Daum indexed',
   'AI 추천': 'AI recommendations',
-  '추천에 나온 답 / 확인한 답': 'recommended / answers checked',
+  '추천에 나온 답 / 확인한 추천 질문 답': 'recommended / recommendation answers checked',
   '방문자 7일': 'Visitors, 7 days',
   '검색어': 'Query',
   '페이지': 'Page',

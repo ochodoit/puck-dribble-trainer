@@ -75,17 +75,24 @@ export async function checkSite() {
 
   // 네이버 서치어드바이저용: 사이트맵 날짜(lastmod) + RSS 피드. 페이지마다 날짜가 있고, RSS 에 모든 페이지가 한 번씩, 모든 페이지 head 가 RSS 를 알린다
   const lastmods = [...sm.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map((m) => m[1]);
-  const feed = await readFile(join(ROOT, 'rss.xml'), 'utf8');
-  const items = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<pubDate>([^<]+)<\/pubDate>[\s\S]*?<\/item>/g)];
+  // 피드는 언어마다 하나 (rss.xml 한국어, en/rss.xml, ja/rss.xml). 페이지는 자기 언어 피드에만 한 번씩, 자기 언어 피드를 알린다
+  const { feedPath } = await import('../tools/build-site.mjs');
   const dates = Object.values(UPDATED);
-  const rssLink = `<link rel="alternate" type="application/rss+xml" href="${SITE}/rss.xml" />`;
-  const noRssLink = [];
-  for (const p of pages) if (!(await readFile(join(ROOT, p.file), 'utf8')).includes(rssLink)) noRssLink.push(p.file);
-  check('SEO6 sitemap has a lastmod for every page; rss.xml (RSS 2.0) lists every page once with a valid date; every page links the feed', lastmods.length === pages.length
+  const feedBad = [], noRssLink = [];
+  let itemCount = 0;
+  for (const lang of LANGS) {
+    const feed = await readFile(join(ROOT, feedPath(lang).slice(1)), 'utf8');
+    const items = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<pubDate>([^<]+)<\/pubDate>[\s\S]*?<\/item>/g)];
+    const mine = pages.filter((p) => p.lang === lang);
+    itemCount += items.length;
+    if (!feed.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"') || !feed.includes(`<language>${lang}</language>`) || !feed.includes(`<link>${SITE}${pathOf(lang, '')}</link>`)
+      || items.length !== mine.length || !mine.every((p) => items.some((m) => m[1] === p.url)) || !items.every((m) => !Number.isNaN(Date.parse(m[2])))) feedBad.push(lang);
+    const rssLink = `<link rel="alternate" type="application/rss+xml" href="${SITE}${feedPath(lang)}" />`;
+    for (const p of mine) if (!(await readFile(join(ROOT, p.file), 'utf8')).includes(rssLink)) noRssLink.push(p.file);
+  }
+  check('SEO6 sitemap has a lastmod for every page; one RSS 2.0 feed per language (rss.xml = Korean only, for Naver) lists that language\'s pages once with a valid date; every page links its own feed', lastmods.length === pages.length
     && dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)))
-    && feed.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"') && feed.includes(`<link>${SITE}/</link>`)
-    && items.length === pages.length && pages.every((p) => items.some((m) => m[1] === p.url)) && items.every((m) => !Number.isNaN(Date.parse(m[2])))
-    && noRssLink.length === 0, { lastmods: lastmods.length, items: items.length, noRssLink });
+    && feedBad.length === 0 && itemCount === pages.length && noRssLink.length === 0, { lastmods: lastmods.length, items: itemCount, feedBad, noRssLink });
 
   const yml = await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8');
   const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];

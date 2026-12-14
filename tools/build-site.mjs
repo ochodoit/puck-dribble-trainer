@@ -51,6 +51,8 @@ const answer = (lang, a) => (a === '@DEF' ? DEF[lang] : a);
  * alternates: false = 다른 언어판이 없는 페이지(언어마다 따로 쓴 칼럼) — hreflang 을 내지 않는다. ogType: 'article' 등
  * image: 공유 미리보기 그림(1200×630) 주소, imageAlt: 그 그림 설명 (주면 twitter:image:alt 도 낸다. 칼럼은 글마다 표지 그림)
  */
+/** 그 언어의 RSS 피드 주소: 한국어 /rss.xml (네이버 제출용), 영어 /en/rss.xml, 일본어 /ja/rss.xml */
+export const feedPath = (lang) => (lang === 'ko' ? '/rss.xml' : `/${lang}/rss.xml`);
 function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [], alternates = true, ogType = 'website', image = OG[lang], imageAlt }) {
   const t = ogTitle || title;
   return [
@@ -59,7 +61,7 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [],
     `<link rel="canonical" href="${url(pathOf(lang, slug))}" />`,
     ...(alternates ? LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${url(pathOf(l, slug))}" />`) : []),
     ...(alternates ? [`<link rel="alternate" hreflang="x-default" href="${url(pathOf('ko', slug))}" />`] : []),
-    `<link rel="alternate" type="application/rss+xml" href="${url('/rss.xml')}" />`,
+    `<link rel="alternate" type="application/rss+xml" href="${url(feedPath(lang))}" />`,
     `<meta property="og:type" content="${ogType}" />`,
     // 사이트 이름은 모든 언어에서 하나 (구글 사이트 이름: 첫 화면의 WebSite 이름, og:site_name, title 이 같아야 함)
     `<meta property="og:site_name" content="${esc(NAME.en)}" />`,
@@ -384,21 +386,23 @@ ${rows.join('\n')}
 }
 
 /**
- * RSS 2.0: 네이버 서치어드바이저 '요청 > RSS 제출'에 내는 피드. 페이지 하나가 글 하나 (한국어 먼저, 영어 다음).
- * 날짜는 UPDATED (한국 시간 오전 9시) — 빌드할 때마다 바뀌지 않게 고정값만 쓴다
+ * RSS 2.0: 언어마다 피드 하나. rss.xml (한국어) 은 네이버 서치어드바이저 '요청 > RSS 제출'에 내는 피드라
+ * 한국어 페이지만 담는다 (12/14 진단: language=ko 인데 영어, 일본어 35쪽이 섞여 있었음). en/rss.xml, ja/rss.xml 은 그 언어 페이지.
+ * 페이지 하나가 글 하나. 날짜는 UPDATED (한국 시간 오전 9시): 빌드할 때마다 바뀌지 않게 고정값만 쓴다
  */
-function rss(hub) {
+function rss(hub, lang) {
   const slugs = SHARED_SLUGS;
-  const info = (lang, slug) => hub.info(lang, slug) || (slug === 'play' ? HOME[lang] : PAGES.find((p) => p.slug === slug)[lang]);
+  const info = (l, slug) => hub.info(l, slug) || (slug === 'play' ? HOME[l] : PAGES.find((p) => p.slug === slug)[l]);
   const date = (d) => new Date(`${d}T09:00:00+09:00`).toUTCString();
-  const items = hub.articles.map((a) => `    <item>
+  const mine = hub.articles.filter((a) => a.lang === lang);
+  const items = mine.map((a) => `    <item>
       <title>${esc(a.title)}</title>
       <link>${url(a.path)}</link>
       <guid isPermaLink="true">${url(a.path)}</guid>
       <description>${esc(a.description)}</description>
       <pubDate>${date(a.published)}</pubDate>
     </item>`);
-  for (const lang of LANGS) for (const slug of slugs) {
+  for (const slug of slugs) {
     const i = info(lang, slug), link = url(pathOf(lang, slug));
     items.push(`    <item>
       <title>${esc(i.title)}</title>
@@ -408,15 +412,15 @@ function rss(hub) {
       <pubDate>${date(UPDATED[slug])}</pubDate>
     </item>`);
   }
-  const latest = [...Object.values(UPDATED), ...hub.articles.map((a) => a.updated)].sort().at(-1);
+  const latest = [...Object.values(UPDATED), ...mine.map((a) => a.updated)].sort().at(-1);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${esc(NAME.ko)}</title>
-    <link>${url('/')}</link>
-    <atom:link href="${url('/rss.xml')}" rel="self" type="application/rss+xml" />
-    <description>${esc(DEF.ko)}</description>
-    <language>ko</language>
+    <title>${esc(NAME[lang])}</title>
+    <link>${url(pathOf(lang, ''))}</link>
+    <atom:link href="${url(feedPath(lang))}" rel="self" type="application/rss+xml" />
+    <description>${esc(DEF[lang])}</description>
+    <language>${lang}</language>
     <lastBuildDate>${date(latest)}</lastBuildDate>
 ${items.join('\n')}
   </channel>
@@ -479,7 +483,7 @@ export async function buildSite(root = ROOT) {
   Object.assign(files, hub.files);
   for (const page of PAGES) for (const lang of LANGS) files[`${pathOf(lang, page.slug).slice(1)}index.html`] = contentPage(lang, page);
   files['sitemap.xml'] = sitemap(hub);
-  files['rss.xml'] = rss(hub);
+  for (const lang of LANGS) files[feedPath(lang).slice(1)] = rss(hub, lang);
   files['robots.txt'] = robots();
   files['llms.txt'] = llms(hub);
   files['404.html'] = notFound();

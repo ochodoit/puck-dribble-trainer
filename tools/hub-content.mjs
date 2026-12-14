@@ -24,7 +24,7 @@ export const HUB = {
   ko: {
     nav: '하키 홈',
     title: '아이스하키 스틱핸들링 게임 | Puck Dribble Trainer', // 40자 이내 (네이버 서치어드바이저 권장, 2026-12-11 에 49자에서 줄임)
-    description: '집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.',
+    description: '집에서 하는 아이스하키 훈련법과 스틱핸들링 연습, 장비와 스틱 길이, 유소년 하키 비용과 시작 나이를 칼럼으로 정리했습니다. 휴대폰이나 노트북 카메라가 진짜 퍽을 따라가는 무료 게임으로, 앱 설치 없이 바로 연습해 보세요.',
     eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],
     lead: '스틱으로 퍽을 움직이면 휴대폰 카메라가 따라가요. 가입 없이 7가지 게임을 무료로 즐겨요.',
@@ -125,8 +125,9 @@ export const HUB = {
   },
   en: {
     nav: 'Hockey home',
-    title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
-    description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
+    // 12/14: 'Off-Ice Hockey Training at Home…' 제목이 off-ice 칼럼과 같은 말을 노려 /en/ 순위가 5위 안팎에서 13~26위로 내려감. 게임과 이름 중심으로
+    title: 'Free Stickhandling Game with Your Camera | Puck Dribble Trainer',
+    description: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 7 games, no app or sign-up, plus off-ice training guides.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],
     lead: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 7 games, no app, no sign-up.',

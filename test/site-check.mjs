@@ -95,11 +95,13 @@ export async function checkSite() {
     && feedBad.length === 0 && itemCount === pages.length && noRssLink.length === 0, { lastmods: lastmods.length, items: itemCount, feedBad, noRssLink });
 
   const yml = await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8');
-  const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
+  const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'sitemap-ja.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
   check('SEO7 deploy copies the generated files', need.every((f) => new RegExp(`cp -r [^\\n]*\\b${f.replace('.', '\\.')}\\b`).test(yml)), need.filter((f) => !yml.includes(f)));
 
   // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 하루 한 번 알림 작업
-  const { urlsForFiles, payload, pageFiles } = await import('../tools/indexnow.mjs');
+  const { urlsForFiles, payload, pageFiles, urlsSince } = await import('../tools/indexnow.mjs');
+  const smOld = '<url><loc>https://a/x/</loc><lastmod>2026-12-01</lastmod></url><url><loc>https://a/y/</loc><lastmod>2026-12-01</lastmod></url>';
+  const smNew = smOld.replace('x/</loc><lastmod>2026-12-01', 'x/</loc><lastmod>2026-12-14') + '<url><loc>https://a/z/</loc><lastmod>2026-12-14</lastmod></url>';
   let keyFile = null; try { keyFile = await readFile(join(ROOT, `${VERIFY.indexnow}.txt`), 'utf8'); } catch { /* 없음 */ }
   // 알림은 배포 작업(pages.yml)이 아니라 하루 한 번 도는 작업(indexnow.yml)이 한다 (줄바꿈은 LF 로 맞춰 읽는다)
   const nowYml = (await readFile(join(ROOT, '.github/workflows/indexnow.yml'), 'utf8')).replace(/\r\n/g, '\n');
@@ -111,7 +113,8 @@ export async function checkSite() {
     && pageFiles().size === pages.length && pages.every((p) => pageFiles().get(p.file) === p.url)
     && body.host === new URL(SITE).host && body.key === VERIFY.indexnow && body.keyLocation === `${SITE}/${VERIFY.indexnow}.txt`
     && !/node tools\/indexnow\.mjs/.test(yml) && /\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \*'/.test(nowYml) && !/\n {2}push:/.test(nowYml)
-    && /node tools\/indexnow\.mjs --all/.test(nowYml) && /node tools\/indexnow\.mjs \$\(git diff --name-only "\$BASE" HEAD\)/.test(nowYml),
+    && /node tools\/indexnow\.mjs --all/.test(nowYml) && /node tools\/indexnow\.mjs --since "\$BASE"/.test(nowYml)
+    && urlsSince(smOld, smNew).join() === 'https://a/x/,https://a/z/' && urlsSince(smNew, smNew).length === 0,
     { picked, keyFile });
 
   // 글쓰기 기준 (docs/writing-style.md): 화면 글에 가운데점(·)과 문장 속 긴 줄표(—)가 없는지

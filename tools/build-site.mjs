@@ -363,16 +363,21 @@ function notFound() {
 // ---------- sitemap·rss·robots·llms ----------
 /** 언어판이 모두 있는 페이지 (허브·게임·칼럼 목록·안내 페이지) */
 export const SHARED_SLUGS = ['', 'play', 'columns', 'news', ...PAGES.map((p) => p.slug)];
-function sitemap(hub) {
+/**
+ * sitemap.xml 은 모든 페이지. lang 을 주면 그 언어 페이지만 (sitemap-ja.xml: 빙 웹마스터도구에서 일본어 페이지의 제출, 색인 수를 따로 보려고, 12/14.
+ * 일본 검색의 약 3분의 1이 빙인데 일본어 페이지는 빙 색인 0쪽이었다)
+ */
+function sitemap(hub, lang = null) {
   const slugs = SHARED_SLUGS;
+  const langs = lang ? [lang] : LANGS;
   const rows = [];
-  for (const a of hub.articles) rows.push(`  <url>
+  for (const a of hub.articles.filter((x) => !lang || x.lang === lang)) rows.push(`  <url>
     <loc>${url(a.path)}</loc>
     <lastmod>${a.updated}</lastmod>
   </url>`);
-  for (const slug of slugs) for (const lang of LANGS) {
+  for (const slug of slugs) for (const l of langs) {
     rows.push(`  <url>
-    <loc>${url(pathOf(lang, slug))}</loc>
+    <loc>${url(pathOf(l, slug))}</loc>
     <lastmod>${UPDATED[slug]}</lastmod>
 ${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${url(pathOf(l, slug))}" />`).join('\n')}
     <xhtml:link rel="alternate" hreflang="x-default" href="${url(pathOf('ko', slug))}" />
@@ -435,6 +440,7 @@ User-agent: *
 Allow: /
 
 Sitemap: ${SITE}/sitemap.xml
+Sitemap: ${SITE}/sitemap-ja.xml
 ${VERIFY.daum ? `
 #DaumWebMasterTool:${VERIFY.daum}
 ` : ''}`;
@@ -483,6 +489,7 @@ export async function buildSite(root = ROOT) {
   Object.assign(files, hub.files);
   for (const page of PAGES) for (const lang of LANGS) files[`${pathOf(lang, page.slug).slice(1)}index.html`] = contentPage(lang, page);
   files['sitemap.xml'] = sitemap(hub);
+  files['sitemap-ja.xml'] = sitemap(hub, 'ja');
   for (const lang of LANGS) files[feedPath(lang).slice(1)] = rss(hub, lang);
   files['robots.txt'] = robots();
   files['llms.txt'] = llms(hub);

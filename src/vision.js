@@ -15,6 +15,9 @@ const SP3_AREA = 1.5;
 // 지우기 전 그 둘레에 퍽 넓이 절반 넘게 칠해져 있었는데 지운 뒤 TP_LEFT 비율 아래로 남았을 때만 (온전한 퍽 가장자리를 조금 깎은 것은 그대로).
 // 되살린 프레임은 퍽 크기와 납작한 정도를 배우지 않는다 (그것이 다음 프레임 지우기 기준을 바꿔 장애물 기억까지 엇갈리게 했음: 검증 v45r)
 const TP_R = 1.0, TP_MISS = 3, TP_LEFT = 0.5;
+// BIGP (2026-12-14): 영역 테두리에 안 걸친 둥근 덩어리(채움 BIGP_FILL, 가로세로 BIGP_ASP 이상)는 등록 넓이의 BIGP_MAX 배까지 퍽 후보로 받는다.
+// 등록 넓이가 실제보다 작게 잡힌 퍽(가까운 큰 퍽, 무늬 있는 공)을 '너무 크다'로 버려 계속 놓치던 것 (쇼츠 dev 놓침 20.8%->18.6%, 나빠진 구간 0). 넓이 점수(areaFit)는 그대로라 등록 크기와 비슷한 후보가 이긴다
+const BIGP_MAX = 12, BIGP_FILL = 0.6, BIGP_ASP = 0.6;
 const SPLIT_MAX_FRAMES = 45;   // 같은 색 물체에 붙은 퍽을 떼어 내는 것만으로 이어 가는 최대 프레임 (~1.5초)
 // 카메라가 낮으면 퍽이 납작한 타원으로 보인다 (세로/가로 0.5 안팎). 온전히 보인 퍽의 테두리 비율을 기억해(this.flat) 떼어 낼 때 그 모양으로 찾는다.
 // 2026-12-13 드릴 영상: 검정 퍽이 검정 블레이드 끝에 닿으면, 원으로 찾던 예전 방식은 퍽보다 두꺼운 블레이드 끝(둥근 토)을 퍽으로 골랐다
@@ -610,11 +613,14 @@ export class Vision {
       const near = !!last && Math.hypot(cx - predX, cy - predY) < nearR;
       if (c.area > maxA && last && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true;
       if (calibrated && last && c.area > expArea * SP3_AREA && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true; // SP3
-      if (c.area < (near ? minNear : minA) || c.area > maxA) continue;
+      let big = false;
+      if (calibrated && !c.edge && c.area > maxA && c.area <= expArea * BIGP_MAX) { const bw0 = c.maxx - c.minx + 1, bh0 = c.maxy - c.miny + 1; big = c.area / (bw0 * bh0) >= BIGP_FILL && Math.min(bw0, bh0) / Math.max(bw0, bh0) >= BIGP_ASP; }
+      c.big = big;
+      if (c.area < (near ? minNear : minA) || (c.area > maxA && !big)) continue;
       // 놓친 뒤 재획득: 마지막으로 본 퍽과 크기가 비슷한 것만 허용 (바로 그 자리면 가려져 작아진 조각도)
       if (last && reacquiring) {
         const ratio = c.area / last.area;
-        if (ratio < (near ? 0.15 : 0.4) || ratio > 2.5) {
+        if (ratio < (near ? 0.15 : 0.4) || (ratio > 2.5 && !big)) {
           // I1A: 예측 자리에 걸친 큰 덩어리(블레이드, 발에 붙은 퍽)는 버리기만 하지 말고 퍽 모양 떼어 내기를 시도하게
           if (ratio > 2.5 && predX >= c.minx - padP && predX <= c.maxx + padP && predY >= c.miny - padP && predY <= c.maxy + padP) bigNear = true;
           continue;

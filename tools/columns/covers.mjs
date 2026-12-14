@@ -22,12 +22,15 @@ export const PHOTOS = {
   'en/stickhandling-drills': { alt: 'A young player weaving a puck through white cones on the ice with a red-taped stick blade' },
   'en/dryland-hockey-training': { alt: 'A teen player doing a lateral skater jump over a low hurdle in a gym, with a stick, a jump rope, a slide board and a red medicine ball by the wall', focus: 82 },
   'en/hockey-stick-size-chart': { alt: 'Five hockey sticks from a short youth stick to a tall senior stick leaning against a cream wall, with a tape measure and a roll of red hockey tape' },
+  'en/dangleverse-sensearena-alternatives': { alt: 'A phone on a small tripod and a tablet on a stand aimed at a red puck on a basement floor, with a hockey stick blade beside the puck and a VR headset on a bench behind' },
+  'en/how-to-prepare-for-hockey-tryouts': { alt: 'A teen player seen from behind taping a stick blade on a locker room bench, next to a folded red practice pinnie, a hockey bag and a water bottle' },
   'ja/rikujo-handling-menu': { alt: '床のマットの上で、スティックで赤いボールを8の字に動かす子どもの足元' },
   'ja/stick-nagasa-kodomo': { focus: 12, alt: '子ども用スティックのシャフトに鉛筆で切る位置の印を付ける大人の手と、メジャーとのこぎり' },
   'ja/rikutore-renshu-keikaku': { alt: '体育館で縄跳びをするジュニア選手と、そばに置いたスティック・スライドボード・赤いコーン' },
   'ja/chugaku-zenchu-chiiki-ikou': { alt: '夕方、ホッケーバッグとスティックを担いで地域のリンクへ向かう中学生2人の後ろ姿' },
   'ja/hiyou-kodomo': { alt: 'リンクの売店でスケートの刃を研磨する手元と、棚で順番を待つ子ども用スケート' },
   'ja/bougu-oya-mikeiken': { focus: 100, alt: 'ロッカールームのベンチに着る順に並べた子ども用防具一式と、赤いフルフェイスヘルメット' },
+  'ja/nansai-kara-hajimeru': { focus: 100, alt: 'リンク脇のベンチで、赤い手袋をした小さな子どもの足に大人が子ども用スケートのひもを結ぶ手元と、奥で補助具を押して滑る子どもたち' },
 };
 
 /** 사진 스타일 (그림 요청 끝에 붙이는 문장, 모든 표지에 같게: 브랜드 종이 #F4F1EA · 먹 #161616 · 빨강 #E03C31 하나) */

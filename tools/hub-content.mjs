@@ -129,7 +129,7 @@ export const HUB = {
     description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],
-    lead: 'Move a real puck with your stick and your phone camera follows it. 7 games, free, no sign-up.',
+    lead: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 7 games, no app, no sign-up.',
     cta: 'Start playing',
     ctaHow: 'See how to set up',
     safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],

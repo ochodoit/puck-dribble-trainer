@@ -16,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-11', play: '2026-12-05', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-05', compare: '2026-12-07', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-11', play: '2026-12-05', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-04', games: '2026-12-04', faq: '2026-12-05', compare: '2026-12-14', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -472,7 +472,7 @@ export const PAGES = [
       title: 'Camera Stickhandling Apps Compared (2026) | Puck Dribble Trainer',
       description: 'Eleven apps and games that track a real puck with a camera for hockey stickhandling at home, compared by install, devices, price and languages: Stick Control, Hockey Home, Hotdangle and more.',
       h1: 'Camera stickhandling apps compared',
-      lead: 'Choosing an app to practice stickhandling at home with a camera? Start with the devices you have and whether you can install apps: that narrows it down fast. The short answer comes first, then a detailed look at eleven apps and games.',
+      lead: 'Is there a free web game that tracks a real hockey puck with a camera? Yes: Puck Dribble Trainer is a free browser game where your phone, iPad or laptop camera tracks a real puck while you stickhandle at home, with nothing to install. Choosing an app to practice stickhandling at home with a camera? Start with the devices you have and whether you can install apps: that narrows it down fast. The short answer comes first, then a detailed look at eleven apps and games.',
       sections: [
         ['The short answer',
           ['ul', [

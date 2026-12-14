@@ -31,6 +31,8 @@ const BRAND_FONTS = `https://fonts.googleapis.com/css2?family=Caveat:wght@700&fa
 
 const SITE_NAME = { ko: '퍽 드리블 트레이너', en: 'Puck Dribble Trainer', ja: 'パックドリブルトレーナー' };
 const IG = 'puck_trainer';
+/** 검색과 디스커버에서 큰 그림으로 보여도 된다는 표시. 칼럼 글과 첫 화면 셋(/, /en/, /ja/)에 같은 줄을 넣는다 */
+const ROBOTS_LARGE = '<meta name="robots" content="max-image-preview:large" />';
 
 export function buildHub(h) {
   const { esc, md, plain, pathOf, url, seoHead, shell, block, ORG, appLd, websiteLd, verifyTags, LANGS, OG, UI, DEF, GAMES, PAGES, NAME, SITE, UPDATED } = h;
@@ -235,7 +237,7 @@ ${localBlock(lang)}
       { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
     if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
     if (v.src) graph.push({ '@type': 'VideoObject', name: u.demoLabel, description: u.lead, thumbnailUrl: [url(v.poster || OG[lang])], uploadDate: v.uploadDate, ...(v.duration ? { duration: v.duration } : {}), contentUrl: url(v.src), ...(v.youtube ? { embedUrl: v.youtube } : {}), inLanguage: lang });
-    const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: lang === 'ko' ? verifyTags : [] })
+    const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: [...(lang === 'ko' ? verifyTags : []), ROBOTS_LARGE] })
       + '\n  <link href="/hub.css" rel="stylesheet" />'
       + (v.src && v.poster ? `\n  <link rel="preload" as="image" href="${v.poster}" />` : '');
     files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page', fonts: [BRAND_FONTS, HUB_FONTS[lang]] });
@@ -309,7 +311,7 @@ ${localBlock(lang)}`;
     const title = full.length <= 68 ? full : c.title;
     // 글마다 표지 그림: 공유 미리보기·구글 디스커버는 제목+사진 png, 본문 위는 사진 webp. max-image-preview:large: 디스커버·검색에서 큰 그림으로 보여도 된다는 표시
     const head = seoHead({ lang, slug: `columns/${c.slug}`, title, description: c.description, ld, alternates: false, ogType: 'article',
-      image: coverPath(c), imageAlt: shareAlt(c), extra: ['<meta name="robots" content="max-image-preview:large" />'] })
+      image: coverPath(c), imageAlt: shareAlt(c), extra: [ROBOTS_LARGE] })
       + `\n  <meta property="article:published_time" content="${c.published}" />\n  <meta property="article:modified_time" content="${c.updated || c.published}" />`;
     files[`${path.slice(1)}index.html`] = shell(lang, { head, body, slug: `columns/${c.slug}`, langPath: (l) => pathOf(l, 'columns') });
   }

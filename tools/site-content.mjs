@@ -16,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-14', play: '2026-12-05', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-14', faq: '2026-12-14', compare: '2026-12-14', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-15', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-15', compare: '2026-12-15', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -318,10 +318,10 @@ export const PAGES = [
     },
     en: {
       nav: 'The 7 games',
-      title: '7 Stickhandling Games and What They Train | Puck Dribble Trainer',
-      description: 'Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice: the stickhandling skill each of the 7 games trains.',
-      h1: 'The 7 stickhandling games',
-      lead: 'Not sure where to start? See “Pick by goal” below. Each game trains a different skill.',
+      title: 'Stick Handling Game: 7 Free Hockey Games with a Real Puck',
+      description: 'A free hockey stick handling game you play online with a real stick and puck. Your camera tracks the puck. 7 games for kids and adults, no app, no sensor board.',
+      h1: 'Stick handling game: 7 free ways to practice with a real puck',
+      lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. There are 7 games, and each trains a different skill. New here? Start with Arcade.',
       pickTitle: 'Pick by goal',
       pickGo: 'Start playing',
       pick: [
@@ -335,6 +335,36 @@ export const PAGES = [
       skillsLabel: 'Skills',
       sections: [
         ['Scores and leaderboards', 'Arcade, Dodge, Wide Dribble and Quick Hands: pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run it three times). A member’s best finished score goes on the world, country, team and age-group boards (not Free Practice).'],
+        ['How does a stick handling game with a camera work?',
+          ['ol', [
+            '**Stand the camera up.** Put a phone, iPad or laptop 1–1.5 m (3–5 ft) high, looking down at the floor.',
+            '**Fit the floor.** Drag the four corners on screen onto your practice area.',
+            '**Show it the puck.** Put a puck or ball in the circle, press Register and wait 3 seconds. Then do the same with your stick blade. The game learns what to follow.',
+            '**Play.** Handle the real puck on the floor. The puck on screen moves with it, and the game keeps score.',
+          ]],
+          'There is nothing to download, and the video stays on your device by default. The [setup guide](/en/guide/) has pictures of each step.'],
+        ['Is it a good stick handling game for kids?',
+          'Yes, with a grown-up nearby for younger players. Start with one minute of Arcade on Easy: move the puck left and right, dodge the red pucks and collect coins. There are no lives to lose, so every round runs to the end. Besides the world, country and team boards, there are age-group boards from U8 to U18, but beating your own last score is the best goal. Leaderboards need a free account, and players under 14 need a parent’s consent to sign up.',
+          'Play on a dry floor that isn’t slippery, clear furniture out of the way and keep the blade low. For practice without a screen, see [stick handling drills at home](/en/columns/stick-handling-drills-at-home/).'],
+        ['Browser game, app, sensor board or VR?',
+          'Stick handling games come in four kinds. What you already own usually decides it. We make Puck Dribble Trainer, the first one in the table, so weigh that when you compare.',
+          ['table', {
+            head: ['Type', 'What you need', 'Cost', 'Choose it if'],
+            rows: [
+              ['**Browser game** (Puck Dribble Trainer)', 'A phone, iPad or laptop with a camera', 'Free, all 7 games', 'You want to try it now without installing or buying anything'],
+              ['**App** (for example Dangleverse)', 'Two Apple devices for Dangleverse; one phone for some others', 'Dangleverse is free to download, games cost $19.99 to $49.99', 'You want a video-game feel and have the devices'],
+              ['**Sensor board** (for example SuperDeker Pro)', 'The board, plus its app on a phone', 'Check the store', 'You want a slick surface and a score in one'],
+              ['**Mixed reality** (Sense Arena DanglePro)', 'Meta Quest 3 or 3S, at least 9 by 9 ft of clear floor, a subscription', '$59 a month or $299 a year in the US', 'You already own the headset. Sense Arena recommends ages 10 and up'],
+            ],
+          }],
+          'Prices are in US dollars (Dangleverse checked on November 26, 2026, Sense Arena on December 14, 2026). For a longer list, see [camera stickhandling apps compared](/en/compare/) and the [stick handling trainer guide](/en/columns/stick-handling-trainer/).'],
+      ],
+      faq: [
+        ['Is there a free stick handling game online?', 'Yes. Puck Dribble Trainer is free and runs in the browser at puck-trainer.com. All 7 games work without an account.'],
+        ['Do I need a special puck?', 'No. Any puck, ball or bottle cap works if its color clearly stands out from the floor. Keep bottle caps and small balls away from toddlers, who could swallow them. Black or orange suits a light floor, and white or neon suits a dark one.'],
+        ['Can I try it without a camera?', 'Yes. The preview on the [home page](/en/) uses your mouse or finger as the puck. Those scores aren’t saved.'],
+        ['Can I play on a TV?', 'Yes. The best way is a laptop with a USB webcam, connected to the TV by HDMI. You look up at the screen while you handle the puck, which is good head-up practice.'],
+        ['How often should you practice stick handling at home?', 'Short and often. In an article for 14U and 16U players, USA Hockey’s American Development Model says as little as 15 to 20 minutes a day of focused practice can bring big gains. Younger kids can do less: a few one-minute rounds is fine.'],
       ],
     },
   },
@@ -402,7 +432,7 @@ export const PAGES = [
         ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
         ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
-        ['Do I need an invite code?', 'No. Anyone can sign up for free on the [game screen](/en/play/). A friend’s invite link only records who invited you, and you never need to post a video on social media.'],
+        ['Do I need an invite code?', 'No. All 7 games work without an account, and anyone can sign up for free on the [game screen](/en/play/) to join the leaderboards. Sign-up has been open to everyone since December 2026. A friend’s invite link only records who invited you.'],
         ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the home page, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
@@ -418,7 +448,7 @@ export const PAGES = [
       title: '카메라 하키 스틱핸들링 앱과 게임 비교 (2026) | 퍽 드리블 트레이너',
       description: '카메라로 진짜 퍽을 따라가는 스틱핸들링 앱과 게임 11가지를 설치 여부, 기기, 가격, 한국어 지원으로 비교했습니다. Stick Control, Hockey Home, Quick Hands Hockey, Hotdangle 등.',
       h1: '카메라 스틱핸들링 앱과 게임 비교',
-      lead: '집에서 카메라로 스틱핸들링을 연습할 앱을 고르고 있다면, 가진 기기와 설치할 수 있는지부터 보면 금방 좁혀집니다. 결론을 먼저 적고, 아래에 11가지 앱과 게임의 세부 비교를 붙였습니다.',
+      lead: '카메라로 진짜 하키 퍽을 따라가는 무료 웹 게임이 있을까요? 네, 퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라가 진짜 퍽을 따라가는 무료 브라우저 게임이고, 설치할 것이 없습니다(저희가 만든 게임이라, 다른 앱이 더 맞는 경우도 함께 적었습니다). 다른 앱까지 놓고 고른다면, 가진 기기와 설치할 수 있는지부터 보면 금방 좁혀집니다. 결론을 먼저 적고, 아래에 11가지 앱과 게임의 세부 비교를 붙였습니다.',
       sections: [
         ['결론부터',
           ['ul', [
@@ -466,13 +496,19 @@ export const PAGES = [
             '**바닥과 퍽 색**: 모든 카메라 추적은 퍽이 바닥과 확실히 달라야 잘 됩니다. 흰 바닥엔 검정이나 주황, 어두운 바닥엔 흰색이나 형광.',
           ]]],
       ],
+      faq: [
+        ['카메라로 퍽을 따라가는 무료 스틱핸들링 앱이 있나요?', '네. 퍽 드리블 트레이너는 브라우저에서 바로 열리고 7가지 게임이 모두 무료입니다. 설치와 가입이 필요 없습니다. Stick Control, Quick Hands Hockey, PuckPro는 일부가 무료인 휴대폰 앱입니다.'],
+        ['안드로이드 휴대폰에서도 되나요?', '네. 퍽 드리블 트레이너는 안드로이드 크롬에서 앱 설치 없이 됩니다. 안드로이드 앱이 있는 것은 Stick Control과 Quick Hands Hockey입니다.'],
+        ['집에서 아이가 쓰기 좋은 것은 무엇인가요?', '이미 가진 기기로 되고 쉬운 단계가 있는 것을 고르세요. 퍽 드리블 트레이너는 1분짜리 아케이드를 쉬움으로 시작할 수 있고 화면이 한국어입니다. Hockey Beats는 13세 이상이라고 안내합니다.'],
+        ['전용 퍽이 있어야 하나요?', '앱마다 다릅니다. 퍽 드리블 트레이너는 바닥과 색이 확실히 다른 퍽이나 공이면 됩니다. Stick Control은 퍽이나 공에 단색 점이나 칠이 필요하고, PuckFlux는 밝은 초록 퍽이나 초록 또는 빨간 공이 필요합니다.'],
+      ],
     },
     en: {
       nav: 'Compare apps',
-      title: 'Camera Stickhandling Apps Compared (2026) | Puck Dribble Trainer',
-      description: 'Eleven apps and games that track a real puck with a camera for hockey stickhandling at home, compared by install, devices, price and languages: Stick Control, Hockey Home, Hotdangle and more.',
-      h1: 'Camera stickhandling apps compared',
-      lead: 'Is there a free web game that tracks a real hockey puck with a camera? Yes: Puck Dribble Trainer is a free browser game where your phone, iPad or laptop camera tracks a real puck while you stickhandle at home, with nothing to install. Choosing an app to practice stickhandling at home with a camera? Start with the devices you have and whether you can install apps: that narrows it down fast. The short answer comes first, then a detailed look at eleven apps and games.',
+      title: 'Hockey Stickhandling Apps with Camera Tracking (2026)',
+      description: 'Eleven camera-tracking stickhandling apps and browser games for hockey practice at home: what is free, iPhone, Android or PC, and what you have to install.',
+      h1: 'Hockey stickhandling apps with camera tracking, compared',
+      lead: 'Is there a free web game that tracks a real hockey puck with a camera? Yes: Puck Dribble Trainer is a free browser game where your phone, iPad or laptop camera tracks a real puck while you stickhandle at home, with nothing to install. We make this game, so the list also says when another app suits you better. Choosing between apps? Start with the devices you have and whether you can install apps: that narrows it down fast. The short answer comes first, then a detailed look at eleven apps and games.',
       sections: [
         ['The short answer',
           ['ul', [
@@ -519,6 +555,12 @@ export const PAGES = [
             '**Language**: if a child plays alone, a screen in their language helps.',
             '**Floor and puck color**: all camera tracking needs a puck that clearly differs from the floor. Black or orange on a white floor, white or neon on a dark one.',
           ]]],
+      ],
+      faq: [
+        ['Is there a free stickhandling app that tracks the puck with a camera?', 'Yes. Puck Dribble Trainer is free for all 7 games and runs in the browser, so there is no app to install and no account needed. Stick Control, Quick Hands Hockey and PuckPro are phone apps with a free part.'],
+        ['Which stickhandling apps work on Android?', 'Stick Control and Quick Hands Hockey have Android apps. Puck Dribble Trainer works in Chrome on an Android phone without an app store download.'],
+        ['What is a good stickhandling training app for kids at home?', 'Pick one that needs only the device you own and has an easy level. Puck Dribble Trainer has one-minute Arcade rounds on Easy and age-group boards from U8. Hockey Beats states ages 13 and up.'],
+        ['Do I need a special puck or tape?', 'It depends on the app. Puck Dribble Trainer follows any puck or ball that stands out from the floor. Stick Control needs a solid color dot or paint, and PuckFlux needs a bright green puck or a green or red ball.'],
       ],
     },
   },

@@ -333,7 +333,7 @@ async function showInvite() {
   else if (ok) { title = '정회원 초대 코드예요'; sub = line('가입하면 바로 정회원이 됩니다', until); }
   else {
     title = info.status === 'expired' ? '마감된 링크예요' : info.status === 'error' ? codeError('error') : info.status === 'full' ? (info.type === 'beta' ? '오픈베타 인원이 다 찼어요' : codeError('full', info)) : '쓸 수 없는 코드예요';
-    sub = '정회원 친구에게 초대 링크를 받거나, 게스트로 한 판을 끝내고 결과 화면의 가입 방법을 보세요';
+    sub = '초대 링크가 없어도 누구나 무료로 가입할 수 있어요';
   }
   $('#invite-title').textContent = title;
   $('#invite-sub').textContent = sub;
@@ -371,7 +371,9 @@ function setAuthTab(tab) {
   $('#auth-pin').placeholder = up ? (pend?.admin ? '새 비밀번호 (12자 이상, 영문+숫자)' : '새 비밀번호 (8자 이상, 영문+숫자)') : reg ? '8자 이상, 영문+숫자' : '영문+숫자 비밀번호';
   els.authError.classList.add('hidden');
   // 초대 코드 칸은 초대 링크로 와서 코드가 채워졌을 때만 (가입은 코드 없이 누구나 무료)
-  $('#auth-code-row').classList.toggle('hidden', !reg || !$('#auth-code').value.trim());
+  const invited = !!$('#auth-code').value.trim();
+  $('#auth-code-label').textContent = invited ? '친구 초대 코드' : '';
+  $('#auth-code-row').classList.toggle('hidden', !reg || !invited);
 }
 
 /** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음).

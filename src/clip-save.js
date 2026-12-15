@@ -48,17 +48,27 @@ export async function writeClip(dir, clip, name = clipFileName(clip)) {
 /** 이미 만든 장면 글(JSON)을 폴더에 파일로 (플레이어가 보낸 장면). 같은 이름이면 -2 … 반환: 쓴 파일 이름 */
 export const writeText = (dir, name, text) => writeParts(dir, name, [text]);
 
+/**
+ * 쓰고 나서 크기를 확인한다. 2026-12-15 밤에 한 판(203422)이 0바이트로 남았다: 파일 이름만 만들어지고 내용은 못 쓴 채 끝난 것.
+ * 다 써지지 않았으면 빈 파일을 지우고 WRITE_TRIES 번까지 다시 쓴다. 그래도 안 되면 오류 (장면은 메모리에 남아 있어 내려받을 수 있다)
+ */
+const WRITE_TRIES = 3;
 async function writeParts(dir, name, parts) {
-  const file = await freeName(dir, name);
-  const w = await (await dir.getFileHandle(file, { create: true })).createWritable();
-  try {
-    await w.write(new Blob(parts, { type: 'application/json' }));
-    await w.close();
-  } catch (e) {
-    try { await w.abort(); } catch { /* 무시 */ }
-    throw e;
+  const blob = new Blob(parts, { type: 'application/json' });
+  let err = null;
+  for (let k = 0; k < WRITE_TRIES; k++) {
+    const file = await freeName(dir, name);
+    try {
+      const h = await dir.getFileHandle(file, { create: true }), w = await h.createWritable();
+      try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch { /* 무시 */ } throw e; }
+      const size = h.getFile ? (await h.getFile()).size : blob.size;
+      if (size === blob.size) return file;
+      err = new Error('파일이 다 저장되지 않았어요');
+    } catch (e) { err = e; }
+    try { await dir.removeEntry?.(file); } catch { /* 못 지워도 다음 이름으로 쓴다 */ }
+    if (NO_PERM.has(err?.name)) break; // 쓰기 허용이 풀린 것은 다시 써도 같다
   }
-  return file;
+  throw err;
 }
 
 async function freeName(dir, name) {

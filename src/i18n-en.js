@@ -616,6 +616,7 @@ export const EN = {
   '저장 실패': 'save failed',
   '저장 못 함': 'not saved',
   '폴더를 찾을 수 없어요': 'Folder not found',
+  '파일이 다 저장되지 않았어요': 'The file was not fully saved',
   '마지막 10초를 장면으로 저장해요': 'saving the last 10 seconds as a clip',
   "장면을 '{0}' 폴더에 저장했어요": "Clip saved to the '{0}' folder",
   "장면 {0#}개를 '{1}' 폴더에 저장했어요": "{0} clips saved to the '{1}' folder",

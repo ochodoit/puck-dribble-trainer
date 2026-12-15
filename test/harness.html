@@ -1753,6 +1753,31 @@
       bx -= 70; const away = frame({ x: px, y: 300 }, bx, 330);                                         // 블레이드가 비킴 -> 진짜 퍽
       check('B5 blade moved off -> the real puck again', !away.bridged && err(away, px, 300) < 4, { at: away.at, bridged: away.bridged });
     }
+    // VN) 2026-12-15 밤 집 녹화: 훤히 보이는 퍽을 놓치던 두 경우 (docs/tracking-home-test-2026-12-15.md)
+    {
+      const K = 0.375, sN = { ...settings, floorMode: 'auto', manualQuad: null, puckModel: { r: 17, g: 24, b: 39, area: 54 }, puckTol: 95, stickModel: { r: 249, g: 115, b: 22, area: 170 }, stickTol: 70 };
+      const disc = (x, y) => { sctx.fillStyle = '#111827'; sctx.beginPath(); sctx.ellipse(x, y, 14, 10, 0, 0, Math.PI * 2); sctx.fill(); };
+      const line = (x0, y0, x1, y1, w) => { sctx.strokeStyle = '#111827'; sctx.lineCap = 'butt'; sctx.lineWidth = w; sctx.beginPath(); sctx.moveTo(x0, y0); sctx.lineTo(x1, y1); sctx.stroke(); };
+      const start = () => { const v = new Vision(240); v.mirror = false; v.setSourceSize(640, 480); for (let i = 0; i < 12; i++) { drawScene({ puck: null }); disc(300, 300); v.process(scene, sN); } v.seedPuck(300 * K, 300 * K, 54); return v; };
+      const at = (r) => (r.puck ? [r.puck.x / K, r.puck.y / K] : null), near = (q, x, y, d) => !!q && Math.hypot(q[0] - x, q[1] - y) < d;
+      // VN1 세워 든 날: 얇게 보이는 자루와 날이 퍽 위아래로 붙어 한 덩어리가 되어도 퍽 자리를 잃지 않는다
+      //     (퍽이 판 위쪽 가까이: 판 밖에서 들어온 자루가 짧게만 보여 '가는 줄'로 지워지지 않고, 테두리에 걸친 큰 덩어리가 된다)
+      const q1 = [[0.2, 0.3], [0.8, 0.3], [0.9, 0.9], [0.1, 0.9]], s1 = { ...sN, floorMode: 'manual', manualQuad: q1, puckModel: { ...sN.puckModel, area: 90 } };
+      const v1 = new Vision(240); v1.mirror = false; v1.setSourceSize(640, 480); let x = 300, ok = 0; const pts = [], Y = 210, bare = () => { sctx.fillStyle = '#e8ecef'; sctx.fillRect(0, 0, 640, 480); disc(x, Y); };
+      for (let i = 0; i < 6; i++) { bare(); v1.process(scene, s1); }
+      v1.seedPuck(x * K, Y * K, 90);
+      for (let i = 0; i < 8; i++) { x += 2; bare(); v1.process(scene, s1); }
+      for (let i = 0; i < 15; i++) { x += 2; bare(); line(x + 4, Y, x + 34, 100, 13); if (i % 2) line(x - 8, Y, x - 53, Y + 40, 9); else line(x - 8, Y, x - 34, Y + 60, 7); const q = at(v1.process(scene, s1)); pts.push(q && q.map(Math.round)); if (near(q, x, Y, 7)) ok++; }
+      check('VN1 a stick seen edge-on (thin shaft above, thin blade below) that touches the puck does not hide it', ok === 15, { ok, x, pts: pts.slice(0, 4) });
+      // VN2 반쯤 가려져 작게 보인 뒤 다시 다 보이면 바로 그 퍽 (작아진 크기 기억 때문에 '너무 크다'고 버리지 않는다)
+      const v2 = start(); v2.lastPuck = { ...v2.lastPuck, x: 300 * K, y: 300 * K, vx: 0, vy: 0, area: 14, missed: 4 };
+      drawScene({ puck: null }); disc(300, 300); const q2 = at(v2.process(scene, sN));
+      check('VN2 a puck that was half covered (small size memory) is picked up as soon as it is fully visible again', near(q2, 300, 300, 5), { q2 });
+      // VN3 뭉툭한 검정 물건(장갑)에서는 퍽만 한 원을 뽑아내지 않는다
+      const v3 = start(); let grabbed = 0;
+      for (let i = 0; i < 12; i++) { drawScene({ puck: null }); sctx.fillStyle = '#111827'; sctx.beginPath(); sctx.roundRect(290, 262, 62, 52, 14); sctx.fill(); line(300, 266, 284, 240, 14); const r = v3.process(scene, sN); if (r.puck && !r.puck.doubtful) grabbed++; }
+      check('VN3 a bulky black thing such as a glove is not taken for the puck', grabbed === 0, { grabbed });
+    }
     // B6) 진한 녹색 퍽 + 검정 스틱 (실제 카메라 크기 1280×720, 잡음·흐림). 고치기 전:
     //     - 스틱 날이 퍽에 닿은 채 등록하면 둘이 한 덩어리로 잡혀 퍽 (35,58,44)·스틱 (35,51,41) 처럼 '둘 다 비슷한 색'으로 등록됨
     //     - 허용 오차가 바닥과의 거리로만 정해져(최대 120) 검정 스틱 전체가 퍽 색으로도, 퍽 전체가 스틱 색으로도 잡힘
@@ -2631,6 +2656,19 @@
       const kvReal = idbStore('puck-trainer-files-test');
       await kvReal.set('k', { a: 1 }); const got1 = await kvReal.get('k'); await kvReal.del('k'); const got2 = await kvReal.get('k');
       check('SV6 IndexedDB store keeps and forgets a value', got1?.a === 1 && got2 === undefined, { got1, got2 });
+
+      // SV7 이름만 생기고 내용이 안 써진 파일(2026-12-15 밤 203422, 0바이트): 크기를 확인해 지우고 다시 쓴다. 끝내 안 되면 오류이고 빈 파일을 남기지 않는다
+      const flaky = (bad) => {
+        const files = new Map(); let left = bad;
+        return { files, async getFileHandle(n, o = {}) {
+          if (!files.has(n)) { if (!o.create) throw new DOMException('not found', 'NotFoundError'); files.set(n, ''); }
+          return { async getFile() { return new Blob([files.get(n)]); }, async createWritable() { let t = ''; return { async write(b) { t += await b.text(); }, async close() { if (left > 0) { left--; return; } files.set(n, t); }, async abort() {} }; } };
+        }, async removeEntry(n) { files.delete(n); } };
+      };
+      const f1 = flaky(2), f2 = flaky(9), want = await clipToJson(mkClip(40));
+      const w1 = await writeClip(f1, mkClip(40)); let w2 = null; try { await writeClip(f2, mkClip(40)); } catch (e) { w2 = e.message; }
+      check('SV7 a file that was created but left empty is removed and written again; if it never works it is an error and no empty file stays',
+        f1.files.size === 1 && f1.files.get(w1) === want && !!w2 && f2.files.size === 0, { n1: f1.files.size, w2, n2: f2.files.size });
     }
     // K) 추적기: 영역 안쪽에서 사라진 퍽(가림)은 1.5초 동안 흐리게 그 자리에, 가장자리에서 사라지면 0.4초. 다시 보이면 바로 그 자리
     {

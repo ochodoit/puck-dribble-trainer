@@ -1086,6 +1086,8 @@ function setupVisionAdmin() {
   rec.onClip = (clip) => { clipSaver.add(clip); refresh(); };
   clipSaver.onChange = () => { refresh(); armSaveAsk(); };
   clipSaver.onSaved = () => { app.clipsSaved = (app.clipsSaved || 0) + 1; if (!game.running && !app.clipNoteLater) noteClipsSaved(); };
+  // 녹화 파일을 쓰는 중에 창을 닫으면 빈 파일이 남는다: 그동안만 브라우저가 한 번 묻게
+  window.addEventListener('beforeunload', (e) => { if (clipSaver.busy) { e.preventDefault(); e.returnValue = ''; } });
   if (canPickFolder()) clipSaver.restore();
   $('#btn-result-report').addEventListener('click', reportVision);
   $('#btn-result-card').addEventListener('click', onShareCard);

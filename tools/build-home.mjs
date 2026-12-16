@@ -38,7 +38,7 @@ export function homeTop(lang, { esc, pathOf }) {
     + `<g class="vb">${GOAL.map((v, i) => `<text class="ab-g" x="${GOAL_AT[i][0]}" y="${GOAL_AT[i][1]}" text-anchor="${GOAL_AT[i][2]}">${esc(t.repGoal.replace('{0}', v))}</text>`).join('')}</g></svg>`;
 
   return `    <div class="hm">
-    <section id="hero" data-pg aria-labelledby="hero-h">
+    <section id="hero" aria-labelledby="hero-h">
       <div id="txt">
         <div class="st a"><h1 id="hero-h">${esc(t.roomH)}</h1><p>${t.roomP.map(esc).join('<br />')}</p><button class="go" id="ready" type="button">${esc(t.ready)}</button></div>
         <div class="st b"><h2>${esc(t.rinkH)}</h2><p>${esc(t.rinkP)}</p><div class="row"><a class="go" id="start" data-cta="hero" href="${play}"><i></i>${esc(t.play)}</a><span class="note">${esc(t.free)}</span></div><button id="back" type="button">${esc(t.back)}</button></div>
@@ -46,7 +46,7 @@ export function homeTop(lang, { esc, pathOf }) {
       <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div></div>
     </section>
 
-    <section id="games" data-pg aria-labelledby="games-h">
+    <section id="games" aria-labelledby="games-h">
       <img id="arena" src="${IMG}/arena.webp" alt="" width="1800" height="1013" loading="lazy">
       <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2><p>${esc(t.gamesP)}</p></div>
       <div id="real"><div class="tv" role="img" aria-label="${esc(t.realAlt)}">${HOME_ORDER.map(([id]) => `<img src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650" loading="lazy">`).join('')}</div><div><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><small></small></div></div>
@@ -56,7 +56,7 @@ ${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-in="${esc(c === 'f
       </ul></div>
     </section>
 
-    <section id="plan" data-pg aria-labelledby="plan-h">
+    <section id="plan" aria-labelledby="plan-h">
       <div class="ch"><h2 id="plan-h">${esc(t.coursesH)}</h2><p>${esc(t.coursesP)}</p></div>
       <ul id="courses">
 ${COURSES.map((c) => `        <li><button type="button" data-c="${c.id}"><span class="th">${c.steps.map((s) => art(s.mode)).join('')}</span><b>${esc(t.course[c.id][0])}</b><span class="ln">${esc(t.course[c.id][1])}</span><span class="gs">${c.steps.map((s) => esc(name(s.mode))).join(', ')}</span></button></li>`).join('\n')}
@@ -64,11 +64,11 @@ ${COURSES.map((c) => `        <li><button type="button" data-c="${c.id}"><span c
     </section>
 
     <section id="setup">
-      <div id="tvwall" data-pg>
+      <div id="tvwall">
         <figure id="stand"><img src="${IMG}/${lang}/tv.webp" srcset="${IMG}/${lang}/tv-900.webp 1100w, ${IMG}/${lang}/tv.webp 2200w" sizes="100vw" width="2200" height="1238" alt="${esc(t.tvAlt)}" loading="lazy"><figcaption>${esc(t.tvCap)}</figcaption></figure>
         <div class="in say1"><h2>${esc(t.tvH)}</h2><p>${esc(t.tvP)}</p></div>
       </div>
-      <div class="in two" data-pg>
+      <div class="in two">
         <div><h2>${esc(t.camH)}</h2><p>${esc(t.camP)}</p><a class="more" href="${pathOf(lang, 'guide')}">${esc(t.camMore)}</a></div>
         <div id="view" data-v="high">
           <div class="cam"><img class="high" src="${IMG}/view1m.webp" alt="${esc(t.camHighAlt)}" width="1600" height="1000" loading="lazy"><img class="low" src="${IMG}/viewfloor.webp" alt="${esc(t.camLowAlt)}" width="1600" height="1000" loading="lazy"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">${esc(t.camTag)}</span></div>
@@ -78,7 +78,7 @@ ${COURSES.map((c) => `        <li><button type="button" data-c="${c.id}"><span c
       </div>
     </section>
 
-    <section id="report" data-pg aria-labelledby="report-h">
+    <section id="report" aria-labelledby="report-h">
       <div class="pic"><div class="plane"><img src="${IMG}/top.webp" alt="${esc(t.repAlt)}" width="1672" height="941" loading="lazy">
         <div class="scr" aria-hidden="true">${hex}<p class="ovr"><b>72</b> ${esc(t.repAll)}</p><p class="nx va">${esc(t.repLine)}</p></div></div></div>
       <div class="w"><h2 id="report-h">${esc(t.repH)}</h2>
@@ -90,7 +90,7 @@ ${COURSES.map((c) => `        <li><button type="button" data-c="${c.id}"><span c
         <small>${esc(t.repNote)}</small></div>
     </section>
 
-    <section id="parents" data-pg aria-labelledby="parents-h"><div class="in">
+    <section id="parents" aria-labelledby="parents-h"><div class="in">
       <h2 id="parents-h">${esc(t.askH)}</h2>
       <dl>${t.ask.map(([q, a, more]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}${more ? ` <a href="${pathOf(lang, 'faq')}#q5">${esc(more)}</a>` : ''}</dd></div>`).join('')}</dl>
     </div></section>
@@ -100,7 +100,7 @@ ${COURSES.map((c) => `        <li><button type="button" data-c="${c.id}"><span c
 export function homeEnd(lang, { esc, pathOf }) {
   const t = HOME_TEXT[lang];
   return `    <div class="hm">
-    <section id="end" data-pg aria-labelledby="end-h"><img src="${IMG}/half.webp" alt="" width="1800" height="1013" loading="lazy"><div><h2 id="end-h">${esc(t.endH)}</h2><p>${esc(t.endP)}</p><a class="go" data-cta="close" href="${pathOf(lang, 'play')}">${esc(UI_START[lang])}</a></div></section>
+    <section id="end" aria-labelledby="end-h"><img src="${IMG}/half.webp" alt="" width="1800" height="1013" loading="lazy"><div><h2 id="end-h">${esc(t.endH)}</h2><p>${esc(t.endP)}</p><a class="go" data-cta="close" href="${pathOf(lang, 'play')}">${esc(UI_START[lang])}</a></div></section>
     </div>`;
 }
 const UI_START = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // docs/glossary.md: 게임을 여는 말은 하나

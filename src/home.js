@@ -1,4 +1,4 @@
-// 홈의 움직임: 게임 카드, 코스, 능력치 비교, 카메라 높이, 구역 맞추기.
+// 홈의 움직임: 게임 카드, 코스, 능력치 비교, 카메라 높이.
 // 게임 카드: 가운데가 가장 크고 양쪽으로 갈수록 작아진다. 스크롤과 무관하게 끌기, 화살표, 카드 누르기로만 움직인다
 import './home-flip.js';
 const $=s=>document.querySelector(s),ring=$('#ring'),cards=[...ring.children],N=cards.length,count=$('#real .lbl'),tabs=[...document.querySelectorAll('#courses button')];
@@ -47,17 +47,4 @@ size();
 // 위 메뉴, 카메라 높이 비교
 const hero=$('#hero'),root=document.documentElement;
 const nav=()=>root.classList.toggle('past',scrollY>hero.offsetHeight-90);addEventListener('scroll',nav,{passive:true});nav();
-// 스크롤이 멈추면 움직이던 방향의 구역에 맞춰 선다. 되돌아가지 않고, 구역이 화면보다 길면 맞추지 않는다
-const pages=[...document.querySelectorAll('[data-pg]')],navEl=$('.top');let base=scrollY,dir=0,rest=0;
-const settle=()=>{const H=navEl.offsetHeight,A=innerHeight-H,y=scrollY,end=root.scrollHeight-innerHeight;
- if(calm.matches||pages.some(e=>e!==hero&&e.offsetHeight>A+8)||y>=end-2){base=y;return}
- if(pages.every(e=>{const b=e.getBoundingClientRect();return b.bottom<H+A*.5||b.top>H+A*.5})){base=y;dir=0;return}
- const at=pages.map(e=>e===hero?0:Math.min(end,Math.round(e.getBoundingClientRect().top+y-H))),go=dir||y-base;dir=0;
- let t=at.reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a);
- if((Math.abs(y-base)>30)&&(Math.abs(t-y)>A*.12||Math.abs(t-base)<4))t=go>0?at.find(v=>v>y+2)??end:[...at].reverse().find(v=>v<y-2)??0;
- if(Math.abs(t-y)>A*1.05){base=y;return} // 사이에 긴 구역(챌린지, 칼럼)이 있으면 건너뛰지 않는다
- if(Math.abs(t-y)>2)scrollTo({top:t,behavior:'smooth'});else base=t};
-const later=()=>{clearTimeout(rest);rest=setTimeout(settle,170)};
-if('onscrollend' in window){addEventListener('scrollend',later);addEventListener('scroll',()=>clearTimeout(rest),{passive:true});addEventListener('touchstart',()=>{dir=0;clearTimeout(rest)},{passive:true});
- addEventListener('wheel',e=>{if(e.ctrlKey||!e.deltaY)return;dir=Math.sign(e.deltaY);clearTimeout(rest)},{passive:true})}
 const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});

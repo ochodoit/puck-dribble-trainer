@@ -405,6 +405,7 @@ export const EN = {
   '핸즈프리 시작 (퍽을 원 안에 3초)': 'Hands-free start (puck in the circle for 3 s)',
   '위아래 반대로 (와이드 드리블 제외)': 'Reverse up/down (all but Wide Dribble)',
   '일반': 'Normal',
+  '퍽 보이는 모드': 'Visible puck',
   '일반 또는 투명 모드': 'Normal or invisible mode',
   '또는': 'or',
   '투명 모드': 'Invisible mode',

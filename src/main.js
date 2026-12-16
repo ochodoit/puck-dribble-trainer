@@ -3067,8 +3067,8 @@ function commitLearnedModel(target, done, refresh = false) {
 /** 시작 전 점수 안내 띠 (2026-12-14): 아케이드와 코인 모으기만. 지금 난이도의 값으로 (아케이드는 보통 1.5배, 어려움 2배) */
 function ruleItems(id) {
   if (id === 'arcade') {
-    const m = ARCADE_MULT[settings.difficulty] || 1;
-    return [['coin', `코인 +${Math.round(ARCADE_COIN * m)}`], ['red', `빨간 퍽 −${Math.round(ARCADE_HIT * m)}`], ['side', `좌우 한 번 +${+(ARCADE_TOUCH * m).toFixed(1)}`]];
+    const m = ARCADE_MULT[settings.difficulty] || 1, k = game.scoreK || 1, p = (n) => Math.max(1, Math.round(Math.round(n * m) * k)); // arcade.js _shown 과 같은 계산 (게임 안의 숫자와 같게)
+    return [['coin', `코인 +${p(ARCADE_COIN)}`], ['red', `빨간 퍽 −${p(ARCADE_HIT)}`], ['side', `좌우 한 번 +${+(ARCADE_TOUCH * m * k).toFixed(1)}`]];
   }
   if (game.kind === 'quick') return [['side', '박스 안에서 좌우 한 번마다 점수'], ['slow', '빠르게 칠수록 점수가 쌓여요'], ['slow', '박스 밖 터치는 점수 없음']];
   if (id === 'collect') return [['coin', `코인 +${COLLECT_COIN}`], ['red', `빨간 퍽 −${COLLECT_HIT}`]];

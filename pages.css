@@ -434,7 +434,7 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 /* 게임 그림 (src/drill-art.js, 게임 고르기 카드와 같은 그림. style.css 의 .drill 과 같은 색) */
 .drill .rk { fill: var(--paper-2); stroke: var(--ink); stroke-width: 2; }
 .drill .rl, .drill .rc { fill: none; stroke: var(--blue); stroke-width: 1; opacity: 0.22; }
-.drill .zn { fill: rgba(22, 102, 197, 0.13); stroke: var(--blue); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.drill .zn { fill: rgba(22, 102, 197, 0.2); stroke: var(--blue); stroke-width: 1.8; }
 .drill .pk, .drill .cb { fill: var(--ink); }
 .drill .cn { fill: #F47B20; }
 .drill .en { fill: var(--red); }
@@ -447,7 +447,7 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 .drill .ar.r { stroke: var(--blue); }
 .drill .ar.gate { stroke-width: 3; }
 .drill .ar.w0 { opacity: 0.45; } .drill .ar.w1 { opacity: 0.63; } .drill .ar.w2 { opacity: 0.81; }
-.drill .rg { fill: none; stroke: var(--blue); stroke-width: 3; }
+.drill .rg { fill: rgba(22, 102, 197, 0.2); stroke: var(--blue); stroke-width: 2.4; }
 .drill .rg.off { stroke: #A9B6C6; } .drill .rd.off { fill: #A9B6C6; }
 .drill .wt { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 4; }
 .drill .dot { fill: #fff; stroke: var(--ink); stroke-width: 2; }

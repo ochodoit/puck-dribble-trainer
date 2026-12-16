@@ -1,6 +1,6 @@
 // 게임 고르기 카드의 훈련 그림 (2026-12-14, 예시안 B 능력 카드 넘기기).
 // 위에서 본 작은 판 위에 그 게임의 동작(구역, 콘, 타겟, 퍽, 코인, 길)을 선으로 그린다. 색은 CSS 클래스로 (style.css 의 .drill)
-//   rk 판  pk 내 퍽  zn 구역  cn 콘  co 코인  en 빨간 퍽  pt 점선 길  ar 검은 화살표  ar r 빨간 화살표  rg 타겟  rg off 닮은 가짜 타겟 (가운데 점만 다름)
+//   rk 판  pk 내 퍽  zn 구역  cn 콘  co 코인  en 빨간 퍽  pt 점선 길  ar 남색 화살표  ar r 파란 화살표 (내가 갈 쪽)  rg 타겟  rg off 닮은 가짜 타겟 (가운데 점만 다름)
 
 const puck = (x, y, r = 6) => `<circle class="pk" cx="${x}" cy="${y}" r="${r}"/>`;
 const zone = (x, y, w, h) => `<rect class="zn" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>`;
@@ -21,7 +21,7 @@ const ART = {
   shuttle: () => zone(48, 32, 26, 40) + zone(86, 32, 26, 40) + arrow(58, 52, 102, 52, true, true) + puck(80, 82, 5.5),
   tempo: () => zone(18, 34, 30, 34) + zone(112, 34, 30, 34) + arrow(36, 51, 124, 51, true, true) + notes(80, 26) + puck(80, 80, 5.5),
   reaction: () => ring(122, 30, 11) + path('M42 76Q70 40 112 34') + puck(42, 76),
-  signal: () => `<circle class="wt" cx="80" cy="64" r="16"/>` + puck(80, 64) + `<circle class="rd" cx="80" cy="20" r="8"/>` + [0, 1, 2, 3, 4].map((i) => { const a = Math.PI * (1 + i / 4); return `<path class="ar r" d="M${(80 + 12 * Math.cos(a)).toFixed(1)} ${(20 + 12 * Math.sin(a)).toFixed(1)}L${(80 + 17 * Math.cos(a)).toFixed(1)} ${(20 + 17 * Math.sin(a)).toFixed(1)}"/>`; }).join(''),
+  signal: () => `<circle class="wt" cx="80" cy="64" r="16"/>` + puck(80, 64) + `<circle class="rg" cx="80" cy="20" r="8"/>` + [0, 1, 2, 3, 4].map((i) => { const a = Math.PI * (1 + i / 4); return `<path class="ar r" d="M${(80 + 12 * Math.cos(a)).toFixed(1)} ${(20 + 12 * Math.sin(a)).toFixed(1)}L${(80 + 17 * Math.cos(a)).toFixed(1)} ${(20 + 17 * Math.sin(a)).toFixed(1)}"/>`; }).join(''),
   choice: () => ring(40, 30, 10) + ring(112, 24, 10, true) + ring(126, 70, 10, true) + path('M78 76Q58 58 46 38') + puck(78, 76),
   figure8: () => path('M80 50C95 24 128 24 128 50C128 76 95 76 80 50C65 24 32 24 32 50C32 76 65 76 80 50', false) + cone(54, 52) + cone(106, 52) + puck(80, 50, 5),
   figure8v: () => path('M80 50C106 38 106 12 80 12C54 12 54 38 80 50C106 62 106 88 80 88C54 88 54 62 80 50', false) + cone(80, 32) + cone(80, 70) + puck(80, 50, 5),
@@ -29,9 +29,9 @@ const ART = {
   wide: () => zone(6, 30, 22, 44) + zone(132, 30, 22, 44) + arrow(16, 52, 144, 52, true, true) + puck(80, 82, 5.5),
   widths: () => [30, 22, 14, 6].map((x, i) => `<path class="ar w${i}${i === 3 ? ' r' : ''}" d="M${x} ${26 + i * 15}V${36 + i * 15}M${x} ${31 + i * 15}H${160 - x}M${160 - x} ${26 + i * 15}V${36 + i * 15}"/>`).join('') + puck(80, 14, 5),
   n2w: () => arrow(66, 30, 94, 30, true) + arrow(66, 44, 94, 44, true) + arrow(66, 58, 94, 58, true) + arrow(14, 76, 146, 76, true, true),
-  obstacle: () => enemy(80, 14) + arrow(80, 22, 80, 40, false, true) + enemy(16, 50) + arrow(24, 50, 50, 50, false, true) + enemy(144, 36) + arrow(136, 38, 112, 46, false, true) + puck(80, 62, 6.5),
+  obstacle: () => enemy(80, 14) + arrow(80, 22, 80, 40) + enemy(16, 50) + arrow(24, 50, 50, 50) + enemy(144, 36) + arrow(136, 38, 112, 46) + puck(80, 62, 6.5),
   gauntlet: () => `<path class="ar gate" d="M56 10H104M56 90H104"/>` + [[46, 34], [78, 40], [112, 30], [60, 62], [100, 64], [128, 52], [34, 58]].map(([x, y]) => cone(x, y, 0.75)).join('') + path('M80 84Q96 66 88 52Q74 40 86 18') + puck(80, 84, 5),
-  arcade: () => coin(36, 30) + coin(118, 22) + coin(98, 54) + enemy(64, 18) + arrow(64, 26, 64, 42, false, true) + enemy(134, 46) + arrow(134, 54, 134, 66, false, true) + arrow(50, 80, 110, 80, true) + puck(80, 80, 6.5),
+  arcade: () => coin(36, 30) + coin(118, 22) + coin(98, 54) + enemy(64, 18) + arrow(64, 26, 64, 42) + enemy(134, 46) + arrow(134, 54, 134, 66) + arrow(50, 80, 110, 80, true) + puck(80, 80, 6.5),
   collect: () => coin(30, 26) + coin(62, 44) + coin(104, 22) + coin(128, 62) + coin(48, 74) + enemy(110, 84, 5) + path('M84 70Q70 58 64 48') + puck(84, 72, 5.5),
 };
 

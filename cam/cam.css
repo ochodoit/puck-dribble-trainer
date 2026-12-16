@@ -62,3 +62,4 @@ html[lang="en"] .sheet h1 { font-style: italic; font-weight: 800; }
 #preview.mirror { transform: scaleX(-1); }
 .rotate { position: fixed; left: 12px; right: 12px; bottom: calc(76px + var(--safe-bottom)); margin: 0; text-align: center; font-size: 13px; color: var(--paper); text-shadow: 0 1px 3px #000; display: none; }
 @media (orientation: portrait) { .live .rotate:not(.hidden) { display: block; } }
+h1, p, label, button { word-break: keep-all; overflow-wrap: anywhere; }

@@ -36,9 +36,9 @@ export const COURSE_MODES = [
   { id: 'tempo', kind: 'wide', course: true, name: '박자 드리블', en: 'Tempo Dribble', duration: 0, timed: true, stages: 1, drills: TEMPO_DRILLS,
     desc: '똑딱 소리에 맞춰 좌우 구역을 번갈아 찍어요. 점점 빨라져요.' },
   { id: 'signal', kind: 'reaction', course: true, name: '신호 출발', en: 'Go Signal', duration: 0, timed: true,
-    desc: '가운데 원에서 기다리다 빨간 신호가 뜨면 바로 출발.' },
+    desc: '가운데 원에서 기다리다 파란 신호가 뜨면 바로 출발.' },
   { id: 'choice', kind: 'reaction', course: true, name: '진짜 타겟', en: 'Pick the Target', duration: 0, timed: true,
-    desc: '가운데 흰 점이 있는 빨간 타겟만 찍어요. 닮은 가짜는 건드리지 마세요.' },
+    desc: '가운데 흰 점이 있는 파란 타겟만 찍어요. 닮은 가짜는 건드리지 마세요.' },
   { id: 'figure8v', kind: 'figure8', course: true, name: '세로 8자', en: 'Vertical 8', duration: 0, timed: true,
     desc: '앞뒤로 놓인 두 콘을 8자로 돌아요.' },
   { id: 'shape', kind: 'figure8', course: true, name: '모양 따라가기', en: 'Shape Trace', duration: 0, timed: true,
@@ -231,7 +231,7 @@ export function segHitsBox(a, b, [x0, x1, y0, y1]) {
 }
 
 /**
- * 와이드 구역의 판정 상자: 퍽 가운데(점)가 빨간 구역 안에 들어가면 인정.
+ * 와이드 구역의 판정 상자: 퍽 가운데(점)가 파란 구역 안에 들어가면 인정.
  * 양 끝 구역(edge)은 바깥(벽 쪽)으로 끝까지 — 안쪽 선만 넘으면 더 밀어도 인정
  */
 export function wideHitBox(z) {
@@ -501,9 +501,9 @@ export class Game {
     else if (inside && Math.floor(h.t) > Math.floor(before) && h.t < F8_HOLD_SEC) this.sfx?.tick(); // 2, 1
     if (h.t >= F8_HOLD_SEC) {
       this.f8Hold = null; this._f8Prev = null; this.wpIndex = 0;
-      this._pop(c.x, c.y, '시작!', C.red, 'script');
+      this._pop(c.x, c.y, '시작!', C.ink, 'script');
       this.sfx?.go();
-      this.instruction = '진한 빨간 원으로. 옅은 원이 그다음';
+      this.instruction = '진한 파란 원으로. 옅은 원이 그다음';
       return;
     }
     this._f8HoldText();
@@ -550,7 +550,7 @@ export class Game {
       case 'figure8':
         this._figure8Course();
         this.stats = { laps: 0, gates: 0, hits: 0, shapes: 0 };
-        this.instruction = this.mode.id === 'gauntlet' ? '' : '진한 빨간 원으로. 옅은 원이 그다음'; // 장애물 숲은 문이 계속 움직여 판 위 자막이 문을 가리므로 없음
+        this.instruction = this.mode.id === 'gauntlet' ? '' : '진한 파란 원으로. 옅은 원이 그다음'; // 장애물 숲은 문이 계속 움직여 판 위 자막이 문을 가리므로 없음
         // 시작 원에서 이미 3·2·1을 셌으면(자동 시작) 바로 시작. 버튼으로 시작하면 가운데 원에 3초부터 (장애물 숲은 콘이 가운데에 있을 수 있어 바로)
         this.f8Hold = opts.handsFree || this.mode.id === 'gauntlet' ? null : { t: 0 };
         this._f8HoldText();
@@ -684,7 +684,7 @@ export class Game {
             f.counted = true;
             if (!f.hit) {
               this.stats.dodged++; this._success(now);
-              if (!coin && f.minDist < FLYER_R + PUCK_R + 0.035) { this.stats.close++; this._pop(me?.x ?? 0.5, (me?.y ?? A / 2) - 0.1, `아슬! +${Math.max(1, Math.round(15 * this.scoreK))}`, C.red, 'script'); this.sfx?.rep(); }
+              if (!coin && f.minDist < FLYER_R + PUCK_R + 0.035) { this.stats.close++; this._pop(me?.x ?? 0.5, (me?.y ?? A / 2) - 0.1, `아슬! +${Math.max(1, Math.round(15 * this.scoreK))}`, C.ink, 'script'); this.sfx?.rep(); }
             }
           }
         }
@@ -706,7 +706,7 @@ export class Game {
           if (inside && Math.floor(w.hold) > before && w.hold < WIDE_HOLD_SEC) this.sfx?.tick();
           if (w.hold >= WIDE_HOLD_SEC) {
             w.hold = null;
-            this._pop(0.5, this.plane.A * 0.5, '시작!', C.red, 'script');
+            this._pop(0.5, this.plane.A * 0.5, '시작!', C.ink, 'script');
             this.sfx?.go();
           }
           this._wideZones();
@@ -714,7 +714,7 @@ export class Game {
         }
         if (w.beat) { this._tempoStep(now); }
         const z = this.zones.find((zz) => zz.active && !zz.done);
-        // 퍽 가운데가 빨간 구역에 들어가면 (빠르게 지나쳐도 선분으로). 칸 사이 틈 + 읽은 뒤 잠깐 쉼 -> 붙은 두 칸을 한 번에 읽지 않음
+        // 퍽 가운데가 파란 구역에 들어가면 (빠르게 지나쳐도 선분으로). 칸 사이 틈 + 읽은 뒤 잠깐 쉼 -> 붙은 두 칸을 한 번에 읽지 않음
         const prevW = me && tracked && w.prev && dist(w.prev, me) < 0.15 ? w.prev : me; // 추적이 튄 큰 점프는 선분으로 보지 않음
         w.prev = me && tracked ? { x: me.x, y: me.y } : null;
         if (me && tracked && z && now >= (w.rearmAt || 0) && segHitsBox(prevW, me, wideHitBox(z))) {
@@ -725,7 +725,7 @@ export class Game {
           this.sfx?.rep(); this._success(now);
           if (w.seq) {
             w.idx = (w.idx + 1) % w.seq.length;
-            if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.red, 'script'); this.sfx?.target(); }
+            if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.ink, 'script'); this.sfx?.target(); }
             else this._pop(z.x, z.y, '+1', C.ink);
           } else {
             this._pop(z.x, z.y, '+1', C.ink);
@@ -754,8 +754,8 @@ export class Game {
             }
             else if (this.wpIndex === 0) {
               this.stats.laps++; this.score += 4;
-              if (this.mode.id === 'shape') { this.stats.shapes++; this.shapeIdx++; const s = SHAPES[this.shapeIdx % SHAPES.length]; this.waypoints = s.pts.map(([x, y]) => ({ x, y: y * this.plane.A })); this._pop(this.center.x, this.center.y, s.label, C.red, 'script'); }
-              else this._pop(this.center.x, this.center.y, `${this.stats.laps}바퀴!`, C.red, 'script');
+              if (this.mode.id === 'shape') { this.stats.shapes++; this.shapeIdx++; const s = SHAPES[this.shapeIdx % SHAPES.length]; this.waypoints = s.pts.map(([x, y]) => ({ x, y: y * this.plane.A })); this._pop(this.center.x, this.center.y, s.label, C.ink, 'script'); }
+              else this._pop(this.center.x, this.center.y, `${this.stats.laps}바퀴!`, C.ink, 'script');
               this.sfx?.target();
             }
             if (this.mode.id !== 'gauntlet') this.instruction = `다음 게이트 ${this.wpIndex + 1}/${this.waypoints.length}`;
@@ -837,7 +837,7 @@ export class Game {
               this.courseIdx = 0;
               const lt = this.elapsed - this.lapStart;
               this.stats.laps++; this.stats.lapTimes.push(lt);
-              this._pop(tg.x, tg.y * A - 0.07, `사이클 ${this.stats.laps}, ${lt.toFixed(1)}s`, C.red, 'script');
+              this._pop(tg.x, tg.y * A - 0.07, `사이클 ${this.stats.laps}, ${lt.toFixed(1)}s`, C.ink, 'script');
               this.sfx?.target();
               this.lapStart = this.elapsed;
               if (this.stats.laps >= (this.course.cycles || 10)) { this.score = this.stats.laps; this.stop('done'); return; } // 목표 사이클 달성
@@ -1027,7 +1027,7 @@ export class Game {
   }
 
   /**
-   * 신호 출발 한 프레임. 가운데 원에 퍽을 두고 정해지지 않은 시간(0.8~2초) 기다리면 빨간 신호가 바깥 자리 하나에 뜬다.
+   * 신호 출발 한 프레임. 가운데 원에 퍽을 두고 정해지지 않은 시간(0.8~2초) 기다리면 파란 신호가 바깥 자리 하나에 뜬다.
    * 신호 전에 원을 나가면 기다림을 처음부터 (부정 출발, 감점 없음). 신호가 뜬 뒤는 반응 타겟과 같은 판정. 반환: 이번 프레임을 여기서 끝냈는지
    */
   _signalStep(dt, me, tracked, puck, now) {
@@ -1054,7 +1054,7 @@ export class Game {
     w.beats++; w.hitThisBeat = false;
     if (w.seq) {
       w.idx = (w.idx + 1) % w.seq.length;
-      if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.red, 'script'); }
+      if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.ink, 'script'); }
     } else w.idx = 1 - w.idx;
     w.nextBeat = this.elapsed + per(w.beats);
     this.sfx?.tick();
@@ -1069,7 +1069,7 @@ export class Game {
     this.wide = { stage: i, seq: d.seq, idx: 0, hold: 0, prev: null, rearmAt: 0, endX: d.endX ?? WIDE_END.x, beat: !!d.beat, beatS: d.beatS || 0 }; // hold: 가운데에 둔 시간(초). null 이면 훈련 진행 중
     this._wideZones();
     if (!first) {
-      this._pop(0.5, this.plane.A * 0.5, d.label, C.red, 'script'); // 바뀐 훈련 이름만 (숫자 없이)
+      this._pop(0.5, this.plane.A * 0.5, d.label, C.ink, 'script'); // 바뀐 훈련 이름만 (숫자 없이)
       this.sfx?.target();
     }
   }
@@ -1093,14 +1093,14 @@ export class Game {
     if (!w.seq) {
       // 훈련 1: 좌우 끝 구역을 번갈아 (idx 0 = 왼쪽부터)
       this.zones = [end('L', w.idx === 0), end('R', w.idx === 1)];
-      if (!w.beat) this.instruction = ''; // 시간 밑 좌우 방향 안내는 없앤다: 진한 빨간 구역이 곧 안내 (2026-12-15)
+      if (!w.beat) this.instruction = ''; // 시간 밑 좌우 방향 안내는 없앤다: 진한 파란 구역이 곧 안내 (2026-12-15)
       return;
     }
     const n = w.seq[w.idx], next = w.seq[(w.idx + 1) % w.seq.length];
     const prev = w.seq[(w.idx + w.seq.length - 1) % w.seq.length];
     this.zones = [lane(n, true), lane(next, false)];
     // 화면에 숫자를 쓰지 않으므로 안내도 방향으로 (직전 자리 기준)
-    if (!w.beat) this.instruction = n < prev ? '← 진한 빨간 영역으로' : '진한 빨간 영역으로 →'; // 좁게 넓게(박자)는 똑딱 소리와 빨간 칸이 안내
+    if (!w.beat) this.instruction = n < prev ? '← 진한 파란 영역으로' : '진한 파란 영역으로 →'; // 좁게 넓게(박자)는 똑딱 소리와 파란 칸이 안내
   }
 
   /** 목표를 지나간 자리에 잠깐 퍼지며 사라지는 잉크 고리 */

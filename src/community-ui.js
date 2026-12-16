@@ -22,7 +22,7 @@ export function timeAgo(at, now = Date.now()) {
   return `${Math.floor(h / 24)}일 전`;
 }
 
-/** 코스 미리보기 (번호 순서대로 선으로 잇고, 1번은 빨간 점) */
+/** 코스 미리보기 (번호 순서대로 선으로 잇고, 1번은 파란 점) */
 export function courseSvg(points, w = 132, h = 92) {
   const pts = [...(points || [])].sort((a, b) => a.n - b.n);
   const X = (p) => (10 + p.x * (w - 20)).toFixed(1), Y = (p) => (10 + p.y * (h - 20)).toFixed(1);

@@ -1,6 +1,9 @@
 // 오버레이 캔버스 렌더링 — 영상 위에 얇은 잉크 선(종이색 헤일로)과 알약 라벨, 포인트 레드
 import { PUCK_R, FLYER_R, WIDE_DRILLS, WIDE_BAND, WIDE_END, WIDE_HOLD_R, F8_HOLD_R, F8_HOLD_SEC } from './game.js';
 import { C, F, rgba, inkStroke, text, caption, sparks, alphaLayer } from './theme.js';
+import { fillIce, drawBoards, boardLine, boardRadius, drawPuck, ME_LOOK } from './rink.js';
+
+const CONE = '#F47B20'; // 연습용 콘 색 (갈 곳도 피할 퍽도 아닌 장애물)
 
 /** 퍽 피하기의 평면 경기장 사각형 (캔버스 px). topInset: 상단 HUD가 가리는 높이 비율 */
 export function dodgeField(W, H, topInset = 0) {
@@ -151,7 +154,7 @@ export class Renderer {
     // 배경이 흰 화면으로 다 덮이면(배경 투명도 0) 카메라 속 자리를 알려 줄 필요가 없다 (빨간 고리가 피할 퍽처럼 보이지 않게)
     if (!vision.puck || pa <= 0.001 || this.wash >= 0.999) return;
     const [cx, cy] = toC(vision.puck.x, vision.puck.y);
-    ctx.beginPath(); ctx.arc(cx, cy, unit * 0.012, 0, Math.PI * 2); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.red, 0.7 * pa); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, unit * 0.012, 0, Math.PI * 2); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.7 * pa); ctx.stroke();
   }
 
   _floorPx(uvToC) { const a = uvToC(1, 0.5), b = uvToC(0, 0.5); return Math.hypot(a[0] - b[0], a[1] - b[1]); }
@@ -161,15 +164,14 @@ export class Renderer {
     const dpr = this.dpr, hair = Math.max(1, dpr), fs = Math.max(11 * dpr, W * 0.017);
     const f = dodgeField(W, H, this.topInset), S = f.w, A = game.plane.A;
     const P = (x, y) => [f.x + x * S, f.y + y * S];
-    ctx.fillStyle = rgba(C.paper, this.wash); ctx.fillRect(f.x, f.y, f.w, f.h);
-    ctx.fillStyle = C.paper;
-    ctx.fillRect(0, 0, W, f.y); ctx.fillRect(0, f.y + f.h, W, H - f.y - f.h); ctx.fillRect(0, f.y, f.x, f.h); ctx.fillRect(f.x + f.w, f.y, W - f.x - f.w, f.h);
-    ctx.lineWidth = hair; ctx.strokeStyle = C.ink; ctx.strokeRect(f.x, f.y, f.w, f.h);
+    const board = (c) => c.roundRect(f.x, f.y, f.w, f.h, boardRadius(f.w));
+    fillIce(ctx, board, f, this.wash);
+    drawBoards(ctx, W, H, board, boardLine(f.w));
     if (label) text(ctx, label, f.x + W * 0.012, f.y + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     const flip = game.plane.flip;
     // 앞뒤 방향 글자는 _fieldEffects 에서 맨 위에 그린다 (2026-12-14: 가운데에 두면 문, 목표 원에 묻혔다)
     const hints = { up: topHint ? (flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기') : '', down: flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기' };
-    return { f, S, A, P, hair, fs, dpr, hints };
+    return { f, S, A, P, hair, fs, dpr, hints, board };
   }
 
   /**
@@ -195,7 +197,7 @@ export class Renderer {
       const predicted = puck.state === 'predicted' || !!puck.bridged; // 안 보이는 퍽(예측·블레이드로 이은 자리)은 흐리게
       // 충돌 직후 무적 시간(퍽 피하기·8자 콘)에는 깜빡임
       if (game.running && now < game.invulnUntil && Math.floor(now / 100) % 2 === 0) ctx.globalAlpha = 0.3;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = predicted ? rgba(C.ink, 0.45) : C.ink; ctx.fill();
+      drawPuck(ctx, cx, cy, r * ME_LOOK, 'black', predicted ? 0.45 : 1);
       ctx.globalAlpha = 1;
     });
     return me;
@@ -215,7 +217,7 @@ export class Renderer {
         text(ctx, e.text, cx, cy - e.age * W * 0.04, sc ? W * script : W * 0.026, { family: sc ? F.script : F.display, weight: sc ? 700 : 800, color: e.color });
         ctx.globalAlpha = 1;
       } else if (e.type === 'flash') {
-        if (K.rect) K.rect({ x: 0.5, y: A / 2, w: 1, h: A }); else { ctx.beginPath(); ctx.rect(f.x, f.y, f.w, f.h); }
+        if (K.rect) K.rect({ x: 0.5, y: A / 2, w: 1, h: A }); else { ctx.beginPath(); K.board(ctx); }
         ctx.fillStyle = rgba(C.red, 0.1 * (1 - e.age)); ctx.fill();
         ctx.lineWidth = hair * 3; ctx.strokeStyle = rgba(C.red, 1 - e.age); ctx.stroke();
       } else if (e.type === 'ring') {
@@ -226,8 +228,8 @@ export class Renderer {
     }
   }
 
-  /** 지금 가야 할 목표: 진한 정원 + 맥박 고리 (8자 게이트 = 빨강, 반응 타겟 = 잉크) */
-  _nextDot(ctx, cx, cy, r, pulse, hair, color = C.red) {
+  /** 지금 가야 할 목표: 진한 정원 + 맥박 고리 (파랑) */
+  _nextDot(ctx, cx, cy, r, pulse, hair, color = C.blue) {
     ctx.beginPath(); ctx.arc(cx, cy, r * (1.35 + 0.15 * pulse), 0, Math.PI * 2); ctx.lineWidth = hair; ctx.strokeStyle = rgba(color, 0.3 + 0.3 * pulse); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
   }
@@ -250,14 +252,14 @@ export class Renderer {
       const tg = pts[game.courseIdx % pts.length];
       const [tx, ty] = P(tg.x, tg.y * A);
       const rr = game.courseReach * S * (1.05 + 0.12 * Math.sin(now / 160)); // 도착 원 (난이도 크기)
-      ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = C.red; ctx.stroke();
+      ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = C.blue; ctx.stroke();
     }
     // 내 퍽에서 목표까지의 선 + 궤적 + 내 퍽
     this._drawMe(ctx, game, puck, now, K, (ctx, me) => {
       if (!me || !game.running || !pts.length) return;
       const tg = pts[game.courseIdx % pts.length];
       const [tx, ty] = P(tg.x, tg.y * A), [mx, my] = P(me.x, me.y);
-      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.red, 0.45); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.blue, 0.45); ctx.stroke();
     });
     // 안내
     if (!game.running) {
@@ -287,11 +289,9 @@ export class Renderer {
     const pxPerX = (x, y) => { const a = P(x - 0.01, y), b = P(x + 0.01, y); return Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02; };
     const cs = [P(0, 0), P(1, 0), P(1, A), P(0, A)], xs = cs.map((c) => c[0]), ys = cs.map((c) => c[1]);
     const f = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-    // 배경 투명도 (설정대로 0 = 흰 화면 ~ 100 = 카메라 그대로): 카메라 영상 위에 종이색. 바닥 틀은 그 위에 다시 그린다
-    if (this.wash > 0.001) {
-      ctx.fillStyle = rgba(C.paper, this.wash); ctx.fillRect(0, 0, W, H);
-      path([[0, 0], [1, 0], [1, A], [0, A]]); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.25 + 0.5 * this.wash); ctx.stroke();
-    }
+    // 배경 투명도 (설정대로 0 = 얼음만 ~ 100 = 카메라 그대로): 바닥 틀 안은 얼음, 밖은 어두운 남색, 틀은 진한 테두리 하나
+    const board = (c) => { [[0, 0], [1, 0], [1, A], [0, A]].forEach(([x, y], i) => { const [cx, cy] = P(x, y); if (i) c.lineTo(cx, cy); else c.moveTo(cx, cy); }); c.closePath(); };
+    if (this.wash > 0.001) { fillIce(ctx, board, f, this.wash); drawBoards(ctx, W, H, board, boardLine(f.w), this.wash); }
     return { f, S: this._floorPx(uvToC), A, P, hair, fs, dpr, path, rect, pxPerX };
   }
 
@@ -315,9 +315,7 @@ export class Renderer {
         }
       }
       const r = Math.max(3 * this.dpr, PUCK_R * pxPerX(me.x, me.y)); // 그 자리의 바닥 가로 축척 (u = 평면 x)
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = puck.state === 'predicted' || puck.bridged ? rgba(C.ink, 0.45) : C.ink; ctx.fill();
-      ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.paper, 0.9); ctx.stroke(); // 어두운 바닥에서도 보이게 얇은 종이색 가장자리
+      drawPuck(ctx, cx, cy, r * ME_LOOK, 'black', puck.state === 'predicted' || puck.bridged ? 0.45 : 1);
     });
   }
 
@@ -329,10 +327,10 @@ export class Renderer {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = rgba(C.paper, 0.82); ctx.fill();
     if (k > 0) {
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)); ctx.closePath();
-      ctx.fillStyle = rgba(C.red, 0.8); ctx.fill();
+      ctx.fillStyle = rgba(C.blue, 0.8); ctx.fill();
     }
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = hair * 2;
-    if (k > 0) ctx.strokeStyle = C.red; else { ctx.setLineDash([r * 0.2, r * 0.14]); ctx.strokeStyle = rgba(C.red, 0.7); }
+    if (k > 0) ctx.strokeStyle = C.blue; else { ctx.setLineDash([r * 0.2, r * 0.14]); ctx.strokeStyle = rgba(C.blue, 0.7); }
     ctx.stroke(); ctx.setLineDash([]);
     if (!live) return;
     if (k > 0) text(ctx, String(Math.max(1, Math.ceil(3 - k * 3))), cx, cy + r * 0.04, r * 1.1, { family: F.display, weight: 900, color: C.ink, halo: true });
@@ -371,32 +369,32 @@ export class Renderer {
       if (z.active && z.done) { // 박자 드리블: 이번 박자에 이미 찍음 (다음 박자를 기다림)
         ctx.fillStyle = rgba(C.ink, 0.12); ctx.fill(); ctx.lineWidth = hair * 2; ctx.strokeStyle = C.ink; ctx.stroke();
       } else if (z.active) {
-        ctx.fillStyle = rgba(C.red, 0.5 + 0.14 * pulse); ctx.fill();
-        ctx.lineWidth = hair * 2; ctx.strokeStyle = C.red; ctx.stroke();
+        ctx.fillStyle = rgba(C.blue, 0.5 + 0.14 * pulse); ctx.fill();
+        ctx.lineWidth = hair * 2; ctx.strokeStyle = C.blue; ctx.stroke();
       } else {
-        ctx.fillStyle = rgba(C.red, 0.16); ctx.fill();
-        ctx.lineWidth = hair * 1.2; ctx.strokeStyle = rgba(C.red, 0.6); ctx.stroke();
+        ctx.fillStyle = rgba(C.blue, 0.16); ctx.fill();
+        ctx.lineWidth = hair * 1.2; ctx.strokeStyle = rgba(C.blue, 0.6); ctx.stroke();
       }
     }
 
     this._drawMeFloor(ctx, game, puck, now, K);
     if (!game.running && game.mode.course) {
       text(ctx, game.mode.desc, f.x + f.w / 2, f.y + f.h * 0.42, fs, { weight: 600, color: C.inkSoft, halo: true });
-      text(ctx, '퍽을 가운데에 3초 두면 시작', f.x + f.w / 2, f.y + f.h * 0.42 + fs * 1.9, fs * 0.85, { weight: 600, color: C.red, halo: true });
+      text(ctx, '퍽을 가운데에 3초 두면 시작', f.x + f.w / 2, f.y + f.h * 0.42 + fs * 1.9, fs * 0.85, { weight: 600, color: C.blue, halo: true });
     } else if (!game.running) {
       const min = Math.round(game.playSeconds / 60);
       text(ctx, `시작하면 훈련 3가지를 ${min}분씩 이어서 합니다`, f.x + f.w / 2, f.y + f.h * 0.42, fs, { weight: 600, color: C.inkSoft, halo: true });
       WIDE_DRILLS.forEach((d, i) => text(ctx, d.label, f.x + f.w / 2, f.y + f.h * 0.42 + fs * (1.9 + i * 1.45), fs * 0.85, { weight: 500, color: C.mute, halo: true }));
-      text(ctx, '훈련마다 퍽을 가운데에 3초 두면 시작', f.x + f.w / 2, f.y + f.h * 0.42 + fs * (1.9 + WIDE_DRILLS.length * 1.45 + 0.4), fs * 0.85, { weight: 600, color: C.red, halo: true });
+      text(ctx, '훈련마다 퍽을 가운데에 3초 두면 시작', f.x + f.w / 2, f.y + f.h * 0.42 + fs * (1.9 + WIDE_DRILLS.length * 1.45 + 0.4), fs * 0.85, { weight: 600, color: C.blue, halo: true });
     }
     this._fieldEffects(ctx, game, K, W, 0.045);
     ctx.restore();
   }
 
-  /** 퍽 피하기 평면: 빨간 정원 = 피할 퍽, 잉크 정원 = 나 */
+  /** 퍽 피하기 평면: 빨강 퍽 = 피할 퍽, 검정 퍽 = 나 */
   _drawDodge(ctx, W, H, game, puck, now) {
     ctx.save();
-    const K = this._field(ctx, W, H, game, { label: 'FIELD' });
+    const K = this._field(ctx, W, H, game, {});
     const { f, S, A, P, hair, fs, dpr } = K;
 
     // 날아오는 퍽 (경기장 안에서만 보이게 클립)
@@ -405,8 +403,7 @@ export class Renderer {
       if (now < fl.launchAt) continue;
       const [cx, cy] = P(fl.x, fl.y);
       ctx.globalAlpha = fl.hit ? 0.3 : 1;
-      ctx.beginPath(); ctx.arc(cx, cy, FLYER_R * S, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy, FLYER_R * S * 0.62, 0, Math.PI * 2); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.paper, 0.4); ctx.stroke();
+      drawPuck(ctx, cx, cy, FLYER_R * S, 'red');
       ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -433,7 +430,7 @@ export class Renderer {
     if (!game.running) {
       // 범례
       const y = f.y + f.h * 0.3, r = fs * 0.55;
-      ctx.beginPath(); ctx.arc(f.x + f.w / 2 - fs * 5.2, y, r, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
+      drawPuck(ctx, f.x + f.w / 2 - fs * 5.2, y, r, 'red');
       text(ctx, game.mode.id === 'collect' ? '빨간 퍽 피하며 노란 코인 모으기' : '사방에서 오는 빨간 퍽 피하기', f.x + f.w / 2 - fs * 5.2 + r * 1.8, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
     }
     this._fieldEffects(ctx, game, K, W, 0.055);
@@ -441,7 +438,7 @@ export class Renderer {
   }
 
   /**
-   * 8자 드리블 평면: 두 콘(위에서 본 충돌 범위 + 콘 모양), 게이트 = 다음 진한 빨강 · 그다음 옅은 빨강 · 나머지 옅은 잉크 고리(코스 모양).
+   * 8자 드리블 평면: 두 콘(위에서 본 충돌 범위 + 콘 모양), 게이트 = 다음 진한 파랑 · 그다음 옅은 파랑 · 나머지 옅은 잉크 고리(코스 모양).
    * 게이트는 평면 좌표 그대로 — 화면의 위·아래 = 8자 방향의 위로·아래로
    */
   _drawFigure8(ctx, W, H, game, puck, now, { calib = null, idleHold = 0 } = {}) {
@@ -452,9 +449,9 @@ export class Renderer {
     for (const c of game.cones) {
       const [cx, cy] = P(c.x, c.y), r = c.r * S, hit = now < c.hitUntil;
       ctx.beginPath(); ctx.moveTo(cx - r * 0.78, cy + r * 0.78); ctx.lineTo(cx + r * 0.78, cy + r * 0.78); ctx.lineTo(cx + r * 0.13, cy - r * 0.95); ctx.lineTo(cx - r * 0.13, cy - r * 0.95); ctx.closePath();
-      ctx.fillStyle = hit ? C.red : C.ink; ctx.fill();
+      ctx.fillStyle = hit ? C.red : CONE; ctx.fill();
       ctx.fillStyle = C.paper; ctx.fillRect(cx - r * 0.42, cy - r * 0.12, r * 0.84, r * 0.2);
-      ctx.fillStyle = hit ? C.red : C.ink; ctx.fillRect(cx - r * 0.98, cy + r * 0.78, r * 1.96, Math.max(hair * 2, r * 0.12));
+      ctx.fillStyle = hit ? C.red : CONE; ctx.fillRect(cx - r * 0.98, cy + r * 0.78, r * 1.96, Math.max(hair * 2, r * 0.12));
     }
     const wps = game.waypoints;
     if (wps.length && !(game.mode.id === 'gauntlet' && !game.running)) { // 장애물 숲 대기 화면에는 문도 그리지 않는다
@@ -467,13 +464,13 @@ export class Renderer {
         ctx.beginPath(); ctx.arc(cx, cy, rg, 0, Math.PI * 2); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.3); ctx.stroke();
       });
       const [ax, ay] = P(wps[i1].x, wps[i1].y), [bx, by] = P(wps[i2].x, wps[i2].y);
-      // 다음 -> 그다음: 옅은 빨강 점선으로 방향만 (가운데에서 어느 쪽 고리로 도는지 알 수 있게)
+      // 다음 -> 그다음: 옅은 파랑 점선으로 방향만 (가운데에서 어느 쪽 고리로 도는지 알 수 있게)
       const d = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / d, uy = (by - ay) / d;
       if (d > rg * 3) {
         ctx.beginPath(); ctx.moveTo(ax + ux * rg * 1.6, ay + uy * rg * 1.6); ctx.lineTo(bx - ux * rg * 1.3, by - uy * rg * 1.3);
-        ctx.setLineDash([rg * 0.3, rg * 0.3]); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.red, 0.45); ctx.stroke(); ctx.setLineDash([]);
+        ctx.setLineDash([rg * 0.3, rg * 0.3]); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.blue, 0.45); ctx.stroke(); ctx.setLineDash([]);
       }
-      ctx.beginPath(); ctx.arc(bx, by, rg, 0, Math.PI * 2); ctx.fillStyle = rgba(C.red, 0.22); ctx.fill(); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.red, 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, rg, 0, Math.PI * 2); ctx.fillStyle = rgba(C.blue, 0.22); ctx.fill(); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.blue, 0.6); ctx.stroke();
       this._nextDot(ctx, ax, ay, rg, pulse, hair);
     }
     // 시작 대기: 가운데 원에 퍽을 둔 채로 3·2·1 (원이 시계 방향으로 차오름) -> 다 세면 시작
@@ -485,7 +482,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** 퀵 핸즈 (바닥 위): 지금 세트의 박스(플레이어 기준 3시 → 12시 → 9시). 박스 안 = 옅은 빨강 맥박, 밖으로 나가면 빨강 점선 경고, 시작 전은 잉크 점선(첫 세트 자리) */
+  /** 퀵 핸즈 (바닥 위): 지금 세트의 박스(플레이어 기준 3시 → 12시 → 9시). 박스 안 = 옅은 파랑 맥박, 밖으로 나가면 빨강 점선 경고, 시작 전은 잉크 점선(첫 세트 자리) */
   _drawQuick(ctx, W, H, game, puck, now, uvToC) {
     ctx.save();
     const K = this._floorField(ctx, W, H, game, uvToC);
@@ -495,8 +492,8 @@ export class Renderer {
     // 세트 번호(SET 1/3)는 그리지 않는다 (2026-11-29: 플레이 화면을 단순하게 — 지금 세트는 박스 자리로 보인다)
     for (const z of game.zones) {
       K.rect(z); // 실제 바닥 위의 박스 (원근대로)
-      if (game.running && z.warn) { ctx.fillStyle = rgba(C.red, 0.24); ctx.fill(); ctx.setLineDash([unit * 0.012, unit * 0.01]); ctx.lineWidth = hair * 2; ctx.strokeStyle = C.red; ctx.stroke(); ctx.setLineDash([]); }
-      else if (game.running) { ctx.fillStyle = rgba(C.red, 0.16 + 0.1 * pulse); ctx.fill(); ctx.lineWidth = hair * 2.2; ctx.strokeStyle = C.red; ctx.stroke(); }
+      if (game.running && z.warn) { ctx.fillStyle = rgba(C.red, 0.2); ctx.fill(); ctx.setLineDash([unit * 0.012, unit * 0.01]); ctx.lineWidth = hair * 2; ctx.strokeStyle = C.red; ctx.stroke(); ctx.setLineDash([]); }
+      else if (game.running) { ctx.fillStyle = rgba(C.blue, 0.16 + 0.1 * pulse); ctx.fill(); ctx.lineWidth = hair * 2.2; ctx.strokeStyle = C.blue; ctx.stroke(); }
       else { ctx.fillStyle = rgba(C.paper, 0.3); ctx.fill(); ctx.setLineDash([unit * 0.012, unit * 0.01]); inkStroke(ctx, hair * 1.4, C.ink); ctx.setLineDash([]); }
     }
     this._drawMeFloor(ctx, game, puck, now, K);
@@ -506,8 +503,8 @@ export class Renderer {
   }
 
   /**
-   * 반응 타겟 평면 (흰 판 — 퍽 피하기와 같은 평면 경기장. 배경이 비치면 헷갈려서 배경 투명도 0 고정): 진한 빨간 정원 하나
-   * (잉크색 내 퍽과 헷갈리지 않게 빨강). 나타날 때 큰 고리가 0.3초 동안 줄어들며 자리를 잡는다
+   * 반응 타겟 평면 (흰 판 — 퍽 피하기와 같은 평면 경기장. 배경이 비치면 헷갈려서 배경 투명도 0 고정): 진한 파란 정원 하나
+   * (피할 것이 아니라 갈 곳이라 파랑). 나타날 때 큰 고리가 0.3초 동안 줄어들며 자리를 잡는다
    */
   _drawReaction(ctx, W, H, game, puck, now) {
     ctx.save();
@@ -520,9 +517,9 @@ export class Renderer {
       const age = (now - t.born) / 1000;
       if (age >= 0 && age < 0.3) {
         const k = 1 - age / 0.3;
-        ctx.beginPath(); ctx.arc(cx, cy, r * (1 + 2.2 * k), 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = rgba(C.red, 0.15 + 0.7 * k); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, r * (1 + 2.2 * k), 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = rgba(C.blue, 0.15 + 0.7 * k); ctx.stroke();
       }
-      this._nextDot(ctx, cx, cy, r, pulse, hair, C.red);
+      this._nextDot(ctx, cx, cy, r, pulse, hair, C.blue);
       // 진짜 타겟 (2026-12-14): 진짜는 가운데 흰 점, 가짜는 한 가지만 다르다 (game.js DECOY_LOOKS). 가짜도 같은 고리와 등장 효과라 모양으로만 골라낸다
       if (game.mode.id === 'choice') {
         const dot = (rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); };
@@ -540,7 +537,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** 퍽 마커: 종이 헤일로 + 잉크 고리 + 레드 중심점 */
+  /** 퍽 마커: 흰 테두리 + 남색 고리 + 파란 중심점 */
   _drawPuck(ctx, puck, uvToC, unit, hair, now, rFloor) {
     if (!puck.pos) return;
     const [cx, cy] = uvToC(puck.pos.x, puck.pos.y);
@@ -550,8 +547,8 @@ export class Renderer {
     if (predicted) ctx.setLineDash([hair * 3, hair * 3]);
     inkStroke(ctx, hair * 1.2, C.ink);
     ctx.setLineDash([]);
-    // 레드 중심점: 예전(반지름 화면의 0.6%)보다 두 배 크게 — 대기 화면에서도 퍽 자리가 잘 보이게
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(4 * this.dpr, unit * 0.013), 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
+    // 파란 중심점: 예전(반지름 화면의 0.6%)보다 두 배 크게 — 대기 화면에서도 퍽 자리가 잘 보이게
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(4 * this.dpr, unit * 0.013), 0, Math.PI * 2); ctx.fillStyle = C.blue; ctx.fill();
     if (puck.speed > 1.2) sparks(ctx, cx, cy, r * 1.25, r * 1.6, 8, rgba(C.ink, 0.7), hair, now / 300);
   }
 
@@ -569,7 +566,7 @@ export class Renderer {
     ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0); ctx.setLineDash([]);
   }
 
-  /** 시작 준비 3/3: 바닥 네 모서리 근처 표적 (원근대로 찌그러진 원 = 실제 판정 범위). 닿으면 빨강 + 체크 */
+  /** 시작 준비 3/3: 바닥 네 모서리 근처 표적 (원근대로 찌그러진 원 = 실제 판정 범위). 닿으면 파랑 + 체크 */
   _drawSetupTest(ctx, t, uvToC, unit, hair, fs) {
     // 네 모서리를 다 돈 뒤에는 표적을 지운다 (가운데 시작 원만 남게. 다 돈 것은 위 막대의 4 / 4 로)
     if (!t.done) for (const g of t.targets) {
@@ -580,9 +577,9 @@ export class Renderer {
         if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
       ctx.closePath();
-      ctx.fillStyle = g.hit ? rgba(C.red, 0.6) : rgba(C.paper, 0.5); ctx.fill();
+      ctx.fillStyle = g.hit ? rgba(C.blue, 0.75) : rgba(C.paper, 0.5); ctx.fill();
       ctx.setLineDash(g.hit ? [] : [unit * 0.012, unit * 0.009]);
-      inkStroke(ctx, hair * 1.6, g.hit ? C.red : C.ink);
+      inkStroke(ctx, hair * 1.6, g.hit ? C.blue : C.ink);
       ctx.setLineDash([]);
       const [cx, cy] = uvToC(g.x, g.y);
       if (g.hit) text(ctx, '✓', cx, cy, fs * 1.5, { weight: 900, color: C.paper, halo: false });
@@ -610,7 +607,7 @@ export class Renderer {
     const prog = starting ? idleHold / 3 : calib.hold / 3;
     if (prog > 0) {
       ctx.beginPath(); ctx.arc(cx, cy, r * 1.13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, prog));
-      ctx.lineWidth = Math.min(unit * 0.009, r * 0.22); ctx.strokeStyle = C.red; ctx.stroke();
+      ctx.lineWidth = Math.min(unit * 0.009, r * 0.22); ctx.strokeStyle = C.blue; ctx.stroke();
       // 3·2·1: 원이 작으면(퍽 크기의 2배) 원 안에 쓰면 퍽을 가리므로 원 오른쪽에
       const n = String(Math.max(1, Math.ceil(3 - prog * 3)));
       const big = r * 1.1 >= fs * 2.2, size = big ? r * 1.1 : fs * 1.6;

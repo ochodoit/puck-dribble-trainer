@@ -21,7 +21,7 @@ const ART = {
   shuttle: () => zone(48, 32, 26, 40) + zone(86, 32, 26, 40) + arrow(58, 52, 102, 52, true, true) + puck(80, 82, 5.5),
   tempo: () => zone(18, 34, 30, 34) + zone(112, 34, 30, 34) + arrow(36, 51, 124, 51, true, true) + notes(80, 26) + puck(80, 80, 5.5),
   reaction: () => ring(122, 30, 11) + path('M42 76Q70 40 112 34') + puck(42, 76),
-  signal: () => `<circle class="wt" cx="80" cy="64" r="16"/>` + puck(80, 64) + `<circle class="en" cx="80" cy="20" r="8"/>` + [0, 1, 2, 3, 4].map((i) => { const a = Math.PI * (1 + i / 4); return `<path class="ar r" d="M${(80 + 12 * Math.cos(a)).toFixed(1)} ${(20 + 12 * Math.sin(a)).toFixed(1)}L${(80 + 17 * Math.cos(a)).toFixed(1)} ${(20 + 17 * Math.sin(a)).toFixed(1)}"/>`; }).join(''),
+  signal: () => `<circle class="wt" cx="80" cy="64" r="16"/>` + puck(80, 64) + `<circle class="rd" cx="80" cy="20" r="8"/>` + [0, 1, 2, 3, 4].map((i) => { const a = Math.PI * (1 + i / 4); return `<path class="ar r" d="M${(80 + 12 * Math.cos(a)).toFixed(1)} ${(20 + 12 * Math.sin(a)).toFixed(1)}L${(80 + 17 * Math.cos(a)).toFixed(1)} ${(20 + 17 * Math.sin(a)).toFixed(1)}"/>`; }).join(''),
   choice: () => ring(40, 30, 10) + ring(112, 24, 10, true) + ring(126, 70, 10, true) + path('M78 76Q58 58 46 38') + puck(78, 76),
   figure8: () => path('M80 50C95 24 128 24 128 50C128 76 95 76 80 50C65 24 32 24 32 50C32 76 65 76 80 50', false) + cone(54, 52) + cone(106, 52) + puck(80, 50, 5),
   figure8v: () => path('M80 50C106 38 106 12 80 12C54 12 54 38 80 50C106 62 106 88 80 88C54 88 54 62 80 50', false) + cone(80, 32) + cone(80, 70) + puck(80, 50, 5),

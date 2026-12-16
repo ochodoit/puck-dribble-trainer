@@ -39,7 +39,7 @@ export const courseSteps = (def) => (def.steps.some((s) => s.mode === GOLD_RUSH.
 
 /**
  * 게임 고르기 가운데의 작은 육각형 (SVG). res: computeAbilities 결과 (없으면 빈 육각형).
- * 꼭짓점 순서는 ABILITIES (스피드부터 시계 방향). 가장 약한 능력은 빨간 점으로
+ * 꼭짓점 순서는 ABILITIES (스피드부터 시계 방향). 가장 약한 능력은 파란 점으로
  */
 export function hexMini(res) {
   const C = 50, R = 34, ang = (i) => ((i * 60 - 90) * Math.PI) / 180;

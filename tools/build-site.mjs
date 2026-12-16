@@ -11,7 +11,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, PAGES, UI } from './site-content.mjs';
+import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, COURSE_GAMES, PAGES, UI } from './site-content.mjs';
 import { icon, cameraDiagram, heightChart, puckSwatch, gameArt } from './guide-art.mjs';
 import { buildHub } from './build-hub.mjs';
 
@@ -22,15 +22,21 @@ const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icon
 const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 /** 머리 메뉴의 칼럼·게임 이름 */
 const COLUMNS_NAV = { ko: '칼럼', en: 'Articles', ja: 'コラム' }; // 영어: 사용 가이드(Setup guide)와 헷갈리지 않게
-const PLAY_NAV = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // 용어집(docs/glossary.md): 게임을 여는 링크는 모두 이 이름. 옆 '7가지 게임'(소개 페이지)과도 구별된다
+/** 게임 페이지의 코스 게임 칸 (능력 이름은 src/ability.js 와 같게) */
+const COURSE_TEXT = {
+  ko: { title: '코스 게임 10가지', label: '능력', lead: '능력 여섯 개마다 게임 두세 개를 이어서 하는 코스가 있어요. 게임 하나만 골라서 할 수도 있어요. 코스 게임 점수는 랭킹에 넣지 않아요.', ability: { speed: '스피드', react: '반응', control: '컨트롤', wide: '와이드', vision: '시야', sense: '센스' } },
+  en: { title: '10 course games', label: 'Skill', lead: 'Each of the six skills has a course: two or three games played in a row. You can also pick a single game. Course game scores do not count for the leaderboards.', ability: { speed: 'Speed', react: 'Reaction', control: 'Control', wide: 'Wide', vision: 'Vision', sense: 'Sense' } },
+  ja: { title: 'コース用の10ゲーム', label: '能力', lead: '6つの能力ごとに、2〜3つのゲームを続けて遊ぶコースがあります。1つだけ選んで遊ぶこともできます。コース用ゲームのスコアはランキングに入りません。', ability: { speed: 'スピード', react: '反応', control: 'コントロール', wide: 'ワイド', vision: '視野', sense: 'センス' } },
+};
+const PLAY_NAV = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // 용어집(docs/glossary.md): 게임을 여는 링크는 모두 이 이름. 옆 '17가지 게임'(소개 페이지)과도 구별된다
 /** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
 const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
 /** 가격 표시 통화 (무료라 0 이지만 검색엔진이 지역에 맞게 읽도록) */
 const CURRENCY = { ko: 'KRW', en: 'USD', ja: 'JPY' };
 const SUBCATEGORY = { ko: '아이스하키 스틱핸들링 훈련 게임', en: 'Ice hockey stickhandling training game', ja: 'アイスホッケーのスティックハンドリング練習ゲーム' };
 const BROWSER_REQ = { ko: '카메라와 최신 웹 브라우저', en: 'A camera and a modern web browser', ja: 'カメラと最新のウェブブラウザ' };
-/** 일본어 화면은 한국어 글꼴 대신 일본어 글꼴(같은 굵기, 필기체 악센트는 Yomogi)을 불러온다 */
-const jaFonts = (u) => u.replace('family=Noto+Sans+KR:', 'family=Noto+Sans+JP:').replace('family=Noto+Serif+KR:', 'family=Noto+Serif+JP:').replace('family=Nanum+Pen+Script', 'family=Yomogi');
+/** 일본어 화면은 한국어 글꼴 대신 일본어 글꼴(같은 굵기)을 불러온다 */
+const jaFonts = (u) => u.replace('family=Noto+Sans+KR:', 'family=Noto+Sans+JP:');
 const SEO_START = '<!-- seo:start -->', SEO_END = '<!-- seo:end -->';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -92,7 +98,7 @@ const appLd = (lang) => ({
   applicationCategory: 'SportsApplication', applicationSubCategory: SUBCATEGORY[lang],
   operatingSystem: 'Web browser (iPadOS, iOS, Android, Windows, macOS)', browserRequirements: BROWSER_REQ[lang],
   isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: CURRENCY[lang] },
-  image: url(OG[lang]), screenshot: url(OG[lang]), featureList: GAMES.map((g) => g[lang].name),
+  image: url(OG[lang]), screenshot: url(OG[lang]), featureList: [...GAMES, ...COURSE_GAMES].map((g) => g[lang].name),
   publisher: { '@id': `${SITE}/#org` }, copyrightHolder: { '@type': 'Organization', name: 'ochodoit' },
 });
 /** 게임 화면(/play/) 구조화 데이터 */
@@ -112,7 +118,7 @@ function pageLd(lang, page) {
     const ol = p.guide?.setup?.steps || p.sections?.find(([, b]) => Array.isArray(b) && b[0] === 'ol')?.[1][1] || [];
     graph.push({ '@type': 'HowTo', name: p.howto.name, step: p.howto.steps.map((name, i) => ({ '@type': 'HowToStep', position: i + 1, name, text: plain(String(ol[i] || name).replace(/^\*\*[^*]+\*\*\s*[—:：]?\s*/, '')) })) });
   }
-  if (page.slug === 'games') graph.push({ '@type': 'ItemList', name: p.gamesTitle, itemListElement: GAMES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g[lang].name, description: g[lang].what })) });
+  if (page.slug === 'games') graph.push({ '@type': 'ItemList', name: p.gamesTitle, itemListElement: [...GAMES, ...COURSE_GAMES].map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g[lang].name, description: g[lang].what })) });
   return { '@context': 'https://schema.org', '@graph': [ORG, ...graph] };
 }
 
@@ -196,7 +202,7 @@ async function localGame(koHtml, lang) {
 // ---------- 안내 페이지 ----------
 // connect-src firestore.googleapis.com: 허브의 지역 소식(광고) 읽기와 소식 받기(이메일 동의) 저장 (src/hub.js, Firestore REST)
 const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'";
-const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,700..900&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700;900&family=Poppins:wght@400;500;600&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@400;500;600;700&family=Sansita:ital,wght@0,800;0,900;1,800&display=swap';
 
 /** 다른 페이지에서 바로 가는 표의 줄: 개인정보 처리방침의 '소식 받기' 줄 = #email (구독 양식의 개인정보 링크가 여기로) */
 const ROW_IDS = [[/^(소식 받기|Email updates|お知らせメール)/, 'email']];
@@ -236,7 +242,7 @@ function shell(lang, { head, body, slug = '', wide = false, mainClass = '', body
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#F4F1EA" />
+  <meta name="theme-color" content="#0B1B33" />
   ${head}
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
@@ -331,6 +337,9 @@ function contentPage(lang, page) {
     parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note, go]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(', ')}${note ? ` <small>${esc(note)}</small>` : ''}${go ? ` <a class="pick-go" href="${pathOf(lang, 'play')}?ch=${go}">${esc(p.pickGo)} →</a>` : ''}</span></li>`).join('') + '</ul>');
     parts.push(`    <h2>${esc(p.gamesTitle)}</h2>`);
     parts.push('    <div class="games">' + GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${md(g[lang].what)}</p><p class="skills"><b>${esc(p.skillsLabel)}</b> ${esc(g[lang].skills)}</p></article>`).join('') + '</div>');
+    const ct = COURSE_TEXT[lang];
+    parts.push(`    <h2 class="games-sub" id="courses">${esc(ct.title)}</h2>`, `    <p class="lead">${esc(ct.lead)}</p>`);
+    parts.push('    <div class="games">' + COURSE_GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(GAMES.length + i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${esc(g[lang].what)}</p><p class="skills"><b>${esc(ct.label)}</b> ${esc(ct.ability[g.ability])}</p></article>`).join('') + '</div>');
   }
   for (const [h, ...blocks] of p.sections || []) parts.push(`    <h2>${esc(h)}</h2>`, ...blocks.map((b) => `    ${block(b)}`));
   // 자주 묻는 질문 맨 위: 가장 많이 묻는 질문의 짧은 답 (quick: [질문, 짧은 답, faq 번호]) — 소개 글보다 먼저
@@ -463,8 +472,9 @@ ${DEF.ja}
 - Languages: Korean (${SITE}/), English (${SITE}/en/) and Japanese (${SITE}/ja/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
-## The 7 games
+## The 17 games
 ${GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}): ${g.en.what} Trains: ${g.en.skills}.`).join('\n')}
+${COURSE_GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}, course game): ${g.en.what}`).join('\n')}
 
 ## Pages
 - Hockey home: ${link('en', '', 'English')}, ${link('ko', '', '한국어')}, ${link('ja', '', '日本語')}

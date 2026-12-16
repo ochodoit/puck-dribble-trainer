@@ -1,11 +1,11 @@
 // 그림 자산 2부 (2026-12-14, ChatGPT 디자인 회의에서 받아 합침): 배지 8개, 레벨 엠블럼 6개, 카드 패치, 선수 카드 퍽, 링크 지도 배경, 라커 미리보기.
-// 인라인 SVG, 의존성 없음. 이름은 progress.js 와 같게 맞췄다 (번역 사전 하나로). 게임 화면의 퍽은 늘 빨강이고 여기 그림은 카드에만 쓴다
+// 인라인 SVG, 의존성 없음. 이름은 progress.js 와 같게 맞췄다 (번역 사전 하나로). 게임 화면의 퍽은 늘 검정이고 여기 그림은 카드에만 쓴다
 
 const C = {
-  paper: 'var(--paper, #F4F1EA)',
+  paper: 'var(--paper, #FFFFFF)',
   paper2: 'var(--paper-2, #EAE5D9)',
-  ink: 'var(--ink, #161616)',
-  soft: 'var(--ink-soft, #4A4741)',
+  ink: 'var(--ink, #0B1B33)',
+  soft: 'var(--ink-soft, #3A4A63)',
   mute: 'var(--mute, #6E6A61)',
   red: 'var(--red, #C8352B)',
   blue: 'var(--blue, #2563EB)',
@@ -101,7 +101,7 @@ const number = (
   x="${x}"
   y="${y}"
   text-anchor="middle"
-  font-family="'Fraunces', Georgia, serif"
+  font-family="'Sansita', 'Noto Sans KR', sans-serif"
   font-size="${size}"
   font-weight="900"
   letter-spacing="-1.5"
@@ -112,7 +112,7 @@ const puck = (
   x = 48,
   y = 52,
   scale = 1,
-  fill = C.red
+  fill = '#2B3950'
 ) => `
 <g transform="translate(${x} ${y}) scale(${scale})">
   <path
@@ -282,7 +282,7 @@ const BADGES = {
 
     <path
       d="M39 20 H57"
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="3"
     />
   `, 'pdt-badge-art badge-first'),
@@ -411,12 +411,12 @@ const BADGES = {
         H51
         L59 14 Z
       "
-      fill="${C.red}"
+      fill="${C.blue}"
       opacity=".18"
     />
 
     <g
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="3"
     >
       <path d="M22 28 H44"/>
@@ -435,14 +435,14 @@ const BADGES = {
 
     <path
       d="M48 21 L71 34 V60 L48 73 L25 60 V34 Z"
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="2.1"
       fill="${C.paper2}"
     />
 
     <g
       fill="${C.paper}"
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="2.5"
     >
       <circle cx="48" cy="21" r="4.4"/>
@@ -479,7 +479,7 @@ const BADGES = {
         V34
         H10 Z
       "
-      fill="${C.red}"
+      fill="${C.blue}"
       stroke="${C.ink}"
       stroke-width="2.7"
     />
@@ -496,7 +496,7 @@ const BADGES = {
     ${number(3, 48, 70, 42)}
 
     <g
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="2.4"
     >
       <path d="M22 56 L25 59 L30 53"/>
@@ -527,7 +527,7 @@ const BADGES = {
         width="58"
         height="73"
         rx="7"
-        fill="${C.red}"
+        fill="${C.blue}"
         stroke="${C.ink}"
         stroke-width="2.5"
       />
@@ -554,7 +554,7 @@ const BADGES = {
 
     <path
       d="M33 69 H63"
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="2.4"
     />
   `, 'pdt-badge-art badge-all7')
@@ -672,7 +672,7 @@ const LEVELS = {
     ${crossedSticks(48, 36, .48)}
 
     ${chevron(49)}
-    ${chevron(58, C.red)}
+    ${chevron(58, C.blue)}
   `, 'prospect'),
 
   // Playmaker
@@ -682,7 +682,7 @@ const LEVELS = {
 
     <path
       d="M22 25 H74 V34 H22 Z"
-      fill="${C.red}"
+      fill="${C.blue}"
     />
 
     <path
@@ -706,7 +706,7 @@ const LEVELS = {
       cx="48"
       cy="42"
       r="5"
-      fill="${C.red}"
+      fill="${C.blue}"
       stroke="${C.ink}"
       stroke-width="2"
     />
@@ -853,7 +853,7 @@ const PATCHES = {
 
     <path
       d="M26 59 L38 30 L58 64 L72 35"
-      stroke="${C.red}"
+      stroke="${C.blue}"
       stroke-width="3.3"
       stroke-dasharray="5 5"
     />
@@ -872,7 +872,7 @@ const PATCHES = {
       cx="72"
       cy="35"
       r="6"
-      fill="${C.red}"
+      fill="${C.blue}"
       stroke="${C.ink}"
       stroke-width="2.6"
     />
@@ -949,7 +949,7 @@ const PLAYER_PUCK = svg(`
     />
   </g>
 
-  ${puck(63, 31, 1.08, C.red)}
+  ${puck(63, 31, 1.08, '#2B3950')}
 `, 'pdt-player-puck', '0 0 96 62', 96, 62);
 
 // ==================================================

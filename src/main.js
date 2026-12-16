@@ -1444,7 +1444,7 @@ function renderAdminStats(d) {
   ].map(([h, body]) => '<p class="adm-line"><b class="adm-line-h">' + h + '</b> ' + body + '</p>').join('');
 }
 
-/** 최근 14일 막대 그래프 (SVG): 막대 = 회원 판 수, 빨간 점 = 그날 가입 (숫자) */
+/** 최근 14일 막대 그래프 (SVG): 막대 = 회원 판 수, 파란 점 = 그날 가입 (숫자) */
 function statsChart(daily) {
   const W = 300, H = 104, top = 14, base = 74, step = W / daily.length, bw = Math.min(14, step * 0.62);
   const max = Math.max(1, ...daily.map((d) => d.games));
@@ -1455,7 +1455,7 @@ function statsChart(daily) {
     const join = d.joins ? '<circle cx="' + cx + '" cy="' + (base + 9) + '" r="4.5"/><text class="j" x="' + cx + '" y="' + (base + 11.4) + '">' + d.joins + '</text>' : '';
     return '<rect x="' + x.toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2"/>' + val + join + label;
   }).join('');
-  const cap = tr('최근 14일: 막대 = 회원 판 수, 빨간 점 = 가입');
+  const cap = tr('최근 14일: 막대 = 회원 판 수, 파란 점 = 가입');
   return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cap) + '"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '"/>' + bars + '</svg>'
     + '<p class="adm-legend muted">' + esc(cap) + '</p>';
 }
@@ -1798,7 +1798,7 @@ function drawQR(qrcode, text) {
   cv.width = size; cv.height = size;
   const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
-  g.fillStyle = '#161616';
+  g.fillStyle = '#0B1B33';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
 }
 
@@ -3183,7 +3183,7 @@ function startRun(opts = {}) {
   app.calib.active = false;
   if (!app.lastVision?.floor?.mapping) { toast('게임 판이 없어요. 바닥 맞추기 버튼으로 네 모서리를 맞추세요'); return; }
   if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 퍽과 스틱 등록에서 스틱을 먼저 등록하세요.'); return; }
-  if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(빨간 점 표시)된 뒤 시작하세요.'); }
+  if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(파란 점 표시)된 뒤 시작하세요.'); }
   tracker.resetStats();
   game.start(tracker, opts);
   startGhost();
@@ -3224,7 +3224,7 @@ function showResult(result, isBest) {
   if (result.invisible) cardTitle += ', 투명';
   let title = result.mode.name;
   const body = [];
-  // 맨 위 한 덩어리: 별과 칭찬 한 줄, 그 옆(좁으면 아래)에 점수. 최고 기록이면 '최고 기록!'과 빨간 점수
+  // 맨 위 한 덩어리: 별과 칭찬 한 줄, 그 옆(좁으면 아래)에 점수. 최고 기록이면 '최고 기록!'과 노란 밑줄 점수
   const scoreItem = result.items.find(([k]) => k === '점수');
   const heroScore = isBest ? (result.shown ?? result.score) : scoreItem?.[1];
   const heroHtml = heroScore !== undefined && heroScore !== null ? `<div class="hero-score${isBest ? ' winner' : ''}"><small>${isBest ? '최고 기록!' : '점수'}</small><b>${heroScore}</b></div>` : '';
@@ -4214,7 +4214,7 @@ function drawTransparencyPreview(result) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fill();
   }
   ctx.fillStyle = rgba(C.paper, renderer.wash); ctx.fillRect(0, 0, w, h); // 평면 판의 종이 배경
-  ctx.beginPath(); ctx.arc(w * 0.72, h * 0.4, w * 0.045, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill(); // 목표 하나
+  ctx.beginPath(); ctx.arc(w * 0.72, h * 0.4, w * 0.045, 0, Math.PI * 2); ctx.fillStyle = C.blue; ctx.fill(); // 목표 하나
   // 내 퍽: 지금 보이는 자리 — 평면 판 게임은 판에서와 같은 자리, 바닥 위 게임은 영역 안 자리
   // (와이드는 영상 속 진짜 퍽 자리, 퀵 핸즈는 위아래 반대). 못 찾으면 왼쪽 아래
   const obj = settings.controller === 'stick' ? result?.stick : p, m = result?.floor?.mapping;
@@ -4261,9 +4261,9 @@ function drawMaskPreview(result) {
   if (app.mouseMode || !vision.paintMaskPreview(maskImg, !!settings.stickModel)) { ctx.fillStyle = '#8b9099'; ctx.fillRect(0, 0, PW, PH); return; }
   ctx.putImageData(maskImg, 0, 0);
   const q = result?.floor?.quad;
-  if (q) { ctx.beginPath(); q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(22,22,22,0.7)'; ctx.stroke(); }
+  if (q) { ctx.beginPath(); q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(11,27,51,0.7)'; ctx.stroke(); }
   const p = result?.puck;
-  if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, Math.sqrt(p.area / Math.PI) + 3, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = '#161616'; ctx.stroke(); }
+  if (p) { ctx.beginPath(); ctx.arc(p.x, p.y, Math.sqrt(p.area / Math.PI) + 3, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = '#0B1B33'; ctx.stroke(); }
 }
 
 /**
@@ -4336,7 +4336,7 @@ function refreshVisualLocks() {
   bgIn.closest('label').classList.toggle('locked', v.bgLock);
   puckIn.closest('label').classList.toggle('locked', v.puckLock);
   const note = $('#visual-note');
-  const msg = v.bgLock ? `${name}: 배경 투명도 0 고정 (흰 화면). 퍽 투명도만 조절`
+  const msg = v.bgLock ? `${name}: 배경 투명도 0 고정 (얼음 화면). 퍽 투명도만 조절`
     : game.mode.id === 'quick' ? `${name}: 배경 투명도만 조절. 퍽 투명도 0 고정`
       : game.mode.id === 'wide' ? (v.puckLock ? `${name}: 배경 투명도를 주면 퍽 투명도 0 고정` : `${name}: 배경 투명도 0 일 때만 퍽 투명도 조절`)
         : '';

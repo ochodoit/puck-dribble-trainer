@@ -1,6 +1,6 @@
 // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록(areas.json) 만들기. tools/build-site.mjs 가 부른다 (h = 그쪽의 도구 모음).
 //  - 허브 /, /en/, /ja/ : 한 편의 이야기처럼 — ① 첫 문장 + 사용 장면(바닥의 진짜 퍽이 화면의 퍽을 움직임, src/hub-demo.js) ② 준비 세 걸음
-//    ③ 7가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
+//    ③ 17가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
 //    지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 보인다. 모양은 hub.css
 //  - /news/ : 소식 받기 (나라별 동의), ?topic=recording 이면 레코딩 공개 알림
 //  - 칼럼 /columns/<slug>/ (한국어), /en/columns/…, /ja/columns/… : 언어(시장)마다 따로 쓴 글. 번역이 아니라서 hreflang 으로 묶지 않는다.
@@ -16,11 +16,11 @@ import { icon, gameArt } from './guide-art.mjs';
 import { ABILITIES } from '../src/ability.js';
 
 /**
- * 허브 첫 화면 글꼴 (안내 페이지 공통 글꼴 대신, 그 언어에 쓰는 것만): 제목 Bricolage Grotesque, 본문·단추 Poppins,
+ * 허브 첫 화면 글꼴 (안내 페이지 공통 글꼴 대신, 그 언어에 쓰는 것만): 제목 Sansita, 본문·단추 Poppins,
  * 한국어·일본어는 그 언어의 Noto Sans 한 벌 (본문 400·500·700, 제목 800·900). 영어 페이지는 한글·일본어 글꼴을 받지 않는다
  * (다른 언어로 가는 링크 '한국어'·'日本語'는 hub.css 에서 기기 글꼴)
  */
-const HUB_BASE = 'family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Poppins:wght@400;500;600';
+const HUB_BASE = 'family=Poppins:wght@400;500;600;700&family=Sansita:ital,wght@0,800;0,900;1,800';
 const HUB_FONTS = {
   ko: `https://fonts.googleapis.com/css2?${HUB_BASE}&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap`,
   en: `https://fonts.googleapis.com/css2?${HUB_BASE}&display=swap`,
@@ -83,7 +83,7 @@ export function buildHub(h) {
     ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
-  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 7가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
+  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 17가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
   // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 화면 낭독기에는 숨기고(aria-hidden), alt 는 검색엔진 점검(네이버·Bing 의 'alt 없음')에 맞춰 짧게 적는다. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
   const RINK_ALT = { ko: '밤의 아이스하키 링크장', en: 'An ice hockey rink at night', ja: '夜のアイスホッケーリンク' };
   const rinkPhoto = (lazy, lang) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="${RINK_ALT[lang]}" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;

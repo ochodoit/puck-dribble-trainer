@@ -2063,7 +2063,7 @@
       check('CO5 장애물 숲 콘: 6개, 서로 떨어짐, 문(위아래 끝)과 내 퍽 자리 피함', gc.length === 6 && gap && gc.every((c) => c.y >= 0.168 - 1e-9 && c.y <= 0.432 + 1e-9 && Math.hypot(c.x - 0.5, c.y - 0.3) >= 0.14), JSON.stringify(gc.map((c) => [c.x.toFixed(2), c.y.toFixed(2)])));
       const v = figure8VWaypoints(0.6);
       check('CO6 세로 8자: 점이 평면 안, 콘(가운데 세로줄)을 위아래로 감음', v.every((p) => p.x > 0.1 && p.x < 0.9 && p.y > 0 && p.y < 0.6) && v.some((p) => p.y < 0.15) && v.some((p) => p.y > 0.45));
-      check('CO7 육각형: 기록 없음 = 빈 육각형, 기록 있음 = 내 육각형과 약한 능력 빨간 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
+      check('CO7 육각형: 기록 없음 = 빈 육각형, 기록 있음 = 내 육각형과 약한 능력 파란 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
       // 가짜 퍽으로 한 판씩: 점수가 오르고, 흔들리는 자리(confident=false)는 감점하지 않는다
       const sim = (id, jitter) => {
         const g = new Game(null); g.plane = { A: 0.6, flip: false }; g.setMode(id); g.playSeconds = 20;

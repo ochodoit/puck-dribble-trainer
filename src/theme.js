@@ -1,21 +1,22 @@
 // 디자인 토큰 (캔버스용). CSS 변수와 같은 값을 유지할 것 — style.css :root 참고.
 import { tr } from './i18n.js';
-// 컨셉: 종이 바탕 + 잉크 블랙 + 포인트 레드 한 색. 보조로 옐로는 '수집 아이템'에만 사용.
+// 컨셉: 링크. 얼음과 흰 바탕, 남색 글자. 파랑 = 가야 할 곳, 노랑 = 모을 것, 빨강 = 피할 것과 경고. 칭찬 글자는 남색(ink).
 export const C = {
-  paper: '#F4F1EA',   // 따뜻한 종이색
-  paper2: '#EAE5D9',
-  ink: '#161616',     // 잉크 블랙
-  inkSoft: '#4A4741',
-  mute: '#6E6A61',
-  red: '#C8352B',     // PANTONE 179 C 계열 포인트 컬러 (플레이어의 퍽, 핵심 행동, 경고). 종이 위 작은 글자도 4.5:1
-  yellow: '#FFC72C',  // PANTONE 123 C — 수집 아이템 전용
-  blue: '#2563EB',    // 시작 준비에서 잡은 게임 판(영역) 표시 전용 (투명하게)
+  paper: '#FFFFFF',   // 흰 바탕, 글자 테두리
+  paper2: '#E8F1F8',
+  ink: '#0B1B33',     // 남색: 글자, 칭찬, 기록
+  inkSoft: '#3A4A63',
+  mute: '#56657C',
+  red: '#D4262E',     // 피할 퍽, 부딪힘, 경고
+  yellow: '#FFC72C',  // 코인과 별
+  blue: '#1666C5',    // 가야 할 곳: 과녁, 문, 구역, 시작 원, 진행
 };
 
 export const F = {
-  display: '"Fraunces", "Noto Serif KR", "Noto Serif JP", Georgia, serif',           // 굵은 세리프: 숫자·제목
+  display: '"Sansita", "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif', // 큰 숫자와 제목
+  logo: '"Fraunces", Georgia, serif', // 로고 글자에만
   sans: '"Poppins", "Noto Sans KR", "Noto Sans JP", system-ui, -apple-system, sans-serif',
-  script: '"Caveat", "Nanum Pen Script", "Yomogi", cursive',                   // 필기체 악센트 (항상 레드)
+  script: '"Sansita", "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif',  // 칭찬 글자 (시작!, 3세트!)
 };
 
 export function rgba(hex, a) {
@@ -25,7 +26,7 @@ export function rgba(hex, a) {
 
 export const font = (family, size, weight = 700) => `${weight} ${Math.round(size)}px ${family}`;
 
-/** 현재 경로를 종이색 헤일로 + 잉크 선으로 그린다 (영상 위에서도 읽히는 얇은 선) */
+/** 현재 경로를 흰 테두리 + 남색 선으로 그린다 (영상 위에서도 읽히는 얇은 선) */
 export function inkStroke(ctx, width, color = C.ink, halo = 2.2) {
   if (halo) { ctx.save(); ctx.setLineDash([]); ctx.lineWidth = width * (1 + halo); ctx.strokeStyle = rgba(C.paper, 0.9); ctx.stroke(); ctx.restore(); }
   ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
@@ -40,7 +41,7 @@ export function text(ctx, str, x, y, size, { family = F.sans, weight = 600, colo
   ctx.fillStyle = color; ctx.fillText(str, x, y);
 }
 
-/** 판 위에 뜨는 안내: 자막처럼 어두운 띠 + 종이색 글자, 모서리는 조금만 둥글게.
+/** 판 위에 뜨는 안내: 자막처럼 어두운 띠 + 흰 글자, 모서리는 조금만 둥글게.
  *  양 끝이 둥근 알약 모양은 누르는 단추에만 쓴다 (style.css .hud-instruction 과 같은 규칙). 경고는 bg: C.red */
 export function caption(ctx, str, x, y, size, { bg = C.ink, fg = C.paper, weight = 600, family = F.sans, align = 'center', alpha = 0.86 } = {}) {
   str = tr(str);

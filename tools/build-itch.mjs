@@ -25,7 +25,7 @@ const UTM = 'utm_source=itch.io&utm_medium=game';
 const PAGES = [['en/play/index.html', 'index.html'], ['play/index.html', 'ko.html'], ['ja/play/index.html', 'ja.html']];
 const ITCH_PAGES = { en: 'index.html', ko: 'ko.html', ja: 'ja.html' }; // src/edition.js 의 ITCH_PAGES 와 같게
 // 게임 화면이 쓰는 파일 (src 폴더는 통째로). hero-art 는 결과 공유 카드(src/share-card.js)가 쓴다
-const FILES = ['style.css', 'favicon.ico', 'icons/itch-art.png', 'icons/itch-art.webp', 'icons/hero-art.png', 'icons/hero-art.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon.svg'];
+const FILES = ['style.css', 'favicon.ico', 'icons/itch-art.png', 'icons/itch-art.webp', 'icons/hero-art.png', 'icons/hero-art.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon.svg', 'img/ice-top.webp'];
 // 첫 화면 그림: itch.io 판만 게임 느낌 그림(icons/itch-art, 2026-12-07 ChatGPT 로 그림)으로 바꾸고 크게.
 // 공식 사이트는 icons/hero-art 와 style.css 그대로 (아래 ITCH_CSS 는 묶음 안의 style.css 에만 덧붙인다)
 const ART = { w: 720, h: 409 };

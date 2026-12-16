@@ -1,13 +1,15 @@
-/* 휴대폰 카메라 페이지: 영상이 주인공. 종이색 시트(시작)와 검정 바탕(촬영 중) */
+/* 휴대폰 카메라 페이지: 영상이 주인공. 흰 시트(시작)와 남색 바탕(촬영 중) */
 :root {
-  --paper: #F4F1EA;
-  --ink: #161616;
-  --ink-soft: #4A4741;
-  --mute: #8C877C;
-  --red: #E03C31;
+  --paper: #FFFFFF;
+  --ink: #0B1B33;
+  --ink-soft: #3A4A63;
+  --mute: #56657C;
+  --red: #D4262E;
+  --blue: #1666C5;
+  --yellow: #FFC72C;
   --green: #2E9E5B;
   --sans: "Poppins", "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
-  --display: "Fraunces", "Noto Serif KR", Georgia, serif;
+  --display: "Sansita", "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
@@ -26,31 +28,32 @@ html, body { margin: 0; height: 100%; background: var(--ink); color: var(--paper
   display: flex; flex-direction: column; justify-content: center; gap: 12px;
   padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom)); max-width: 520px; margin: 0 auto; }
 .kicker { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
-.sheet h1 { margin: 0; font-family: var(--display); font-size: 34px; line-height: 1.1; }
+.sheet h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1.15; word-break: keep-all; }
+html[lang="en"] .sheet h1 { font-style: italic; font-weight: 800; }
 .lead { margin: 0 0 8px; color: var(--ink-soft); line-height: 1.5; }
 .code-label { font-weight: 600; font-size: 14px; }
 .code-input { font: 700 32px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; text-transform: uppercase;
   padding: 14px 10px; border: 1.5px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; }
-.code-input:focus { outline: 3px solid rgba(224, 60, 49, .35); outline-offset: 2px; }
+.code-input:focus { outline: 3px solid rgba(22, 102, 197, .45); outline-offset: 2px; }
 .note { margin: 4px 0 0; font-size: 13px; color: var(--mute); line-height: 1.5; }
 .wifi { margin: 0 0 6px; padding: 10px 12px; border: 1.5px solid var(--red); border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--ink); }
 .wifi b { color: var(--red); }
 .error { margin: 0; color: var(--red); font-size: 14px; line-height: 1.5; white-space: pre-line; }
 
-.btn { font: 600 15px/1 var(--sans); border-radius: 999px; border: 1.5px solid currentColor; background: rgba(22,22,22,.55); color: var(--paper);
+.btn { font: 600 15px/1 var(--sans); border-radius: 999px; border: 1.5px solid currentColor; background: rgba(11,27,51,.72); color: var(--paper);
   padding: 12px 18px; min-height: 44px; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.btn-primary { background: var(--red); border-color: var(--red); color: #fff; font-size: 17px; padding: 16px 20px; min-height: 54px; }
+.btn-primary { background: var(--yellow); border: 2px solid var(--ink); color: var(--ink); font-weight: 700; font-size: 17px; padding: 16px 20px; min-height: 54px; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .5; }
 
 .bar { position: fixed; left: 12px; right: 12px; top: calc(10px + var(--safe-top)); display: flex; align-items: center; gap: 10px;
-  padding: 10px 14px; border-radius: 16px; background: rgba(22,22,22,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  padding: 10px 14px; border-radius: 16px; background: rgba(11,27,51,.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mute); flex: none; }
 .dot.on { background: var(--green); box-shadow: 0 0 0 4px rgba(46,158,91,.25); }
 .dot.warn { background: #FFC72C; }
 .dot.bad { background: var(--red); }
 .status { flex: 1; font-size: 14px; line-height: 1.35; }
-.code-chip { font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .15em; color: var(--mute); }
+.code-chip { font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .15em; color: #C6D4E6; }
 
 .tools { position: fixed; left: 0; right: 0; bottom: calc(14px + var(--safe-bottom)); display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 0 12px; }
 

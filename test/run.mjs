@@ -428,7 +428,7 @@ const skipSetup = async (page, touch = false) => {
   await setTp('bgTransparency', 0); await page.waitForTimeout(150); const tp0 = await tpSample();
   await setTp('bgTransparency', 100); await page.waitForTimeout(500); const tp100 = await tpSample();
   await setTp('bgTransparency', bgWas);
-  const paper = [0xf4, 0xf1, 0xea];
+  const paper = [0xff, 0xff, 0xff];
   const tpOk = tp0.w > 100 && tp0.h > 50 && tp0.rgb.every((c, i) => Math.abs(c - paper[i]) <= 3) && tp100.rgb.some((c, i) => Math.abs(c - paper[i]) > 30) && tp100.t > tp0.t && tp100.paused;
   console.log(`${tpOk ? 'PASS' : 'FAIL'} settings preview shows the live camera under the background wash while the game is paused ${JSON.stringify({ tp0, tp100 })}`);
   if (!tpOk) failed = true;

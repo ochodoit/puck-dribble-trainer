@@ -3,8 +3,8 @@
 //  - card  1080×1350 (4:5): 인스타 피드·카톡·LINE
 //  - story 1080×1920 (9:16): 인스타 스토리·유튜브 쇼츠·틱톡. 같은 카드를 위아래로 늘린 모양 (늘어난 높이는 그림 창과 큰 점수에)
 //    위·아래 STORY_SAFE(250px)는 그 앱들의 버튼·이름이 덮는 자리라 바탕 무늬만 두고 글자·QR 은 그 안쪽에만
-//  - 디자인: 잉크 바탕 + 포일(빨강→노랑) 테두리의 종이 카드, 노란 그림 창(스틱·퍽), 이름표, 큰 점수, 기록 3칸,
-//    맨 아래 빨간 띠에 '이 기록 깨러 가기 →' + QR (도전 링크). 브랜드 색은 theme.js (잉크·종이·레드·옐로)
+//  - 디자인: 잉크 바탕 + 포일(파랑→노랑) 테두리의 흰 카드, 노란 그림 창(스틱·퍽), 이름표, 큰 점수, 기록 3칸,
+//    맨 아래 파란 띠에 '이 기록 깨러 가기 →' + QR (도전 링크). 브랜드 색은 theme.js (남색, 흰색, 파랑, 노랑)
 //  - 별명·얼굴·카메라 영상은 넣지 않는다 (어린이 선수 보호): 게임 이름·시간·난이도·점수·결과 숫자만 (두 크기 모두)
 //  - 링크(=QR): https://puck-trainer.com/<언어>/play/?ch=모드.초.난이도.점수 + utm (main.js readLinkChallenge 가 읽는다)
 //    세로 카드는 utm_content=story 를 더 붙여, 그 카드로 온 사람을 구글 애널리틱스에서 따로 볼 수 있게 한다 (도전 내용 ch 는 같음)
@@ -32,14 +32,14 @@ export function shareLink({ modeId, seconds = 60, level = 'normal', score = 0, s
 /**
  * 크기별 자리. card 는 예전 카드 그대로, story 는 카드(포일 테두리)를 위·아래 STORY_SAFE 안쪽에 두고
  * 늘어난 높이를 그림 창(+90)과 큰 점수(200→240px)에 나눠 준다. 아래 날짜 줄(footY)도 안쪽.
- * 돌려줌: 캔버스 W·H, 카드(cx,cy,cw,ch)·종이(ix,iy,iw,ih), 그림 창 높이 ph, 점수 크기·간격, 빨간 띠 by, QR 자리, 안전 여백 safe
+ * 돌려줌: 캔버스 W·H, 카드(cx,cy,cw,ch)·종이(ix,iy,iw,ih), 그림 창 높이 ph, 점수 크기·간격, 파란 띠 by, QR 자리, 안전 여백 safe
  */
 export function cardLayout(size = 'card') {
   const story = size === 'story';
   const W = story ? STORY_W : CARD_W, H = story ? STORY_H : CARD_H;
   const cx = 56, cw = W - 112, cy = story ? 272 : 48, ch = story ? 1336 : H - 150;
   const ix = cx + 16, iy = cy + 16, iw = cw - 32, ih = ch - 32;
-  const by = iy + ih - 196; // 맨 아래 빨간 띠 (높이 196)
+  const by = iy + ih - 196; // 맨 아래 파란 띠 (높이 196)
   return {
     size: story ? 'story' : 'card', W, H, cx, cy, cw, ch, ix, iy, iw, ih, by,
     ph: story ? 470 : 380, scoreSize: story ? 240 : 200, scoreGap: story ? 344 : 306,
@@ -100,20 +100,20 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
   const ctx = cv.getContext('2d');
   if (!ctx) return null;
   // 글꼴이 늦게 오면 대체 글꼴로 그려지므로, 쓰는 굵기를 먼저 불러 둔다 (오프라인이면 그냥 진행)
-  try { await Promise.all(['900 120px Fraunces', '700 120px Caveat', '700 40px Poppins', '600 40px Poppins'].map((f) => doc.fonts?.load(f))); } catch { /* 대체 글꼴 */ }
+  try { await Promise.all(['900 120px Sansita', '900 58px Fraunces', '700 120px Caveat', '700 40px Poppins', '600 40px Poppins'].map((f) => doc.fonts?.load(f))); } catch { /* 대체 글꼴 */ }
   const art = await loadImage('icons/hero-art.webp');
   const { W, H } = L;
 
-  // 1) 바탕: 잉크 + 대각선 줄무늬 (빨강·노랑, 아주 옅게). 세로 카드는 앱 버튼이 덮는 위·아래까지 이 무늬만
+  // 1) 바탕: 잉크 + 대각선 줄무늬 (파랑과 노랑, 아주 옅게). 세로 카드는 앱 버튼이 덮는 위·아래까지 이 무늬만
   ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalAlpha = 0.16; ctx.lineWidth = 26;
-  for (let i = -H; i < W + H; i += 120) { ctx.strokeStyle = (i / 120) % 2 ? C.red : C.yellow; ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); }
+  for (let i = -H; i < W + H; i += 120) { ctx.strokeStyle = (i / 120) % 2 ? C.blue : C.yellow; ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); }
   ctx.restore();
 
-  // 2) 카드: 포일 테두리 + 종이
+  // 2) 카드: 포일 테두리 + 흰 바탕
   const { cx, cy, cw, ch, ix, iy, iw, ih } = L;
   const foil = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
-  foil.addColorStop(0, C.red); foil.addColorStop(0.35, C.yellow); foil.addColorStop(0.5, '#FFF6DA'); foil.addColorStop(0.65, C.yellow); foil.addColorStop(1, C.red);
+  foil.addColorStop(0, C.blue); foil.addColorStop(0.2, '#D6E8FA'); foil.addColorStop(0.35, C.yellow); foil.addColorStop(0.5, '#FFF6DA'); foil.addColorStop(0.65, C.yellow); foil.addColorStop(0.8, '#D6E8FA'); foil.addColorStop(1, C.blue);
   ctx.fillStyle = foil; box(ctx, cx, cy, cw, ch, 44); ctx.fill();
   ctx.fillStyle = C.paper; box(ctx, ix, iy, iw, ih, 32); ctx.fill();
   ctx.save(); box(ctx, ix, iy, iw, ih, 32); ctx.clip();
@@ -121,8 +121,8 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
   // 3) 머리띠: 로고 + 등급(난이도 별)
   ctx.fillStyle = C.ink; ctx.fillRect(ix, iy, iw, 132);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = C.paper; ctx.font = font(F.display, 58, 900); ctx.fillText('Puck Dribble', ix + 36, iy + 84);
-  ctx.fillStyle = C.red; ctx.font = font(F.script, 60, 700); ctx.fillText('Trainer', ix + 412, iy + 108);
+  ctx.fillStyle = C.paper; ctx.font = font(F.logo, 58, 900); ctx.fillText('Puck Dribble', ix + 36, iy + 84);
+  ctx.fillStyle = C.red; ctx.font = font('"Caveat", cursive', 60, 700); ctx.fillText('Trainer', ix + 412, iy + 108);
   const stars = { easy: 1, normal: 2, hard: 3 }[data.level] || 2;
   ctx.fillStyle = C.yellow;
   for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < stars ? 1 : 0.25; star(ctx, ix + iw - 150 + i * 46, iy + 52, 18); }
@@ -136,9 +136,9 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
   const glow = ctx.createRadialGradient(px + pw * 0.55, py + ph * 0.6, 20, px + pw * 0.55, py + ph * 0.6, pw * 0.7);
   glow.addColorStop(0, '#FFE28A'); glow.addColorStop(1, C.yellow);
   ctx.fillStyle = glow; ctx.fillRect(px, py, pw, ph);
-  ctx.strokeStyle = 'rgba(22,22,22,0.13)'; ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(11,27,51,0.13)'; ctx.lineWidth = 6;
   for (let i = 0, n = Math.floor((ph - 30) / 26) + 1; i < n; i++) { const yy = py + 30 + i * 26; ctx.beginPath(); ctx.moveTo(px + 20 + (i % 3) * 40, yy); ctx.lineTo(px + 260 + (i % 4) * 50, yy); ctx.stroke(); }
-  ctx.fillStyle = 'rgba(224,60,49,0.18)';
+  ctx.fillStyle = 'rgba(22,102,197,0.2)';
   for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) { ctx.beginPath(); ctx.arc(px + pw - 40 - c * 22, py + 26 + r * 22, 4 + (c + r) % 3, 0, Math.PI * 2); ctx.fill(); }
   if (art) {
     ctx.globalCompositeOperation = 'multiply';
@@ -152,7 +152,7 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
     ctx.save(); ctx.translate(px + 150, py + 70); ctx.rotate(-0.14);
     const label = tr('최고 기록!');
     ctx.font = font(F.sans, 36, 700); const w = ctx.measureText(label).width + 52;
-    ctx.fillStyle = C.red; box(ctx, -w / 2, -34, w, 68, 34); ctx.fill();
+    ctx.fillStyle = C.ink; box(ctx, -w / 2, -34, w, 68, 34); ctx.fill();
     ctx.strokeStyle = C.paper; ctx.lineWidth = 4; box(ctx, -w / 2 + 6, -28, w - 12, 56, 28); ctx.stroke();
     ctx.fillStyle = C.paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, 2);
     ctx.restore();
@@ -165,13 +165,13 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
   ctx.fillStyle = C.paper; fit(ctx, data.modeName || data.title, 50, pw - 140, F.display, 900); ctx.fillText(data.modeName || data.title, W / 2, ny + 56);
   ctx.fillStyle = C.yellow; fit(ctx, data.sub || '', 26, pw - 140, F.sans, 700); ctx.fillText(data.sub || '', W / 2, ny + 90);
 
-  // 6) 큰 점수 (빨강 그림자 + 잉크)
+  // 6) 큰 점수 (노랑 그림자 + 남색)
   const sy = ny + L.scoreGap;
   ctx.font = font(F.sans, 30, 700); ctx.fillStyle = C.inkSoft; ctx.fillText(tr('점수'), W / 2, ny + 146);
   const s = String(data.score);
   const scoreSize = fit(ctx, s, L.scoreSize, iw - 160, F.display, 900);
   ctx.font = font(F.display, scoreSize, 900);
-  ctx.fillStyle = C.red; ctx.fillText(s, W / 2 + 9, sy + 9);
+  ctx.fillStyle = C.yellow; ctx.fillText(s, W / 2 + 9, sy + 9);
   ctx.fillStyle = C.ink; ctx.fillText(s, W / 2, sy);
 
   // 7) 기록 3칸
@@ -186,9 +186,9 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
     });
   }
 
-  // 8) 맨 아래 빨간 띠: 도전 문구 + QR
+  // 8) 맨 아래 파란 띠: 도전 문구 + QR
   const { by, qr } = L;
-  ctx.fillStyle = C.red; ctx.fillRect(ix, by, iw, 196);
+  ctx.fillStyle = C.blue; ctx.fillRect(ix, by, iw, 196);
   ctx.textAlign = 'left';
   ctx.fillStyle = C.paper; fit(ctx, tr('이 기록 깨러 가기 →'), 52, iw - 300, F.sans, 700); ctx.fillText(tr('이 기록 깨러 가기 →'), ix + 40, by + 86);
   ctx.fillStyle = C.paper; ctx.globalAlpha = 0.9; fit(ctx, tr('카메라로 하는 무료 하키 스틱핸들링 게임'), 26, iw - 300, F.sans, 600); ctx.fillText(tr('카메라로 하는 무료 하키 스틱핸들링 게임'), ix + 40, by + 130);
@@ -198,7 +198,7 @@ export async function drawCard(data, size = 'card', doc = globalThis.document) {
 
   // 9) 카드 아래: 날짜 · 카드 번호 (모으는 카드 느낌)
   const d = new Date();
-  ctx.textBaseline = 'alphabetic'; ctx.font = font(F.sans, 24, 600); ctx.fillStyle = 'rgba(244,241,234,0.75)';
+  ctx.textBaseline = 'alphabetic'; ctx.font = font(F.sans, 24, 600); ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'left'; ctx.fillText(`${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, cx + 8, L.footY);
   ctx.textAlign = 'right'; ctx.fillText(`#${String(data.code || 'PDT').toUpperCase()}-${String(data.score).padStart(4, '0')}`, cx + cw - 8, L.footY);
   return cv;

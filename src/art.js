@@ -287,7 +287,7 @@ export const ART = {
       y="44"
       text-anchor="middle"
       fill="currentColor"
-      font-family="'Noto Serif KR', serif"
+      font-family="'Noto Sans KR', sans-serif"
       font-size="29"
       font-weight="900"
       letter-spacing="3"
@@ -328,27 +328,27 @@ export const ART = {
         V9
         Z
       "
-      fill="var(--ink, #161616)"
-      stroke="var(--ink, #161616)"
+      fill="var(--ink, #0B1B33)"
+      stroke="var(--ink, #0B1B33)"
       stroke-width="1.4"
     />
 
     <path
       d="M17 5 H57 Q61.5 5 61.5 9"
-      stroke="var(--paper, #F4F1EA)"
+      stroke="var(--paper, #FFFFFF)"
       stroke-width=".8"
       opacity=".36"
     />
 
     <path
       d="M17 37 H57 Q61.5 37 61.5 33"
-      stroke="var(--paper, #F4F1EA)"
+      stroke="var(--paper, #FFFFFF)"
       stroke-width=".8"
       opacity=".36"
     />
 
     <g
-      stroke="var(--paper, #F4F1EA)"
+      stroke="var(--paper, #FFFFFF)"
       stroke-width="1.5"
       opacity=".9"
     >
@@ -382,7 +382,7 @@ export const ART = {
         V5.5
         Z
       "
-      fill="var(--paper, #F4F1EA)"
+      fill="var(--paper, #FFFFFF)"
       stroke="currentColor"
       stroke-width="1.6"
     />
@@ -510,7 +510,7 @@ export const ART = {
           L12 20.6
           Z
         "
-        fill="var(--paper, #F4F1EA)"
+        fill="var(--paper, #FFFFFF)"
       />
     </g>
 
@@ -844,7 +844,7 @@ export function renderGhost(
   const labelEl = el.querySelector('.pdt-ghost-label');
   const valueEl = el.querySelector('.pdt-ghost-value');
 
-  const LBL = { '최고 기록': ['최고 기록보다', '최고 기록과'], '지난번': ['지난번보다', '지난번과'] }; // 통째 문구 (번역 사전용)
+  const LBL = { '최고 기록': ['최고 기록보다', '최고 기록과'], '지난번': ['지난번보다', '지난번과'] }; // 통째 문구 (번역 사전용)
   const labelText = (LBL[label] || [label, label])[value === 0 ? 1 : 0]; // 동점이면 '최고 기록과 동점'
 
   if (labelEl.textContent !== labelText) {

@@ -16,7 +16,7 @@ export const NEWS_COUNTRIES = ['KR', 'JP', 'US', 'CA', 'OTHER'];
 
 /**
  * 하키 허브 첫 화면 (2026-12-05 다시 디자인). 이야기 순서: ① 첫 문장 + 사용 장면(바닥의 퍽 = 화면의 점) ② 준비 세 걸음
- * ③ 7가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음 분위기로 마무리 (레코딩 곧 공개 · 소식 받기).
+ * ③ 17가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음 분위기로 마무리 (레코딩 곧 공개 · 소식 받기).
  * 첫 화면에는 한 가지 행동(게임 시작하기)만. 지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 나타난다.
  * h1: [앞 줄, 강조 단어, 뒤] — 강조 단어는 빨간 필기체
  */
@@ -28,7 +28,7 @@ export const HUB = {
     description: '아이스하키 집 연습, 스틱핸들링, 장비와 비용 칼럼. 카메라가 진짜 퍽을 따라가는 무료 게임으로 앱 설치 없이 바로 연습하세요.',
     eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],
-    lead: '스틱으로 퍽을 움직이면 휴대폰 카메라가 따라가요. 가입 없이 7가지 게임을 무료로 즐겨요.',
+    lead: '스틱으로 퍽을 움직이면 휴대폰 카메라가 따라가요. 가입 없이 17가지 게임을 무료로 즐겨요.',
     cta: '게임 시작하기',
     ctaHow: '준비 방법 보기',
     // 시작 단추 아래 안심 한 줄: [설치, 카메라 영상, 자세히(FAQ 링크)] ('가입 없이'는 위 소개 글에). 예외(회원이 직접 보내는 인식 오류 장면)는 FAQ 에 있어 '기본적으로'
@@ -43,7 +43,7 @@ export const HUB = {
     // 육각형 카드로 위 화면에 올라왔을 때 되돌아가는 단추
     tryBack: '능력치 육각형으로 돌아가기',
     // 미리 해 보기에서 고른 게임의 한 줄 (짧게, 미리 해 보기 기준: 시간 선택·공유 같은 본 게임 이야기는 빼고). 키 = 게임 id
-    demoWhat: { arcade: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요.', obstacle: '네 변에서 날아오는 빨간 퍽을 피해요.', wide: '좌우 끝의 빨간 구역에 퍽을 차례로 넣어요.', figure8: '두 콘 사이를 8자로 돌며 게이트를 지나요.', quick: '박스 안에서 최대한 빠르게 좌우로 터치해요.', reaction: '나타나는 타겟으로 최대한 빨리 퍽을 가져가요.', free: '번호 순서대로 코스를 세 바퀴 돌아요.' },
+    demoWhat: { arcade: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모아요.', obstacle: '네 변에서 날아오는 빨간 퍽을 피해요.', wide: '좌우 끝의 파란 구역에 퍽을 차례로 넣어요.', figure8: '두 콘 사이를 8자로 돌며 게이트를 지나요.', quick: '박스 안에서 최대한 빠르게 좌우로 터치해요.', reaction: '나타나는 타겟으로 최대한 빨리 퍽을 가져가요.', free: '번호 순서대로 코스를 세 바퀴 돌아요.' },
     // 0점으로 끝났을 때 큰 0 대신: [마우스일 때, 터치일 때]
     tryZero: ['마우스를 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?', '손가락을 댄 채 움직이면 퍽이 따라가요. 한 번 더 해 볼까요?'],
     tryNote: '실제 연습은 스틱과 퍽으로 해요.',
@@ -55,7 +55,7 @@ export const HUB = {
     // 첫 화면 영상이 있을 때(HERO_VIDEO.src): 영상 아래 한 줄, 그리고 미리 해 보기 띠의 제목·설명
     filmCap: '실제 거실에서: 카메라가 바닥의 퍽을 따라가요',
     tryTitle: '카메라 없이 먼저 체험하기',
-    tryText: '마우스나 손가락이 퍽이 돼요. 7가지 게임을 짧게 맛보고, 마음에 들면 진짜 퍽으로 하세요.',
+    tryText: '마우스나 손가락이 퍽이 돼요. 대표 게임 7가지를 짧게 맛보고, 마음에 들면 진짜 퍽으로 하세요.',
     // 준비 세 걸음: 게임 화면의 시작 준비(1/3 영역 → 2/3 퍽 등록)와 사용 가이드의 순서와 같게 (src/main.js, site-content.mjs guide)
     howTitle: '준비는 세 걸음',
     howMore: '자세한 준비 방법',
@@ -64,7 +64,7 @@ export const HUB = {
       ['area', '바닥 맞추기', '화면에서 플레이할 바닥의 네 모서리를 맞춰요.'],
       ['circle', '퍽과 스틱을 원에 3초', '퍽, 그다음 스틱 날을 원에 3초씩 두면 끝. 퍽 대신 공도 돼요.'],
     ],
-    gamesTitle: '7가지 게임, 6가지 능력',
+    gamesTitle: '17가지 게임, 6가지 능력',
     gamesText: '게임마다 키워 주는 능력이 달라요. 게임을 마치면 또래와 내 기록을 비교할 수 있어요.',
     // 능력치 육각형 (src/ability.js 의 ABILITIES 순서: 스피드·반응·컨트롤·와이드·시야·센스). 그림의 내 능력치는 예시
     hexNames: { speed: '스피드', react: '반응', control: '컨트롤', wide: '와이드', vision: '시야', sense: '센스' },
@@ -128,10 +128,10 @@ export const HUB = {
     nav: 'Hockey home',
     // 12/14: 'Off-Ice Hockey Training at Home…' 제목이 off-ice 칼럼과 같은 말을 노려 /en/ 순위가 5위 안팎에서 13~26위로 내려감. 게임과 이름 중심으로
     title: 'Free Stickhandling Game with Your Camera | Puck Dribble Trainer',
-    description: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 7 games, no app or sign-up, plus off-ice training guides.',
+    description: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 17 games, no app or sign-up, plus off-ice training guides.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],
-    lead: 'Puck Dribble Trainer is a free browser game that tracks a real hockey puck with your phone, iPad or laptop camera as you stickhandle at home. 7 games, no app, no sign-up.',
+    lead: 'Puck Dribble Trainer is a free browser game that tracks a real hockey puck with your phone, iPad or laptop camera as you stickhandle at home. 17 games, no app, no sign-up.',
     cta: 'Start playing',
     ctaHow: 'See how to set up',
     safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],
@@ -140,7 +140,7 @@ export const HUB = {
     tryModes: 'Pick a game',
     tryTop: { rank: '#1 in {0}', go: 'Take the #1 spot', first: 'Be the first #1', none: 'No #1 record yet', loading: 'Loading the #1 record', next: 'Next game', levels: { easy: 'Easy', hard: 'Hard' } },
     tryBack: 'Back to the skills hexagon',
-    demoWhat: { arcade: 'Move your puck left and right to dodge the red pucks and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the red zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
+    demoWhat: { arcade: 'Move your puck left and right to dodge the red pucks and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the blue zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
     tryZero: ['Move your mouse and the puck follows. Give it another go?', 'Drag your finger and the puck follows. Give it another go?'],
     tryNote: 'Real practice is with a stick and puck.',
     tryDone: 'Preview over!',
@@ -150,7 +150,7 @@ export const HUB = {
     tryReal: 'Start playing',
     filmCap: 'A real living room: the camera follows the puck on the floor',
     tryTitle: 'Try it without a camera first',
-    tryText: 'Your mouse or finger becomes the puck. Get a quick taste of all 7 games, then play with a real puck.',
+    tryText: 'Your mouse or finger becomes the puck. Get a quick taste of the 7 main games, then play with a real puck.',
     howTitle: 'Set up in three steps',
     howMore: 'Full setup guide',
     steps: [
@@ -158,7 +158,7 @@ export const HUB = {
       ['area', 'Fit the floor', 'Drag the four corners on screen to match the floor you play on.'],
       ['circle', 'Puck and stick in the circle', 'Hold the puck, then the stick blade, in the circle for 3 seconds each. A ball works too.'],
     ],
-    gamesTitle: '7 games, 6 skills',
+    gamesTitle: '17 games, 6 skills',
     gamesText: 'Each game builds a different skill. Finish a game and compare your score with players your age.',
     hexNames: { speed: 'Speed', react: 'Reaction', control: 'Control', wide: 'Wide', vision: 'Vision', sense: 'Sense' },
     hexGloss: { speed: 'Fast wrists, short touches', react: 'Move the moment you see it', control: 'Keep the puck through turns', wide: 'Take the puck out wide', vision: 'See pucks coming and slip past', sense: 'Quick reads to find open space' },
@@ -216,7 +216,7 @@ export const HUB = {
     description: '自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。',
     eyebrow: 'アイスホッケーのパックハンドリングを自宅で',
     h1: ['床があれば、', 'リンク', 'になる。'],
-    lead: 'パックドリブルトレーナーは、スマホやノートPCのカメラが本物のパックを追いかける無料のブラウザゲームです。登録不要で、7つのゲームがすべて無料で遊べます。',
+    lead: 'パックドリブルトレーナーは、スマホやノートPCのカメラが本物のパックを追いかける無料のブラウザゲームです。登録不要で、17のゲームがすべて無料で遊べます。',
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
     safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラ映像は基本的に端末内だけで処理します。', '詳しく'],
@@ -225,7 +225,7 @@ export const HUB = {
     tryModes: 'ゲームを選ぶ',
     tryTop: { rank: '{0}の1位', go: '1位を奪いに行く', first: '最初の1位になる', none: 'まだ1位の記録がありません', loading: '1位の記録を読み込み中', next: '次のゲーム', levels: { easy: 'かんたん', hard: 'むずかしい' } },
     tryBack: '能力値の六角形に戻る',
-    demoWhat: { arcade: '落ちてくる赤いパックを左右によけて、コインを集めます。', obstacle: '四方から飛んでくる赤いパックをよけます。', wide: '左右の端の赤いゾーンへ、順番にパックを運びます。', figure8: '2つのコーンの間を8の字に回って、ゲートを通ります。', quick: 'ボックスの中で、できるだけ速く左右にタッチします。', reaction: '現れたターゲットへ、できるだけ速くパックを運びます。', free: '番号の順にコースを3周します。' },
+    demoWhat: { arcade: '落ちてくる赤いパックを左右によけて、コインを集めます。', obstacle: '四方から飛んでくる赤いパックをよけます。', wide: '左右の端の青いゾーンへ、順番にパックを運びます。', figure8: '2つのコーンの間を8の字に回って、ゲートを通ります。', quick: 'ボックスの中で、できるだけ速く左右にタッチします。', reaction: '現れたターゲットへ、できるだけ速くパックを運びます。', free: '番号の順にコースを3周します。' },
     tryZero: ['マウスを動かすと、パックがついてきます。もう一度やってみる？', '指をつけたまま動かすと、パックがついてきます。もう一度やってみる？'],
     tryNote: '本番の練習はスティックとパックで。',
     tryDone: 'お試し終了！',
@@ -235,7 +235,7 @@ export const HUB = {
     tryReal: 'ゲームをはじめる',
     filmCap: '実際のリビングで：カメラが床のパックを追いかけます',
     tryTitle: 'カメラなしで先に体験する',
-    tryText: 'マウスや指がパックになります。7つのゲームを少しずつ試して、気に入ったら本物のパックで。',
+    tryText: 'マウスや指がパックになります。メインの7つのゲームを少しずつ試して、気に入ったら本物のパックで。',
     howTitle: '準備は3ステップ',
     howMore: '詳しい準備のしかた',
     steps: [
@@ -243,7 +243,7 @@ export const HUB = {
       ['area', '床に合わせる', '画面上の4つの目印を、練習スペースの四隅に合わせます。'],
       ['circle', 'パックとスティックを円に3秒', 'パック、次にブレードを円に3秒ずつ置けば完了。ボールでもOK。'],
     ],
-    gamesTitle: '7つのゲーム、6つの能力',
+    gamesTitle: '17のゲーム、6つの能力',
     gamesText: 'ゲームごとに伸ばせる能力が違います。ゲームを終えると、同じ年代の人と自分の記録を比べられます。',
     hexNames: { speed: 'スピード', react: '反応', control: 'コントロール', wide: 'ワイド', vision: '視野', sense: 'センス' },
     hexGloss: { speed: '手首を速く、短いタッチ', react: '見えたらすぐ動く', control: 'ターンしてもパックを守る', wide: 'パックを体の外まで大きく', vision: '来るパックを先に見てよける', sense: '一瞬の判断で空いた場所へ' },
@@ -469,7 +469,7 @@ export const MONTHLY_MODES = ['arcade', 'quick', 'obstacle', 'wide', 'reaction',
 
 /**
  * 첫 화면 플레이 영상 (docs/video-seo-plan.md). 파일을 media/ 에 넣고 아래 값을 채우면 허브 맨 위 오른쪽에 영상과 VideoObject 구조화 데이터가 나가고,
- * 미리 해 보기(7가지 게임)는 바로 아래 어두운 띠('카메라 없이 먼저 해 보기')로 내려간다. 비워 두면 맨 위 오른쪽이 미리 해 보기.
+ * 미리 해 보기(17가지 게임)는 바로 아래 어두운 띠('카메라 없이 먼저 해 보기')로 내려간다. 비워 두면 맨 위 오른쪽이 미리 해 보기.
  * 찍을 장면: 실제 거실, 바닥의 퍽 + 받침대의 휴대폰 화면이 한 화면에 (아이가 스틱으로 퍽을 움직이면 화면 속 퍽이 따라감).
  * 얼굴이 나오지 않게(발·스틱·퍽·화면만), 10~15초 반복, 소리 없음
  */

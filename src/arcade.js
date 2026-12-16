@@ -4,6 +4,7 @@
 //       일부 퍽은 내 퍽이 있는 줄을 겨냥해 떨어지므로 가만히 있으면 맞는다 (잦은 터치로 피한다).
 //       제한 시간(Game이 관리) 동안의 점수로 겨룬다. 목숨 없음 — 충돌은 감점.
 import { C, F, rgba, text, sparks, font, alphaLayer } from './theme.js';
+import { fillIce, drawBoards, boardLine, drawPuck, ME_LOOK } from './rink.js';
 import { clockNow } from './clock.js';
 import { getLang, tr } from './i18n.js';
 
@@ -115,7 +116,7 @@ export class Arcade {
       // 핸즈프리 시작: 이미 원 안에 3초 정지했으므로 바로 GO
       this.phase = 'play';
       this.instruction = '시작!';
-      this._pop(0.5, this.zoneTop - 0.1, '시작!', C.red, 900, 'script');
+      this._pop(0.5, this.zoneTop - 0.1, '시작!', C.ink, 900, 'script');
       this.sfx?.go?.();
     } else {
       this.phase = 'countdown';
@@ -219,7 +220,7 @@ export class Arcade {
     if (this.hold >= COUNTDOWN_S) {
       this.phase = 'play';
       this.instruction = '시작!';
-      this._pop(0.5, this.zoneTop - 0.1, '시작!', C.red, 900, 'script');
+      this._pop(0.5, this.zoneTop - 0.1, '시작!', C.ink, 900, 'script');
       this.sfx?.go?.();
     }
   }
@@ -323,7 +324,7 @@ export class Arcade {
   }
 
   // =================== 렌더링 (화면 좌표, 폭 = W) ===================
-  // 종이색 화면 + 좌우 헤어라인 테두리. 모든 퍽은 테두리 없는 정원. 잉크 = 나, 레드 = 피할 퍽, 옐로 = 먹는 coin.
+  // 얼음 바닥 + 좌우 진한 테두리 (src/rink.js). 검정 고무 퍽 = 나, 빨강 퍽 = 피할 퍽, 노랑 = 먹는 coin.
   draw(ctx, W, H, now, puck) {
     const S = W; // 1 단위 = 화면 폭
     const dpr = W / (ctx.canvas.clientWidth || W);
@@ -334,15 +335,14 @@ export class Arcade {
     ctx.save();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
-    // 종이 워시: 레인 안쪽은 영상이 은은하게 비치고, 테두리 바깥은 종이로 덮는다
-    ctx.fillStyle = rgba(C.paper, this.wash); ctx.fillRect(L, 0, Rr - L, H);
-    ctx.fillStyle = C.paper; ctx.fillRect(0, 0, L, H); ctx.fillRect(Rr, 0, W - Rr, H);
+    // 얼음: 레인 안쪽은 영상이 은은하게 비치고, 테두리 바깥은 어두운 남색으로 덮는다
+    fillIce(ctx, (c) => c.rect(L, 0, Rr - L, H), { x: L, y: 0, w: Rr - L, h: H }, this.wash);
+    drawBoards(ctx, W, H, (c) => c.rect(L, -H, Rr - L, H * 3), boardLine(Rr - L)); // 바깥은 어두운 남색, 양옆 진한 테두리
+    const bt = Math.max(3, W * 0.0085); ctx.fillStyle = '#050B18'; ctx.fillRect(L - bt / 2, 0, bt, H); ctx.fillRect(Rr - bt / 2, 0, bt, H); // 양옆 진한 테두리
     // 플레이 존 바탕
-    ctx.fillStyle = rgba(C.paper2, 0.5 * this.wash); ctx.fillRect(L, zt, Rr - L, zh);
+    ctx.fillStyle = rgba(C.ink, 0.13 * this.wash); ctx.fillRect(L, zt, Rr - L, zh);
     // 좌우 테두리 + 플레이 존 경계 (모두 헤어라인)
     ctx.lineWidth = hair; ctx.strokeStyle = C.ink;
-    ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L, H); ctx.moveTo(Rr, 0); ctx.lineTo(Rr, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(L, zt); ctx.lineTo(Rr, zt); ctx.stroke();
     text(ctx, '플레이 영역', L + W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     text(ctx, `LV ${this.level + 1}`, Rr - W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'right', halo: false });
     // 방향 안내: 위 = 카메라 쪽으로 밀기, 아래 = 몸쪽으로 당기기 (flipY=false면 반대)
@@ -377,7 +377,7 @@ export class Arcade {
     for (const o of this.obstacles) {
       const x = o.x * S, y = o.y * S, r = o.r * S;
       if (o.hit && Math.floor(now / 80) % 2 === 0) ctx.globalAlpha = 0.25;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = o.color; ctx.fill();
+      drawPuck(ctx, x, y, r, 'red');
       ctx.globalAlpha = 1;
     }
     // 코인: 동전 모양 (톱니 테두리 + 안쪽 고리 + 가운데 '코인' 글자, 영어 화면은 'coin')
@@ -426,7 +426,7 @@ export class Arcade {
     const W = S, y = zt - W * 0.2, r = fs * 0.55, size = fs * 0.9, gap = fs * 1.6, iconW = r * 3, iconGap = r * 0.9;
     const items = [
       { label: `먹기 +${this._shown(this.coinPoints)}`, icon: (x) => drawCoin(ctx, x + r * 1.5, y, r * 1.5, Math.max(1, W / (ctx.canvas.clientWidth || W))) },
-      { label: `맞으면 −${this._shown(this.hitPenalty)}`, icon: (x) => { ctx.beginPath(); ctx.arc(x + r * 1.5, y, r * 1.2, 0, Math.PI * 2); ctx.fillStyle = PUCK_COLORS[0]; ctx.fill(); } },
+      { label: `맞으면 −${this._shown(this.hitPenalty)}`, icon: (x) => { drawPuck(ctx, x + r * 1.5, y, r * 1.2, 'red'); } },
       { label: `좌우 한 번 +${this.touchShown}`, icon: (x) => text(ctx, '↔', x + r * 1.5, y, size * 1.25, { weight: 800, halo: false }) },
     ];
     ctx.font = font(F.sans, size, 600);
@@ -440,14 +440,14 @@ export class Arcade {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = rgba(C.paper, 0.7); ctx.fill();
     ctx.lineWidth = hair; ctx.strokeStyle = C.ink; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, r * 0.06), 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, r * 0.06), 0, Math.PI * 2); ctx.fillStyle = C.blue; ctx.fill();
     if (progress > 0) {
       ctx.beginPath(); ctx.arc(cx, cy, r * 1.14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
-      ctx.lineWidth = hair * 2.5; ctx.strokeStyle = C.red; ctx.stroke();
+      ctx.lineWidth = Math.max(hair * 2.5, r * 0.09); ctx.strokeStyle = C.blue; ctx.stroke();
     }
   }
 
-  /** 내 퍽: 테두리 없는 잉크 정원 (퍽 피하기의 내 퍽과 같은 크기) */
+  /** 내 퍽: 검정 고무 퍽 (퍽 피하기의 내 퍽과 같은 크기) */
   _drawAvatar(ctx, S, now, puck, ghost, hair) {
     const W = S;
     const a = this.avatar;
@@ -470,8 +470,7 @@ export class Arcade {
     const invuln = now < this.invulnUntil;
     if (invuln && Math.floor(now / 100) % 2 === 0) ctx.globalAlpha = 0.3;
     const predicted = puck?.state === 'predicted' || !!puck?.bridged; // 안 보이는 퍽(예측·블레이드로 이은 자리)은 흐리게
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = ghost ? rgba(C.ink, 0.3) : predicted ? rgba(C.ink, 0.45) : C.ink; ctx.fill();
+    drawPuck(ctx, x, y, r * ME_LOOK, 'black', ghost ? 0.3 : predicted ? 0.45 : 1);
     ctx.globalAlpha = 1;
   }
 }

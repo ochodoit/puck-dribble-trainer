@@ -18,13 +18,13 @@ const SANS = { ko: '"Noto Sans KR"', en: '"Noto Sans KR"', ja: '"Noto Sans JP"' 
 const html = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Noto+Sans+KR:wght@500;700&family=Noto+Sans+JP:wght@500;700&family=Poppins:wght@500;600&display=block" rel="stylesheet">
 <style>
-  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #F4F1EA; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #FFFFFF; }
   .art { position: absolute; right: -30px; bottom: -6px; width: 960px; mix-blend-mode: multiply; }
-  .t { position: absolute; left: 64px; top: 58px; font-family: Fraunces, serif; font-weight: 900; font-size: 112px; line-height: 0.95; letter-spacing: -0.035em; color: #161616; }
-  .t span { display: block; font-family: Caveat, cursive; font-weight: 700; color: #E03C31; font-size: 104px; letter-spacing: 0; margin: 2px 0 0 250px; }
-  .sub { position: absolute; left: 68px; top: 300px; font-family: ${SANS[lang]}, Poppins, sans-serif; font-weight: 700; font-size: 34px; color: #161616; }
-  .tag { position: absolute; left: 68px; top: 352px; font-family: ${SANS[lang]}, Poppins, sans-serif; font-weight: 500; font-size: 23px; color: #4A4741; }
-  .url { position: absolute; left: 64px; bottom: 34px; font-family: Poppins, sans-serif; font-weight: 600; font-size: 24px; color: #161616; border: 2px solid #161616; border-radius: 999px; padding: 4px 18px; background: #F4F1EA; }
+  .t { position: absolute; left: 64px; top: 58px; font-family: Fraunces, serif; font-weight: 900; font-size: 112px; line-height: 0.95; letter-spacing: -0.035em; color: #0B1B33; }
+  .t span { display: block; font-family: Caveat, cursive; font-weight: 700; color: #D4262E; font-size: 104px; letter-spacing: 0; margin: 2px 0 0 250px; }
+  .sub { position: absolute; left: 68px; top: 300px; font-family: ${SANS[lang]}, Poppins, sans-serif; font-weight: 700; font-size: 34px; color: #0B1B33; }
+  .tag { position: absolute; left: 68px; top: 352px; font-family: ${SANS[lang]}, Poppins, sans-serif; font-weight: 500; font-size: 23px; color: #3A4A63; }
+  .url { position: absolute; left: 64px; bottom: 34px; font-family: Poppins, sans-serif; font-weight: 600; font-size: 24px; color: #0B1B33; border: 2px solid #0B1B33; border-radius: 999px; padding: 4px 18px; background: #FFFFFF; }
 </style></head><body>
 <img class="art" src="${art}" alt="">
 <div class="t">Puck Dribble<span>Trainer</span></div>

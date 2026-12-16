@@ -1,12 +1,12 @@
 // 게임 고르기 카드의 훈련 그림 (2026-12-14, 예시안 B 능력 카드 넘기기).
 // 위에서 본 작은 판 위에 그 게임의 동작(구역, 콘, 타겟, 퍽, 코인, 길)을 선으로 그린다. 색은 CSS 클래스로 (style.css 의 .drill)
-//   rk 판  pk 내 퍽  zn 구역  cn 콘  co 코인  en 빨간 퍽  pt 점선 길  ar 남색 화살표  ar r 파란 화살표 (내가 갈 쪽)  rg 타겟  rg off 닮은 가짜 타겟 (가운데 점만 다름)
+//   rk 판  pk 내 퍽  zn 구역  cn 콘  co 코인  en 빨간 퍽(ex 흰 X)  pt 점선 길  ar 남색 화살표  ar r 파란 화살표 (내가 갈 쪽)  rg 타겟  rg off 닮은 가짜 타겟 (가운데 점만 다름)
 
 const puck = (x, y, r = 6) => `<circle class="pk" cx="${x}" cy="${y}" r="${r}"/>`;
 const zone = (x, y, w, h) => `<rect class="zn" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>`;
 const cone = (x, y, s = 1) => `<path class="cn" d="M${x} ${y - 8 * s}L${x + 6 * s} ${y + 5 * s}H${x - 6 * s}Z"/><rect class="cb" x="${x - 7.5 * s}" y="${y + 4 * s}" width="${15 * s}" height="${3 * s}" rx="1.5"/>`;
 const coin = (x, y, r = 5.5) => `<circle class="co" cx="${x}" cy="${y}" r="${r}"/><circle class="ci" cx="${x}" cy="${y}" r="${r * 0.45}"/>`;
-const enemy = (x, y, r = 5.5) => `<circle class="en" cx="${x}" cy="${y}" r="${r}"/>`;
+const enemy = (x, y, r = 5.5) => { const k = +(r * 0.36).toFixed(2); return `<circle class="en" cx="${x}" cy="${y}" r="${r}"/><path class="ex" d="M${x - k} ${y - k}L${x + k} ${y + k}M${x + k} ${y - k}L${x - k} ${y + k}"/>`; };
 const path = (d, dash = true) => `<path class="pt${dash ? ' dash' : ''}" d="${d}"/>`;
 const arrow = (x1, y1, x2, y2, both = false, red = false) => {
   const a = Math.atan2(y2 - y1, x2 - x1), h = 6;

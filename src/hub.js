@@ -279,43 +279,9 @@ function initUnsub(root) {
   });
 }
 
-// 화면에 들어올 때 한 번 나타나는 그림 (첫 화면 육각형). 스크립트가 없거나 움직임 줄이기면 처음부터 다 보인다 (hub.css)
-function initReveal(el) {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  el.dataset.reveal = 'wait';
-  const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    el.classList.add('is-in');
-  }, { threshold: 0.3 });
-  io.observe(el);
-}
-
-// 휴대폰: 첫 화면을 지나면 아래에 '무료로 시작하기'가 붙는다 (세 걸음부터 마무리 구간 전까지. 마무리 구간에는 같은 단추가 있다)
-// 스크립트가 없으면 hidden 그대로. 큰 화면은 hub.css 가 숨긴다 (머리줄에 게임 하기가 있음)
-function initDock(dock, doc) {
-  const from = doc.querySelector('#how'), to = doc.querySelector('.h-close');
-  if (!from || !to) return;
-  const narrow = matchMedia('(max-width: 720px)');
-  let raf = 0;
-  const update = () => {
-    raf = 0;
-    const vh = innerHeight;
-    dock.classList.toggle('is-on', narrow.matches && from.getBoundingClientRect().top < vh * 0.6 && to.getBoundingClientRect().top > vh * 0.85);
-  };
-  const ask = () => { if (!raf) raf = requestAnimationFrame(update); };
-  dock.hidden = false;
-  addEventListener('scroll', ask, { passive: true });
-  addEventListener('resize', ask);
-  update();
-}
-
 export function initHub(doc = document) {
   const week = doc.querySelector('[data-week]');
   if (week) initWeek(week);
-  doc.querySelectorAll('[data-reveal]').forEach(initReveal);
-  const dock = doc.querySelector('[data-dock]');
-  if (dock) initDock(dock, doc);
   doc.querySelectorAll('.hub-local').forEach(initAds);
   doc.querySelectorAll('form[data-news]').forEach(initNews);
   doc.querySelectorAll('[data-calendar]').forEach((b) => b.addEventListener('click', () => downloadIcs(b.dataset.title, b.dataset.url)));

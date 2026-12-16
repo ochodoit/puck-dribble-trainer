@@ -1,13 +1,13 @@
-// 하키 허브 첫 화면: 게임 미리 해 보기. 진짜 게임 코드(game.js·render.js·tracker.js)를 그대로 쓰고,
+// 게임 소개 페이지(/games/): 카메라 없이 체험하기 (tools/try-box.mjs). 진짜 게임 코드(game.js·render.js·tracker.js)를 그대로 쓰고,
 // 카메라 대신 마우스·손가락(또는 화살표 키)이 퍽이다 — 게임 화면의 ‘카메라 없이 체험’(mouse-input.js)과 같은 방식.
-//  - 화면 아래 단추: 랭킹이 있는 6가지 게임 (자유 연습은 숨은 단추, 육각형의 자유 연습 카드로만)
+//  - 화면 아래 단추로 게임을 고른다 (아래 게임 카드의 '카메라 없이 체험하기'로도)
 //  - 기다리는 동안: 자동으로 퍽을 움직여 고른 게임을 보여 준다 (게임마다 목표를 따라감)
 //  - 시작 단추·화면을 누르면: 내 마우스·손가락으로 한 판 (짧게: 20~45초) -> 끝나면 점수, 이 게임 1위, ‘1위 탈환하러 가기’, ‘다음 게임’
 //  - 화면 바로 아래 줄: 고른 게임의 진짜 1위 기록 (1분 판, 나이와 난이도 상관없이: topFor = src/week-top.js readGameTop)과
 //    ‘1위 탈환하러 가기’ = 그 판의 도전 링크 ?ch=게임.60.난이도.점수 (게임 화면이 ‘도전장이 왔어요! ○점을 넘겨 보세요’). 기록이 없으면 ‘첫 1위 차지하러 가기’
 //  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고(손가락은 가만히 톡 눌러야 시작), 하는 동안만 화면이 손가락을 잡는다 (touch-action)
 //  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
-//  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기: tabs 단추 | hex 육각형 | next 끝난 화면의 다음 게임)
+//  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기: tabs 단추 | card 게임 카드 | next 끝난 화면의 다음 게임)
 import { Game } from './game.js';
 import { FIELD_MARGIN } from './arcade.js';
 import { Renderer, dodgeField, FLOOR_FLIP_MODES } from './render.js';
@@ -33,7 +33,6 @@ export function initDemo(root, { topFor } = {}) {
   const $ = (s) => root.querySelector(s);
   const hud = $('[data-try-hud]'), startBtn = $('[data-try-start]'), end = $('[data-try-end]');
   const modeBtns = [...root.querySelectorAll('[data-mode]')];
-  const back = $('[data-try-back]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 캔버스 글꼴: 첫 화면에 이미 받은 글꼴로 (게임 화면의 Fraunces·Poppins 는 여기서 받지 않는다)
@@ -59,7 +58,7 @@ export function initDemo(root, { topFor } = {}) {
   let dribble = 0, arcPick = 0.5, arcHold = 0, reactFor = null, reactAt = 0; // 드리블 세기 · 아케이드에서 골라 둔 칸 · 반응 타겟 출발 시각
   let t = 0, last = 0, raf = 0, onScreen = true, restartAt = 0, hudAt = 0, PH = 200;
   let input = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; // 마지막으로 시작한 방법 (통계: mouse | touch | key)
-  let pickFrom = 'tabs';  // 게임을 어디서 골랐나 (통계: tabs 화면 아래 단추 | hex 육각형 카드 | next 끝난 화면의 ‘다음 게임’)
+  let pickFrom = 'tabs';  // 게임을 어디서 골랐나 (통계: tabs 화면 아래 단추 | card 게임 카드 | next 끝난 화면의 ‘다음 게임’)
 
   // ---- 1위 탈환 줄: 고른 게임의 진짜 1위 (topFor) ----
   const bar = $('[data-try-top]'), vs = $('[data-try-vs]'), nextBtn = $('[data-try-next]');
@@ -180,7 +179,7 @@ export function initDemo(root, { topFor } = {}) {
     fin.textContent = String(n);
     const unit = document.createElement('small'); unit.textContent = laps ? root.dataset.laps : root.dataset.pts;
     fin.append(unit);
-    // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + ‘다시 하기’를 앞에 (hub.css .is-zero)
+    // 0점(퍽을 거의 안 움직임): 큰 0 대신 어떻게 움직이는지 한 줄 + ‘다시 하기’를 앞에 (try.css .is-zero)
     const zero = n === 0;
     track('demo_end', { mode: game.mode.id, score: n });
     end.classList.toggle('is-zero', zero);
@@ -193,7 +192,7 @@ export function initDemo(root, { topFor } = {}) {
     }
     if (nextBtn) { nextBtn.hidden = order.length < 2; nextBtn.textContent = `${bar?.dataset.next || ''}: ${nameOf(nextOf(game.mode.id))} →`; }
     end.hidden = false;
-    root.classList.add('is-ended'); // 아래 ‘1위 탈환하러 가기’ 단추가 한 번 빛난다 (hub.css)
+    root.classList.add('is-ended'); // 아래 ‘1위 탈환하러 가기’ 단추가 한 번 빛난다 (try.css)
   };
 
   /**
@@ -338,25 +337,13 @@ export function initDemo(root, { topFor } = {}) {
     pickFrom = 'next'; pick(b, 'play'); pickFrom = 'tabs';
     canvas.focus({ preventScroll: true });
   });
-  // 아래 육각형의 게임 카드 (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다.
-  // 화면 위에 ‘육각형으로 돌아가기’ 단추가 생겨 누른 카드로 되돌아간다 (직접 스크롤해 화면을 벗어나면 사라짐)
-  let backTo = null;
-  const hideBack = () => { backTo = null; if (back) back.hidden = true; };
-  back?.addEventListener('click', () => {
-    const to = backTo;
-    hideBack();
-    if (!to?.isConnected) return;
-    to.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    to.focus({ preventScroll: true });
-  });
+  // 아래 게임 카드의 '카메라 없이 체험하기' (data-try-mode): 이 화면을 그 게임으로 바꾸고 화면까지 올라온다
   document.addEventListener('click', (e) => {
     const card = e.target.closest?.('[data-try-mode]');
     const b = card && modeBtns.find((x) => x.dataset.mode === card.dataset.tryMode);
     if (!b) return;
     e.preventDefault();
-    pickFrom = 'hex'; b.click(); pickFrom = 'tabs';
-    backTo = card;
-    if (back) back.hidden = false;
+    pickFrom = 'card'; b.click(); pickFrom = 'tabs';
     root.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     canvas.focus({ preventScroll: true });
   });
@@ -364,7 +351,7 @@ export function initDemo(root, { topFor } = {}) {
   // 화면 크기가 바뀌면 경기장 비율도 (휴대폰 회전 등)
   new ResizeObserver(() => { layout(); wake(); }).observe(canvas);
   // 첫 화면이 안 보이면 멈춤
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); else if (backTo) hideBack(); }).observe(canvas);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   begin(modeId, 'attract');

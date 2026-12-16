@@ -1,7 +1,6 @@
 // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록(areas.json) 만들기. tools/build-site.mjs 가 부른다 (h = 그쪽의 도구 모음).
-//  - 허브 /, /en/, /ja/ : 한 편의 이야기처럼 — ① 첫 문장 + 사용 장면(바닥의 진짜 퍽이 화면의 퍽을 움직임, src/hub-demo.js) ② 준비 세 걸음
-//    ③ 17가지 게임 ④ 이번 달 챌린지 ⑤ 읽을거리(칼럼) ⑥ 처음의 밤 링크 분위기로 마무리(레코딩 곧 공개·소식 받기·인스타).
-//    지역 소식(광고)은 광고가 있을 때만 ⑤ 다음에 보인다. 모양은 hub.css
+//  - 홈 /, /en/, /ja/ : 방이 링크장으로 바뀌는 첫 화면 → 게임과 실제 화면 → 코스 → TV 보며 하기, 카메라 높이 → 능력치 → 부모님 질문 (여기까지 build-home.mjs, home.css)
+//    → 이번 달 챌린지(나이대별 1위, 팀 순위) → 읽을거리(칼럼) → 지역 소식(광고가 있을 때만) → 소식 줄 (여기, hub.css) → 마무리 (build-home.mjs)
 //  - /news/ : 소식 받기 (나라별 동의), ?topic=recording 이면 레코딩 공개 알림
 //  - 칼럼 /columns/<slug>/ (한국어), /en/columns/…, /ja/columns/… : 언어(시장)마다 따로 쓴 글. 번역이 아니라서 hreflang 으로 묶지 않는다.
 //    목록 /columns/, /en/columns/, /ja/columns/ 은 세 언어가 같은 역할이라 hreflang 으로 묶는다
@@ -9,11 +8,10 @@
 //  - /unsubscribe/ : 소식 받기 해지 (주소의 ?id=…, 검색엔진에 내지 않음)
 //  - /areas.json : 지역 광고에 쓰는 도시 목록 (운영자 화면의 광고 만들기에서 위치를 고를 때도 씀)
 // 화면에서 움직이는 부분(폼 보내기·광고 고르기·캘린더 파일·이번 달 게임)은 src/hub.js. 글자는 모두 여기서 정적으로 넣는다 (검색엔진이 읽게)
-import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, MONTHLY_MODES, HERO_VIDEO } from './hub-content.mjs';
+import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, MONTHLY_MODES } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
 import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
-import { icon, gameArt } from './guide-art.mjs';
-import { ABILITIES } from '../src/ability.js';
+import { homeTop, homeEnd, HOME_PRELOAD } from './build-home.mjs';
 
 /**
  * 허브 첫 화면 글꼴 (안내 페이지 공통 글꼴 대신, 그 언어에 쓰는 것만): 제목 Sansita, 본문·단추 Poppins,
@@ -83,107 +81,15 @@ export function buildHub(h) {
     ? `<ul class="col-cards">${list.map((c) => `<li><a href="${colPath(c)}"><span class="col-date">${esc(dateText(lang, c.updated || c.published))}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ul>`
     : `<p class="muted">${esc(COLUMNS_PAGE[lang].empty)}</p>`;
 
-  // ---- 허브 첫 화면 (이야기 순서: 첫 문장·사용 장면 → 세 걸음 → 17가지 게임 → 이번 달 챌린지 → 읽을거리 → 처음 분위기로 마무리) ----
-  // 밤의 링크장 사진 (img/rink-night.webp: Gemini 로 만든 그림, 사람·글자 없음). 꾸밈 그림이라 화면 낭독기에는 숨기고(aria-hidden), alt 는 검색엔진 점검(네이버·Bing 의 'alt 없음')에 맞춰 짧게 적는다. 첫 화면은 바로, 마무리 구간은 늦게 읽는다
-  const RINK_ALT = { ko: '밤의 아이스하키 링크장', en: 'An ice hockey rink at night', ja: '夜のアイスホッケーリンク' };
-  const rinkPhoto = (lazy, lang) => `<picture class="h-photo" aria-hidden="true"><img src="/img/rink-night.webp" alt="${RINK_ALT[lang]}" width="1376" height="768" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'} /></picture>`;
-  // 능력치 육각형 (게임 6개 = 능력 6개, src/ability.js). 판 크기 100 × 100, 가운데 (50, 50), 반지름 27. 게임 카드는 반지름 40 자리 (hub.css 의 .hx-n0~5)
-  // 그림 속 나는 예시 숫자 (진짜 능력치는 게임 화면의 내 기록에서)
-  const HX = { cx: 50, cy: 50, r: 27 };
-  const hxAt = (i, v) => { const a = ((i * 60 - 90) * Math.PI) / 180, r = (HX.r * v) / 100; return [HX.cx + r * Math.cos(a), HX.cy + r * Math.sin(a)]; };
-  const hxPoly = (vals) => vals.map((v, i) => hxAt(i, v).map((n) => n.toFixed(2)).join(',')).join(' ');
-  const HEX_ME = [72, 58, 66, 48, 55, 80], HEX_TOP = [88, 84, 86, 82, 80, 90];
-  const hexSvg = (label) => `<svg class="hx-svg" viewBox="0 0 100 100" role="img" aria-label="${esc(label)}">`
-    + [25, 50, 75, 100].map((v) => `<polygon class="hx-ring${v === 100 ? ' out' : ''}" points="${hxPoly(HEX_ME.map(() => v))}" />`).join('')
-    + HEX_ME.map((_, i) => { const [x, y] = hxAt(i, 100); return `<line class="hx-axis" x1="${HX.cx}" y1="${HX.cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" />`; }).join('')
-    + `<polygon class="hx-top" points="${hxPoly(HEX_TOP)}" /><g class="hx-mine"><polygon class="hx-me" points="${hxPoly(HEX_ME)}" />`
-    + HEX_ME.map((v, i) => { const [x, y] = hxAt(i, v); return `<circle class="hx-dot" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.9" />`; }).join('') + '</g></svg>';
-  const hexBlock = (lang, u) => {
-    const free = GAMES.find((g) => g.id === 'free');
-    const nodes = ABILITIES.map((ab, i) => `<a class="hx-node hx-n${i}" href="#try" data-try-mode="${ab.mode}"><span class="hx-card">${gameArt(ab.mode)}</span><span class="hx-label"><b>${esc(u.hexNames[ab.id])}</b><span>${esc(gameName(lang, ab.mode))}</span></span></a>`).join('');
-    return `<div class="h-hex-wrap">
-        <div class="h-hex" data-reveal>${hexSvg(u.hexLabel)}${nodes}</div>
-        <div class="h-hex-side">
-          <p class="h-hex-legend"><span><i class="hx-k-me"></i>${esc(u.hexMe)}</span><span><i class="hx-k-top"></i>${esc(u.hexTop)}</span></p>
-          <p class="h-hex-note h-hex-how">${esc(u.hexHow)}</p>
-          <dl class="h-hex-terms">${ABILITIES.map((ab) => `<dt>${esc(u.hexNames[ab.id])}</dt><dd>${esc(u.hexGloss[ab.id])}</dd>`).join('')}</dl>
-          <a class="h-hex-free" href="#try" data-try-mode="free">${gameArt('free')}<span><span class="h-no">07</span><b>${esc(free[lang].name)}</b><span>${esc(u.hexFree)}</span></span></a>
-          <p class="h-hex-note">${esc(u.hexTry)}</p>
-          <p class="h-hex-note">${esc(u.hexMine)}</p>
-        </div>
-      </div>`;
-  };
-  const accent = ([a, b, c]) => `${esc(a)}${/[a-z]$/i.test(a) ? ' ' : ''}<em>${esc(b)}</em>${esc(c)}`;
+  // ---- 홈: 위쪽(방과 링크장, 게임, 코스, 카메라, 능력치, 부모님 질문)과 마무리는 build-home.mjs. 여기서는 그 사이의 챌린지, 칼럼, 지역 소식, 소식 줄 ----
   for (const lang of LANGS) {
-    const u = HUB[lang], v = HERO_VIDEO, play = pathOf(lang, 'play');
-    const screen = v.src
-      ? `<video autoplay muted loop playsinline preload="metadata"${v.poster ? ` poster="${v.poster}"` : ''} width="1280" height="720" aria-label="${esc(u.demoLabel)}">${v.webm ? `<source src="${v.webm}" type="video/webm" />` : ''}<source src="${v.src}" type="video/mp4" />${v.captions ? `<track kind="captions" src="${v.captions}" srclang="${lang}" default />` : ''}</video>`
-      : null;
-    // 게임 미리 해 보기: 진짜 게임 코드(src/game.js·render.js)를 마우스·손가락으로 (src/hub-demo.js). 영상이 생기면 영상이 이 자리.
-    // 아래 단추는 랭킹이 있는 6가지 게임 (자유 연습은 숨은 단추: 육각형의 자유 연습 카드로만 고른다). 화면 아래 줄 = 고른 게임의 1위 기록과 '1위 탈환하러 가기'
-    const t = u.tryTop;
-    for (const k of ['rank', 'go', 'first', 'none', 'loading', 'next']) if (!t?.[k]) throw new Error(`hub-content ${lang}.tryTop.${k} 없음`);
-    if (!t.rank.includes('{0}') || !t.levels?.easy || !t.levels?.hard) throw new Error(`hub-content ${lang}.tryTop.rank 에 {0} 없음, 또는 levels 없음`);
-    const demoWhat = (id) => { const t = u.demoWhat[id]; if (!t) throw new Error(`hub-content ${lang}.demoWhat.${id} 없음`); return t; };
-    const tryBox = `<figure class="h-try" id="try" data-try data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
-          <button type="button" class="h-try-back" data-try-back hidden>${esc(u.tryBack)}</button>
-          <div class="h-screen">
-            <div class="h-stage">
-              <canvas data-try-canvas width="640" height="440" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
-              <div class="h-try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
-              <button type="button" class="h-try-start" data-try-start><span class="m">${esc(u.tryStart[0])}</span><span class="t">${esc(u.tryStart[1])}</span></button>
-              <div class="h-try-end" data-try-end hidden>
-                <p class="h-try-done">${esc(u.tryDone)}</p>
-                <p class="h-try-final" data-try-final></p>
-                <p class="h-try-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
-                <p class="h-try-vs" data-try-vs hidden></p>
-                <p class="h-try-acts"><button type="button" class="h-btn h-try-next" data-try-next>${esc(t.next)}</button><button type="button" class="h-link" data-try-again>${esc(u.tryAgain)}</button></p>
-              </div>
-            </div>
-            <div class="h-try-top" data-try-top data-state="loading" data-anon="${esc(u.topAnon)}" data-rank="${esc(t.rank)}" data-go="${esc(t.go)}" data-first="${esc(t.first)}" data-none="${esc(t.none)}" data-loading="${esc(t.loading)}" data-real="${esc(u.tryReal)}" data-note="${esc(u.tryNote)}" data-next="${esc(t.next)}" data-levels="${esc(JSON.stringify(t.levels))}">
-              <p class="h-try-rec" aria-live="polite"><span class="h-try-rank" data-top-rank>${esc(t.rank.replace('{0}', GAMES[0][lang].name))}</span><span class="h-try-lv" data-top-lv hidden></span><span class="h-try-who"><b data-top-score></b><small data-top-unit hidden>${esc(u.tryPts)}</small><span data-top-name>${esc(t.loading)}</span></span></p>
-              <a class="h-btn h-try-go" data-try-go data-cta="trytop" href="${play}?ch=${GAMES[0].id}.60.normal"><span data-go-text>${esc(t.go)}</span> →</a>
-            </div>
-          </div>
-          <div class="h-try-modes" role="group" aria-label="${esc(u.tryModes)}">${GAMES.map((g, i) => `<button type="button" data-mode="${g.id}" data-name="${esc(g[lang].name)}" data-what="${esc(demoWhat(g.id))}" aria-pressed="${i ? 'false' : 'true'}"${g.id === 'free' ? ' hidden' : ''}>${esc(g[lang].name)}</button>`).join('')}</div>
-          <figcaption class="h-try-what"><b data-try-what>${esc(demoWhat(GAMES[0].id))}</b><small>${esc(u.tryNote)}</small></figcaption>
-        </figure>`;
+    const u = HUB[lang], play = pathOf(lang, 'play');
     const weekNames = Object.fromEntries(MONTHLY_MODES.map((id) => [id, gameName(lang, id)]));
     for (const id of MONTHLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
     for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamHow', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
-    const body = `    <section class="h-hero" aria-labelledby="hero-h">
-      ${rinkPhoto(false, lang)}
-      <div class="h-in h-hero-in">
-        <div class="h-copy">
-          <p class="h-eyebrow">${esc(u.eyebrow)}</p>
-          <h1 id="hero-h" class="h-title">${esc(u.h1[0])} <br />${accent(['', u.h1[1], u.h1[2]])}</h1>
-          <p class="h-lead">${esc(u.lead)}</p>
-          <p class="h-cta"><a class="h-btn" data-cta="hero" href="${play}">${esc(u.cta)}</a><a class="h-link" href="#how">${esc(u.ctaHow)}</a></p>
-          <p class="h-safe"><b>${esc(u.safe[0])}</b> ${esc(u.safe[1])} <a href="${pathOf(lang, 'faq')}#q5">${esc(u.safe[2])}</a></p>
-        </div>
-        ${screen ? `<figure class="h-try h-film"><div class="h-screen">${screen}</div><figcaption class="h-film-cap">${esc(u.filmCap)}</figcaption></figure>` : tryBox}
-      </div>
-    </section>${screen ? `
-    <section class="h-trysec" aria-labelledby="try-h">
-      <div class="h-in h-trysec-in">
-        <div class="h-trysec-copy"><h2 id="try-h" class="h-h2">${esc(u.tryTitle)}</h2><p>${esc(u.tryText)}</p></div>
-        ${tryBox}
-      </div>
-    </section>` : ''}
-    <section class="h-how" id="how" aria-labelledby="how-h">
-      <div class="h-in h-how-in">
-        <div class="h-how-head"><h2 id="how-h" class="h-h2">${esc(u.howTitle)}</h2><a class="h-more" href="${pathOf(lang, 'guide')}">${esc(u.howMore)} →</a></div>
-        <ol class="h-steps">${u.steps.map(([ic, t, d], i) => `<li>${icon(ic, 'h-ico')}<span class="h-step-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><b>${esc(t)}</b><p>${esc(d)}</p></li>`).join('')}</ol>
-      </div>
-    </section>
-    <section class="h-games" aria-labelledby="games-h">
-      <div class="h-in">
-        <div class="h-head"><h2 id="games-h" class="h-h2">${esc(u.gamesTitle)}</h2><p>${esc(u.gamesText)}</p><a class="h-more" href="${pathOf(lang, 'games')}">${esc(u.gamesMore)} →</a></div>
-        ${hexBlock(lang, u)}
-      </div>
-    </section>
+    const body = `${homeTop(lang, { esc, pathOf })}
     <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${MONTHLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
         <!-- 이번 달 게임은 방문자의 날짜로 src/hub.js 가 고른다. 그 전에는 제목만 ('이번 달 챌린지'): 첫 게임(아케이드)을 잠깐 보였다가
@@ -219,28 +125,20 @@ export function buildHub(h) {
     <div class="h-in h-local-wrap" data-local-wrap hidden>
 ${localBlock(lang)}
     </div>
-    <section class="h-close" aria-labelledby="close-h">
-      ${rinkPhoto(true, lang)}
-      <div class="h-in h-close-in">
-        <h2 id="close-h" class="h-title h-title-sm">${accent(u.closeTitle)}</h2>
-        <p class="h-lead">${esc(u.closeText)}</p>
-        <p class="h-cta"><a class="h-btn" data-cta="close" href="${play}">${esc(u.cta)}</a><a class="h-link" href="${pathOf(lang, 'guide')}">${esc(u.guideLink)}</a></p>
+    <div class="h-in">
         <div class="h-extras">
           <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><span>${esc(u.recording[2])}</span><em>${esc(u.recording[3])} →</em></a>
           <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>→</em></a>
           <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>↗</em></a>
         </div>
-      </div>
-    </section>
-    <div class="h-dock" data-dock hidden><a class="h-btn" data-cta="dock" href="${play}">${esc(u.cta)}</a></div>`;
+    </div>
+${homeEnd(lang, { esc, pathOf })}`;
     const graph = [ORG, websiteLd(lang), appLd(lang),
       { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
     if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
-    if (v.src) graph.push({ '@type': 'VideoObject', name: u.demoLabel, description: u.lead, thumbnailUrl: [url(v.poster || OG[lang])], uploadDate: v.uploadDate, ...(v.duration ? { duration: v.duration } : {}), contentUrl: url(v.src), ...(v.youtube ? { embedUrl: v.youtube } : {}), inLanguage: lang });
     const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: [...(lang === 'ko' ? verifyTags : []), ROBOTS_LARGE] })
-      + '\n  <link href="/hub.css" rel="stylesheet" />'
-      + (v.src && v.poster ? `\n  <link rel="preload" as="image" href="${v.poster}" />` : '');
-    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page', fonts: [BRAND_FONTS, HUB_FONTS[lang]] });
+      + `\n  ${HOME_PRELOAD}\n  <link href="/hub.css" rel="stylesheet" />\n  <link href="/home.css" rel="stylesheet" />`;
+    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page home-page', fonts: [BRAND_FONTS, HUB_FONTS[lang]] });
   }
 
   // ---- 소식 받기 페이지 /news/ (허브·결과 화면·레코딩 '공개되면 알림 받기'가 여기로. ?topic=recording 이면 레코딩 알림) ----

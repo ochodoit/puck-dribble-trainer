@@ -88,6 +88,10 @@ function sprite(tone, r) {
   const g = x.createRadialGradient(-q * 0.35, -q * 0.45, q * 0.05, 0, 0, q * 1.15); g.addColorStop(0, hi); g.addColorStop(0.65, mid); g.addColorStop(1, mid);
   disc(0); x.fillStyle = g; x.fill();
   disc(0, q * 0.95); x.lineWidth = Math.max(0.7, q * 0.06); x.strokeStyle = rim; x.globalAlpha = 0.75; x.stroke();
+  if (tone === 'red') { // 피할 퍽: 색을 구분하기 어려워도 모양으로 알 수 있게 흰 X (윗면 지름의 절반, 윗면과 같은 비율로 눌림)
+    const k = q * 0.35; x.globalAlpha = 1; x.lineCap = 'round'; x.lineWidth = Math.max(1.4, q * 0.19); x.strokeStyle = '#FFFFFF';
+    x.beginPath(); x.moveTo(-k, -k * ky); x.lineTo(k, k * ky); x.moveTo(k, -k * ky); x.lineTo(-k, k * ky); x.stroke();
+  }
   sprites.set(key, c);
   return c;
 }

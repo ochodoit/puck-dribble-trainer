@@ -430,7 +430,14 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 .lead, .g-lead { text-wrap: pretty; }
 .game, .tool, .g-steps li, .g-fig, .g-tv, .g-floors, .g-screen, .faq-quick a, .g-paths a, .col-cards a, .table-wrap { border-color: #B9CADB; }
 .col-cards a:hover, .faq-quick a:hover { border-color: var(--blue); background: var(--paper-2); }
-.games-sub { margin: 40px 0 4px; }
+.games-lead { margin: 6px 0 0; color: var(--ink-soft); }
+@media (min-width: 720px) { .games.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .games.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .games.n1 { grid-template-columns: minmax(0, 1fr); } }
+/* 게임 소개: 코스 이름과 한 줄, 그 코스의 게임 카드 */
+.course-h { margin: 34px 0 10px; font-size: 24px; scroll-margin-top: 16px; }
+.course-h small { margin-left: 8px; font: 500 15px/1.4 var(--sans); letter-spacing: 0; color: var(--ink-soft); }
+.game h4 { margin: 4px 0 0; font: 900 20px/1.3 var(--display); }
+.g-rank { float: right; padding: 3px 10px; border-radius: 999px; background: var(--paper-2); color: var(--ink); font: 600 12.5px/1.4 var(--sans); }
+.game .g-try { margin-top: 10px; }
 /* 게임 그림 (src/drill-art.js, 게임 고르기 카드와 같은 그림. style.css 의 .drill 과 같은 색) */
 .drill .rk { fill: var(--paper-2); stroke: var(--ink); stroke-width: 2; }
 .drill .rl, .drill .rc { fill: none; stroke: var(--blue); stroke-width: 1; opacity: 0.22; }
@@ -438,6 +445,7 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 .drill .pk, .drill .cb { fill: var(--ink); }
 .drill .cn { fill: #F47B20; }
 .drill .en { fill: var(--red); }
+.drill .ex { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; }
 .drill .rd { fill: var(--blue); }
 .drill .co { fill: #FFC72C; stroke: #C98A00; stroke-width: 1.4; }
 .drill .ci { fill: none; stroke: #C98A00; stroke-width: 1; }

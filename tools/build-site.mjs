@@ -14,6 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, COURSE_GAMES, PAGES, UI } from './site-content.mjs';
 import { icon, cameraDiagram, heightChart, puckSwatch, gameArt } from './guide-art.mjs';
 import { buildHub } from './build-hub.mjs';
+import { HUB } from './hub-content.mjs';
+import { HOME_TEXT } from './home-content.mjs';
+import { tryBox } from './try-box.mjs';
+import { COURSES } from '../src/course.js';
 
 export const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..'));
 export const LANGS = ['ko', 'en', 'ja'];
@@ -22,13 +26,13 @@ const OG = { ko: '/icons/og-image.png', en: '/icons/og-image-en.png', ja: '/icon
 const LOCALE = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 /** 머리 메뉴의 칼럼·게임 이름 */
 const COLUMNS_NAV = { ko: '칼럼', en: 'Articles', ja: 'コラム' }; // 영어: 사용 가이드(Setup guide)와 헷갈리지 않게
-/** 게임 페이지의 코스 게임 칸 (능력 이름은 src/ability.js 와 같게) */
+/** 게임 소개 페이지: 코스마다 게임을 묶고 자유 연습은 맨 끝에. 코스 이름과 키우는 것은 홈과 같은 글 (home-content.mjs) */
 const COURSE_TEXT = {
-  ko: { title: '코스 게임 10가지', label: '능력', lead: '능력 여섯 개마다 게임 두세 개를 이어서 하는 코스가 있어요. 게임 하나만 골라서 할 수도 있어요. 코스 게임 점수는 랭킹에 넣지 않아요.', ability: { speed: '스피드', react: '반응', control: '컨트롤', wide: '와이드', vision: '시야', sense: '센스' } },
-  en: { title: '10 course games', label: 'Skill', lead: 'Each of the six skills has a course: two or three games played in a row. You can also pick a single game. Course game scores do not count for the leaderboards.', ability: { speed: 'Speed', react: 'Reaction', control: 'Control', wide: 'Wide', vision: 'Vision', sense: 'Sense' } },
-  ja: { title: 'コース用の10ゲーム', label: '能力', lead: '6つの能力ごとに、2〜3つのゲームを続けて遊ぶコースがあります。1つだけ選んで遊ぶこともできます。コース用ゲームのスコアはランキングに入りません。', ability: { speed: 'スピード', react: '反応', control: 'コントロール', wide: 'ワイド', vision: '視野', sense: 'センス' } },
+  ko: { lead: '코스는 게임 두세 개를 약 3분 동안 이어서 해요. 게임 하나만 골라도 돼요. ‘랭킹’이 붙은 게임은 점수가 랭킹에 올라요.', course: '{0} 코스', free: '내 마음대로', freeLine: '코치가 준 드릴도 그대로', rank: '랭킹', builds: '키우는 것' },
+  en: { lead: 'A course plays two or three games in a row and takes about three minutes. You can also pick a single game. Games marked “Leaderboard” count toward the rankings.', course: '{0} Course', free: 'Your own drill', freeLine: 'Any drill your coach wants', rank: 'Leaderboard', builds: 'Builds' },
+  ja: { lead: 'コースは2〜3つのゲームを約3分続けて遊びます。1つだけ選んでも大丈夫です。「ランキング」の付いたゲームは、スコアがランキングに載ります。', course: '{0}コース', free: '自分だけのドリル', freeLine: 'コーチの考えたドリルもそのまま', rank: 'ランキング', builds: '身につくこと' },
 };
-const PLAY_NAV = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // 용어집(docs/glossary.md): 게임을 여는 링크는 모두 이 이름. 옆 '17가지 게임'(소개 페이지)과도 구별된다
+const PLAY_NAV = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' }; // 용어집(docs/glossary.md): 게임을 여는 링크는 모두 이 이름. 옆 '게임 소개' 페이지과도 구별된다
 /** 언어 링크에 쓰는 그 언어 자신의 이름 (번역하지 않음) */
 const LANG_NAME = { ko: '한국어', en: 'English', ja: '日本語' };
 /** 가격 표시 통화 (무료라 0 이지만 검색엔진이 지역에 맞게 읽도록) */
@@ -336,10 +340,18 @@ function contentPage(lang, page) {
     parts.push(`    <h2>${esc(p.pickTitle)}</h2>`);
     parts.push('    <ul class="pick">' + p.pick.map(([goal, ids, note, go]) => `<li><b>${esc(goal)}</b><span>${ids.map((id) => `<a href="#${id}">${esc(gname(id))}</a>`).join(', ')}${note ? ` <small>${esc(note)}</small>` : ''}${go ? ` <a class="pick-go" href="${pathOf(lang, 'play')}?ch=${go}">${esc(p.pickGo)} →</a>` : ''}</span></li>`).join('') + '</ul>');
     parts.push(`    <h2>${esc(p.gamesTitle)}</h2>`);
-    parts.push('    <div class="games">' + GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${md(g[lang].what)}</p><p class="skills"><b>${esc(p.skillsLabel)}</b> ${esc(g[lang].skills)}</p></article>`).join('') + '</div>');
-    const ct = COURSE_TEXT[lang];
-    parts.push(`    <h2 class="games-sub" id="courses">${esc(ct.title)}</h2>`, `    <p class="lead">${esc(ct.lead)}</p>`);
-    parts.push('    <div class="games">' + COURSE_GAMES.map((g, i) => `<article class="game" id="${g.id}">${gameArt(g.id)}<span class="no">${String(GAMES.length + i + 1).padStart(2, '0')}</span><h3>${esc(g[lang].name)}</h3><p>${esc(g[lang].what)}</p><p class="skills"><b>${esc(ct.label)}</b> ${esc(ct.ability[g.ability])}</p></article>`).join('') + '</div>');
+    // 코스별로 (src/course.js), 자유 연습은 맨 끝. 번호는 홈 카드와 같은 순서
+    const ct = COURSE_TEXT[lang], ht = HOME_TEXT[lang], all = [...GAMES, ...COURSE_GAMES], ranked = new Set(GAMES.filter((g) => g.id !== 'free').map((g) => g.id));
+    parts.push(`    <p class="games-lead">${esc(ct.lead)}</p>`);
+    let no = 0;
+    const card = (id) => {
+      const g = all.find((x) => x.id === id), full = GAMES.includes(g);
+      return `<article class="game" id="${id}">${gameArt(id)}<span class="no">${String(++no).padStart(2, '0')}</span>${ranked.has(id) ? `<span class="g-rank">${esc(ct.rank)}</span>` : ''}<h4>${esc(g[lang].name)}</h4><p>${full ? md(g[lang].what) : esc(g[lang].what)}</p><p class="skills"><b>${esc(ct.builds)}</b> ${esc(full ? g[lang].skills : ht.what[id][1])}</p>${full ? `<p class="g-try"><a href="#try" data-try-mode="${id}">${esc(HUB[lang].tryStart[0])}</a></p>` : ''}</article>`;
+    };
+    for (const c of COURSES) parts.push(`    <h3 class="course-h" id="course-${c.id}">${esc(ct.course.replace('{0}', ht.course[c.id][0]))} <small>${esc(ht.course[c.id][1])}</small></h3>`, `    <div class="games n${c.steps.length}">${c.steps.map((s) => card(s.mode)).join('')}</div>`);
+    parts.push(`    <h3 class="course-h">${esc(ct.free)} <small>${esc(ct.freeLine)}</small></h3>`, `    <div class="games n1">${card('free')}</div>`);
+    // 카메라 없이 체험하기: 소개 글 바로 다음
+    parts.splice(3, 0, `    <section class="try-band" aria-labelledby="try-h"><h2 id="try-h">${esc(HUB[lang].tryTitle)}</h2><p>${esc(HUB[lang].tryText)}</p>\n  ${tryBox(lang, { esc, GAMES, play: pathOf(lang, 'play') })}</section>`);
   }
   for (const [h, ...blocks] of p.sections || []) parts.push(`    <h2>${esc(h)}</h2>`, ...blocks.map((b) => `    ${block(b)}`));
   // 자주 묻는 질문 맨 위: 가장 많이 묻는 질문의 짧은 답 (quick: [질문, 짧은 답, faq 번호]) — 소개 글보다 먼저
@@ -351,7 +363,7 @@ function contentPage(lang, page) {
   if (page.slug === 'faq' && !/카메라 영상|camera video|カメラ映像/.test(p.faq?.[4]?.[0] || '')) throw new Error(`faq ${lang}: 5번 질문이 카메라 영상 질문이 아님 (허브 '자세히' 링크 #q5)`);
   if (p.faq) parts.push('    <div class="faq">' + p.faq.map(([q, a], i) => `<section class="qa" id="q${i + 1}"><h2>${esc(q)}</h2><p>${md(answer(lang, a))}</p></section>`).join('') + '</div>');
   parts.push(`    <p class="cta"><a class="btn" href="${pathOf(lang, 'play')}">${esc(u.start)}</a></p>`);
-  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page) });
+  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page) }) + (page.slug === 'games' ? '\n  <link href="/try.css" rel="stylesheet" />' : '');
   return shell(lang, { head, body: parts.join('\n'), slug: page.slug });
 }
 
@@ -472,9 +484,9 @@ ${DEF.ja}
 - Languages: Korean (${SITE}/), English (${SITE}/en/) and Japanese (${SITE}/ja/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
-## The 17 games
+## The ${GAMES.length + COURSE_GAMES.length} games, ${COURSES.length} courses
 ${GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}): ${g.en.what} Trains: ${g.en.skills}.`).join('\n')}
-${COURSE_GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}, course game): ${g.en.what}`).join('\n')}
+${COURSE_GAMES.map((g) => `- **${g.en.name}** (${g.ko.name}): ${g.en.what} Trains: ${HOME_TEXT.en.what[g.id][1]}.`).join('\n')}
 
 ## Pages
 - Hockey home: ${link('en', '', 'English')}, ${link('ko', '', '한국어')}, ${link('ja', '', '日本語')}

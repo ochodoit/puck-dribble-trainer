@@ -7969,6 +7969,7 @@ input[type="checkbox"] {
 .drill .pk, .drill .cb { fill: var(--ink); }
 .drill .cn { fill: #F47B20; }
 .drill .en { fill: var(--red); }
+.drill .ex { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; }
 .drill .rd { fill: var(--blue); }
 .drill .co { fill: #FFC72C; stroke: #C98A00; stroke-width: 1.4; }
 .drill .ci { fill: none; stroke: #C98A00; stroke-width: 1; }
@@ -8088,7 +8089,7 @@ input[type="checkbox"] {
 .hud-rules .rule { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .hud-rules .rule i { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 16px; font-weight: 900; }
 .hud-rules .rule-coin i { background: #FFC72C; box-shadow: inset 0 0 0 1.5px var(--ink); }
-.hud-rules .rule-red i { background: var(--red); }
+.hud-rules .rule-red i { background: linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 56% 56% no-repeat, linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 56% 56% no-repeat, var(--red); }
 .hud-rules .rule-side i { width: auto; border-radius: 0; }
 @media (max-width: 600px) { .hud-rules { top: calc(100% + 64px); font-size: 14px; gap: 4px 12px; padding: 6px 12px; } .hud-rules .rule i { width: 15px; height: 15px; } }
 @media (max-height: 520px) and (orientation: landscape) { .hud-rules { top: calc(100% + 54px); font-size: 14px; padding: 5px 12px; } .hud-rules .rule i { width: 15px; height: 15px; } }

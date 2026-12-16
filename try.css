@@ -1,0 +1,109 @@
+/* 카메라 없이 체험하기 상자 (게임 소개 페이지 /games/): 진짜 게임 코드를 마우스나 손가락으로 — tools/try-box.mjs, src/hub-demo.js */
+:root { --hd: var(--display); --ui: var(--sans); }
+.try-band { margin: 34px 0 14px; padding: clamp(18px, 3vw, 34px); border-radius: 22px; background: var(--ink); color: var(--paper); }
+.try-band h2 { margin: 0; color: var(--paper); }
+.try-band > p { margin: 8px 0 22px; color: #C9D6E6; }
+.try-band .h-screen { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.try-band :focus-visible { outline-color: var(--paper); }
+@keyframes hGoCall { from { box-shadow: 0 0 0 0 rgba(255, 199, 44, 0.6); } to { box-shadow: 0 0 0 16px rgba(255, 199, 44, 0); } }
+/* 노란 시작 단추: 빛 번짐과 튀어 오르는 움직임 없이 (단추는 모양만으로 충분히 단추) */
+.h-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--yellow); color: var(--ink); font: 700 17px/1 var(--ui); padding: 19px 32px; border-radius: 999px; text-decoration: none; }
+.h-btn:hover { color: var(--ink); }
+/* 글자 링크: 밑줄로 링크임을 보이고, 누르는 범위는 위아래 여백으로 44px */
+.h-link { display: inline-block; padding: 10px 0; margin: -10px 0; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 6px; }
+.h-link:hover { color: var(--yellow); }
+/* 게임 미리 해 보기 (src/hub-demo.js): 틀 안 = 진짜 게임 그림 + 이 게임 1위 줄, 틀 아래 = 게임 고르기 */
+.h-try { position: relative; margin: 0; }
+.h-screen { position: relative; padding: 12px; border-radius: 28px; background: #050B18; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.h-screen canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 17px; background: var(--paper); }
+.h-screen canvas { aspect-ratio: 16 / 11; }
+/* 그림 자리: 시작 단추, 점수 띠, 끝난 화면은 그림 위에만 (아래 1위 줄은 가리지 않게) */
+.h-stage { position: relative; }
+.h-screen canvas { touch-action: pan-y; cursor: pointer; outline: none; }
+.h-screen canvas:focus-visible { box-shadow: 0 0 0 3px var(--yellow); }
+.h-try.is-playing canvas { touch-action: none; cursor: none; }
+.h-try-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 11px; font: 700 15px/1 var(--ui); color: var(--paper); background: var(--ink); border: 0; padding: 15px 22px 15px 18px; border-radius: 999px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); cursor: pointer; white-space: nowrap; transition: transform 0.2s ease, background 0.2s ease; }
+.h-try-start::before { content: ""; width: 0; height: 0; border-left: 11px solid var(--yellow); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.h-try-start:hover { background: #000; transform: translate(-50%, calc(-50% - 2px)); }
+.h-try-start .t { display: none; }
+@media (pointer: coarse) {
+  .h-try-start .m { display: none; }
+  .h-try-start .t { display: inline; }
+}
+.h-try.is-playing .h-try-start { display: none; }
+.h-try-hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; font: 700 13px/1 var(--ui); }
+.h-try-hud span { background: rgba(11, 27, 51, 0.84); color: var(--paper); padding: 8px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.h-try-hud [data-try-say] { min-width: 0; overflow: hidden; text-overflow: ellipsis; background: rgba(11, 27, 51, 0.6); font-weight: 600; }
+.h-try-hud [data-try-say]:empty { visibility: hidden; }
+.h-try-hud [data-try-score] { background: var(--blue); }
+.h-try-end { position: absolute; inset: 0; border-radius: 17px; background: rgba(11, 27, 51, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 20px; }
+.h-try-end p { margin: 0; }
+.h-try-done { font: 600 13px/1.3 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--yellow); }
+.h-try-final { font: 800 clamp(44px, 6vw, 72px)/1.05 var(--hd); letter-spacing: -0.04em; color: var(--paper); }
+.h-try-final small { font-size: 0.4em; letter-spacing: 0; margin-left: 4px; color: rgba(255, 255, 255, 0.7); }
+.h-try-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; margin-top: 16px !important; }
+.h-try-acts .h-btn { padding: 16px 24px; font-size: 15px; }
+.h-try-acts .h-link { background: none; border: 0; font: 600 15px/1 var(--ui); cursor: pointer; padding: 6px 0; }
+.h-try-acts [hidden] { display: none; }
+/* '다음 게임' 큰 단추는 밝은 색: 노란 단추는 아래 '1위 탈환하러 가기' 하나만 */
+.h-try-acts .h-try-next { background: var(--paper); color: var(--ink); border: 0; cursor: pointer; }
+.h-try-acts .h-try-next:hover { background: #fff; }
+/* 한 판이 끝나면 아래 '1위 탈환하러 가기'가 두 번 빛난다 (hub-demo.js .is-ended) */
+.h-try.is-ended .h-try-go { animation: hGoCall 1.3s cubic-bezier(0.16, 1, 0.3, 1) 2; }
+/* 끝난 화면: 이 게임의 진짜 1위 (카메라로 1분) 한 줄 */
+.h-try-vs { margin-top: 4px !important; font: 700 15px/1.45 var(--ui); color: var(--yellow); }
+/* 0점으로 끝났을 때: 큰 숫자 대신 움직이는 법 한 줄, '한 번 더'가 노란 단추, '다음 게임'은 링크 */
+.h-try-zero { max-width: 24em; font-size: 16px; line-height: 1.55; font-weight: 600; color: var(--paper); margin-top: 6px !important; }
+.h-try-zero .t { display: none; }
+@media (pointer: coarse) {
+  .h-try-zero .m { display: none; }
+  .h-try-zero .t { display: inline; }
+}
+.h-try-end.is-zero .h-try-final { display: none; }
+.h-try-end.is-zero [data-try-again] { order: -1; background: var(--yellow); color: var(--ink); font: 700 15px/1 var(--ui); padding: 16px 24px; border-radius: 999px; text-decoration: none; }
+.h-try-end.is-zero [data-try-again]:hover { background: var(--paper); color: var(--ink); }
+.h-try-end.is-zero [data-try-next] { background: none; box-shadow: none; color: var(--paper); padding: 6px 0; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 6px; }
+.h-try-end.is-zero [data-try-next]:hover { transform: none; box-shadow: none; color: var(--yellow); }
+/* position: 위 틀(.h-screen, position: relative)의 큰 그림자가 단추 위에 덮여 그려지지 않게 같은 층으로 */
+.h-try-modes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
+.h-try-modes button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font: 600 14px/1.2 var(--ui); text-align: left; color: rgba(255, 255, 255, 0.95); background: rgba(5, 11, 24, 0.84); border: 1px solid rgba(255, 255, 255, 0.22); padding: 9px 13px; border-radius: 14px; cursor: pointer; transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.h-try-modes button:hover { color: var(--paper); border-color: rgba(255, 255, 255, 0.35); }
+.h-try-modes button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.h-try-modes button[hidden] { display: none; }
+/* 틀 안 그림 아래 '1위 탈환' 줄 (hub-demo.js): 고른 게임의 진짜 1위 + 그 판의 도전 링크. 점수판처럼 틀에 붙여 둔다 */
+.h-try-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 18px; padding: 16px 6px 6px 8px; color: var(--paper); }
+.h-try-rec { margin: 0; flex: 1 1 230px; min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 8px; }
+.h-try-rank { font: 700 13.5px/1.3 var(--ui); color: var(--yellow); }
+.h-try-lv { justify-self: start; font: 700 11.5px/1 var(--ui); color: var(--ink); background: var(--paper); padding: 4px 8px; border-radius: 999px; }
+.h-try-lv[hidden], .h-try-who small[hidden] { display: none; }
+.h-try-who { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0 10px; min-width: 0; }
+.h-try-who b { font: 800 32px/1 var(--hd); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--paper); }
+.h-try-who b:empty { display: none; }
+.h-try-who small { margin-left: -7px; font: 600 15px/1 var(--ui); color: rgba(255, 255, 255, 0.82); }
+.h-try-who span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 1.35; color: rgba(255, 255, 255, 0.86); }
+.h-try-top[data-state="loading"] .h-try-who span { color: rgba(255, 255, 255, 0.7); }
+.h-try-top[data-state="fail"] .h-try-rank, .h-try-top[data-state="free"] .h-try-rank { font-weight: 600; font-size: 14.5px; color: rgba(255, 255, 255, 0.86); }
+.h-try-top .h-try-go { flex: none; padding: 16px 24px; font-size: 16px; }
+.h-try-what { display: none; margin: 16px 0 0; min-height: 4.6em; }
+.h-try-what b { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.55; color: rgba(255, 255, 255, 0.9); }
+.h-try-what small { display: block; margin-top: 6px; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, 0.86); }
+@media (max-width: 720px) {
+  /* 휴대폰: 게임 고르기 3칸이 좁으니 긴 이름은 두 줄로 */
+  .h-try-modes button { padding: 8px 11px; font-size: 13.5px; }
+}
+@media (max-width: 640px) {
+  .h-screen { padding: 8px; border-radius: 22px; }
+  /* 휴대폰: 그림을 정사각형으로 크게 (세로로 내려오는 퍽이 잘 보이게) */
+  .h-screen canvas { aspect-ratio: 1 / 1; border-radius: 15px; }
+  .h-try-end { inset: 0; border-radius: 15px; }
+  .h-try-hud { top: 10px; left: 10px; right: 10px; }
+  .h-try-top { padding: 14px 4px 4px; }
+  .h-try-top .h-try-go { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h-btn, .h-try-start { transition: none; }
+  .h-try.is-ended .h-try-go { animation: none; }
+}
+/* 노란 단추는 한 화면에 하나: 체험 상자 옆 '게임 시작하기'는 흰 테두리 단추로 */
+.h-try-go, .h-try-go:hover { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.h-try-go:hover { background: rgba(255, 255, 255, 0.12); }

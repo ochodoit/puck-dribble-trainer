@@ -57,7 +57,7 @@ export const HOME = {
   },
 };
 
-/** 대표 게임 7가지 (게임 페이지, 첫 화면 체험, 구조화 데이터, llms.txt). 코스 게임은 아래 COURSE_GAMES */
+/** 게임 목록 1 (카메라 없이 체험하기에도 나오는 게임). 글에서는 나누어 세지 않는다: 전체 수와 코스 수만 (2026-12-16 사용자 결정). 나머지는 아래 COURSE_GAMES */
 export const GAMES = [
   { id: 'arcade',
     ko: { name: '아케이드', what: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모읍니다. 방향을 바꿀 때마다(터치) 점수가 올라요. 1분, 3분, 5분.', skills: '좌우 스틱핸들링, 퍽을 다루면서 주변 보기, 순간 판단' },
@@ -82,7 +82,7 @@ export const GAMES = [
     en: { name: 'Free Practice', what: 'Build your own course with numbered points and time every lap. Share it in the community and race other players.', skills: 'Any drill a coach wants, timed repetitions' } },
 ];
 
-/** 코스 게임 10가지 (src/game.js COURSE_MODES 와 같은 이름과 설명. 능력별 코스로 이어서 하거나 하나씩. 랭킹에는 넣지 않는다) */
+/** 게임 목록 2 (src/game.js COURSE_MODES 와 같은 이름과 설명. 능력별 코스로 이어서 하거나 하나씩. 랭킹에는 넣지 않는다) */
 export const COURSE_GAMES = [
   { id: 'shuttle', ability: 'speed', ko: { name: '좁은 왕복', what: '가운데 가까운 두 구역을 최대한 빠르게 오가요.' }, en: { name: 'Quick Shuttle', what: 'Go back and forth between two zones near the center as fast as you can.' }, ja: { name: '狭い往復', what: '真ん中に近い2つのゾーンをできるだけ速く往復します。' } },
   { id: 'tempo', ability: 'speed', ko: { name: '박자 드리블', what: '똑딱 소리에 맞춰 좌우 구역을 번갈아 찍어요. 점점 빨라져요.' }, en: { name: 'Tempo Dribble', what: 'Hit the left and right zones in turn on each tick. It keeps getting faster.' }, ja: { name: 'テンポドリブル', what: 'カチッという音に合わせて左右のゾーンを交互にタッチ。だんだん速くなります。' } },
@@ -310,10 +310,10 @@ export const PAGES = [
   {
     slug: 'games',
     ko: {
-      nav: '17가지 게임',
+      nav: '게임 소개',
       title: '17가지 하키 스틱핸들링 게임, 무엇을 훈련하나 | 퍽 드리블 트레이너',
-      description: '아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈부터 코스 게임 10가지까지. 17가지 게임이 키우는 스틱핸들링 기술을 소개합니다.',
-      h1: '17가지 스틱핸들링 게임',
+      description: '아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟까지. 게임 17가지와 코스 6개가 키우는 스틱핸들링 기술을 소개합니다.',
+      h1: '스틱핸들링 게임 17가지, 코스 6개',
       lead: '무엇부터 할지 모르겠다면 아래 ‘목표별로 고르기’를 보세요. 게임마다 키우는 기술이 달라요.',
       pickTitle: '목표별로 고르기',
       pickGo: '게임 시작하기', // 줄 끝 네 번째 값(도전 링크 ?ch=)이 있으면 그 게임으로 바로
@@ -331,11 +331,11 @@ export const PAGES = [
       ],
     },
     en: {
-      nav: 'The 17 games',
+      nav: 'Games',
       title: 'Stick Handling Game: 17 Free Hockey Games with a Real Puck',
       description: 'A free hockey stick handling game you play online with a real stick and puck. Your camera tracks the puck. 17 games for kids and adults, no app, no sensor board.',
       h1: 'Stick handling game: 17 free ways to practice with a real puck',
-      lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. There are 17 games, and each trains a different skill. New here? Start with Arcade.',
+      lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. The games are grouped into 6 courses, and each one trains a different skill. New here? Start with Arcade.',
       pickTitle: 'Pick by goal',
       pickGo: 'Start playing',
       pick: [
@@ -365,7 +365,7 @@ export const PAGES = [
           ['table', {
             head: ['Type', 'What you need', 'Cost', 'Choose it if'],
             rows: [
-              ['**Browser game** (Puck Dribble Trainer)', 'A phone, iPad or laptop with a camera', 'Free, all 17 games', 'You want to try it now without installing or buying anything'],
+              ['**Browser game** (Puck Dribble Trainer)', 'A phone, iPad or laptop with a camera', 'Free, every game', 'You want to try it now without installing or buying anything'],
               ['**App** (for example Dangleverse)', 'Two Apple devices for Dangleverse; one phone for some others', 'Dangleverse is free to download, games cost $19.99 to $49.99', 'You want a video-game feel and have the devices'],
               ['**Sensor board** (for example SuperDeker Pro)', 'The board, plus its app on a phone', 'Check the store', 'You want a slick surface and a score in one'],
               ['**Mixed reality** (Sense Arena DanglePro)', 'Meta Quest 3 or 3S, at least 9 by 9 ft of clear floor, a subscription', '$59 a month or $299 a year in the US', 'You already own the headset. Sense Arena recommends ages 10 and up'],
@@ -374,7 +374,7 @@ export const PAGES = [
           'Prices are in US dollars (Dangleverse checked on November 26, 2026, Sense Arena on December 14, 2026). For a longer list, see [camera stickhandling apps compared](/en/compare/) and the [stick handling trainer guide](/en/columns/stick-handling-trainer/).'],
       ],
       faq: [
-        ['Is there a free stick handling game online?', 'Yes. Puck Dribble Trainer is free and runs in the browser at puck-trainer.com. All 17 games work without an account.'],
+        ['Is there a free stick handling game online?', 'Yes. Puck Dribble Trainer is free and runs in the browser at puck-trainer.com. Every game works without an account.'],
         ['Do I need a special puck?', 'No. Any puck, ball or bottle cap works if its color clearly stands out from the floor. Keep bottle caps and small balls away from toddlers, who could swallow them. Black or orange suits a light floor, and white or neon suits a dark one.'],
         ['Can I try it without a camera?', 'Yes. The preview on the [home page](/en/) uses your mouse or finger as the puck. Those scores aren’t saved.'],
         ['Can I play on a TV?', 'Yes. The best way is a laptop with a USB webcam, connected to the TV by HDMI. You look up at the screen while you handle the puck, which is good head-up practice.'],
@@ -390,11 +390,11 @@ export const PAGES = [
       description: '무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기, 바닥, 랭킹, 회원가입(초대 코드 없음)에 대한 답을 모았습니다.',
       h1: '자주 묻는 질문',
       lead: '시작하기 전에 많이 묻는 질문이에요. 준비 방법은 [사용 가이드](/guide/)에서 그림과 함께 보세요.',
-      quick: [['무료인가요?', '네. 17가지 게임 모두 무료예요.', 2], ['가입해야 하나요?', '게임은 가입 없이 바로 할 수 있어요. 랭킹 등록과 커뮤니티 글쓰기는 무료 회원 기능이에요.', 3], ['카메라 영상이 저장되나요?', '아니요. 기본적으로 이 기기 안에서만 처리하고 저장하거나 보내지 않아요.', 5]],
+      quick: [['무료인가요?', '네. 모든 게임이 무료예요.', 2], ['가입해야 하나요?', '게임은 가입 없이 바로 할 수 있어요. 랭킹 등록과 커뮤니티 글쓰기는 무료 회원 기능이에요.', 3], ['카메라 영상이 저장되나요?', '아니요. 기본적으로 이 기기 안에서만 처리하고 저장하거나 보내지 않아요.', 5]],
       faq: [
         ['퍽 드리블 트레이너는 무엇인가요?', '@DEF'],
         ['무료인가요?', '네. 17가지 게임 모두 누구나 무료로 플레이하고, 회원가입도 무료예요.'],
-        ['가입해야 하나요?', '아니요. 가입 없이 바로 17가지 게임을 할 수 있어요. 기록을 랭킹에 올리거나 커뮤니티에 글을 쓸 때만 무료로 가입하면 됩니다. 가입 코드도, 이메일 주소도 필요 없어요.'],
+        ['가입해야 하나요?', '아니요. 가입 없이 바로 모든 게임을 할 수 있어요. 기록을 랭킹에 올리거나 커뮤니티에 글을 쓸 때만 무료로 가입하면 됩니다. 가입 코드도, 이메일 주소도 필요 없어요.'],
         ['앱을 설치해야 하나요?', '아니요. Safari나 Chrome에서 puck-trainer.com을 열면 바로 됩니다. [게임 화면](/play/)의 **바로가기 만들기**를 누르면 바탕화면이나 홈 화면에 아이콘이 생겨 앱처럼 열리고, 한 번 연 뒤에는 인터넷이 끊겨도 게임이 열려요(로그인과 랭킹은 인터넷이 필요해요).'],
         ['카메라 영상이 저장되거나 어딘가로 보내지나요?', '기본은 아니요. 영상은 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않습니다. 남는 건 점수, 기록, 설정뿐이에요. 예외는 하나: 회원이 **인식 오류 장면 보내기**를 켜고 결과 화면에서 직접 보낼 때만, 문제가 생긴 순간 앞뒤 몇 초를 게임 판 부분만 낮은 화질로 개발자에게 보냅니다. 인식을 고치는 데만 쓰고 확인한 뒤 지우며, 끄면 보낸 장면도 지워져요.'],
         ['어떤 기기에서 할 수 있나요?', '카메라가 있는 휴대폰(아이폰이나 안드로이드), 아이패드나 태블릿, 노트북이면 됩니다. 바닥이 보이게 거치대에 세워 두세요.'],
@@ -413,7 +413,7 @@ export const PAGES = [
         ['인라인하키나 롤러하키 연습에도 쓸 수 있나요?', '네. 퍽이나 공을 스틱으로 다루는 연습이라 인라인하키와 롤러하키에도 좋습니다.'],
         ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체, 국가, 팀, 연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
         ['가입 코드가 있어야 하나요?', '아니요. [게임 화면](/play/)의 회원가입에서 누구나 무료로 가입할 수 있어요. 친구의 초대 링크로 오면 초대한 사람이 함께 기록될 뿐이고, SNS에 영상을 올릴 필요도 없습니다.'],
-        ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어, 영어, 일본어를 지원하며, 17가지 게임을 모두 무료로 합니다. Stick Control, Hockey Home, Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
+        ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어, 영어, 일본어를 지원하며, 모든 게임을 무료로 합니다. Stick Control, Hockey Home, Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
         ['영어나 일본어로도 되나요?', '네. 첫 화면의 English 또는 日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명이나 나이 같은 개인정보는 보내지 않아요. 받는 정보, 보관 기간, 지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
       ],
@@ -424,11 +424,11 @@ export const PAGES = [
       description: 'Is Puck Dribble Trainer free? Do I need to install an app? Is the camera video saved? Answers about devices, floors, ages, leaderboards and signing up.',
       h1: 'Frequently asked questions',
       lead: 'Short answers to what people ask before they start. For setup, see the [guide](/en/guide/) with pictures.',
-      quick: [['Is it free?', 'Yes. All 17 games are free.', 2], ['Do I have to sign up?', 'You can play right away without an account. Leaderboards and community posts are free member features.', 3], ['Is the camera video saved?', 'No. By default it is processed only on this device, never saved or sent.', 5]],
+      quick: [['Is it free?', 'Yes. Every game is free.', 2], ['Do I have to sign up?', 'You can play right away without an account. Leaderboards and community posts are free member features.', 3], ['Is the camera video saved?', 'No. By default it is processed only on this device, never saved or sent.', 5]],
       faq: [
         ['What is Puck Dribble Trainer?', '@DEF'],
         ['Is it free?', 'Yes. Anyone can play all 17 games for free, and signing up is free too.'],
-        ['Do I have to sign up?', 'No. You can play all 17 games right away without an account. Sign up (free) only to put your scores on the leaderboards or post in the community. No invite code or email address is needed.'],
+        ['Do I have to sign up?', 'No. You can play every game right away without an account. Sign up (free) only to put your scores on the leaderboards or post in the community. No invite code or email address is needed.'],
         ['Do I need to install an app?', 'No. Open puck-trainer.com in Safari or Chrome and play. Press **Add a shortcut** on the [game screen](/en/play/) to put an icon on your desktop or home screen: it opens like an app, and once opened it works offline too (logging in and leaderboards need the internet).'],
         ['Is the camera video saved or sent anywhere?', 'By default, no. The video is only used on your device to find the puck. It is never saved or uploaded; only scores, records and settings are kept. The one exception is opt-in: a member who turns on **Send recognition error clips** can send a few seconds around a problem, cropped to the play area at low quality, by pressing send on the result screen. Clips are used only to improve recognition, deleted after review, and deleted when the member turns the option off.'],
         ['Which devices does it work on?', 'Any phone (iPhone or Android), iPad, tablet or laptop with a camera. Put it on a stand so it can see the floor.'],
@@ -446,8 +446,8 @@ export const PAGES = [
         ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
         ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
-        ['Do I need an invite code?', 'No. All 17 games work without an account, and anyone can sign up for free on the [game screen](/en/play/) to join the leaderboards. Sign-up has been open to everyone since December 2026. A friend’s invite link only records who invited you.'],
-        ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and all 17 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
+        ['Do I need an invite code?', 'No. Every game works without an account, and anyone can sign up for free on the [game screen](/en/play/) to join the leaderboards. Sign-up has been open to everyone since December 2026. A friend’s invite link only records who invited you.'],
+        ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and every game is free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the home page, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
       ],
@@ -496,7 +496,7 @@ export const PAGES = [
           ['ul', [
             '**설치가 없습니다.** Safari나 Chrome에서 puck-trainer.com을 열면 휴대폰, 아이패드, 노트북 어디서나 바로 시작합니다.',
             '**한국어로 쓸 수 있습니다.** 화면, 안내, 도움말이 모두 한국어, 영어, 일본어로 되어 있어요.',
-            '**17가지 게임이 모두 무료입니다.** 아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟, 자유 연습과 코스 게임 10가지. 랭킹 등록과 커뮤니티 글쓰기만 정회원이 합니다.',
+            '**모든 게임이 무료입니다.** 아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟, 자유 연습 등이 있습니다. 랭킹 등록과 커뮤니티 글쓰기만 정회원이 합니다.',
             '**진짜 퍽이 아니어도 됩니다.** 바닥과 색이 다른 공이나 병뚜껑을 가운데 원에 3초 두면 퍽으로 익힙니다. 테이프를 붙일 필요도 없어요.',
             '**영상은 기기 안에서만 처리합니다.** 카메라 영상은 퍽 위치를 찾는 데만 쓰고 저장하거나 보내지 않습니다. 회원이 직접 켜고 결과 화면에서 보낸 인식 오류 장면(판 부분 몇 초)만 예외예요.',
             '**큰 화면으로 볼 수 있습니다.** 휴대폰을 카메라로 쓰고(QR 연결) 노트북이나 TV로 보거나, 노트북 + 웹캠을 TV에 연결해 고개를 들고 연습합니다.',
@@ -511,7 +511,7 @@ export const PAGES = [
           ]]],
       ],
       faq: [
-        ['카메라로 퍽을 따라가는 무료 스틱핸들링 앱이 있나요?', '네. 퍽 드리블 트레이너는 브라우저에서 바로 열리고 17가지 게임이 모두 무료입니다. 설치와 가입이 필요 없습니다. Stick Control, Quick Hands Hockey, PuckPro는 일부가 무료인 휴대폰 앱입니다.'],
+        ['카메라로 퍽을 따라가는 무료 스틱핸들링 앱이 있나요?', '네. 퍽 드리블 트레이너는 브라우저에서 바로 열리고 모든 게임이 무료입니다. 설치와 가입이 필요 없습니다. Stick Control, Quick Hands Hockey, PuckPro는 일부가 무료인 휴대폰 앱입니다.'],
         ['안드로이드 휴대폰에서도 되나요?', '네. 퍽 드리블 트레이너는 안드로이드 크롬에서 앱 설치 없이 됩니다. 안드로이드 앱이 있는 것은 Stick Control과 Quick Hands Hockey입니다.'],
         ['집에서 아이가 쓰기 좋은 것은 무엇인가요?', '이미 가진 기기로 되고 쉬운 단계가 있는 것을 고르세요. 퍽 드리블 트레이너는 1분짜리 아케이드를 쉬움으로 시작할 수 있고 화면이 한국어입니다. Hockey Beats는 13세 이상이라고 안내합니다.'],
         ['전용 퍽이 있어야 하나요?', '앱마다 다릅니다. 퍽 드리블 트레이너는 바닥과 색이 확실히 다른 퍽이나 공이면 됩니다. Stick Control은 퍽이나 공에 단색 점이나 칠이 필요하고, PuckFlux는 밝은 초록 퍽이나 초록 또는 빨간 공이 필요합니다.'],
@@ -556,7 +556,7 @@ export const PAGES = [
           ['ul', [
             '**Nothing to install.** Open puck-trainer.com in Safari or Chrome and start on a phone, iPad or laptop.',
             '**English, Japanese and Korean.** Screens, guides and help are in all three languages.',
-            '**All 17 games are free.** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice and 10 course games. Only leaderboards and community posts are for members.',
+            '**Every game is free.** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice and more. Only leaderboards and community posts are for members.',
             '**No real puck needed.** Hold a ball or bottle cap that stands out from the floor in the center circle for 3 seconds and it becomes your puck. No tape needed.',
             '**Video is processed on your device.** The camera is only used to find the puck; nothing is saved or uploaded, except error clips (a few seconds of the play area) that a member turns on and sends from the result screen.',
             '**Big screens.** Use a phone as the camera (QR connect) and watch on a laptop or TV, or plug a laptop + webcam into a TV and keep your head up.',
@@ -571,7 +571,7 @@ export const PAGES = [
           ]]],
       ],
       faq: [
-        ['Is there a free stickhandling app that tracks the puck with a camera?', 'Yes. Puck Dribble Trainer is free for all 17 games and runs in the browser, so there is no app to install and no account needed. Stick Control, Quick Hands Hockey and PuckPro are phone apps with a free part.'],
+        ['Is there a free stickhandling app that tracks the puck with a camera?', 'Yes. Puck Dribble Trainer is completely free and runs in the browser, so there is no app to install and no account needed. Stick Control, Quick Hands Hockey and PuckPro are phone apps with a free part.'],
         ['Which stickhandling apps work on Android?', 'Stick Control and Quick Hands Hockey have Android apps. Puck Dribble Trainer works in Chrome on an Android phone without an app store download.'],
         ['What is a good stickhandling training app for kids at home?', 'Pick one that needs only the device you own and has an easy level. Puck Dribble Trainer has one-minute Arcade rounds on Easy and age-group boards from U8. Hockey Beats states ages 13 and up.'],
         ['Do I need a special puck or tape?', 'It depends on the app. Puck Dribble Trainer follows any puck or ball that stands out from the floor. Stick Control needs a solid color dot or paint, and PuckFlux needs a bright green puck or a green or red ball.'],

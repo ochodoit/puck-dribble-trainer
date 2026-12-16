@@ -14,7 +14,7 @@
 - Languages: Korean (https://puck-trainer.com/), English (https://puck-trainer.com/en/) and Japanese (https://puck-trainer.com/ja/).
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
-## The 17 games
+## The 17 games, 6 courses
 - **Arcade** (아케이드): Move your puck left and right to dodge the red pucks and collect coins. Every change of direction (a touch) scores. 1, 3 or 5 minutes. Trains: Side-to-side stickhandling, seeing the play while handling the puck, quick decisions.
 - **Dodge** (퍽 피하기): Avoid red pucks flying in from all four sides. More come as time goes on. Trains: 360° puck control, stops and changes of direction, reading danger.
 - **Wide Dribble** (와이드 드리블): Three drills in a row that take the puck all the way to each side. A touch counts when the puck enters a blue zone drawn on your floor. Trains: Wide stickhandling, reach, rhythm.
@@ -22,22 +22,22 @@
 - **Quick Hands** (퀵 핸즈): Right, far front, then left. In each of three boxes, move the puck side to side as fast as you can (1, 3 or 5 minutes per box, your pick). Trains: Wrist speed, soft hands, short touches.
 - **Reaction Target** (반응 타겟): Get the puck to targets that pop up anywhere, as fast as you can. Points follow your reaction speed: starting within 0.1s of a target appearing scores the most, and each 0.1s later scores less. Reaction time and travel time are timed separately. Trains: Reaction speed, first touch, changing direction.
 - **Free Practice** (자유 연습): Build your own course with numbered points and time every lap. Share it in the community and race other players. Trains: Any drill a coach wants, timed repetitions.
-- **Quick Shuttle** (좁은 왕복, course game): Go back and forth between two zones near the center as fast as you can.
-- **Tempo Dribble** (박자 드리블, course game): Hit the left and right zones in turn on each tick. It keeps getting faster.
-- **Go Signal** (신호 출발, course game): Wait in the center circle and go as soon as the blue signal appears.
-- **Pick the Target** (진짜 타겟, course game): Hit only the blue targets with a white center dot. Leave the look-alikes alone.
-- **Vertical 8** (세로 8자, course game): Take the puck in a figure 8 around two cones set front and back.
-- **Shape Trace** (모양 따라가기, course game): Connect the dots: triangle, V, L, then square.
-- **Four Widths** (네 가지 폭, course game): Widen your side-to-side reach in four steps.
-- **Narrow to Wide** (좁게 넓게, course game): On the tick: three narrow touches in the center, then one all the way wide.
-- **Gauntlet** (장애물 숲, course game): Move between the top and bottom gates without touching the scattered cones.
-- **Coin Run** (코인 모으기, course game): Collect yellow coins while dodging slow red pucks.
+- **Quick Shuttle** (좁은 왕복): Go back and forth between two zones near the center as fast as you can. Trains: short, fast touches.
+- **Tempo Dribble** (박자 드리블): Hit the left and right zones in turn on each tick. It keeps getting faster. Trains: rhythm and steady hands.
+- **Go Signal** (신호 출발): Wait in the center circle and go as soon as the blue signal appears. Trains: a quick first move.
+- **Pick the Target** (진짜 타겟): Hit only the blue targets with a white center dot. Leave the look-alikes alone. Trains: focus and fast choices.
+- **Vertical 8** (세로 8자): Take the puck in a figure 8 around two cones set front and back. Trains: front to back control.
+- **Shape Trace** (모양 따라가기): Connect the dots: triangle, V, L, then square. Trains: clean changes of direction.
+- **Four Widths** (네 가지 폭): Widen your side-to-side reach in four steps. Trains: reach, one step at a time.
+- **Narrow to Wide** (좁게 넓게): On the tick: three narrow touches in the center, then one all the way wide. Trains: switching from tight to wide.
+- **Gauntlet** (장애물 숲): Move between the top and bottom gates without touching the scattered cones. Trains: moving through traffic.
+- **Coin Run** (코인 모으기): Collect yellow coins while dodging slow red pucks. Trains: finding open space.
 
 ## Pages
 - Hockey home: [English](https://puck-trainer.com/en/), [한국어](https://puck-trainer.com/), [日本語](https://puck-trainer.com/ja/)
 - [Play (English)](https://puck-trainer.com/en/play/), [플레이 (한국어)](https://puck-trainer.com/play/), [プレイ（日本語）](https://puck-trainer.com/ja/play/)
 - [How to train hockey stickhandling at home](https://puck-trainer.com/en/guide/), [집에서 하는 하키 스틱핸들링 훈련 가이드](https://puck-trainer.com/guide/), [自宅でできるアイスホッケーのスティックハンドリング練習ガイド](https://puck-trainer.com/ja/guide/)
-- [Stick handling game: 17 free ways to practice with a real puck](https://puck-trainer.com/en/games/), [17가지 스틱핸들링 게임](https://puck-trainer.com/games/), [17のスティックハンドリングゲーム](https://puck-trainer.com/ja/games/)
+- [Stick handling game: 17 free ways to practice with a real puck](https://puck-trainer.com/en/games/), [스틱핸들링 게임 17가지, 코스 6개](https://puck-trainer.com/games/), [17のスティックハンドリングゲームと6つのコース](https://puck-trainer.com/ja/games/)
 - [Frequently asked questions](https://puck-trainer.com/en/faq/), [자주 묻는 질문](https://puck-trainer.com/faq/), [よくある質問](https://puck-trainer.com/ja/faq/)
 - [Hockey stickhandling apps with camera tracking, compared](https://puck-trainer.com/en/compare/), [카메라 스틱핸들링 앱과 게임 비교](https://puck-trainer.com/compare/), [カメラ式スティックハンドリングアプリ・ゲーム比較](https://puck-trainer.com/ja/compare/)
 - [Privacy policy](https://puck-trainer.com/en/privacy/), [개인정보 처리방침](https://puck-trainer.com/privacy/), [プライバシーポリシー](https://puck-trainer.com/ja/privacy/)

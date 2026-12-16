@@ -1286,7 +1286,7 @@ export const EN = {
   '퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.': 'Puck Dribble Trainer is a free web game that uses the camera on your phone, iPad or laptop to track your puck and stick, so you can train ice hockey stickhandling at home. There is no app to install: it runs in the browser.',
   '안내 페이지': 'Guide pages',
   '사용 가이드': 'Guide',
-  '17가지 게임': 'The 17 games',
+  '게임 소개': 'Games',
   '자주 묻는 질문': 'FAQ',
   '다른 앱과 비교': 'Compare apps',
   '개인정보 처리방침': 'Privacy policy',

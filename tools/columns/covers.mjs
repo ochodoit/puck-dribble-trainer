@@ -36,6 +36,15 @@ export const PHOTOS = {
   'ja/hiyou-kodomo': { alt: 'リンクの売店でスケートの刃を研磨する手元と、棚で順番を待つ子ども用スケート' },
   'ja/bougu-oya-mikeiken': { focus: 100, alt: 'ロッカールームのベンチに着る順に並べた子ども用防具一式と、赤いフルフェイスヘルメット' },
   'ja/nansai-kara-hajimeru': { focus: 100, alt: 'リンク脇のベンチで、赤い手袋をした小さな子どもの足に大人が子ども用スケートのひもを結ぶ手元と、奥で補助具を押して滑る子どもたち' },
+  'ko/ice-hockey-rules': { alt: '빨간 목도리를 두른 부모가 링크 유리 너머로 아이들 경기를 보는 뒷모습, 얼음 위에서 심판이 한 팔을 들고 있다' },
+  'ko/ice-hockey-game-time': { alt: '링크 벤치에서 부모가 아이 스케이트의 빨간 끈을 묶어 주는 손, 옆에 보온병과 담요' },
+  'ko/ice-hockey-positions': { alt: '링크 벤치에 나란히 놓인 어린이 하키 헬멧 여섯 개, 그중 하나만 빨간색' },
+  'en/icing-and-offside-in-youth-hockey': { alt: 'A red puck sliding over the blue line beside the skates of a hockey official' },
+  'en/hockey-positions-explained': { alt: 'Six small wooden figures in a hockey line-up on a toy rink, one painted red' },
+  'en/u9-u11-hockey-drills-at-home': { alt: 'A child in a hockey helmet and a parent playing keep-away with a red ball on a driveway' },
+  'ja/rule-shiai-jikan': { alt: 'リンクを区切って行う低学年の試合を、赤いひざ掛けにくるまった保護者が客席から見ている後ろ姿' },
+  'ja/position-itsu-kimeru': { alt: '大きなゴーリー用レガースをつけた子どもがゴール前に立つ後ろ姿、氷の上に赤いパックが1つ' },
+  'ja/puck-omosa-size': { alt: '小さい黒、青、黒の順に並んだ3つのアイスホッケーのパックと、赤いホッケーテープ' },
 };
 
 /** 사진 스타일 (그림 요청 끝에 붙이는 문장, 모든 표지에 같게: 브랜드 종이 #F4F1EA · 먹 #161616 · 빨강 #E03C31 하나) */

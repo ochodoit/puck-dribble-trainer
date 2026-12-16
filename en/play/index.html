@@ -27,7 +27,7 @@
   <link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
   <link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
   <link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
-  <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/rss.xml" />
+  <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/en/rss.xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Puck Dribble Trainer" />
   <meta property="og:title" content="Puck Dribble Trainer: free stickhandling games at home" />
@@ -139,7 +139,8 @@
               <label>Password<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8+ characters, letters + numbers" required /></label>
               <label class="new-pw hidden">Confirm password<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="Password again" /></label>
               <label class="reg-only hidden">Player nickname<input id="auth-nick" type="text" maxlength="12" placeholder="e.g. Lightning" /></label>
-              <label id="auth-code-row" class="reg-only hidden">Invite code (optional)<input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="e.g. K7MP-Q2XD" /></label>
+              <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
+              <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden">Country<select id="auth-country"></select></label>
               <label class="reg-only hidden">Team name<input id="auth-team" type="text" maxlength="20" placeholder="e.g. Seoul Youth" /></label>
               <label class="reg-only hidden">Age<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="e.g. 11" /></label>
@@ -159,7 +160,7 @@
               </div>
             </div>
             <p class="reg-only hidden auth-hint">ID: 4–20 characters, starts with a lowercase letter, never shown. Nickname: shown on leaderboards, so not your real name. Password: 8+ characters, letters and numbers</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint">Signing up is free. It adds leaderboards, score posts and the community.</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint">Sign-up is free and open to everyone: no code, no email. It adds leaderboards, score posts and the community.</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>

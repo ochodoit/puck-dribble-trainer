@@ -139,8 +139,10 @@ const kpi = (label, value, d = '', sub = '', extra = '') => `<div class="me-stat
 
 /** 검색어 중 어느 검색엔진에서든 10위 안에 든 것의 수 (첫 쪽) */
 const firstPage = (x) => (x ? x.searches.filter((r) => VIS_ENGINES.some(([k]) => Number.isInteger(r[k]) && r[k] <= 10)).length : null);
-const recs = (x) => (x ? x.ai.filter((a) => a.result === 'recommended').length : null);
-const answered = (x) => (x ? x.ai.filter((a) => a.result !== 'unknown' && a.result !== 'login').length : null);
+/** 이름을 묻는 질문('영어 이름' 등)은 추천할 일이 없으니 AI 추천 칸의 분모에서 뺀다 */
+const isNameQ = (a) => a.result === 'mentioned' || /이름|name/i.test(a.q || '') || /^what is puck dribble trainer/i.test(a.prompt || '');
+const recs = (x) => (x ? x.ai.filter((a) => a.result === 'recommended' && !isNameQ(a)).length : null);
+const answered = (x) => (x ? x.ai.filter((a) => !isNameQ(a) && a.result !== 'unknown' && a.result !== 'login').length : null);
 
 const niceMax = (v) => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
 const md = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
@@ -222,7 +224,7 @@ export function renderSnapshot(s, prev, hist = []) {
     kpi('구글 노출', fmt(g.impressions), diff(g.impressions, pg.impressions), impSub, series((x) => x.consoles.google.impressions)),
     kpi('구글 색인', pages(g.indexed), diff(g.indexed, pg.indexed), gSub, meter(g.indexed, g.sitemapPages)),
     kpi('첫 쪽에 나온 검색어', rankValue, diff(firstPage(s), firstPage(prev)), '10위 안 / 점검한 검색어', meter(firstPage(s), s.searches.length)),
-    kpi('AI 추천', aiValue, diff(recs(s), recs(prev)), '추천에 나온 답 / 확인한 답', meter(recs(s), checked)),
+    kpi('AI 추천', aiValue, diff(recs(s), recs(prev)), '추천에 나온 답 / 확인한 추천 질문 답', meter(recs(s), checked)),
     kpi('방문자 7일', fmt(t.users7d), diff(t.users7d, pt.users7d), nowSub, series((x) => x.traffic.users7d)),
   ].join('');
   const sum = s.summary ? `<p class="vis-sum" data-ugc>${esc(s.summary)}</p>` : '';

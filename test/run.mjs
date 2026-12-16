@@ -955,7 +955,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${edgeOk ? 'PASS' : 'FAIL'} mode panel: puck on the gap between two game boxes picks nothing (${JSON.stringify(edge)})`);
   if (!edgeOk) failed = true;
   const nextUV = await relUV('#mode-list .deck-arrow.next');
-  await forceUV(nextUV[0], nextUV[1]);
+  await forceUV(nextUV[0], nextUV[1]);
   await page.waitForTimeout(3000);
   const notYet = await page.evaluate(() => document.querySelector('#mode-list .deck-card.cur').dataset.ability);
   await page.waitForTimeout(2600);
@@ -1141,8 +1141,8 @@ const skipSetup = async (page, touch = false) => {
   ok(root.lang === 'ko' && root.cam === '카메라 켜고 시작하기' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
   await page.goto(`${base}/en/play/`);
   await tick();
-  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-code').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(first.lang === 'en' && /practice area/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. K7MP-Q2XD' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
+  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-id').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
+  ok(first.lang === 'en' && /practice area/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
   const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
   ok(ko.lang === 'ko' && ko.lead.includes('카메라가 연습할 바닥을') && ko.cam === '카메라 켜고 시작하기' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));

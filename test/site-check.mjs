@@ -75,24 +75,33 @@ export async function checkSite() {
 
   // 네이버 서치어드바이저용: 사이트맵 날짜(lastmod) + RSS 피드. 페이지마다 날짜가 있고, RSS 에 모든 페이지가 한 번씩, 모든 페이지 head 가 RSS 를 알린다
   const lastmods = [...sm.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map((m) => m[1]);
-  const feed = await readFile(join(ROOT, 'rss.xml'), 'utf8');
-  const items = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<pubDate>([^<]+)<\/pubDate>[\s\S]*?<\/item>/g)];
+  // 피드는 언어마다 하나 (rss.xml 한국어, en/rss.xml, ja/rss.xml). 페이지는 자기 언어 피드에만 한 번씩, 자기 언어 피드를 알린다
+  const { feedPath } = await import('../tools/build-site.mjs');
   const dates = Object.values(UPDATED);
-  const rssLink = `<link rel="alternate" type="application/rss+xml" href="${SITE}/rss.xml" />`;
-  const noRssLink = [];
-  for (const p of pages) if (!(await readFile(join(ROOT, p.file), 'utf8')).includes(rssLink)) noRssLink.push(p.file);
-  check('SEO6 sitemap has a lastmod for every page; rss.xml (RSS 2.0) lists every page once with a valid date; every page links the feed', lastmods.length === pages.length
+  const feedBad = [], noRssLink = [];
+  let itemCount = 0;
+  for (const lang of LANGS) {
+    const feed = await readFile(join(ROOT, feedPath(lang).slice(1)), 'utf8');
+    const items = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<pubDate>([^<]+)<\/pubDate>[\s\S]*?<\/item>/g)];
+    const mine = pages.filter((p) => p.lang === lang);
+    itemCount += items.length;
+    if (!feed.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"') || !feed.includes(`<language>${lang}</language>`) || !feed.includes(`<link>${SITE}${pathOf(lang, '')}</link>`)
+      || items.length !== mine.length || !mine.every((p) => items.some((m) => m[1] === p.url)) || !items.every((m) => !Number.isNaN(Date.parse(m[2])))) feedBad.push(lang);
+    const rssLink = `<link rel="alternate" type="application/rss+xml" href="${SITE}${feedPath(lang)}" />`;
+    for (const p of mine) if (!(await readFile(join(ROOT, p.file), 'utf8')).includes(rssLink)) noRssLink.push(p.file);
+  }
+  check('SEO6 sitemap has a lastmod for every page; one RSS 2.0 feed per language (rss.xml = Korean only, for Naver) lists that language\'s pages once with a valid date; every page links its own feed', lastmods.length === pages.length
     && dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)))
-    && feed.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"') && feed.includes(`<link>${SITE}/</link>`)
-    && items.length === pages.length && pages.every((p) => items.some((m) => m[1] === p.url)) && items.every((m) => !Number.isNaN(Date.parse(m[2])))
-    && noRssLink.length === 0, { lastmods: lastmods.length, items: items.length, noRssLink });
+    && feedBad.length === 0 && itemCount === pages.length && noRssLink.length === 0, { lastmods: lastmods.length, items: itemCount, feedBad, noRssLink });
 
   const yml = await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8');
-  const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
+  const need = ['en', 'ja', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'sitemap-ja.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
   check('SEO7 deploy copies the generated files', need.every((f) => new RegExp(`cp -r [^\\n]*\\b${f.replace('.', '\\.')}\\b`).test(yml)), need.filter((f) => !yml.includes(f)));
 
   // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 하루 한 번 알림 작업
-  const { urlsForFiles, payload, pageFiles } = await import('../tools/indexnow.mjs');
+  const { urlsForFiles, payload, pageFiles, urlsSince } = await import('../tools/indexnow.mjs');
+  const smOld = '<url><loc>https://a/x/</loc><lastmod>2026-12-01</lastmod></url><url><loc>https://a/y/</loc><lastmod>2026-12-01</lastmod></url>';
+  const smNew = smOld.replace('x/</loc><lastmod>2026-12-01', 'x/</loc><lastmod>2026-12-14') + '<url><loc>https://a/z/</loc><lastmod>2026-12-14</lastmod></url>';
   let keyFile = null; try { keyFile = await readFile(join(ROOT, `${VERIFY.indexnow}.txt`), 'utf8'); } catch { /* 없음 */ }
   // 알림은 배포 작업(pages.yml)이 아니라 하루 한 번 도는 작업(indexnow.yml)이 한다 (줄바꿈은 LF 로 맞춰 읽는다)
   const nowYml = (await readFile(join(ROOT, '.github/workflows/indexnow.yml'), 'utf8')).replace(/\r\n/g, '\n');
@@ -104,7 +113,8 @@ export async function checkSite() {
     && pageFiles().size === pages.length && pages.every((p) => pageFiles().get(p.file) === p.url)
     && body.host === new URL(SITE).host && body.key === VERIFY.indexnow && body.keyLocation === `${SITE}/${VERIFY.indexnow}.txt`
     && !/node tools\/indexnow\.mjs/.test(yml) && /\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \*'/.test(nowYml) && !/\n {2}push:/.test(nowYml)
-    && /node tools\/indexnow\.mjs --all/.test(nowYml) && /node tools\/indexnow\.mjs \$\(git diff --name-only "\$BASE" HEAD\)/.test(nowYml),
+    && /node tools\/indexnow\.mjs --all/.test(nowYml) && /node tools\/indexnow\.mjs --since "\$BASE"/.test(nowYml)
+    && urlsSince(smOld, smNew).join() === 'https://a/x/,https://a/z/' && urlsSince(smNew, smNew).length === 0,
     { picked, keyFile });
 
   // 글쓰기 기준 (docs/writing-style.md): 화면 글에 가운데점(·)과 문장 속 긴 줄표(—)가 없는지

@@ -139,7 +139,8 @@
               <label>비밀번호<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8자 이상, 영문+숫자" required /></label>
               <label class="new-pw hidden">비밀번호 확인<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더" /></label>
               <label class="reg-only hidden">플레이어 별명<input id="auth-nick" type="text" maxlength="12" placeholder="예: 번개손" /></label>
-              <label id="auth-code-row" class="reg-only hidden">초대 코드 (선택)<input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="예: K7MP-Q2XD" /></label>
+              <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
+              <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden">국가<select id="auth-country"></select></label>
               <label class="reg-only hidden">팀 이름<input id="auth-team" type="text" maxlength="20" placeholder="예: 서울 유스" /></label>
               <label class="reg-only hidden">나이<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="예: 11" /></label>
@@ -159,7 +160,7 @@
               </div>
             </div>
             <p class="reg-only hidden auth-hint">아이디: 4~20자, 영문 소문자로 시작, 공개 안 됨. 별명: 랭킹에 공개되니 실명은 피하세요. 비밀번호: 8자 이상, 영문+숫자</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint">가입은 무료예요. 가입하면 랭킹, 기록 자랑, 커뮤니티를 쓸 수 있어요.</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint">가입은 누구나 무료예요. 코드도 이메일도 필요 없어요. 가입하면 랭킹, 기록 자랑, 커뮤니티를 쓸 수 있어요.</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>잦은 퍽 튐이나 인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>

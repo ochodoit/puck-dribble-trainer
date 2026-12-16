@@ -27,7 +27,7 @@
   <link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
   <link rel="alternate" hreflang="ja" href="https://puck-trainer.com/ja/play/" />
   <link rel="alternate" hreflang="x-default" href="https://puck-trainer.com/play/" />
-  <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/rss.xml" />
+  <link rel="alternate" type="application/rss+xml" href="https://puck-trainer.com/ja/rss.xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Puck Dribble Trainer" />
   <meta property="og:title" content="パックドリブルトレーナー：自宅でできるアイスホッケーのスティックハンドリングゲーム" />
@@ -139,7 +139,8 @@
               <label>パスワード<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8文字以上、英字+数字" required /></label>
               <label class="new-pw hidden">パスワード（確認）<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="パスワードをもう一度" /></label>
               <label class="reg-only hidden">プレーヤーのニックネーム<input id="auth-nick" type="text" maxlength="12" placeholder="例：イナズマ" /></label>
-              <label id="auth-code-row" class="reg-only hidden">招待コード（任意）<input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：K7MP-Q2XD" /></label>
+              <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
+              <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden">国<select id="auth-country"></select></label>
               <label class="reg-only hidden">チーム名<input id="auth-team" type="text" maxlength="20" placeholder="例：東京ユース" /></label>
               <label class="reg-only hidden">年齢<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="例：11" /></label>
@@ -159,7 +160,7 @@
               </div>
             </div>
             <p class="reg-only hidden auth-hint">ID：4〜20文字、英小文字で始める、公開されません。ニックネーム：ランキングに公開されるので本名は避けてください。パスワード：8文字以上、英字+数字</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint">登録は無料です。登録するとランキング、記録自慢、コミュニティが使えます。</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint">登録はだれでも無料です。コードもメールアドレスもいりません。登録するとランキング、記録自慢、コミュニティが使えます。</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>

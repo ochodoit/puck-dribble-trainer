@@ -24,7 +24,8 @@ export const HUB = {
   ko: {
     nav: '하키 홈',
     title: '아이스하키 스틱핸들링 게임 | Puck Dribble Trainer', // 40자 이내 (네이버 서치어드바이저 권장, 2026-12-11 에 49자에서 줄임)
-    description: '집에서 하는 아이스하키 훈련법, 스틱핸들링 연습, 유소년 하키 정보를 칼럼으로 정리하고, 카메라로 퍽을 읽는 무료 게임으로 바로 연습합니다.',
+    // 한국어 설명은 80자 안 (네이버 URL 검사: '80자 이내로 설명문을 작성해주세요'. 빙은 150자 넘게를 권하지만 한국어는 네이버를 따른다, 12/14)
+    description: '아이스하키 집 연습, 스틱핸들링, 장비와 비용 칼럼. 카메라가 진짜 퍽을 따라가는 무료 게임으로 앱 설치 없이 바로 연습하세요.',
     eyebrow: '집에서 하는 아이스하키 스틱핸들링',
     h1: ['바닥만 있으면', '링크', '가 된다.'],
     lead: '스틱으로 퍽을 움직이면 휴대폰 카메라가 따라가요. 가입 없이 7가지 게임을 무료로 즐겨요.',
@@ -125,11 +126,12 @@ export const HUB = {
   },
   en: {
     nav: 'Hockey home',
-    title: 'Off-Ice Hockey Training at Home: Guides & Free Stick Handling Game',
-    description: 'Practical guides for off-ice hockey training at home, stick handling drills and youth hockey, plus a free browser game that tracks your real puck with a camera.',
+    // 12/14: 'Off-Ice Hockey Training at Home…' 제목이 off-ice 칼럼과 같은 말을 노려 /en/ 순위가 5위 안팎에서 13~26위로 내려감. 게임과 이름 중심으로
+    title: 'Free Stickhandling Game with Your Camera | Puck Dribble Trainer',
+    description: 'A free browser game: your phone or laptop camera tracks a real hockey puck as you stickhandle. 7 games, no app or sign-up, plus off-ice training guides.',
     eyebrow: 'Hockey stickhandling at home',
     h1: ['Your floor', 'is the rink', '.'],
-    lead: 'Move a real puck with your stick and your phone camera follows it. 7 games, free, no sign-up.',
+    lead: 'Puck Dribble Trainer is a free browser game that tracks a real hockey puck with your phone, iPad or laptop camera as you stickhandle at home. 7 games, no app, no sign-up.',
     cta: 'Start playing',
     ctaHow: 'See how to set up',
     safe: ['Nothing to install.', 'Camera video stays on this device by default.', 'Details'],
@@ -214,7 +216,7 @@ export const HUB = {
     description: '自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。',
     eyebrow: 'アイスホッケーのパックハンドリングを自宅で',
     h1: ['床があれば、', 'リンク', 'になる。'],
-    lead: 'スティックでパックを動かすと、スマホのカメラが追いかけます。登録不要。7つのゲームがすべて無料で遊べます。',
+    lead: 'パックドリブルトレーナーは、スマホやノートPCのカメラが本物のパックを追いかける無料のブラウザゲームです。登録不要で、7つのゲームがすべて無料で遊べます。',
     cta: 'ゲームをはじめる',
     ctaHow: '準備のしかたを見る',
     safe: ['インストール不要、ブラウザですぐ遊べます。', 'カメラ映像は基本的に端末内だけで処理します。', '詳しく'],

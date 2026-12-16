@@ -31,10 +31,10 @@ jobs:
             node tools/indexnow.mjs --all
             exit 0
           fi
-          # 25시간 전의 마지막 커밋과 지금을 비교한다 (예약 실행이 조금 늦어도 빠지는 날이 없게 한 시간 겹친다)
+          # 25시간 전의 마지막 커밋과 지금의 사이트맵을 비교해, 본문 날짜(lastmod)가 바뀌거나 새로 생긴 페이지만 알린다 (예약 실행이 조금 늦어도 빠지는 날이 없게 한 시간 겹친다)
           BASE=$(git rev-list -1 --before="25 hours ago" HEAD)
           if [ -z "$BASE" ]; then
             echo "IndexNow: 비교할 예전 커밋이 없어 알리지 않습니다"
             exit 0
           fi
-          node tools/indexnow.mjs $(git diff --name-only "$BASE" HEAD)
+          node tools/indexnow.mjs --since "$BASE"

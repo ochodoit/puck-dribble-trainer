@@ -7,6 +7,7 @@
 - **7 games:** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice
 - **No invite code:** play all games without an account; a free sign-up (open to everyone since December 2026, no invite code) only adds leaderboards and community posts
 - **Free and private:** the camera video is processed on your device (see the [privacy policy](https://puck-trainer.com/en/privacy/))
+- **Not open source:** the game is free to play, but all rights are reserved. Viewing the code here does not give permission to copy, change or host it (see [LICENSE](LICENSE))
 - Any puck, ball or bottle cap that stands out from the floor works. A white pad or a plain mat works best.
 
 퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다. [puck-trainer.com](https://puck-trainer.com/)

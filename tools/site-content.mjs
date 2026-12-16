@@ -16,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-15', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-15', compare: '2026-12-15', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-05', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-16', compare: '2026-12-15', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -52,7 +52,7 @@ export const HOME = {
   // 미국·캐나다 검색어는 'stick handling'(띄어 씀)이 많다 (서치 콘솔: stick handling trainer game, stick handling game …) — 두 표기를 함께
   en: {
     title: 'Puck Dribble Trainer: Free Hockey Stick Handling Game at Home',
-    description: 'Free stick handling trainer game: your phone, iPad or laptop camera tracks a real puck or ball. No app or special gear. 7 hockey stickhandling games at home.',
+    description: 'Free hockey stickhandling training app in your browser: your phone, iPad or laptop camera tracks a real puck or ball. 7 stick handling games, no download.',
     ogTitle: 'Puck Dribble Trainer: free stickhandling games at home',
   },
 };
@@ -402,6 +402,8 @@ export const PAGES = [
         ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어, 영어, 일본어를 지원하며, 7가지 게임을 모두 무료로 합니다. Stick Control, Hockey Home, Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
         ['영어나 일본어로도 되나요?', '네. 첫 화면의 English 또는 日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명이나 나이 같은 개인정보는 보내지 않아요. 받는 정보, 보관 기간, 지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
+        ['앱스토어나 구글 플레이에 있나요?', '아니요. 설치하는 앱이 아니라 브라우저에서 여는 무료 스틱핸들링 훈련 게임입니다. 아이폰, 아이패드, 안드로이드, 노트북에서 [게임 화면](/play/)을 열면 카메라가 진짜 퍽을 따라가요.'],
+        ['오픈 소스인가요?', '아니요. 게임은 무료지만 오픈 소스는 아닙니다. GitHub에서 코드를 볼 수는 있어도, 허락 없이 복사하거나 고치거나 다른 사이트에 올릴 수 없어요.'],
       ],
     },
     en: {
@@ -436,6 +438,8 @@ export const PAGES = [
         ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and all 7 games are free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the home page, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
+        ['Is it in the App Store or on Google Play?', 'No. It is a free hockey stickhandling training app that runs in the browser, so there is nothing to download. Open the [game screen](/en/play/) on an iPhone, iPad, Android phone or laptop, and the camera tracks your real puck at home.'],
+        ['Is it open source?', 'No. It is free to play, but it is not open source. You can view the code on GitHub, but you may not copy, change or host it without permission.'],
       ],
     },
   },

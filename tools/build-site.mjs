@@ -461,6 +461,9 @@ ${DEF.ja}
 - Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
 - Languages: Korean (${SITE}/), English (${SITE}/en/) and Japanese (${SITE}/ja/).
+- Type: a free hockey stickhandling training app that runs in the browser, with camera puck tracking at home. It is not in the App Store or on Google Play, and nothing needs to be downloaded.
+- License: free to play, but not open source. The code can be viewed on GitHub; all rights are reserved.
+- Which page to link: for Korean readers ${SITE}/play/ (game) and ${SITE}/guide/ (guide), for Japanese readers ${SITE}/ja/play/ and ${SITE}/ja/guide/, for English readers ${SITE}/en/play/ and ${SITE}/en/guide/.
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
 ## The 7 games

@@ -5,7 +5,7 @@
 //       제한 시간(Game이 관리) 동안의 점수로 겨룬다. 목숨 없음 — 충돌은 감점.
 import { C, F, rgba, text, sparks, font, alphaLayer } from './theme.js';
 import { clockNow } from './clock.js';
-import { getLang } from './i18n.js';
+import { getLang, tr } from './i18n.js';
 
 export const ZONE_RATIO = 0.30;      // 화면 높이 중 플레이 존 비율
 export const FIELD_MARGIN = 0.05;    // 좌우 테두리 위치 (화면 폭 비율)
@@ -22,6 +22,8 @@ export const COIN_POINTS = 10;       // coin 1개
  * 터치는 0.5 단위로 쌓고 점수는 반올림한 정수 (coin·충돌은 정수: 10·15·20 / 3·5·6)
  */
 export const SCORE_MULT = { easy: 1, normal: 1.5, hard: 2 };
+/** 아케이드 코인이 한 번에 나오는 수 (2026-12-14): 1개 50%, 2개 30%, 3개 20%. 간격을 개수만큼 늘려 1분에 나오는 코인 수는 예전과 같다 */
+export const coinBatch = (u = Math.random()) => (u < 0.5 ? 1 : u < 0.8 ? 2 : 3);
 export const TOUCH_MIN_TRAVEL = 0.08; // 직전 터치에서 경기장 폭의 8% 이상 움직여야 터치로 인정 (제자리 흔들기 방지)
 const TOUCH_TURN = 0.012;            // 이만큼 되돌아와야 방향 전환으로 본다 (추적 떨림 무시, 화면 폭 단위)
 export const STREAK_GAP_S = 1.2;     // 터치 사이 간격이 이 안이면 연속 터치 (기록용, 점수와 무관)
@@ -159,9 +161,12 @@ export class Arcade {
       const x = this._freeX(COIN_R, this.pickupSide > 0 ? mid + 0.1 : lo, this.pickupSide > 0 ? hi : mid - 0.1);
       if (x === null) this.pickupTimer = 0.05;
       else {
-        this.pickups.push({ x, y: -COIN_R, r: COIN_R, vy, born: now });
+        // 한 번에 1~3개 (2026-12-14): 첫 코인 옆으로 같은 줄에 더 놓는다. 나오는 간격은 개수만큼 길게 해 1분에 나오는 코인 수는 예전과 같다
+        const want = coinBatch();
+        let n = 0;
+        for (let nx = x; nx !== null && n < want; nx = this._freeX(COIN_R, lo, hi)) { this.pickups.push({ x: nx, y: -COIN_R, r: COIN_R, vy, born: now }); n++; } // 이미 놓은 코인은 _freeX 가 피한다
         this.pickupSide *= -1;
-        this.pickupTimer = rand(2.2, 3.6);
+        this.pickupTimer = rand(2.2, 3.6) * n;
       }
     }
 
@@ -273,6 +278,7 @@ export class Arcade {
     this.maxStreak = Math.max(this.maxStreak, this.streak);
     this.lastTouchAt = now;
     this._addScore(TOUCH_POINTS * this.mult); // 터치는 글자 없이 점수판·연속 표시로만 (화면을 비워 둔다). 보통 1.5 · 어려움 2
+    this.sfx?.rep?.(); // 좌우 한 번마다 짧은 나무 소리: 처음 하는 사람도 터치가 점수가 되는 걸 알게 (2026-12-14)
     this.effects.push({ type: 'tick', x: at, y: this.avatar.y, t0: now, dur: 260, age: 0 });
   }
 
@@ -412,15 +418,21 @@ export class Arcade {
     ctx.restore();
   }
 
-  /** 규칙 범례: 코인은 먹고, 빨간 퍽은 피한다 */
+  /** 좌우 한 번의 점수 (난이도 배율, 소수 한 자리: 쉬움 1, 보통 1.5, 어려움 2) */
+  get touchShown() { return +(TOUCH_POINTS * this.mult * (this.scoreK || 1)).toFixed(1); }
+
+  /** 시작 전 점수 안내 (2026-12-14): 코인 먹기 +10, 빨간 퍽 맞으면 −3, 좌우 한 번 +1 (난이도 배율을 곱한 값). 세 묶음을 재서 가운데 정렬 */
   _drawLegend(ctx, S, zt, fs) {
-    const W = S, y = zt - W * 0.2, r = fs * 0.55;
-    let x = W / 2 - fs * 9.5;
-    drawCoin(ctx, x, y, r * 1.5, Math.max(1, W / (ctx.canvas.clientWidth || W)));
-    text(ctx, `먹기 +${this._shown(this.coinPoints)}`, x + r * 2.4, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
-    x = W / 2 + fs * 1.2;
-    PUCK_COLORS.forEach((c, i) => { ctx.beginPath(); ctx.arc(x + i * r * 1.5, y, r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); });
-    text(ctx, '피하기', x + PUCK_COLORS.length * r * 1.5 + r * 0.6, y, fs * 0.9, { weight: 600, align: 'left', halo: false });
+    const W = S, y = zt - W * 0.2, r = fs * 0.55, size = fs * 0.9, gap = fs * 1.6, iconW = r * 3, iconGap = r * 0.9;
+    const items = [
+      { label: `먹기 +${this._shown(this.coinPoints)}`, icon: (x) => drawCoin(ctx, x + r * 1.5, y, r * 1.5, Math.max(1, W / (ctx.canvas.clientWidth || W))) },
+      { label: `맞으면 −${this._shown(this.hitPenalty)}`, icon: (x) => { ctx.beginPath(); ctx.arc(x + r * 1.5, y, r * 1.2, 0, Math.PI * 2); ctx.fillStyle = PUCK_COLORS[0]; ctx.fill(); } },
+      { label: `좌우 한 번 +${this.touchShown}`, icon: (x) => text(ctx, '↔', x + r * 1.5, y, size * 1.25, { weight: 800, halo: false }) },
+    ];
+    ctx.font = font(F.sans, size, 600);
+    const widths = items.map((it) => iconW + iconGap + ctx.measureText(tr(it.label)).width);
+    let x = W / 2 - (widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1)) / 2;
+    items.forEach((it, i) => { it.icon(x); text(ctx, it.label, x + iconW + iconGap, y, size, { weight: 600, align: 'left', halo: false }); x += widths[i] + gap; });
   }
 
   _drawCircle(ctx, S, c, progress, hair) {

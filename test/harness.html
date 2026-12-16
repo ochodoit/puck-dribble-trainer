@@ -13,14 +13,20 @@
   import { Tracker } from '../src/tracker.js';
   import { StickBridge } from '../src/occlusion.js';
   import { placementCheck } from '../src/placement.js';
-  import { Game } from '../src/game.js';
-  import { COURSE_MODES, findMode, modeKind, tempoPeriod, gauntletCones, figure8VWaypoints, SHAPES, MODES as MODES_LIST } from '../src/game.js';
-  import { COURSES, COURSE_CELLS, courseSeconds, hexMini } from '../src/course.js';
+  import { Game, reactPoints, DECOY_LOOKS, DECOY_COUNT } from '../src/game.js';
+  import { COURSE_MODES, findMode, modeKind, tempoPeriod, gauntletCones, gauntletGate, figure8VWaypoints, SHAPES, MODES as MODES_LIST, FLY_SPEED } from '../src/game.js';
+  import { COURSES, COURSE_CELLS, courseSeconds, hexMini, courseSteps, courseSummary, GOLD_RUSH } from '../src/course.js';
+  import { starTargets, starsFor, nextStar, starHint, saveStars, totalStars, loadStars, resultStars, STAR_RULES } from '../src/stars.js';
+  import { LOST_PAUSE_S, READY_S, COMBO_GAP_S, FEVER_EVERY } from '../src/game.js';
+  import { LEVELS, levelOf, xpOf, BADGES, LOCKER, lockerOpen, applyProgress, loadProgress, loadLocker, saveLocker, ovrIfEnough } from '../src/progress.js';
+  import { ART } from '../src/art.js';
+  import { ART2, BADGE_NAMES } from '../src/art2.js';
+  import { missionsFor, recordPlay, loadDaily, weekDays, MISSIONS, ghostKey, getGhost, saveGhost, ghostAt, ghostText } from '../src/daily.js';
   import { ABILITIES } from '../src/ability.js';
   import { sanitizeSettings, DEFAULT_SETTINGS } from '../src/storage.js';
   import { CameraRateAuto } from '../src/camera.js';
   import { linkStep, linkSample, newLinkState, LINK_LEVELS } from '../src/remote-cam.js';
-  import { Arcade, PUCK_R, HIT_PENALTY, TOUCH_POINTS, COIN_POINTS, SCORE_MULT, FIELD_MARGIN, PUCK_COLORS, FALL_R, COIN_R } from '../src/arcade.js';
+  import { Arcade, PUCK_R, HIT_PENALTY, TOUCH_POINTS, COIN_POINTS, SCORE_MULT, FIELD_MARGIN, PUCK_COLORS, FALL_R, COIN_R, coinBatch } from '../src/arcade.js';
   import { C } from '../src/theme.js';
   import { alphaLayer } from '../src/theme.js';
   import { rankKey, FLYER_R, WIDE_DRILLS, WIDE_HOLD_R, laneX, figure8Waypoints, FIGURE8_DIRS, GATE_DRAW_R, TARGET_DRAW_R, PUCK_R as ME_R, HIT_OVERLAP, circleOverlap, overlapReach, discRectOverlap, scoreScale, shownScore, ZONE_SCALE, zoneScale, MODES as GAME_MODES, SCORE_LEVEL } from '../src/game.js';
@@ -39,7 +45,7 @@
   const PW = (pin) => `pw${pin}`;
   import { addActivity, cleanActivity, streak, attendanceSummary, monthGrid, keyInfo, dayKey, sparkPoints, RECENT_MAX } from '../src/activity.js';
   import { siteAllowed, isDevHost, OFFICIAL_URL } from '../src/guard.js';
-  import { decideIdle, stepChoice, stepDwell, choiceSide, inCardCore, CARD_INSET, CHOICE_HOLD_S } from '../src/idle-logic.js';
+  import { decideIdle, stepChoice, stepDwell, choiceSide, inCardCore, CARD_INSET, CHOICE_HOLD_S, RESULT_HOLD_S } from '../src/idle-logic.js';
   import { LocalCommunityStore, buildPost, boardOf, courseSig, betterRecord, STARTER_POSTS, bragKey, postLevel, arrangePosts } from '../src/community.js';
   import { timeAgo, courseSvg } from '../src/community-ui.js';
   import { tr, setLang, getLang, detectLang, initI18n, loadLang } from '../src/i18n.js';
@@ -179,7 +185,18 @@
     check('flyers spawned from the four sides', game.flyers.length >= 1 && game.flyers.every((f) => f.side >= 0 && f.side <= 3), game.flyers.length);
     const f0 = game.flyers[0];
     const dir0 = Math.atan2(f0.vy, f0.vx), sp0 = Math.hypot(f0.vx, f0.vy);
-    check('flyer speed within difficulty range', sp0 >= 0.25 - 1e-9 && sp0 <= 0.85 + 1e-9, sp0);
+    check('flyer speed is the one shared speed (FLY_SPEED 0.18)', FLY_SPEED === 0.18 && Math.abs(sp0 - FLY_SPEED) < 1e-9, sp0);
+    { // 난이도는 나오는 퍽 수만 다르고 속도는 모두 같다
+      const per = {};
+      for (const lv of ['easy', 'normal', 'hard']) {
+        const g = new Game(null); g.setMode('obstacle'); g.difficulty = lv; const tr = { ...tr7, pos: { x: 0.5, y: 0.5 } }; g.start(tr);
+        let t = 100000, sp = new Set(), most = 0;
+        for (let i = 0; i < 30 * 40; i++) { g.update(0.033, tr, t); t += 33; for (const f of g.flyers) sp.add(Math.hypot(f.vx, f.vy).toFixed(6)); most = Math.max(most, g.flyers.length); if (!g.running) break; }
+        per[lv] = { speeds: [...sp], most };
+      }
+      const same = Object.values(per).every((p) => p.speeds.length === 1 && Math.abs(+p.speeds[0] - FLY_SPEED) < 1e-5);
+      check('dodge: every level uses the same puck speed, harder levels only send more pucks', same && per.easy.most < per.normal.most && per.normal.most < per.hard.most, per);
+    }
     check('flyer radius halved (0.0175)', FLYER_R === 0.0175);
     {
       const gs = new Game(null); gs.setMode('obstacle'); const sps = [];
@@ -366,6 +383,14 @@
     check('A1 leaving circle resets hold', ar.hold === 0);
     t = toPlay(ar, t);
     check('A1 play starts after 3s hold', ar.phase === 'play');
+    { // A1b) 좌우 한 번마다 소리 (2026-12-14): 터치 수만큼 rep 소리, 코인은 한 번에 1~3개이고 나오는 간격이 개수만큼 길다
+      let reps = 0; const sa = new Arcade({ rep: () => reps++ }); sa.aspect = 0.5625; sa.start(fakePuck(0.5, 0.5), 'normal'); sa.spawnTimer = 1e9; sa.pickupTimer = 1e9;
+      let ts = toPlay(sa, 50000); reps = 0; for (let k = 0; k < 6; k++) ts = stepTo(sa, k % 2 ? 0.25 : 0.75, 0.5, ts, 8);
+      const dist = [0.1, 0.6, 0.9].map((u) => coinBatch(u));
+      const cb = new Arcade(null); cb.aspect = 0.5625; cb.start(fakePuck(0.5, 0.5), 'normal'); let tc = toPlay(cb, 70000); cb.spawnTimer = 1e9; const sizes = [], gaps = [];
+      for (let i = 0; i < 40; i++) { cb.pickups = []; cb.pickupTimer = 0; cb.update(0.001, fakePuck(0.5, 0.5), tc); tc += 1; sizes.push(cb.pickups.length); gaps.push(cb.pickupTimer / cb.pickups.length); }
+      check('A1b arcade: a sound on every side touch; coins come 1 to 3 at a time with the gap stretched by the count (same coins per minute)', sa.touches >= 3 && reps === sa.touches && dist.join() === '1,2,3' && sizes.every((n) => n >= 1 && n <= 3) && new Set(sizes).size >= 2 && gaps.every((g) => g >= 2.2 - 1e-6 && g <= 3.6 + 1e-6), { touches: sa.touches, reps, sizes: [...new Set(sizes)] });
+    }
 
     const fall = (x, y, r = 0.035, vy = 0.5, color = PUCK_COLORS[0]) => ({ x, y, r, vy, color, minDist: Infinity, passed: false, hit: false, threat: false });
     // A2) 내려오는 퍽과 충돌 -> 감점 (쉬움 3 × 난이도 배율: 보통 5), 1.5초 무적 동안 추가 피격 없음, 연속 터치 초기화
@@ -1292,16 +1317,18 @@
       for (let i = 0; i < 30; i++) fired = stepChoice(c, { u: 0.1, tracked: true, dt: 0.033, armed: false }) || fired;
       check('F3d nothing counts before armed', fired === null && c.hold === 0);
       let n = 0; while (!fired && n++ < 200) fired = stepChoice(c, { u: 0.1, tracked: true, dt: 0.033, armed: true });
-      check('F3d left zone fires "again" after 2s', fired === 'L' && Math.abs(n * 0.033 - CHOICE_HOLD_S) < 0.1, { fired, t: n * 0.033 });
+      check('F3d left zone fires "again" after 5s', RESULT_HOLD_S === 5 && fired === 'L' && Math.abs(n * 0.033 - RESULT_HOLD_S) < 0.1, { fired, t: n * 0.033 });
       const c2 = { side: null, hold: 0 }; let f2 = null;
       for (let i = 0; i < 40; i++) f2 = stepChoice(c2, { u: 0.9, tracked: true, dt: 0.033, armed: true }) || f2;   // 1.3초 오른쪽
       for (let i = 0; i < 5; i++) f2 = stepChoice(c2, { u: 0.5, tracked: true, dt: 0.033, armed: true }) || f2;    // 가운데로 벗어남 -> 초기화
       check('F3d leaving the zone resets the hold', f2 === null && c2.hold === 0 && c2.side === null);
       for (let i = 0; i < 40; i++) f2 = stepChoice(c2, { u: 0.9, tracked: true, dt: 0.033, armed: true }) || f2;
-      for (let i = 0; i < 10; i++) f2 = stepChoice(c2, { u: 0.9, tracked: false, dt: 0.033, armed: true }) || f2;  // 추적 끊김 -> 초기화
+      const held = c2.hold; for (let i = 0; i < 8; i++) f2 = stepChoice(c2, { u: 0.9, tracked: false, dt: 0.033, armed: true }) || f2;  // 0.26초 끊김 -> 그대로 (세지는 않음)
+      check('F3d a short loss (under 0.5 s) keeps the hold without counting', f2 === null && c2.side === 'R' && Math.abs(c2.hold - held) < 1e-9, { held, now: c2.hold });
+      for (let i = 0; i < 20; i++) f2 = stepChoice(c2, { u: 0.9, tracked: false, dt: 0.033, armed: true }) || f2;  // 0.66초 더 끊김 -> 초기화
       check('F3d losing the puck resets the hold', f2 === null && c2.hold === 0);
       let n2 = 0; while (!f2 && n2++ < 200) f2 = stepChoice(c2, { u: 0.9, tracked: true, dt: 0.033, armed: true });
-      check('F3d right zone fires "mode" after 2s', f2 === 'R');
+      check('F3d right zone fires "mode" after 5s', f2 === 'R');
       // 모드 카드 머무름: 같은 카드 2초 -> 선택, 카드가 바뀌면 처음부터, 카드 밖(null)은 세지 않음
       const d = { key: null, hold: 0 }; let fd = null;
       for (let i = 0; i < 40; i++) fd = stepDwell(d, 2, 0.033) ?? fd;
@@ -1316,6 +1343,14 @@
       const d2 = { key: null, hold: 0 }; let fd2 = null;
       for (let i = 0; i < 200; i++) fd2 = stepDwell(d2, null, 0.033) ?? fd2;
       check('F3d no card under the cursor never selects', fd2 === null && d2.hold === 0);
+      const d3 = { key: null, hold: 0 }; let fd3 = null;
+      for (let i = 0; i < 40; i++) fd3 = stepDwell(d3, 5, 0.033) ?? fd3;
+      const h3 = d3.hold; for (let i = 0; i < 10; i++) fd3 = stepDwell(d3, null, 0.033, CHOICE_HOLD_S, true) ?? fd3;
+      check('U5 card dwell: a short puck loss keeps the progress', d3.key === 5 && d3.hold === h3 && fd3 === null);
+      for (let i = 0; i < 30; i++) fd3 = stepDwell(d3, 5, 0.033) ?? fd3;
+      check('U5b after the puck comes back it finishes from where it was', fd3 === 5);
+      const d4 = { key: 5, hold: 1 }; for (let i = 0; i < 20; i++) stepDwell(d4, null, 0.033, CHOICE_HOLD_S, true);
+      check('U5c a long loss resets the dwell', d4.key === null && d4.hold === 0);
     }
 
     // F4) 흰 바닥 히스테리시스: 10프레임 연속 검출 시 흰 바닥, 90프레임 미검출 시 전체 화면 복귀
@@ -1757,6 +1792,31 @@
       bx -= 70; const away = frame({ x: px, y: 300 }, bx, 330);                                         // 블레이드가 비킴 -> 진짜 퍽
       check('B5 blade moved off -> the real puck again', !away.bridged && err(away, px, 300) < 4, { at: away.at, bridged: away.bridged });
     }
+    // VN) 2026-12-15 밤 집 녹화: 훤히 보이는 퍽을 놓치던 두 경우 (docs/tracking-home-test-2026-12-15.md)
+    {
+      const K = 0.375, sN = { ...settings, floorMode: 'auto', manualQuad: null, puckModel: { r: 17, g: 24, b: 39, area: 54 }, puckTol: 95, stickModel: { r: 249, g: 115, b: 22, area: 170 }, stickTol: 70 };
+      const disc = (x, y) => { sctx.fillStyle = '#111827'; sctx.beginPath(); sctx.ellipse(x, y, 14, 10, 0, 0, Math.PI * 2); sctx.fill(); };
+      const line = (x0, y0, x1, y1, w) => { sctx.strokeStyle = '#111827'; sctx.lineCap = 'butt'; sctx.lineWidth = w; sctx.beginPath(); sctx.moveTo(x0, y0); sctx.lineTo(x1, y1); sctx.stroke(); };
+      const start = () => { const v = new Vision(240); v.mirror = false; v.setSourceSize(640, 480); for (let i = 0; i < 12; i++) { drawScene({ puck: null }); disc(300, 300); v.process(scene, sN); } v.seedPuck(300 * K, 300 * K, 54); return v; };
+      const at = (r) => (r.puck ? [r.puck.x / K, r.puck.y / K] : null), near = (q, x, y, d) => !!q && Math.hypot(q[0] - x, q[1] - y) < d;
+      // VN1 세워 든 날: 얇게 보이는 자루와 날이 퍽 위아래로 붙어 한 덩어리가 되어도 퍽 자리를 잃지 않는다
+      //     (퍽이 판 위쪽 가까이: 판 밖에서 들어온 자루가 짧게만 보여 '가는 줄'로 지워지지 않고, 테두리에 걸친 큰 덩어리가 된다)
+      const q1 = [[0.2, 0.3], [0.8, 0.3], [0.9, 0.9], [0.1, 0.9]], s1 = { ...sN, floorMode: 'manual', manualQuad: q1, puckModel: { ...sN.puckModel, area: 90 } };
+      const v1 = new Vision(240); v1.mirror = false; v1.setSourceSize(640, 480); let x = 300, ok = 0; const pts = [], Y = 210, bare = () => { sctx.fillStyle = '#e8ecef'; sctx.fillRect(0, 0, 640, 480); disc(x, Y); };
+      for (let i = 0; i < 6; i++) { bare(); v1.process(scene, s1); }
+      v1.seedPuck(x * K, Y * K, 90);
+      for (let i = 0; i < 8; i++) { x += 2; bare(); v1.process(scene, s1); }
+      for (let i = 0; i < 15; i++) { x += 2; bare(); line(x + 4, Y, x + 34, 100, 13); if (i % 2) line(x - 8, Y, x - 53, Y + 40, 9); else line(x - 8, Y, x - 34, Y + 60, 7); const q = at(v1.process(scene, s1)); pts.push(q && q.map(Math.round)); if (near(q, x, Y, 7)) ok++; }
+      check('VN1 a stick seen edge-on (thin shaft above, thin blade below) that touches the puck does not hide it', ok === 15, { ok, x, pts: pts.slice(0, 4) });
+      // VN2 반쯤 가려져 작게 보인 뒤 다시 다 보이면 바로 그 퍽 (작아진 크기 기억 때문에 '너무 크다'고 버리지 않는다)
+      const v2 = start(); v2.lastPuck = { ...v2.lastPuck, x: 300 * K, y: 300 * K, vx: 0, vy: 0, area: 14, missed: 4 };
+      drawScene({ puck: null }); disc(300, 300); const q2 = at(v2.process(scene, sN));
+      check('VN2 a puck that was half covered (small size memory) is picked up as soon as it is fully visible again', near(q2, 300, 300, 5), { q2 });
+      // VN3 뭉툭한 검정 물건(장갑)에서는 퍽만 한 원을 뽑아내지 않는다
+      const v3 = start(); let grabbed = 0;
+      for (let i = 0; i < 12; i++) { drawScene({ puck: null }); sctx.fillStyle = '#111827'; sctx.beginPath(); sctx.roundRect(290, 262, 62, 52, 14); sctx.fill(); line(300, 266, 284, 240, 14); const r = v3.process(scene, sN); if (r.puck && !r.puck.doubtful) grabbed++; }
+      check('VN3 a bulky black thing such as a glove is not taken for the puck', grabbed === 0, { grabbed });
+    }
     // B6) 진한 녹색 퍽 + 검정 스틱 (실제 카메라 크기 1280×720, 잡음·흐림). 고치기 전:
     //     - 스틱 날이 퍽에 닿은 채 등록하면 둘이 한 덩어리로 잡혀 퍽 (35,58,44)·스틱 (35,51,41) 처럼 '둘 다 비슷한 색'으로 등록됨
     //     - 허용 오차가 바닥과의 거리로만 정해져(최대 120) 검정 스틱 전체가 퍽 색으로도, 퍽 전체가 스틱 색으로도 잡힘
@@ -1991,13 +2051,16 @@
       const distinct = COURSES.every((c) => new Set(c.steps.map((s) => s.mode)).size === c.steps.length);
       check('CO1 코스 6개, 능력치마다 하나, 게임 2~3개(서로 다름), 한 코스 2.5~3.5분', okDefs && distinct && secs.every((s) => s >= 150 && s <= 210), JSON.stringify(secs));
       const cells = new Set(COURSE_CELLS);
-      check('CO2 게임 고르기 칸: 코스 6개 + 자유 연습 + 가운데 + 커뮤니티 (9칸, 가운데는 퍽 대기)', COURSE_CELLS.length === 9 && COURSE_CELLS[4] === 'wait' && COURSES.every((c) => cells.has(c.id)) && cells.has('free') && cells.has('community'));
+      check('CO2 게임 고르기 코스 칸: 코스 6개 + 가운데(퍽 대기) 7칸, 자유 연습과 커뮤니티는 칸에서 뺌', COURSE_CELLS.length === 7 && cells.has('wait') && COURSES.every((c) => cells.has(c.id)) && !cells.has('free') && !cells.has('community'));
       const kindsOk = COURSE_MODES.every((m) => ['wide', 'reaction', 'figure8', 'obstacle'].includes(modeKind(m.id)) && m.course) && modeKind('quick') === 'quick';
       check('CO3 코스 전용 게임은 기존 엔진의 변형 (일반 게임 목록에는 없음)', kindsOk && COURSE_MODES.every((m) => !MODES_LIST.some((x) => x.id === m.id)));
       check('CO4 박자 드리블: 1초에서 8박마다 빨라지고 0.5초 아래로는 안 감', tempoPeriod(0) === 1 && tempoPeriod(8) < tempoPeriod(7) && tempoPeriod(999) === 0.5);
       const gc = gauntletCones(0.6, 6, { x: 0.5, y: 0.3 });
-      const gap = gc.every((a, i) => gc.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) >= 0.16));
-      check('CO5 장애물 숲 콘: 6개, 서로 떨어짐, 문(위아래 끝)과 내 퍽 자리 피함', gc.length === 6 && gap && gc.every((c) => c.y >= 0.198 - 1e-9 && c.y <= 0.402 + 1e-9 && Math.hypot(c.x - 0.5, c.y - 0.3) >= 0.14), JSON.stringify(gc.map((c) => [c.x.toFixed(2), c.y.toFixed(2)])));
+      const gap = gc.every((a, i) => gc.every((b, j) => i === j || (Math.hypot(a.x - b.x, a.y - b.y) >= 0.16 && Math.hypot(Math.max(0, Math.abs(a.baseX - b.baseX) - a.amp - b.amp), a.y - b.y) >= 0.1)));
+      const gates = [...Array(40)].map((_, i) => gauntletGate(0.6, i % 2 === 0));
+      check('CO5b 장애물 숲: 콘은 좌우로 오가고(범위 안), 문은 위아래 끝 띠의 여러 가로 자리', gc.every((c) => c.moving && c.amp > 0 && c.baseX - c.amp >= 0.15 - 1e-9 && c.baseX + c.amp <= 0.85 + 1e-9)
+        && gates.every((g, i) => g.x >= 0.2 && g.x <= 0.8 && (i % 2 === 0 ? g.y <= 0.12 * 0.6 + 1e-9 : g.y >= 0.88 * 0.6 - 1e-9)) && new Set(gates.map((g) => g.x.toFixed(2))).size > 10);
+      check('CO5 장애물 숲 콘: 6개, 서로 떨어짐, 문(위아래 끝)과 내 퍽 자리 피함', gc.length === 6 && gap && gc.every((c) => c.y >= 0.168 - 1e-9 && c.y <= 0.432 + 1e-9 && Math.hypot(c.x - 0.5, c.y - 0.3) >= 0.14), JSON.stringify(gc.map((c) => [c.x.toFixed(2), c.y.toFixed(2)])));
       const v = figure8VWaypoints(0.6);
       check('CO6 세로 8자: 점이 평면 안, 콘(가운데 세로줄)을 위아래로 감음', v.every((p) => p.x > 0.1 && p.x < 0.9 && p.y > 0 && p.y < 0.6) && v.some((p) => p.y < 0.15) && v.some((p) => p.y > 0.45));
       check('CO7 육각형: 기록 없음 = 빈 육각형, 기록 있음 = 내 육각형과 약한 능력 빨간 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
@@ -2024,6 +2087,100 @@
       const ch = sim('choice', true), sh = sim('shape', false);
       check('CO9 진짜 타겟: 흔들리는 자리(confident 아님)로 회색에 닿으면 감점 안 함', ch.stats.wrong === 0, JSON.stringify({ wrong: ch.stats.wrong }));
       check('CO10 모양 따라가기: 한 바퀴마다 다음 모양 (삼각형 다음 V자)', sh.stats.shapes >= 2 && SHAPES.length === 4, JSON.stringify(sh.stats));
+      check('CO11 골드 러시: 코인 모으기가 없는 코스 끝에 30초 보너스, 합계에는 안 들어감', COURSES.every((c) => { const s = courseSteps(c); return c.steps.some((x) => x.mode === 'collect') ? s.length === c.steps.length : s[s.length - 1] === GOLD_RUSH && s.length === c.steps.length + 1; }) && courseSummary([{ score: 10 }, { score: 5 }, { score: 99, bonus: true }]).total === 15 && GOLD_RUSH.sec === 30);
+      // RW) 게임 요소 (2026-12-14 회의 합의): 별 3개, 콤보와 보호막, 피버는 연출만, 퍽을 오래 놓치면 자동 멈춤
+      const t60 = starTargets('shuttle', 60), t120 = starTargets('shuttle', 120), te = starTargets('reaction', 30, 'easy'), tn = starTargets('reaction', 30), tc = starTargets('shuttle', 60, 'easy');
+      check('RW1 별 기준: 판 길이에 비례, 쉬움은 낮게(난이도가 있는 게임만), 자유 연습은 별 없음', t60.join() === STAR_RULES.shuttle.t.join() && t120[0] === t60[0] * 2 && te[2] < tn[2] && tc.join() === t60.join() && starTargets('free', 60) === null, JSON.stringify({ t60, t120, te, tn, tc }));
+      check('RW2 별 수와 다음 별 안내', starsFor(0, t60) === 0 && starsFor(t60[0], t60) === 1 && starsFor(t60[2] + 5, t60) === 3 && nextStar('shuttle', t60[0], t60).need === t60[1] - t60[0] && /^★☆☆ \d+번만 더!$/.test(starHint('shuttle', t60[0], t60)) && /완벽/.test(starHint('shuttle', 999, t60)), starHint('shuttle', t60[0], t60));
+      const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+      const s1 = saveStars('tempo', 'normal', 2, mem), s2 = saveStars('tempo', 'normal', 1, mem), s3 = saveStars('tempo', 'normal', 3, mem); saveStars('signal', 'hard', 1, mem);
+      check('RW3 별은 게임과 난이도마다 가장 좋은 것만 보관 (낮은 별로 줄지 않음)', s1.gained === 2 && s2.gained === 0 && s2.best === 2 && s3.gained === 1 && totalStars(loadStars(mem)) === 4, JSON.stringify(mem.d));
+      check('RW4 중지한 판과 자유 연습은 별이 없음', resultStars({ mode: { id: 'shuttle' }, score: 99, limit: 60, reason: 'manual' }) === null && resultStars({ mode: { id: 'free' }, score: 9, reason: 'done' }) === null && resultStars({ mode: { id: 'shuttle' }, score: 99, limit: 60, reason: 'time' }).stars === 3);
+      const f8 = runs.find(([id]) => id === 'figure8v')[1];
+      check('RW5 콤보: 성공이 이어지면 늘고 10콤보마다 피버', f8.comboBest >= FEVER_EVERY && f8.feverCount >= 1, JSON.stringify({ best: f8.comboBest, fever: f8.feverCount }));
+      const cg = new Game(null); cg.plane = { A: 0.6, flip: false }; cg.setMode('figure8v'); cg.playSeconds = 20; cg.start({ pos: { x: 0.5, y: 0.5 }, state: 'tracked', confident: true, touches: 0 }, {});
+      const sc0 = cg.score; for (let i = 0; i < 25; i++) cg._success(1000);
+      check('RW6 피버와 콤보는 점수에 아무것도 더하지 않음', cg.score === sc0 && cg.combo === 25 && cg.shield === true, JSON.stringify({ sc0, now: cg.score }));
+      cg._miss(1000); const afterShield = cg.combo; cg._miss(1000);
+      check('RW7 보호막: 실수 한 번은 콤보를 지키고, 그다음 실수에 콤보가 0', afterShield === 25 && cg.combo === 0 && cg.shield === false);
+      { // RW7b) 반응 타겟 (2026-12-14): 보호막 없음, 시작 안내는 2.5초 뒤 사라짐, 점수는 반응 속도에 비례 (0.1초 10점, 0.1초마다 1점, 1초 넘으면 1점)
+        const rg = new Game(null); rg.plane = { A: 0.6, flip: false }; rg.setMode('reaction'); rg.start({ pos: { x: 0.5, y: 0.3 }, state: 'tracked', confident: true, touches: 0 }, {});
+        const ins0 = rg.instruction; for (let i = 0; i < 12; i++) rg._success(1000);
+        let tt = 5000; for (let i = 0; i < 100; i++) { rg.update(0.033, { pos: { x: 0.5, y: 0.3 }, state: 'tracked', confident: true, touches: 0 }, tt); tt += 33; }
+        const pts = [0.05, 0.1, 0.3, 0.5, 0.95, 1.2, 3].map(reactPoints);
+        check('RW7b reaction: no shield, start hint clears after 2.5s, points follow reaction speed', ins0 !== '' && rg.shield === false && rg.combo === 12 && rg.instruction === '' && pts.join() === '10,10,8,6,2,1,1', JSON.stringify({ ins0, shield: rg.shield, ins: rg.instruction, pts }));
+      }
+      { // RW7c) 진짜 타겟 가짜 (2026-12-14): 쉬움 1, 보통 2, 어려움 3개, 모양은 난이도 목록 안에서 서로 다르게, 어느 가짜에 닿아도 감점
+        const got = {}; let penOk = true;
+        for (const lv of ['easy', 'normal', 'hard']) {
+          const dg = new Game(null); dg.plane = { A: 0.6, flip: false }; dg.difficulty = lv; dg.setMode('choice'); dg.playSeconds = 60; dg.start({ pos: { x: 0.5, y: 0.3 }, state: 'tracked', confident: true, touches: 0 }, {});
+          const ds = dg.targets.filter((q) => q.decoy); got[lv] = ds.map((q) => q.look);
+          const last = ds[ds.length - 1]; dg.score = 20; const pk = { pos: { x: last.x, y: last.y }, state: 'tracked', confident: true, touches: 0 };
+          dg._decoyStep({ x: last.x, y: last.y }, true, pk, 9e9); dg._decoyStep({ x: last.x, y: last.y }, true, pk, 9e9);
+          penOk = penOk && dg.stats.wrong === 1 && dg.score === 17;
+        }
+        const fit = (lv) => got[lv].length === DECOY_COUNT[lv] && got[lv].every((k) => DECOY_LOOKS[lv].includes(k)) && new Set(got[lv]).size === got[lv].length;
+        check('RW7c real target: look-alike fakes 1/2/3 by level with distinct looks, touching any fake costs 3', fit('easy') && fit('normal') && fit('hard') && penOk, JSON.stringify({ got, penOk }));
+      }
+      { // RW7d) 2026-12-15: 좁게 넓게는 1초 박자마다 6,5,6,1,6,5,6,5,10,5 순서, 네 가지 폭은 시간 밑 방향 안내 없음, 퀵 핸즈 보호막 없음, 장애물 숲 고깔 0.82배
+        const pk = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', confident: true, touches: 0 };
+        const ng = new Game(null); ng.plane = { A: 0.6, flip: false }; ng.setMode('n2w'); ng.playSeconds = 60; ng.start(pk, {});
+        ng.wide.hold = null; ng._wideZones(); ng.elapsed = 0; ng._tempoStep(0); const seen = [], gaps = [];
+        for (let b = 0; b < 12; b++) { seen.push(ng.zones.find((z) => z.active).n); ng.wide.hitThisBeat = b % 2 === 0; const nb = ng.wide.nextBeat; ng.elapsed = nb; ng._tempoStep(0); gaps.push(+(ng.wide.nextBeat - nb).toFixed(3)); }
+        const wg = new Game(null); wg.plane = { A: 0.6, flip: false }; wg.setMode('widths'); wg.playSeconds = 60; wg.start(pk, {}); wg.wide.hold = null; wg._wideZones();
+        const qg = new Game(null); qg.plane = { A: 0.6, flip: false }; qg.setMode('quick'); qg.start(pk, {}); for (let i = 0; i < 12; i++) qg._success(1000);
+        const cs = gauntletCones(0.6, 6, null, 0.4);
+        check('RW7d narrow-wide follows the beat order, widths has no direction text, quick hands has no shield, gauntlet cones are smaller', seen.join() === '6,5,6,1,6,5,6,5,10,5,6,5' && gaps.every((g) => g === 1) && ng.stats.onBeat === 6 && ng.stats.missBeat === 6 && ng.stats.sets[0] === 1 && ng.instruction === '' && wg.instruction === '' && qg.shield === false && cs.every((c) => Math.abs(c.r - 0.045 * 0.82) < 1e-9), JSON.stringify({ seen, gaps, on: ng.stats.onBeat, sets: ng.stats.sets, ins: ng.instruction, wins: wg.instruction, qs: qg.shield, r: cs[0]?.r }));
+      }
+      const jt = sim('choice', true);
+      check('RW8 흔들리는 자리(확실하지 않음)로는 콤보가 끊기지 않음 (실수 판정 없음)', jt.stats.wrong === 0, JSON.stringify({ wrong: jt.stats.wrong }));
+      { // 퍽을 오래 놓치면 시계와 판정이 멈추고, 다시 보이면 준비 시간 뒤 이어서
+        const pg = new Game(null); pg.plane = { A: 0.6, flip: false }; pg.setMode('choice'); pg.playSeconds = 60;
+        const pk = { pos: { x: 0.5, y: 0.5 }, state: 'tracked', confident: true, touches: 0 }; pg.start(pk, {}); let now = 1000; const dt = 1 / 30;
+        for (let i = 0; i < 30; i++) { now += 33; pg.update(dt, pk, now); }
+        const lost = { pos: null, state: 'lost', confident: false, touches: 0 }; const e0 = pg.elapsed;
+        for (let i = 0; i < 90; i++) { now += 33; pg.update(dt, lost, now); } // 3초 놓침
+        const pausedOk = !!pg.lostPause && pg.elapsed - e0 < LOST_PAUSE_S + 0.1 && /찾고/.test(pg.instruction);
+        const e1 = pg.elapsed; for (let i = 0; i < 15; i++) { now += 33; pg.update(dt, pk, now); } const stillReady = !!pg.lostPause && pg.elapsed === e1;
+        for (let i = 0; i < 30; i++) { now += 33; pg.update(dt, pk, now); }
+        check('RW9 퍽을 오래 놓치면 멈추고, 다시 보이면 1초 준비 뒤 이어서 (시간이 줄지 않음)', pausedOk && stillReady && !pg.lostPause && pg.elapsed > e1 && pg.running, JSON.stringify({ e0, e1, now: pg.elapsed }));
+        const sg = new Game(null); sg.plane = { A: 0.6, flip: false }; sg.setMode('choice'); sg.playSeconds = 60; sg.start(pk, {});
+        for (let i = 0; i < 20; i++) { now += 33; sg.update(dt, i % 4 === 0 ? lost : pk, now); }
+        check('RW10 잠깐 놓치는 건(1.2초 미만) 멈추지 않음', !sg.lostPause && sg.elapsed > 0.6);
+      }
+      { // DM) 오늘의 미션, 이번 주 훈련한 날, 기록 유령
+        const m1 = missionsFor('2026-12-14'), m2 = missionsFor('2026-12-14'), all = new Set(['2026-12-10','2026-12-11','2026-12-12','2026-12-13','2026-12-14','2026-12-15','2026-12-16'].map((d) => missionsFor(d).join()));
+        check('DM1 미션 3개: 첫 칸은 늘 한 판, 같은 날은 같은 미션, 날마다 바뀜, 겹치지 않음', m1[0] === 'play1' && m1.join() === m2.join() && new Set(m1).size === 3 && m1.every((id) => MISSIONS[id]) && all.size >= 3, [...all].join(' | '));
+        const st = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+        const day = new Date(2026, 11, 16, 15).getTime(); // 수요일
+        const a = recordPlay({ modeId: 'shuttle', reason: 'manual', stars: 0, comboBest: 0 }, st, day);
+        const b = recordPlay({ modeId: 'shuttle', reason: 'time', stars: 3, comboBest: 25 }, st, day);
+        const c = recordPlay({ modeId: 'tempo', reason: 'time', stars: 1, comboBest: 2, courseDone: false }, st, day);
+        const cd = recordPlay({ courseDone: true, reason: 'done' }, st, day);
+        const dd = loadDaily(st, day);
+        check('DM2 중지한 판은 세지 않고, 끝까지 한 판과 별, 콤보, 코스 완주로 미션이 채워짐', a.newly.length === 0 && b.newly.includes(0) && dd.done.every(Boolean), JSON.stringify({ list: dd.list, done: dd.done, b: b.newly, c: c.newly, cd: cd.newly }));
+        const next = loadDaily(st, day + 86400000);
+        check('DM3 다음 날은 미션이 새로 (훈련한 날 기록은 남음)', next.done.every((x) => !x) && next.days.includes('2026-12-16'));
+        check('DM4 이번 주(월요일부터) 훈련한 날 수, 지난주는 빼고', weekDays(['2026-12-13', '2026-12-14', '2026-12-16', '2026-12-16x'], day) === 2 && weekDays([], day) === 0);
+        const gk = ghostKey('reaction', 'normal', 30);
+        saveGhost(gk, [0, 2, 5, 9], 12, st); saveGhost(gk, [0, 1, 2, 3], 5, st);
+        const best = getGhost(gk, 'best', st), last = getGhost(gk, 'last', st);
+        check('DM5 유령: 최고 기록은 더 높은 판만, 지난번은 늘 바뀜, 같은 시각 점수로 비교', best.score === 12 && last.score === 5 && ghostAt(best, 2.7) === 5 && ghostAt(best, 99) === 9 && ghostText(7, 5, 'best') === '최고 기록보다 +2' && ghostText(3, 3, 'last') === '지난번과 나란히' && ghostText(1, 4, 'last') === '지난번보다 -3' && getGhost(ghostKey('reaction', 'normal', 60), 'best', st) === null);
+        // PG) 선수 성장: 레벨(노력), 배지(추억), 코스 훈련 포인트, 라커
+        check('PG1 레벨: 경험치 = 별×2 + 훈련한 날×3 + 코스 완주×2, 6단계 Rookie부터 Legend까지', LEVELS.length === 6 && levelOf(0).lv.id === 'rookie' && levelOf(19).lv.id === 'rookie' && levelOf(20).lv.id === 'prospect' && levelOf(9999).lv.id === 'legend' && levelOf(9999).next === null && xpOf({ stars: 5, days: 2, courseRuns: 1 }) === 18);
+        const ps = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+        const g1 = applyProgress({ modeId: 'arcade', comboBest: 22, stars: 3, reason: 'time' }, { totalStars: 12, days: 3, week: 3, today: '2026-12-16' }, ps);
+        const ids = g1.newBadges.map((b) => b.id).sort().join();
+        check('PG2 배지: 첫 훈련, 별 10개, 첫 별 3개, 20콤보, 이번 주 3일이 한 번에 붙고, 다시 붙지 않음', ids === 'combo20,first,perfect,stars10,week3' && applyProgress({ modeId: 'arcade', comboBest: 30, stars: 3, reason: 'time' }, { totalStars: 12, days: 3, week: 3 }, ps).newBadges.length === 0, ids);
+        check('PG3 레벨 업: 경험치가 넘으면 한 번만 알림 (12별×2 + 3일×3 = 33 → Prospect)', g1.levelUp && g1.levelUp.to.id === 'prospect' && !applyProgress({ modeId: 'quick', reason: 'time' }, { totalStars: 12, days: 3, week: 3 }, ps).levelUp);
+        const g2 = applyProgress({ courseDone: 'wide', courseStars: 4, ability: 'wide' }, { totalStars: 12, days: 3, week: 3 }, ps);
+        check('PG4 코스 완주: 그 능력 훈련 포인트 +모은 별, 중지한 판은 판 수에 안 셈', g2.train.id === 'wide' && g2.train.plus === 4 && loadProgress(ps).train.wide === 4 && (applyProgress({ modeId: 'arcade', reason: 'manual' }, { totalStars: 12 }, ps), loadProgress(ps).plays === 3));
+        const p = loadProgress(ps), L = levelOf(40).i;
+        check('PG5 라커: 레벨과 배지로 열리고, 잠긴 것은 골라도 기본으로', lockerOpen(LOCKER.find((x) => x.id === 'tape-stripe'), 0, p.badges) && !lockerOpen(LOCKER.find((x) => x.id === 'frame-gold'), L, p.badges) && (saveLocker({ frame: 'frame-gold', tape: 'tape-stripe', rim: 'rim-gold', patch: 'patch-map' }, ps), JSON.stringify(loadLocker(L, p.badges, ps)) === JSON.stringify({ frame: 'frame-paper', tape: 'tape-stripe', rim: 'rim-gold', patch: null })), JSON.stringify(loadLocker(L, p.badges, ps)));
+        check('PG6 OVR 은 여섯 능력이 모두 있을 때만', ovrIfEnough({ list: [1, 2, 3, 4, 5, 6].map((v) => ({ value: v * 10 })), ovr: 35 }) === 35 && ovrIfEnough({ list: [1, 2, 3, 4, 5, 6].map((v) => ({ value: v > 5 ? null : v })), ovr: 3 }) === null && ovrIfEnough(null) === null && BADGES.length === 8);
+        check('PG7 그림 자산: 별, 도장, 콤보, 보호막, 피버, 유령, 체크, 달력 SVG', ['starOn', 'starOff', 'starSmallOn', 'starSmallOff', 'stamp', 'comboBadge', 'shield', 'fever', 'ghost', 'check', 'calendar'].every((k) => typeof ART[k] === 'string' && /<svg[\s\S]*<\/svg>/.test(ART[k])));
+        check('PG8 그림 자산 2부: 배지 8개, 레벨 6개, 패치 4개가 progress.js 와 같은 id, 같은 이름', BADGES.every((b) => /<svg/.test(ART2.badges[b.id] || '') && BADGE_NAMES[b.id] === b.name) && LEVELS.every((l) => /<svg/.test(ART2.levels[l.id] || '')) && LOCKER.filter((x) => x.kind === 'patch').every((x) => /<svg/.test(ART2.patches[x.id.slice(6)] || '')) && /<svg/.test(ART2.rink));
+      }
     }
     // SH) 스틱은 테이프만, 퍽은 퍽만 읽는다: 퍽과 같은 색(검정) 샤프트, 스틱·날의 그림자, 사람 그림자는 퍽으로 칠하지 않고(미리보기 빨강·추적),
     //     샤프트에 섞인 테이프 색 점은 스틱으로 칠하지 않는다(초록). 고치기 전: 샤프트 전체와 그림자 줄·날 그림자가 빨강, 테이프 색 점이 초록
@@ -2694,6 +2851,19 @@
       const kvReal = idbStore('puck-trainer-files-test');
       await kvReal.set('k', { a: 1 }); const got1 = await kvReal.get('k'); await kvReal.del('k'); const got2 = await kvReal.get('k');
       check('SV6 IndexedDB store keeps and forgets a value', got1?.a === 1 && got2 === undefined, { got1, got2 });
+
+      // SV7 이름만 생기고 내용이 안 써진 파일(2026-12-15 밤 203422, 0바이트): 크기를 확인해 지우고 다시 쓴다. 끝내 안 되면 오류이고 빈 파일을 남기지 않는다
+      const flaky = (bad) => {
+        const files = new Map(); let left = bad;
+        return { files, async getFileHandle(n, o = {}) {
+          if (!files.has(n)) { if (!o.create) throw new DOMException('not found', 'NotFoundError'); files.set(n, ''); }
+          return { async getFile() { return new Blob([files.get(n)]); }, async createWritable() { let t = ''; return { async write(b) { t += await b.text(); }, async close() { if (left > 0) { left--; return; } files.set(n, t); }, async abort() {} }; } };
+        }, async removeEntry(n) { files.delete(n); } };
+      };
+      const f1 = flaky(2), f2 = flaky(9), want = await clipToJson(mkClip(40));
+      const w1 = await writeClip(f1, mkClip(40)); let w2 = null; try { await writeClip(f2, mkClip(40)); } catch (e) { w2 = e.message; }
+      check('SV7 a file that was created but left empty is removed and written again; if it never works it is an error and no empty file stays',
+        f1.files.size === 1 && f1.files.get(w1) === want && !!w2 && f2.files.size === 0, { n1: f1.files.size, w2, n2: f2.files.size });
     }
     // K) 추적기: 영역 안쪽에서 사라진 퍽(가림)은 1.5초 동안 흐리게 그 자리에, 가장자리에서 사라지면 0.4초. 다시 보이면 바로 그 자리
     {

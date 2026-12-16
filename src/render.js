@@ -167,9 +167,9 @@ export class Renderer {
     ctx.lineWidth = hair; ctx.strokeStyle = C.ink; ctx.strokeRect(f.x, f.y, f.w, f.h);
     if (label) text(ctx, label, f.x + W * 0.012, f.y + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     const flip = game.plane.flip;
-    if (topHint) text(ctx, flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기', f.x + f.w / 2, f.y + fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
-    text(ctx, flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기', f.x + f.w / 2, f.y + f.h - fs * 0.95, fs * 0.7, { weight: 500, color: C.mute, halo: false });
-    return { f, S, A, P, hair, fs, dpr };
+    // 앞뒤 방향 글자는 _fieldEffects 에서 맨 위에 그린다 (2026-12-14: 가운데에 두면 문, 목표 원에 묻혔다)
+    const hints = { up: topHint ? (flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기') : '', down: flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기' };
+    return { f, S, A, P, hair, fs, dpr, hints };
   }
 
   /**
@@ -204,6 +204,9 @@ export class Renderer {
   /** 평면 경기장 이펙트: 글자(pop) · 테두리 번쩍(flash) · 지나간 목표 자리에 퍼지는 고리(ring). script: 필기체 글자 크기(가로 대비) */
   _fieldEffects(ctx, game, K, W, script = 0.05) {
     const { f, S, A, P, hair } = K;
+    // 앞뒤 방향 글자 (평면 판): 오른쪽 위아래 구석, 종이색 테두리로 맨 위에 (문, 콘, 목표 원에 묻히지 않게)
+    // 플레이 중에만: 위는 오른쪽 구석, 아래는 왼쪽 구석 (오른쪽 아래는 휴대폰에서 설정, 중지 단추가 덮는다. 대기 중 왼쪽 아래는 인식 상태 칩 자리)
+    if (K.hints && game.running) { const fs = K.fs, pad = W * 0.012; if (K.hints.up) text(ctx, K.hints.up, f.x + f.w - pad, f.y + fs * 0.95, fs * 0.7, { weight: 600, color: C.inkSoft, align: 'right' }); text(ctx, K.hints.down, f.x + pad, f.y + f.h - fs * 0.95, fs * 0.7, { weight: 600, color: C.inkSoft, align: 'left' }); }
     for (const e of game.effects) {
       if (e.type === 'pop') {
         const [cx, cy] = P(Math.min(0.88, Math.max(0.12, e.x)), Math.min(A, Math.max(0.07, e.y)));
@@ -349,7 +352,7 @@ export class Renderer {
     const yc = A / 2, bh = WIDE_BAND * A;
     // 훈련 번호: 바닥 영역 왼쪽 위 (위쪽 점수판에 가리지 않게). 화면 언어로 (영어 Drill, 일본어 ドリル)
     const drills = game.drills || WIDE_DRILLS;
-    if (this.drillLabel && drills.length > 1) text(ctx, `훈련 ${stage + 1}/${drills.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
+    if (false && this.drillLabel && drills.length > 1) text(ctx, `훈련 ${stage + 1}/${drills.length}`, f.x, Math.max(f.y - fs * 0.9, this.topInset * H + fs * 0.9), fs * 0.7, { weight: 700, color: C.ink, align: 'left', halo: true });
 
     // 구역만 그린다: 지금 가야 할 곳 = 진한 빨강(맥박), 그다음 = 옅은 빨강.
     // 훈련 시작 전 = 가운데 대기 동그라미(3초 동안 차오름). 게임 전에는 훈련 1의 시작 화면 미리보기
@@ -445,16 +448,16 @@ export class Renderer {
     ctx.save();
     const K = this._field(ctx, W, H, game);
     const { S, P, hair, fs } = K;
+    // 콘: 둘레 원 없이 고깔만 (2026-12-14). 판정 범위(반지름 r)를 거의 채우게 크게, 바닥에 짧은 받침, 부딪히면 빨강
     for (const c of game.cones) {
       const [cx, cy] = P(c.x, c.y), r = c.r * S, hit = now < c.hitUntil;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = hit ? rgba(C.red, 0.18) : rgba(C.ink, 0.06); ctx.fill();
-      ctx.lineWidth = hair; ctx.strokeStyle = hit ? C.red : rgba(C.ink, 0.45); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx - r * 0.62, cy + r * 0.55); ctx.lineTo(cx + r * 0.62, cy + r * 0.55); ctx.lineTo(cx + r * 0.1, cy - r * 0.78); ctx.lineTo(cx - r * 0.1, cy - r * 0.78); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.78, cy + r * 0.78); ctx.lineTo(cx + r * 0.78, cy + r * 0.78); ctx.lineTo(cx + r * 0.13, cy - r * 0.95); ctx.lineTo(cx - r * 0.13, cy - r * 0.95); ctx.closePath();
       ctx.fillStyle = hit ? C.red : C.ink; ctx.fill();
-      ctx.fillStyle = C.paper; ctx.fillRect(cx - r * 0.34, cy - r * 0.2, r * 0.68, r * 0.17);
+      ctx.fillStyle = C.paper; ctx.fillRect(cx - r * 0.42, cy - r * 0.12, r * 0.84, r * 0.2);
+      ctx.fillStyle = hit ? C.red : C.ink; ctx.fillRect(cx - r * 0.98, cy + r * 0.78, r * 1.96, Math.max(hair * 2, r * 0.12));
     }
     const wps = game.waypoints;
-    if (wps.length) {
+    if (wps.length && !(game.mode.id === 'gauntlet' && !game.running)) { // 장애물 숲 대기 화면에는 문도 그리지 않는다
       const pulse = 0.5 + 0.5 * Math.sin(now / 180);
       const i1 = game.wpIndex % wps.length, i2 = (game.wpIndex + 1) % wps.length;
       const rg = game.gateR * S; // 난이도 크기 (그린 원 = 판정 범위)
@@ -514,13 +517,22 @@ export class Renderer {
     for (const t of game.targets) {
       const [cx, cy] = P(t.x, t.y), r = t.r * S;
       if (t.home) { this._drawHoldCircle(ctx, [cx, cy], r, 0, hair, fs, true); continue; } // 신호 출발: 가운데 대기 원 (언제 신호가 올지 모르게 차오르지 않는다)
-      if (t.decoy) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = rgba(C.ink, 0.28); ctx.fill(); ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.5); ctx.stroke(); continue; }
       const age = (now - t.born) / 1000;
       if (age >= 0 && age < 0.3) {
         const k = 1 - age / 0.3;
         ctx.beginPath(); ctx.arc(cx, cy, r * (1 + 2.2 * k), 0, Math.PI * 2); ctx.lineWidth = hair * 1.5; ctx.strokeStyle = rgba(C.red, 0.15 + 0.7 * k); ctx.stroke();
       }
       this._nextDot(ctx, cx, cy, r, pulse, hair, C.red);
+      // 진짜 타겟 (2026-12-14): 진짜는 가운데 흰 점, 가짜는 한 가지만 다르다 (game.js DECOY_LOOKS). 가짜도 같은 고리와 등장 효과라 모양으로만 골라낸다
+      if (game.mode.id === 'choice') {
+        const dot = (rr, col) => { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); };
+        const look = t.decoy ? t.look : 'real';
+        if (look === 'ring') dot(r * 0.62, C.paper);
+        else if (look === 'inkdot') dot(r * 0.34, C.ink);
+        else if (look === 'bigdot') dot(r * 0.6, '#FFFFFF');
+        else if (look !== 'nodot') dot(r * 0.34, '#FFFFFF');
+        if (look === 'edge') { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.lineWidth = Math.max(hair * 2.5, r * 0.16); ctx.strokeStyle = C.ink; ctx.stroke(); }
+      }
     }
     this._drawMe(ctx, game, puck, now, K);
     if (!game.running) text(ctx, game.mode.desc, f.x + f.w / 2, f.y + f.h / 2, fs, { weight: 600, color: C.inkSoft, halo: true });

@@ -597,7 +597,7 @@ details.keep { margin-top: 20px; border-top: 1px solid rgba(22, 22, 22, 0.18); }
 details.keep > summary { list-style: none; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 16px; cursor: pointer; }
 details.keep > summary::-webkit-details-marker { display: none; }
 details.keep > summary::after { content: "+"; font-family: var(--display); font-weight: 900; font-size: 22px; line-height: 1; }
-details.keep[open] > summary::after { content: "3"; }
+details.keep[open] > summary::after { content: "\2013"; } /* 열면 짧은 가로줄 (다른 펼침 상자와 같게). 예전에 이 글자가 깨져 "3"으로 보였다 */
 details.keep > :not(summary) { margin-top: 10px; }
 
 /* 창이 열려 있으면 알림은 아래쪽에 (창 제목·설명을 가리지 않게) */
@@ -1276,3 +1276,6827 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(22, 22, 22, 0.18); paddi
 .mode-card.course-card .best { color: var(--red); font-weight: 700; }
 /* 코스 보기: 코스마다 시간이 정해져 있고 랭킹, 2인 대결이 없어 시간, 랭킹 안내, 대결 스위치를 숨긴다 (난이도와 투명 모드는 그대로) */
 #panel-mode.course-view #time-seg, #panel-mode.course-view .rank-note, #panel-mode.course-view .versus-row label:has(#versus-toggle) { display: none; }
+
+/* 별 3개와 콤보, 피버 (2026-12-14 회의 합의, 디자인 자산은 ChatGPT 시안 받아 바꿀 자리). 금색은 별과 배지에만 */
+.star-result { display: grid; justify-items: center; gap: 4px; text-align: center; }
+@keyframes star-stamp { 0% { transform: scale(2.2) rotate(-12deg); opacity: 0; } 60% { transform: scale(0.92) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+#panel-result .stat.star-result > small, .stat.star-result > small { font-family: var(--script); font-size: 26px; line-height: 1.1; color: var(--red); text-transform: none; letter-spacing: 0; }
+.star-result .star-gain { font-style: normal; font-weight: 800; color: var(--gold-ink); font-size: 13px; }
+#panel-result .star-result .star-next { font-size: 12px; color: var(--mute); }
+.course-stamp { position: relative; }
+.course-stamp .star-sum { color: var(--gold-ink); }
+.mini-stars { color: var(--gold); font-size: 0.7em; letter-spacing: -0.05em; }
+.daily-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; font-size: 13px; }
+.daily-strip:empty { display: none; }
+.daily-strip .ds-title { font-weight: 800; margin-right: 2px; }
+.daily-strip .ds-week { margin-left: auto; color: var(--mute); font-weight: 600; }
+.ghost-ref { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ghost-ref .seg button { padding: 4px 12px; min-height: 30px; font-size: 13px; }
+/* 선수 카드와 성장 (임시 모양, ChatGPT 2부 자산으로 바꿀 자리) */
+.daily-strip .ds-card { margin-left: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--paper); padding: 3px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.daily-strip .ds-card b { color: var(--gold); margin-left: 4px; }
+.player-card-modal { width: min(560px, 100%); }
+.player-card { position: relative; aspect-ratio: 5 / 7; max-width: 360px; margin: 0 auto 16px; border: 1.5px solid var(--ink); border-radius: 18px; background: var(--paper); padding: 16px 18px; display: grid; grid-template-rows: auto auto 1fr auto auto auto auto; gap: 8px; overflow: hidden; }
+.player-card.frame-ink { border-width: 4px; }
+.player-card.frame-red { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 6px var(--red); }
+.player-card.frame-gold { border: 4px solid var(--gold); box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 5.5px var(--gold-ink); }
+.player-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: repeating-linear-gradient(90deg, #fff 0 10px, #e9e6df 10px 12px); border-top: 1.5px solid var(--ink); }
+.player-card.tape-stripe::after { background: repeating-linear-gradient(135deg, var(--ink) 0 6px, #fff 6px 12px); }
+.player-card.tape-check::after { background: conic-gradient(var(--ink) 25%, #fff 0 50%, var(--ink) 0 75%, #fff 0) 0 0 / 10px 10px; }
+.player-card.tape-gold::after { background: repeating-linear-gradient(90deg, var(--gold) 0 10px, var(--gold-ink) 10px 12px); }
+.pc-top { display: flex; justify-content: space-between; align-items: center; }
+.pc-level { font-family: var(--display); font-weight: 900; font-size: 20px; color: var(--red); letter-spacing: 0.02em; }
+.pc-ovr { display: grid; justify-items: end; line-height: 1; }
+.pc-ovr b { font-family: var(--display); font-size: 34px; }
+.pc-nick { font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1.1; word-break: break-all; }
+.pc-hex { display: grid; place-items: center; min-height: 120px; }
+.pc-hex svg { width: min(180px, 70%); height: auto; }
+.player-card.rim-dash .pc-hex svg circle { stroke-dasharray: 3 3; }
+.player-card.rim-gold .pc-hex svg circle { stroke: var(--gold-ink); }
+.pc-note { font-size: 12px; color: var(--mute); text-align: center; margin: 0; }
+.pc-xp { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; }
+.pc-xp i { height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; background: linear-gradient(90deg, var(--gold) var(--p), transparent var(--p)); }
+.pc-stats, .pc-train { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
+.pc-train { grid-template-columns: auto repeat(6, 1fr); align-items: end; margin-bottom: 8px; }
+.pc-stats small, .pc-train small { display: block; font-size: 10px; color: var(--mute); }
+.pc-stats b { font-size: 15px; }
+.pc-train-item b { font-size: 13px; }
+.pc-patch { position: absolute; top: 54px; right: 12px; transform: rotate(8deg); border: 1.5px solid var(--ink); border-radius: 999px; background: var(--gold); padding: 2px 8px; font-size: 11px; font-weight: 800; }
+.pc-sub { font-size: 16px; margin: 6px 0 8px; }
+.pc-sub small { font-size: 11px; font-weight: 500; margin-left: 6px; }
+.pc-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.pc-badge { display: grid; justify-items: center; text-align: center; gap: 2px; padding: 8px 4px; border: 1.5px dashed #CFC8B8; border-radius: 14px; color: var(--mute); }
+.pc-badge i { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid currentColor; background: var(--paper-2); }
+.pc-badge.got { border: 1.5px solid var(--gold-ink); color: var(--ink); background: #FFF8E2; }
+.pc-badge.got i { background: radial-gradient(circle at 35% 35%, #F3D27A, var(--gold) 60%, var(--gold-ink)); border-color: var(--gold-ink); }
+.pc-badge b { font-size: 12px; }
+.pc-badge small { font-size: 10px; line-height: 1.2; }
+.pc-lk-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.pc-lk-row > small { width: 64px; font-weight: 700; }
+.pc-lk { border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); padding: 4px 10px; font-size: 12px; cursor: pointer; display: grid; line-height: 1.2; }
+.pc-lk.active { background: var(--ink); color: var(--paper); }
+.pc-lk:disabled { border-style: dashed; color: var(--mute); cursor: default; }
+.pc-lk em { font-style: normal; font-size: 10px; }
+.train-gain { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 4px 10px; text-align: center; }
+.train-gain .tg-name { font-family: var(--display); font-weight: 900; font-size: 34px; letter-spacing: 0.04em; }
+.train-gain .tg-plus { font-family: var(--display); font-weight: 900; font-size: 34px; color: var(--red); animation: star-stamp 0.45s cubic-bezier(.2,1.6,.4,1) 0.9s both; }
+.train-gain small { grid-column: 1 / -1; }
+@media (max-width: 520px) { .pc-badges { grid-template-columns: repeat(2, 1fr); } }
+.hud-star, .hud-ghost { grid-column: 1 / -1; justify-content: flex-end; }
+.mode-card .card-stars { grid-row: 6; justify-self: start; }
+
+/* ==================================================
+   그림 자산 1부 (2026-12-14 ChatGPT GPT-6.3 Astra 디자인, Claude 통합)
+   src/art.js 의 SVG 와 함께 쓴다
+   ================================================== */
+
+:root {
+  --gold: #E6B84D;
+  --gold-shade: #B88727;
+  --gold-ink: #805D19;
+  --gold-light: #FFE5A0;
+
+  --star-empty-line: #AAA396;
+
+  --pdt-paper: var(--paper, #F4F1EA);
+  --pdt-paper-2: var(--paper-2, #EAE5D9);
+  --pdt-ink: var(--ink, #161616);
+  --pdt-ink-soft: var(--ink-soft, #4A4741);
+  --pdt-mute: var(--mute, #6E6A61);
+  --pdt-red: var(--red, #C8352B);
+  --pdt-blue: var(--blue, #2563EB);
+
+  --pdt-serif:
+    "Fraunces",
+    "Noto Serif KR",
+    serif;
+
+  --pdt-sans:
+    "Poppins",
+    "Noto Sans KR",
+    sans-serif;
+
+  --pdt-hand:
+    "Caveat",
+    "Nanum Pen Script",
+    cursive;
+
+  --pdt-ease: cubic-bezier(.2, .75, .25, 1);
+  --pdt-pop: cubic-bezier(.2, 1.42, .35, 1);
+}
+
+/* ==================================================
+   01. Shared SVG
+   ================================================== */
+
+.pdt-art {
+  display: inline-block;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  shape-rendering: geometricPrecision;
+}
+
+.pdt-art[hidden],
+.pdt-combo-shield[hidden],
+.hud-ghost[hidden] {
+  display: none !important;
+}
+
+/* ==================================================
+   02. Result stars
+   ================================================== */
+
+.star-result {
+  --result-star-size: clamp(38px, 5.5vw, 58px);
+}
+
+.star-result .stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: clamp(5px, 1vw, 12px);
+
+  vertical-align: middle;
+  line-height: 1;
+
+  isolation: isolate;
+
+  overflow: visible;
+}
+
+.star-result .stars i {
+  --star-delay: 0ms;
+
+  position: relative;
+
+  display: inline-grid;
+  place-items: center;
+
+  width: var(--result-star-size);
+  height: var(--result-star-size);
+
+  margin: 0;
+  padding: 0;
+
+  font-style: normal;
+  font-size: 0;
+
+  color: inherit;
+
+  opacity: 1;
+  transform: none;
+
+  animation: none;
+
+  overflow: visible;
+}
+
+.star-result .stars i::before,
+.star-result .stars i::after {
+  content: none;
+}
+
+.star-result .stars i:nth-child(1) {
+  --star-delay: 450ms;
+}
+
+.star-result .stars i:nth-child(2) {
+  --star-delay: 750ms;
+}
+
+.star-result .stars i:nth-child(3) {
+  --star-delay: 1050ms;
+}
+
+/* JS에서 직접 .on을 시간에 맞춰 추가하는 경우 */
+.star-result .stars[data-live="true"] i {
+  --star-delay: 0ms;
+}
+
+.star-result .stars i .pdt-star {
+  grid-area: 1 / 1;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  transform-origin: 50% 54%;
+}
+
+.star-result .stars i .pdt-star-off {
+  opacity: 1;
+}
+
+.star-result .stars i .pdt-star-on {
+  opacity: 0;
+}
+
+.star-result .stars i .pdt-star-burst {
+  grid-area: 1 / 1;
+
+  width: 140%;
+  height: 140%;
+
+  opacity: 0;
+
+  transform: scale(.75);
+  transform-origin: center;
+}
+
+/* 별의 획득 순간에 바로 타격이 발생 */
+.star-result .stars i.on .pdt-star-on {
+  animation:
+    pdt-star-impact
+    360ms
+    var(--pdt-ease)
+    var(--star-delay)
+    forwards;
+}
+
+.star-result .stars i.on .pdt-star-off {
+  animation:
+    pdt-star-empty-hide
+    1ms
+    linear
+    var(--star-delay)
+    forwards;
+}
+
+.star-result .stars i.on .pdt-star-burst {
+  animation:
+    pdt-star-rays
+    310ms
+    ease-out
+    var(--star-delay)
+    forwards;
+}
+
+/* 세 번째 별은 완성감을 조금 더 강조 */
+.star-result .stars i:nth-child(3).on .pdt-star-on {
+  animation-name: pdt-star-final;
+  animation-duration: 460ms;
+}
+
+@keyframes pdt-star-impact {
+  0% {
+    opacity: 1;
+    transform: scale(1.24) rotate(-7deg);
+  }
+
+  22% {
+    opacity: 1;
+    transform: scale(.91) rotate(2deg);
+  }
+
+  53% {
+    opacity: 1;
+    transform: scale(1.055) rotate(-1deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes pdt-star-final {
+  0% {
+    opacity: 1;
+    transform: scale(1.34) rotate(8deg);
+  }
+
+  21% {
+    opacity: 1;
+    transform: scale(.9) rotate(-3deg);
+  }
+
+  49% {
+    opacity: 1;
+    transform: scale(1.09) rotate(1deg);
+  }
+
+  75% {
+    opacity: 1;
+    transform: scale(.98) rotate(0);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes pdt-star-empty-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pdt-star-rays {
+  0% {
+    opacity: 0;
+    transform: scale(.68);
+  }
+
+  15% {
+    opacity: .95;
+    transform: scale(.92);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.19);
+  }
+}
+
+/* ==================================================
+   03. Game and course card stars
+   ================================================== */
+
+.card-stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  gap: 2px;
+
+  min-height: 16px;
+
+  color: var(--pdt-ink-soft);
+
+  font-family: var(--pdt-sans);
+  font-size: 12px;
+  font-weight: 600;
+
+  line-height: 1;
+  white-space: nowrap;
+
+  vertical-align: middle;
+}
+
+.card-stars .pdt-star-small {
+  display: block;
+
+  width: 15px;
+  height: 15px;
+
+  flex-shrink: 0;
+}
+
+.card-stars .pdt-star-small-off {
+  color: currentColor;
+  opacity: .46;
+}
+
+.card-stars .pdt-star-small-on {
+  opacity: 1;
+}
+
+/* 검정색으로 선택된 카드에서도 사용 가능 */
+:is(
+  .selected,
+  .active,
+  .is-selected,
+  [aria-selected="true"],
+  [aria-pressed="true"]
+) .card-stars {
+  color: inherit;
+}
+
+:is(
+  .selected,
+  .active,
+  .is-selected,
+  [aria-selected="true"],
+  [aria-pressed="true"]
+) .card-stars .pdt-star-small-off {
+  opacity: .6;
+}
+
+.pdt-star-count {
+  display: inline-flex;
+  align-items: baseline;
+
+  gap: 1px;
+
+  margin-left: 2px;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.pdt-star-count b {
+  font-family: var(--pdt-serif);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pdt-star-count > span {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: .75;
+}
+
+/* ==================================================
+   04. Course completion stamp
+   ================================================== */
+
+.course-stamp {
+  overflow: visible;
+}
+
+.course-stamp .stamp {
+  position: relative;
+
+  display: inline-grid;
+  place-items: center;
+
+  width: clamp(86px, 12vw, 118px);
+
+  padding: 0;
+  margin: 0;
+
+  border: 0;
+  border-radius: 0;
+
+  background: transparent;
+
+  color: var(--pdt-red);
+  font-size: 0;
+  line-height: 1;
+
+  transform: rotate(-8deg);
+
+  box-shadow: none;
+
+  animation: none;
+
+  overflow: visible;
+}
+
+.course-stamp .stamp::before,
+.course-stamp .stamp::after {
+  content: none;
+}
+
+.course-stamp .stamp .pdt-stamp-art {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  transform-origin: 51% 52%;
+
+  animation:
+    pdt-stamp-impact
+    390ms
+    var(--pdt-ease)
+    both;
+}
+
+@keyframes pdt-stamp-impact {
+  0% {
+    opacity: 0;
+    transform: scale(1.42) rotate(5deg);
+  }
+
+  13% {
+    opacity: 1;
+    transform: scale(.91) rotate(-1deg);
+  }
+
+  37% {
+    opacity: 1;
+    transform: scale(1.045) rotate(.8deg);
+  }
+
+  100% {
+    opacity: .96;
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* ==================================================
+   05. Combo HUD
+   ================================================== */
+
+.hud-combo {
+  --combo-h: clamp(30px, 3.7vw, 40px);
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  min-width: 0;
+
+  color: var(--pdt-ink);
+
+  font-family: var(--pdt-sans);
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-weight: 700;
+
+  line-height: 1;
+  white-space: nowrap;
+
+  font-variant-numeric: tabular-nums;
+
+  pointer-events: none;
+
+  animation: none;
+}
+
+.pdt-combo-mark {
+  position: relative;
+
+  display: inline-grid;
+  place-items: center;
+
+  width: calc(var(--combo-h) * 1.62);
+  height: var(--combo-h);
+
+  flex-shrink: 0;
+}
+
+.pdt-combo-badge {
+  grid-area: 1 / 1;
+
+  width: 100%;
+  height: 100%;
+}
+
+.pdt-combo-number {
+  grid-area: 1 / 1;
+
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding-left: 2px;
+
+  color: var(--pdt-paper);
+
+  font-family: var(--pdt-serif);
+  font-size: calc(var(--combo-h) * .61);
+  font-weight: 900;
+
+  letter-spacing: -.045em;
+
+  line-height: 1;
+
+  font-variant-numeric: tabular-nums;
+
+  transform-origin: 50% 72%;
+
+  animation:
+    pdt-combo-number-pop
+    210ms
+    var(--pdt-ease)
+    both;
+}
+
+.pdt-combo-number.is-wide {
+  font-size: calc(var(--combo-h) * .48);
+}
+
+.pdt-combo-number.is-long {
+  font-size: calc(var(--combo-h) * .31);
+}
+
+.pdt-combo-label {
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.hud-combo.is-empty .pdt-combo-number {
+  animation: none;
+}
+
+@keyframes pdt-combo-number-pop {
+  0% {
+    transform: scale(.9) translateY(1px);
+  }
+
+  32% {
+    transform: scale(1.2) translateY(-1px);
+  }
+
+  65% {
+    transform: scale(.97);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ==================================================
+   06. Combo shield
+   ================================================== */
+
+.pdt-combo-shield {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--pdt-blue);
+
+  line-height: 1;
+
+  flex-shrink: 0;
+}
+
+.pdt-combo-shield .pdt-shield {
+  display: block;
+
+  width: clamp(17px, 2.3vw, 23px);
+  height: auto;
+}
+
+.hud-combo.has-shield .pdt-combo-shield {
+  animation:
+    pdt-shield-in
+    260ms
+    var(--pdt-pop)
+    both;
+}
+
+.pdt-shield-off {
+  color: var(--pdt-mute);
+  opacity: .6;
+}
+
+@keyframes pdt-shield-in {
+  from {
+    opacity: 0;
+    transform: scale(.65) translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ==================================================
+   07. Fever HUD
+   ================================================== */
+
+.pdt-fever {
+  display: none;
+}
+
+.hud.fever {
+  --fever-left: 1;
+
+  background-image:
+    linear-gradient(
+      var(--pdt-red),
+      var(--pdt-red)
+    );
+
+  background-repeat: no-repeat;
+
+  background-position: left bottom;
+
+  background-size:
+    calc(var(--fever-left) * 100%)
+    3px;
+}
+
+.hud.fever .pdt-fever {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 2px;
+
+  padding: 3px 7px 3px 4px;
+
+  border: 1.5px solid var(--pdt-red);
+  border-radius: 999px;
+
+  color: var(--pdt-red);
+
+  font-family: var(--pdt-sans);
+  font-size: clamp(10px, 1.1vw, 13px);
+  font-weight: 800;
+  font-style: italic;
+
+  letter-spacing: .025em;
+  line-height: 1;
+
+  transform-origin: center;
+
+  animation:
+    pdt-fever-beat
+    500ms
+    ease-out
+    infinite;
+}
+
+.hud.fever .pdt-fever-icon {
+  display: block;
+
+  width: 24px;
+  height: 18px;
+}
+
+.hud.fever .pdt-combo-label {
+  color: var(--pdt-red);
+
+  transform-origin: 50% 60%;
+
+  animation:
+    pdt-fever-label-beat
+    500ms
+    ease-out
+    infinite;
+}
+
+/* 기존 피버 배경의 노란색은 사용하지 않음 */
+.hud.fever .pdt-combo-badge {
+  --ink: #C8352B;
+  --red: #F4F1EA;
+}
+
+@keyframes pdt-fever-beat {
+  0% {
+    transform: scale(1.055);
+  }
+
+  36% {
+    transform: scale(.985);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pdt-fever-label-beat {
+  0% {
+    transform: scale(1.075);
+  }
+
+  45% {
+    transform: scale(1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 게임 일시정지 중 애니메이션도 정지 */
+.hud.paused .pdt-fever,
+.hud.paused .pdt-combo-label,
+.hud[data-paused="true"] .pdt-fever,
+.hud[data-paused="true"] .pdt-combo-label {
+  animation-play-state: paused;
+}
+
+/* ==================================================
+   08. Star goal HUD
+   ================================================== */
+
+.hud-star-goal,
+.hud-star,
+.star-goal {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: var(--pdt-ink);
+
+  font-family: var(--pdt-sans);
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 600;
+
+  white-space: nowrap;
+  line-height: 1.2;
+
+  pointer-events: none;
+}
+
+.hud .card-stars {
+  gap: 1px;
+}
+
+.hud .card-stars .pdt-star-small {
+  width: clamp(15px, 1.9vw, 20px);
+  height: auto;
+}
+
+.pdt-goal-text {
+  display: inline-block;
+
+  color: var(--pdt-ink-soft);
+
+  font-family: var(--pdt-sans);
+  font-size: inherit;
+
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.is-complete .pdt-goal-text {
+  color: var(--pdt-ink);
+
+  animation:
+    pdt-goal-in
+    260ms
+    var(--pdt-ease)
+    both;
+}
+
+@keyframes pdt-goal-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==================================================
+   09. Personal record ghost
+   ================================================== */
+
+.hud-ghost {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 5px;
+
+  color: var(--pdt-mute);
+
+  font-family: var(--pdt-sans);
+  font-size: clamp(11px, 1.35vw, 14px);
+  font-weight: 500;
+
+  line-height: 1.15;
+  white-space: nowrap;
+
+  font-variant-numeric: tabular-nums;
+
+  pointer-events: none;
+}
+
+.hud-ghost .pdt-ghost-icon {
+  display: block;
+
+  width: clamp(23px, 3vw, 30px);
+  height: auto;
+
+  flex-shrink: 0;
+}
+
+.hud-ghost .pdt-ghost-label {
+  color: inherit;
+
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.hud-ghost .pdt-ghost-value {
+  display: inline-block;
+
+  color: var(--pdt-ink);
+
+  font-family: var(--pdt-serif);
+  font-size: 1.28em;
+  font-weight: 800;
+
+  line-height: 1;
+}
+
+.hud-ghost.ahead .pdt-ghost-value {
+  color: var(--pdt-blue);
+}
+
+.hud-ghost.behind .pdt-ghost-value {
+  color: var(--pdt-ink-soft);
+}
+
+.hud-ghost.equal .pdt-ghost-value {
+  color: var(--pdt-ink-soft);
+
+  font-family: var(--pdt-sans);
+  font-size: .95em;
+  font-weight: 700;
+}
+
+/* ==================================================
+   10. Daily missions
+   ================================================== */
+
+.daily-strip {
+  --mission-h: 32px;
+}
+
+.daily-strip .ds-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  min-height: var(--mission-h);
+
+  padding: 5px 11px;
+
+  border: 1.5px solid var(--pdt-ink);
+  border-radius: 999px;
+
+  background-color: transparent;
+
+  color: var(--pdt-ink);
+
+  font-family: var(--pdt-sans);
+  font-size: clamp(11px, 1.25vw, 13px);
+  font-weight: 600;
+
+  line-height: 1.2;
+  white-space: nowrap;
+
+  box-sizing: border-box;
+
+  box-shadow: none;
+
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.daily-strip .ds-item .pdt-check {
+  display: block;
+
+  width: 17px;
+  height: 17px;
+
+  flex-shrink: 0;
+
+  color: var(--pdt-mute);
+
+  transition:
+    color 180ms ease,
+    transform 220ms var(--pdt-pop);
+}
+
+.daily-strip .ds-item .pdt-check-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+
+  opacity: 0;
+
+  transition:
+    stroke-dashoffset 220ms ease-out,
+    opacity 120ms ease;
+}
+
+.daily-strip .ds-item .pdt-check-ring {
+  opacity: .75;
+}
+
+.daily-strip .ds-item.done {
+  border-color: var(--pdt-ink);
+  background-color: var(--pdt-ink);
+
+  color: var(--pdt-paper);
+}
+
+.daily-strip .ds-item.done .pdt-check {
+  color: var(--pdt-paper);
+
+  animation:
+    pdt-mission-check
+    320ms
+    var(--pdt-ease)
+    both;
+}
+
+.daily-strip .ds-item.done .pdt-check-ring {
+  opacity: 1;
+}
+
+.daily-strip .ds-item.done .pdt-check-line {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+.daily-strip .ds-item.done .progress,
+.daily-strip .ds-item.done .ds-count {
+  color: inherit;
+  opacity: .88;
+}
+
+@keyframes pdt-mission-check {
+  0% {
+    transform: scale(.72);
+  }
+
+  42% {
+    transform: scale(1.16);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 주간 훈련 표시 */
+
+.daily-strip .pdt-calendar {
+  width: 17px;
+  height: 17px;
+
+  margin-right: 3px;
+
+  color: var(--pdt-ink-soft);
+}
+
+/* ==================================================
+   11. Mobile
+   ================================================== */
+
+@media (max-width: 680px) {
+
+  .star-result {
+    --result-star-size: 40px;
+  }
+
+  .star-result .stars {
+    gap: 5px;
+  }
+
+  .card-stars {
+    gap: 1px;
+  }
+
+  .card-stars .pdt-star-small {
+    width: 13px;
+    height: 13px;
+  }
+
+  .pdt-star-count b {
+    font-size: 13px;
+  }
+
+  .pdt-star-count > span {
+    font-size: 10px;
+  }
+
+  .hud-combo {
+    --combo-h: 29px;
+
+    gap: 4px;
+
+    font-size: 12px;
+  }
+
+  .hud.fever .pdt-fever {
+    gap: 1px;
+
+    padding: 3px 5px 3px 2px;
+
+    font-size: 10px;
+  }
+
+  .hud.fever .pdt-fever-icon {
+    width: 19px;
+    height: 15px;
+  }
+
+  .pdt-combo-shield .pdt-shield {
+    width: 18px;
+  }
+
+  .hud-ghost {
+    gap: 3px;
+
+    font-size: 11px;
+  }
+
+  .hud-ghost .pdt-ghost-icon {
+    width: 23px;
+  }
+
+  .daily-strip {
+    --mission-h: 29px;
+  }
+
+  .daily-strip .ds-item {
+    gap: 4px;
+
+    padding: 4px 8px;
+
+    font-size: 11px;
+  }
+
+  .daily-strip .ds-item .pdt-check {
+    width: 15px;
+    height: 15px;
+  }
+
+  .course-stamp .stamp {
+    width: 88px;
+  }
+}
+
+/* 좁은 화면에서는 피버를 번개 아이콘으로 축약 */
+
+@media (max-width: 420px) {
+
+  .hud.fever .pdt-fever > span {
+    display: none;
+  }
+
+  .hud.fever .pdt-fever {
+    padding: 3px;
+
+    border: 0;
+  }
+
+  .hud.fever .pdt-fever-icon {
+    width: 24px;
+    height: 18px;
+  }
+
+  .hud-ghost .pdt-ghost-label {
+    font-size: 10px;
+  }
+
+  .hud-combo {
+    --combo-h: 27px;
+  }
+}
+
+/* 가로형 스마트폰 */
+
+@media (max-height: 480px) and (orientation: landscape) {
+
+  .hud-combo {
+    --combo-h: 27px;
+
+    gap: 4px;
+
+    font-size: 11px;
+  }
+
+  .star-result {
+    --result-star-size: 36px;
+  }
+
+  .course-stamp .stamp {
+    width: 80px;
+  }
+
+  .daily-strip {
+    --mission-h: 27px;
+  }
+
+  .daily-strip .ds-item {
+    padding: 3px 8px;
+  }
+}
+
+/* ==================================================
+   12. Reduced motion
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .star-result .stars i,
+  .star-result .stars i .pdt-star,
+  .star-result .stars i.on .pdt-star,
+  .star-result .stars i.on .pdt-star-burst,
+  .course-stamp .stamp .pdt-stamp-art,
+  .pdt-combo-number,
+  .hud-combo.has-shield .pdt-combo-shield,
+  .hud.fever .pdt-fever,
+  .hud.fever .pdt-combo-label,
+  .daily-strip .ds-item,
+  .daily-strip .ds-item .pdt-check,
+  .daily-strip .ds-item.done .pdt-check,
+  .daily-strip .ds-item .pdt-check-line,
+  .is-complete .pdt-goal-text {
+    animation: none !important;
+    transition: none !important;
+
+    transform: none;
+  }
+
+  .star-result .stars i.on .pdt-star-on {
+    opacity: 1;
+  }
+
+  .star-result .stars i.on .pdt-star-off {
+    opacity: 0;
+  }
+
+  .star-result .stars i .pdt-star-burst {
+    display: none;
+  }
+
+  .course-stamp .stamp .pdt-stamp-art {
+    opacity: 1;
+  }
+
+  .daily-strip .ds-item.done .pdt-check-line {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.gold-rush b { color: var(--gold-ink); }
+.gold-rush small { color: var(--gold-ink) !important; }
+
+/* ---------- 그림 자산 2부 (art2.js): ChatGPT 디자인 회의 2026-12-14 ---------- */
+/* ==================================================
+   Puck Dribble Trainer
+   Visual assets 02
+   Load after art.css
+   ================================================== */
+
+:root {
+  --gold: #E6B84D;
+  --gold-shade: #B88727;
+  --gold-ink: #805D19;
+  --gold-light: #FFE5A0;
+
+  --pdt2-paper: var(--paper, #F4F1EA);
+  --pdt2-paper2: var(--paper-2, #EAE5D9);
+  --pdt2-ink: var(--ink, #161616);
+  --pdt2-soft: var(--ink-soft, #4A4741);
+  --pdt2-mute: var(--mute, #6E6A61);
+  --pdt2-red: var(--red, #C8352B);
+  --pdt2-blue: var(--blue, #2563EB);
+
+  --pdt2-serif:
+    "Fraunces",
+    "Noto Serif KR",
+    serif;
+
+  --pdt2-sans:
+    "Poppins",
+    "Noto Sans KR",
+    sans-serif;
+
+  --pdt2-hand:
+    "Caveat",
+    "Nanum Pen Script",
+    cursive;
+
+  --pdt2-ease:
+    cubic-bezier(.2, .75, .25, 1);
+
+  --pdt2-pop:
+    cubic-bezier(.18, 1.35, .32, 1);
+}
+
+/* ==================================================
+   01. Shared assets
+   ================================================== */
+
+.pdt-art2 {
+  display: block;
+
+  flex: 0 0 auto;
+
+  max-width: 100%;
+
+  vertical-align: middle;
+
+  overflow: visible;
+
+  pointer-events: none;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  shape-rendering: geometricPrecision;
+}
+
+.pc-patch[hidden],
+.pc-ovr[hidden],
+.train-gain[hidden],
+.pc-puck[hidden] {
+  display: none !important;
+}
+
+/* ==================================================
+   02. Player card
+   ================================================== */
+
+.player-card {
+  --pc-frame: var(--pdt2-ink);
+  --pc-frame-inner: var(--pdt2-ink);
+  --pc-accent: var(--pdt2-red);
+  --pc-frame-width: 1.5px;
+  --pc-rule: rgba(22, 22, 22, .22);
+
+  --pc-tape: var(--pdt2-ink);
+
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  width: 100%;
+  max-width: 360px;
+
+  aspect-ratio: 5 / 7;
+
+  margin-inline: auto;
+
+  padding:
+    clamp(15px, 3.8vw, 22px)
+    clamp(15px, 3.8vw, 22px)
+    30px;
+
+  box-sizing: border-box;
+
+  border:
+    var(--pc-frame-width)
+    solid
+    var(--pc-frame);
+
+  border-radius: 18px;
+
+  background-color: var(--pdt2-paper);
+
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-sans);
+
+  isolation: isolate;
+
+  overflow: hidden;
+
+  container-type: inline-size;
+}
+
+.player-card > * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.player-card::before {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+
+  inset: 6px;
+
+  border: 1px solid var(--pc-frame-inner);
+  border-radius: 12px;
+
+  opacity: .55;
+
+  pointer-events: none;
+}
+
+.player-card::after {
+  content: "";
+
+  position: absolute;
+
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  height: 14px;
+
+  border-top: 1.5px solid var(--pc-frame);
+
+  background: var(--pc-tape);
+
+  pointer-events: none;
+}
+
+/* ==================================================
+   03. Card frames
+   ================================================== */
+
+/* Paper */
+
+.player-card.frame-paper,
+.pdt-lk-preview.frame-paper {
+  --pc-frame: var(--pdt2-ink);
+  --pc-frame-inner: var(--pdt2-ink);
+  --pc-frame-width: 1.5px;
+  --pc-accent: var(--pdt2-red);
+}
+
+.player-card.frame-paper::before {
+  opacity: .23;
+}
+
+/* Ink */
+
+.player-card.frame-ink,
+.pdt-lk-preview.frame-ink {
+  --pc-frame: var(--pdt2-ink);
+  --pc-frame-inner: var(--pdt2-ink);
+  --pc-frame-width: 5px;
+  --pc-accent: var(--pdt2-ink);
+}
+
+.player-card.frame-ink::before {
+  inset: 4px;
+
+  border-width: 1.5px;
+
+  opacity: .85;
+}
+
+.player-card.frame-ink .pc-nick {
+  letter-spacing: -.045em;
+}
+
+/* Red */
+
+.player-card.frame-red,
+.pdt-lk-preview.frame-red {
+  --pc-frame: var(--pdt2-red);
+  --pc-frame-inner: var(--pdt2-red);
+  --pc-frame-width: 4px;
+  --pc-accent: var(--pdt2-red);
+}
+
+.player-card.frame-red::before {
+  inset: 5px;
+
+  border-width: 1.5px;
+
+  opacity: .7;
+}
+
+.player-card.frame-red .pc-nick {
+  color: var(--pdt2-red);
+}
+
+/* Gold */
+
+.player-card.frame-gold,
+.pdt-lk-preview.frame-gold {
+  --pc-frame: var(--gold-ink);
+  --pc-frame-inner: var(--gold-ink);
+  --pc-frame-width: 2px;
+  --pc-accent: var(--gold-ink);
+}
+
+.player-card.frame-gold {
+  box-shadow:
+    inset 0 0 0 4px var(--gold),
+    inset 0 0 0 5px var(--gold-ink);
+
+  background-image:
+    linear-gradient(
+      135deg,
+      var(--gold-light) 0 12px,
+      transparent 12px
+    ),
+    linear-gradient(
+      225deg,
+      var(--gold-light) 0 12px,
+      transparent 12px
+    );
+
+  background-repeat: no-repeat;
+}
+
+.player-card.frame-gold::before {
+  inset: 9px;
+
+  border: 1px solid var(--gold-ink);
+
+  border-radius: 9px;
+
+  opacity: .57;
+}
+
+.player-card.frame-gold .pc-level {
+  color: var(--gold-ink);
+}
+
+/* ==================================================
+   04. Stick tape patterns
+   ================================================== */
+
+/* Plain */
+
+.player-card.tape-plain,
+.pdt-lk-preview.tape-plain {
+  --pc-tape:
+    var(--pdt2-ink);
+}
+
+/* Stripe */
+
+.player-card.tape-stripe,
+.pdt-lk-preview.tape-stripe {
+  --pc-tape:
+    repeating-linear-gradient(
+      115deg,
+      var(--pdt2-ink) 0 9px,
+      var(--pdt2-paper) 9px 15px
+    );
+}
+
+/* Check */
+
+.player-card.tape-check,
+.pdt-lk-preview.tape-check {
+  --pc-tape:
+    conic-gradient(
+      var(--pdt2-ink) 0 25%,
+      var(--pdt2-paper) 25% 50%,
+      var(--pdt2-ink) 50% 75%,
+      var(--pdt2-paper) 75% 100%
+    )
+    0 0 / 14px 14px;
+}
+
+/* Gold */
+
+.player-card.tape-gold,
+.pdt-lk-preview.tape-gold {
+  --pc-tape:
+    repeating-linear-gradient(
+      115deg,
+      var(--pdt2-ink) 0 13px,
+      var(--gold) 13px 18px,
+      var(--gold-shade) 18px 20px,
+      var(--pdt2-ink) 20px 25px
+    );
+}
+
+/* ==================================================
+   05. Player card header
+   ================================================== */
+
+.player-card .pc-top {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  min-height: 44px;
+
+  padding-bottom: 7px;
+
+  border-bottom: 1px solid var(--pc-rule);
+}
+
+.player-card .pc-level {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  min-width: 0;
+
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-sans);
+  font-size: 11px;
+  font-weight: 700;
+
+  line-height: 1.1;
+
+  text-transform: uppercase;
+
+  letter-spacing: .025em;
+}
+
+.pdt-level-slot {
+  position: relative;
+
+  display: inline-grid;
+  place-items: center;
+
+  width: 46px;
+  height: 46px;
+
+  flex-shrink: 0;
+
+  overflow: visible;
+}
+
+.pdt-level-slot .pdt-level-art {
+  width: 100%;
+  height: 100%;
+
+  transform-origin: 50% 60%;
+}
+
+.player-card .pc-ovr {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+
+  gap: 4px;
+
+  margin-left: auto;
+
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-serif);
+  font-size: clamp(27px, 4vw, 36px);
+  font-weight: 900;
+
+  line-height: 1;
+
+  letter-spacing: -.045em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card .pc-ovr:empty {
+  display: none;
+}
+
+.player-card .pc-ovr small,
+.player-card .pc-ovr .label {
+  color: var(--pdt2-mute);
+
+  font-family: var(--pdt2-sans);
+  font-size: 9px;
+  font-weight: 600;
+
+  letter-spacing: .06em;
+
+  text-transform: uppercase;
+}
+
+.player-card .pc-nick {
+  margin: 0;
+
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-serif);
+  font-size: 27px;
+  font-size: clamp(21px, 8.5cqi, 31px);
+  font-weight: 900;
+
+  line-height: 1.12;
+
+  letter-spacing: -.04em;
+
+  text-align: center;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* ==================================================
+   06. Red puck
+   ================================================== */
+
+.player-card .pc-puck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 62px;
+  max-width: 23%;
+
+  flex-shrink: 1;
+
+  line-height: 1;
+
+  pointer-events: none;
+}
+
+.pc-puck .pdt-player-puck {
+  width: 100%;
+  height: auto;
+}
+
+.pdt-player-puck .pdt-rim-dash,
+.pdt-player-puck .pdt-rim-gold {
+  display: none;
+}
+
+.player-card.rim-dash
+.pdt-player-puck .pdt-rim-dash,
+
+.pdt-lk-preview.rim-dash
+.pdt-player-puck .pdt-rim-dash {
+  display: inline;
+}
+
+.player-card.rim-gold
+.pdt-player-puck .pdt-rim-gold,
+
+.pdt-lk-preview.rim-gold
+.pdt-player-puck .pdt-rim-gold {
+  display: inline;
+}
+
+/* ==================================================
+   07. Ability chart area
+   ================================================== */
+
+.player-card .pc-hex {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 100%;
+
+  min-height: 0;
+
+  margin-inline: auto;
+}
+
+.player-card .pc-hex > svg {
+  display: block;
+
+  max-width: 100%;
+  max-height: 164px;
+  max-height: 52cqi;
+
+  height: auto;
+
+  margin-inline: auto;
+
+  overflow: visible;
+}
+
+.player-card .pc-note {
+  margin: 0;
+
+  color: var(--pdt2-mute);
+
+  font-family: var(--pdt2-sans);
+  font-size: 10.5px;
+
+  line-height: 1.45;
+
+  text-align: center;
+
+  word-break: keep-all;
+}
+
+/* ==================================================
+   08. Player patch
+   ================================================== */
+
+.player-card .pc-patch {
+  position: absolute;
+
+  z-index: 2;
+
+  top: 31%;
+  right: 6%;
+
+  display: grid;
+  place-items: center;
+
+  width: 46px;
+  width: clamp(35px, 14cqi, 50px);
+
+  aspect-ratio: 1;
+
+  pointer-events: none;
+
+  transform: rotate(7deg);
+
+  transform-origin: center;
+}
+
+.pc-patch .pdt-patch-art {
+  width: 100%;
+  height: auto;
+}
+
+.player-card .pc-patch.patch-first {
+  transform: rotate(-8deg);
+}
+
+.player-card .pc-patch.patch-star {
+  transform: rotate(7deg);
+}
+
+.player-card .pc-patch.patch-map {
+  transform: rotate(-5deg);
+}
+
+.player-card .pc-patch.patch-all {
+  transform: rotate(5deg);
+}
+
+/* ==================================================
+   09. Experience progress
+   ================================================== */
+
+.player-card .pc-xp {
+  position: relative;
+
+  color: var(--pdt2-soft);
+
+  font-family: var(--pdt2-sans);
+  font-size: 11px;
+  font-weight: 500;
+
+  line-height: 1.4;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card .pc-xp b,
+.player-card .pc-xp strong {
+  color: var(--pdt2-ink);
+
+  font-weight: 700;
+}
+
+.player-card .pc-xp small {
+  color: var(--pdt2-mute);
+
+  font-size: 10px;
+
+  line-height: 1.4;
+}
+
+.player-card .pc-xp :is(
+  .bar,
+  .track,
+  .xp-track,
+  .pc-xp-bar
+) {
+  position: relative;
+
+  height: 7px;
+
+  margin-block: 5px;
+
+  border-radius: 999px;
+
+  background: var(--pdt2-paper2);
+
+  overflow: hidden;
+}
+
+.player-card .pc-xp i {
+  display: block;
+
+  width: var(--p, 0%);
+  max-width: 100%;
+
+  height: 7px;
+
+  border-radius: 999px;
+
+  background-color: var(--pc-accent);
+
+  transform-origin: left center;
+
+  transition:
+    width 680ms var(--pdt2-ease);
+}
+
+.player-card .pc-xp i.pdt-xp-enter {
+  animation:
+    pdt2-xp-fill
+    720ms
+    var(--pdt2-ease)
+    both;
+}
+
+.player-card .pc-xp i.pdt-no-transition {
+  animation: none;
+  transition: none;
+}
+
+@keyframes pdt2-xp-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ==================================================
+   10. Player statistics
+   ================================================== */
+
+.player-card .pc-stats {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 0;
+
+  padding-block: 8px;
+
+  border-top: 1px solid var(--pc-rule);
+  border-bottom: 1px solid var(--pc-rule);
+}
+
+.player-card .pc-stats > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 3px;
+
+  min-width: 0;
+
+  padding-inline: 3px;
+
+  text-align: center;
+}
+
+.player-card .pc-stats > * + * {
+  border-left: 1px solid var(--pc-rule);
+}
+
+.player-card .pc-stats b,
+.player-card .pc-stats strong {
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-serif);
+  font-size: 21px;
+  font-size: clamp(17px, 6.5cqi, 23px);
+  font-weight: 850;
+
+  line-height: 1.05;
+
+  letter-spacing: -.035em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card .pc-stats small,
+.player-card .pc-stats .label {
+  color: var(--pdt2-mute);
+
+  font-size: 10px;
+  font-size: clamp(8.5px, 3.1cqi, 11px);
+
+  line-height: 1.2;
+
+  word-break: keep-all;
+}
+
+.player-card .pc-stats .pdt-star-small {
+  display: inline-block;
+
+  width: 15px;
+  height: 15px;
+
+  vertical-align: -.02em;
+}
+
+/* ==================================================
+   11. Training points
+   ================================================== */
+
+.player-card .pc-train {
+  display: grid;
+
+  grid-template-columns:
+    repeat(6, minmax(0, 1fr));
+
+  gap: 3px;
+
+  padding-top: 2px;
+}
+
+.player-card .pc-train > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 3px;
+
+  min-width: 0;
+
+  padding: 5px 1px;
+
+  border-radius: 6px;
+
+  background: var(--pdt2-paper2);
+
+  text-align: center;
+}
+
+.player-card .pc-train b,
+.player-card .pc-train strong {
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-serif);
+  font-size: 15px;
+  font-weight: 800;
+
+  line-height: 1;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card .pc-train small,
+.player-card .pc-train .label {
+  color: var(--pdt2-soft);
+
+  font-family: var(--pdt2-sans);
+  font-size: 9px;
+  font-size: clamp(8px, 2.8cqi, 10px);
+
+  line-height: 1.12;
+
+  white-space: nowrap;
+
+  letter-spacing: -.04em;
+}
+
+/* ==================================================
+   12. Badge collection
+   ================================================== */
+
+.pc-badges {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 10px;
+}
+
+.pc-badges > .pc-badge {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+
+  gap: 5px;
+
+  min-width: 0;
+
+  padding: 12px 5px 10px;
+
+  border: 1px solid rgba(22, 22, 22, .19);
+  border-radius: 14px;
+
+  background: transparent;
+
+  color: var(--pdt2-mute);
+
+  box-sizing: border-box;
+
+  text-align: center;
+}
+
+.pc-badge > i {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  width: 40px;
+  height: 40px;
+
+  margin: 0 0 2px;
+
+  font-style: normal;
+
+  transform-origin: 50% 54%;
+}
+
+.pc-badge > i .pdt-badge-art {
+  display: block;
+
+  width: 40px;
+  height: 40px;
+
+  transform-origin: 50% 54%;
+}
+
+.pc-badge > b {
+  display: block;
+
+  max-width: 100%;
+
+  color: inherit;
+
+  font-family: var(--pdt2-sans);
+  font-size: 12px;
+  font-weight: 700;
+
+  line-height: 1.3;
+
+  word-break: keep-all;
+}
+
+.pc-badge > small {
+  display: block;
+
+  max-width: 100%;
+
+  color: var(--pdt2-mute);
+
+  font-size: 10.5px;
+  font-weight: 400;
+
+  line-height: 1.35;
+
+  word-break: keep-all;
+}
+
+/* Locked badges */
+
+.pc-badge:not(.got) > i {
+  filter: grayscale(1);
+
+  opacity: .36;
+}
+
+.pc-badge:not(.got) {
+  border-style: dashed;
+}
+
+.pc-badge:not(.got) > b {
+  color: var(--pdt2-mute);
+}
+
+/* Earned badges */
+
+.pc-badges > .pc-badge.got {
+  border-color: rgba(22, 22, 22, .58);
+
+  color: var(--pdt2-ink);
+
+  background-color: var(--pdt2-paper);
+}
+
+.pc-badge.got > i {
+  filter: none;
+  opacity: 1;
+}
+
+.pc-badge.got > b {
+  color: var(--pdt2-ink);
+}
+
+/* ==================================================
+   13. Badge award animation
+   ================================================== */
+
+.pc-badge.pdt-earned > i .pdt-badge-art {
+  animation:
+    pdt2-badge-attach
+    440ms
+    var(--pdt2-ease)
+    both;
+}
+
+.pc-badge.pdt-earned > i::after {
+  content: "";
+
+  position: absolute;
+
+  inset: -3px;
+
+  border: 1.5px solid var(--gold-shade);
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  opacity: 0;
+
+  animation:
+    pdt2-badge-ring
+    380ms
+    ease-out
+    40ms
+    both;
+}
+
+@keyframes pdt2-badge-attach {
+  0% {
+    opacity: .8;
+    transform: scale(1.32) rotate(-10deg);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(.88) rotate(3deg);
+  }
+
+  39% {
+    transform: scale(1.09) rotate(-2deg);
+  }
+
+  68% {
+    transform: scale(.985) rotate(.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes pdt2-badge-ring {
+  0% {
+    opacity: .85;
+    transform: scale(.75);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
+/* ==================================================
+   14. Level-up animation
+   ================================================== */
+
+.pdt-level-rays > path {
+  opacity: 0;
+
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pc-level.pdt-level-up .pdt-level-art {
+  animation:
+    pdt2-level-rise
+    760ms
+    var(--pdt2-ease)
+    both;
+}
+
+/* levelUp() 다섯 음의 간격은 84ms */
+
+.pc-level.pdt-level-up .pdt-level-rays > path {
+  animation:
+    pdt2-level-ray
+    360ms
+    ease-out
+    calc(var(--note) * 84ms)
+    both;
+}
+
+@keyframes pdt2-level-rise {
+  0% {
+    transform: scale(.82) translateY(3px);
+  }
+
+  12% {
+    transform: scale(.94) translateY(0);
+  }
+
+  23% {
+    transform: scale(1.005);
+  }
+
+  34% {
+    transform: scale(1.065);
+  }
+
+  45% {
+    transform: scale(1.22) translateY(-2px);
+  }
+
+  68% {
+    transform: scale(.97);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pdt2-level-ray {
+  0% {
+    opacity: 0;
+    transform: scale(.5);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+
+  56% {
+    opacity: .95;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(.82);
+  }
+}
+
+/* ==================================================
+   15. Locker
+   ================================================== */
+
+.pc-lk-row {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(72px, 1fr));
+
+  gap: 8px;
+}
+
+.pc-lk-row > button.pc-lk {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 5px;
+
+  min-width: 0;
+  min-height: 82px;
+
+  padding: 10px 6px;
+
+  border: 1.5px solid rgba(22, 22, 22, .38);
+  border-radius: 13px;
+
+  background: transparent;
+
+  color: var(--pdt2-ink);
+
+  font-family: var(--pdt2-sans);
+  font-size: 12px;
+  font-weight: 600;
+
+  line-height: 1.25;
+
+  text-align: center;
+
+  word-break: keep-all;
+
+  cursor: pointer;
+
+  box-sizing: border-box;
+
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pc-lk-row > button.pc-lk:focus-visible {
+  outline: 2px solid var(--pdt2-blue);
+  outline-offset: 3px;
+}
+
+.pc-lk-row > button.pc-lk.active {
+  border-color: var(--pdt2-ink);
+
+  background-color: var(--pdt2-paper2);
+
+  box-shadow:
+    inset 0 0 0 1px var(--pdt2-ink);
+}
+
+.pc-lk-row > button.pc-lk.active::after {
+  content: "";
+
+  position: absolute;
+
+  top: 7px;
+  right: 7px;
+
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+
+  background-color: var(--pdt2-red);
+}
+
+.pc-lk-row > button.pc-lk:not(:disabled):active {
+  transform: scale(.975);
+}
+
+.pc-lk-row > button.pc-lk:disabled {
+  border-style: dashed;
+
+  color: var(--pdt2-mute);
+
+  cursor: default;
+
+  opacity: 1;
+}
+
+.pc-lk-row > button.pc-lk:disabled .pdt-lk-preview {
+  filter: grayscale(1);
+
+  opacity: .37;
+}
+
+.pc-lk-row > button.pc-lk em {
+  display: block;
+
+  max-width: 100%;
+
+  color: var(--pdt2-mute);
+
+  font-family: var(--pdt2-sans);
+  font-size: 10px;
+  font-weight: 400;
+  font-style: normal;
+
+  line-height: 1.3;
+
+  word-break: keep-all;
+}
+
+@media (hover: hover) {
+
+  .pc-lk-row > button.pc-lk:not(:disabled):hover {
+    border-color: var(--pdt2-ink);
+
+    background-color: var(--pdt2-paper2);
+  }
+}
+
+/* ==================================================
+   16. Locker previews
+   ================================================== */
+
+.pdt-lk-preview {
+  display: grid;
+  place-items: center;
+
+  width: 54px;
+  height: 42px;
+
+  flex-shrink: 0;
+
+  pointer-events: none;
+}
+
+.pdt-lk-preview .pdt-player-puck {
+  width: 54px;
+  height: auto;
+}
+
+.pdt-lk-preview .pdt-patch-art {
+  width: 40px;
+  height: 40px;
+}
+
+/* Frame preview */
+
+.pdt-mini-card {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 29px;
+  height: 40px;
+
+  padding: 4px;
+
+  border:
+    1.5px
+    solid
+    var(--pc-frame, #161616);
+
+  border-radius: 5px;
+
+  background: var(--pdt2-paper);
+
+  box-sizing: border-box;
+}
+
+.frame-ink .pdt-mini-card {
+  border-width: 3px;
+}
+
+.frame-red .pdt-mini-card {
+  border-width: 2.5px;
+}
+
+.frame-gold .pdt-mini-card {
+  box-shadow:
+    inset 0 0 0 2px var(--gold);
+}
+
+.pdt-mini-head,
+.pdt-mini-rule {
+  display: block;
+
+  width: 100%;
+  height: 1.5px;
+
+  background-color: var(--pc-frame);
+}
+
+.pdt-mini-hex {
+  display: block;
+
+  width: 15px;
+  height: 16px;
+
+  background: var(--pdt2-paper2);
+
+  clip-path:
+    polygon(
+      50% 0,
+      100% 25%,
+      100% 75%,
+      50% 100%,
+      0 75%,
+      0 25%
+    );
+}
+
+/* Tape preview */
+
+.pdt-mini-tape {
+  display: block;
+
+  width: 48px;
+  height: 19px;
+
+  border: 1.5px solid var(--pdt2-ink);
+  border-radius: 3px;
+
+  background: var(--pc-tape);
+
+  transform: rotate(-9deg);
+
+  box-sizing: border-box;
+}
+
+/* ==================================================
+   17. Training gain
+   ================================================== */
+
+.train-gain {
+  position: relative;
+
+  display: inline-grid;
+
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+
+  align-items: center;
+
+  column-gap: 12px;
+  row-gap: 3px;
+
+  padding: 11px 17px;
+
+  border: 1.5px solid var(--pdt2-ink);
+  border-radius: 13px;
+
+  background: var(--pdt2-paper);
+
+  color: var(--pdt2-ink);
+
+  box-sizing: border-box;
+
+  overflow: visible;
+}
+
+.train-gain .tg-name {
+  grid-column: 1;
+  grid-row: 1;
+
+  font-family: var(--pdt2-sans);
+  font-size: 13px;
+  font-weight: 800;
+
+  letter-spacing: .075em;
+
+  line-height: 1;
+
+  text-transform: uppercase;
+}
+
+.train-gain .tg-plus {
+  grid-column: 2;
+  grid-row: 1 / 3;
+
+  position: relative;
+
+  display: inline-block;
+
+  min-width: 48px;
+
+  color: var(--pdt2-red);
+
+  font-family: var(--pdt2-serif);
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 900;
+
+  line-height: 1;
+
+  letter-spacing: -.065em;
+
+  font-variant-numeric: tabular-nums;
+
+  text-align: center;
+
+  transform: rotate(-5deg);
+
+  transform-origin: 50% 58%;
+}
+
+.train-gain small {
+  grid-column: 1;
+  grid-row: 2;
+
+  color: var(--pdt2-mute);
+
+  font-family: var(--pdt2-sans);
+  font-size: 11px;
+  font-weight: 500;
+
+  line-height: 1.3;
+
+  word-break: keep-all;
+}
+
+.train-gain.pdt-gain-in .tg-plus {
+  animation:
+    pdt2-gain-stamp
+    410ms
+    var(--pdt2-ease)
+    both;
+}
+
+.train-gain.pdt-gain-in .tg-plus::after {
+  content: "";
+
+  position: absolute;
+
+  right: 3%;
+  bottom: -2px;
+  left: 3%;
+
+  height: 2px;
+
+  border-radius: 999px;
+
+  background-color: var(--pdt2-red);
+
+  transform-origin: left center;
+
+  animation:
+    pdt2-gain-underline
+    220ms
+    ease-out
+    130ms
+    both;
+}
+
+@keyframes pdt2-gain-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.48) rotate(-13deg);
+  }
+
+  15% {
+    opacity: 1;
+    transform: scale(.87) rotate(-3deg);
+  }
+
+  43% {
+    transform: scale(1.07) rotate(-7deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-5deg);
+  }
+}
+
+@keyframes pdt2-gain-underline {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ==================================================
+   18. Rink background
+   ================================================== */
+
+.pdt-rink-grid {
+  --rink-opacity: .105;
+
+  isolation: isolate;
+}
+
+.pdt-rink-grid.pdt-rink-position {
+  position: relative;
+}
+
+.pdt-rink-layer {
+  position: absolute;
+
+  z-index: -1;
+
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+
+  opacity: var(--rink-opacity);
+
+  overflow: hidden;
+
+  pointer-events: none;
+
+  user-select: none;
+}
+
+.pdt-rink-layer .pdt-rink-art {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  max-width: none;
+
+  overflow: visible;
+}
+
+/* 필요할 때 코스 카드에만 추가하는 선택 클래스 */
+
+.pdt-rink-grid .pdt-course-tile {
+  background-color: rgba(244, 241, 234, .84);
+}
+
+.pdt-rink-grid .pdt-course-tile:is(
+  .selected,
+  .active,
+  .is-selected,
+  [aria-selected="true"]
+) {
+  background-color: var(--pdt2-ink);
+
+  color: var(--pdt2-paper);
+}
+
+/* ==================================================
+   19. Responsive layout
+   ================================================== */
+
+@media (max-width: 680px) {
+
+  .pc-badges {
+    gap: 7px;
+  }
+
+  .pc-badges > .pc-badge {
+    padding: 10px 4px 8px;
+
+    border-radius: 12px;
+  }
+
+  .pc-badge > b {
+    font-size: 11px;
+  }
+
+  .pc-badge > small {
+    font-size: 10px;
+  }
+
+  .pc-lk-row {
+    gap: 6px;
+  }
+
+  .pc-lk-row > button.pc-lk {
+    min-height: 78px;
+
+    padding: 9px 4px;
+
+    font-size: 11px;
+  }
+
+  .pc-lk-row > button.pc-lk em {
+    font-size: 9.5px;
+  }
+
+  .pdt-level-slot {
+    width: 42px;
+    height: 42px;
+  }
+
+  .player-card .pc-top {
+    min-height: 40px;
+  }
+
+  .pdt-rink-grid {
+    --rink-opacity: .085;
+  }
+}
+
+@media (max-width: 380px) {
+
+  .pc-badges {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .pc-lk-row {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .player-card {
+    gap: 6px;
+
+    padding:
+      15px
+      14px
+      26px;
+  }
+
+  .player-card .pc-puck {
+    max-width: 20%;
+  }
+
+  .pdt-level-slot {
+    width: 37px;
+    height: 37px;
+  }
+
+  .player-card .pc-ovr {
+    font-size: 27px;
+  }
+
+  .player-card .pc-top {
+    gap: 4px;
+  }
+
+  .player-card .pc-level {
+    gap: 4px;
+
+    font-size: 10px;
+  }
+
+  .player-card .pc-train {
+    gap: 2px;
+  }
+
+  .player-card .pc-note {
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+
+  .pc-badges {
+    gap: 6px;
+  }
+
+  .pc-badges > .pc-badge {
+    padding-block: 7px;
+  }
+
+  .pc-lk-row > button.pc-lk {
+    min-height: 68px;
+  }
+
+  .train-gain {
+    padding: 8px 13px;
+  }
+
+  .train-gain .tg-plus {
+    font-size: 34px;
+  }
+
+  .pdt-rink-grid {
+    --rink-opacity: .08;
+  }
+}
+
+/* ==================================================
+   20. Reduced motion
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .player-card .pc-xp i,
+
+  .player-card .pc-xp i.pdt-xp-enter,
+
+  .pc-badge.pdt-earned > i .pdt-badge-art,
+
+  .pc-badge.pdt-earned > i::after,
+
+  .pc-level.pdt-level-up .pdt-level-art,
+
+  .pc-level.pdt-level-up .pdt-level-rays > path,
+
+  .train-gain.pdt-gain-in .tg-plus,
+
+  .train-gain.pdt-gain-in .tg-plus::after,
+
+  .pc-lk-row > button.pc-lk,
+
+  .pc-lk-row > button.pc-lk:not(:disabled):active {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .pc-badge.pdt-earned > i::after {
+    display: none;
+  }
+
+  .pc-level.pdt-level-up .pdt-level-rays {
+    display: none;
+  }
+
+  .player-card .pc-xp i {
+    transform: none;
+  }
+
+  .train-gain.pdt-gain-in .tg-plus {
+    opacity: 1;
+    transform: rotate(-5deg);
+  }
+
+  .train-gain.pdt-gain-in .tg-plus::after {
+    transform: scaleX(1);
+  }
+
+  .pc-lk-row > button.pc-lk:not(:disabled):active {
+    transform: none;
+  }
+}
+.player-card .pc-train-label { display: block; margin: 6px 0 3px; font-size: 10px; color: var(--mute); text-align: center; }
+.player-card .pc-xp .pc-xp-bar { display: block; }
+
+/* ---------- 게임 고르기 코스 칸: 코스 6개를 육각형 꼭짓점 자리에, 가운데 내 능력치 (2026-12-14 운영자 요청) ---------- */
+.mode-head-btns { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.mode-list.course-grid { grid-template-areas: '. speed .' 'sense wait react' 'vision wait control' '. wide .'; grid-template-rows: repeat(4, 1fr); }
+.mode-wait.course-hex { overflow: visible; min-height: 0; }
+.mode-wait.course-hex .ab-hex { position: absolute; inset: 0 -12px; width: calc(100% + 24px); height: 100%; max-width: none; margin: 0; pointer-events: none; }
+.mode-wait.course-hex .ab-hex text { font-size: 19px; letter-spacing: 0; text-transform: none; }
+.mode-wait.course-hex .ab-hex .ab-v { font-size: 26px; }
+.mode-wait.course-hex .ab-hex .ab-n { display: none; } /* 이름은 꼭짓점 쪽 코스 카드에 있으니 숫자만 (옆 카드에 가리지 않게) */
+.mode-wait.course-hex i { background: var(--paper); }
+@media (max-width: 600px) {
+  .mode-list.course-grid { grid-template-areas: 'sense speed react' 'wait wait wait' 'vision wide control'; grid-template-rows: auto 230px auto; }
+  .mode-wait.course-hex .ab-hex { inset: 0; width: 100%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mode-wait.course-hex .ab-hex text { display: none; }
+}
+
+/* ---------- 게임 고르기를 한 화면에 (2026-12-14 운영자 요청): 창 높이에 맞춰 카드 칸이 줄어든다 ---------- */
+#panel-mode .modal-card { display: flex; flex-direction: column; }
+#panel-mode .modal-card > * { flex: none; }
+#panel-mode .modal-card > .pick-view { align-self: flex-start; }
+#panel-mode .modal-card > #mode-list { flex: 1 1 auto; min-height: 0; }
+.mode-list.course-grid { grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px 10px; }
+.mode-list.course-grid .mode-card em { display: none; }
+.mode-list.course-grid .mode-card, .mode-list.game-grid .mode-card { padding: 10px 12px; }
+.mode-list.course-grid .mode-card b, .mode-list.game-grid .mode-card b { font-size: 20px; margin-top: 2px; }
+.mode-list.course-grid .mode-card small { margin-top: 2px; font-size: 13px; line-height: 1.4; }
+/* 게임 따로 하기: 게임 16개, 4칸씩 */
+.mode-list.game-grid { position: relative; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.mode-list.game-grid .mode-card .no { font-family: var(--sans); font-size: 11px; font-weight: 800; color: var(--red); letter-spacing: 0.04em; }
+.mode-list.game-grid .mode-card em { display: none; }
+.mode-list.game-grid .mode-card small { margin-top: 1px; font-size: 12.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mode-list.game-grid .mode-card .best { font-size: 17px; margin-top: 2px; }
+.mode-list.game-grid .mode-card small .snt { display: inline; white-space: nowrap; text-wrap: nowrap; } /* 문장 덩어리도 한 줄로 이어서 말줄임 */
+/* 퍽으로 고를 때 처음 한 번 두는 가운데 원: 그때만 보인다 (카드 사이 틈 위) */
+.mode-wait.mode-center { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; min-height: 0; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--paper); opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.2s; }
+.mode-wait.mode-center.need { opacity: 1; box-shadow: 0 0 0 1px var(--red); }
+@media (max-width: 600px) {
+  .mode-list.game-grid .mode-card { padding: 7px 7px 8px; }
+  .mode-list.game-grid .mode-card b, .mode-list.course-grid .mode-card b { font-size: 14px; }
+  .mode-list.game-grid .mode-card .no { font-size: 10px; }
+  .mode-list.game-grid .mode-card .time { display: none; }
+  .mode-list.course-grid { grid-template-rows: minmax(0, 1fr) minmax(160px, 230px) minmax(0, 1fr); }
+  /* 휴대폰: 카드 칸이 넉넉하게 아래 줄을 촘촘히 (랭킹 안내는 숨김, 시간과 난이도는 한 줄) */
+  #panel-mode .rank-note { display: none; }
+  #panel-mode .mode-foot { margin-top: 8px; padding-top: 8px; }
+  #panel-mode .mode-opts { flex-wrap: nowrap; gap: 6px; }
+  #panel-mode .mode-opts .seg button { padding: 5px 9px; min-height: 36px; font-size: 13px; }
+  #panel-mode .daily-strip { gap: 4px 6px; font-size: 12px; margin-bottom: 8px; }
+  #panel-mode .daily-strip .ds-item { min-height: 28px; font-size: 11px; padding-top: 2px; padding-bottom: 2px; }
+  #panel-mode .pick-hint { margin-bottom: 8px; }
+  #panel-mode .modal-card header { margin-bottom: 8px; }
+  .mode-list.game-grid .mode-card b { font-size: 12px; letter-spacing: -0.02em; word-break: keep-all; }
+  .mode-list.game-grid .mode-card .best { display: none; } /* 휴대폰은 이름과 별만 */
+}
+/* 휴대폰에서 퍽 커서가 단추 위에 있을 때 (2초 머물면 눌림) */
+#panel-mode .seg button.hover, #btn-mode-community.hover { box-shadow: 0 0 0 3px var(--red); position: relative; z-index: 1; }
+
+/* ==========================================================
+   게임 고르기 기기별 맞춤 (2026-12-14, ChatGPT Astra 초안을 받아 통합). 휴대폰 세로와 가로, 아이패드, 노트북에서 한 화면에 다 보이고 카드 크기에 따라 설명, 기록을 단계별로 보인다.
+   ========================================================== */
+
+
+/* ==========================================================
+   01. Local design tokens
+   ========================================================== */
+
+#panel-mode {
+  --pf-paper: var(--paper, #F4F1EA);
+  --pf-paper2: var(--paper-2, #EAE5D9);
+  --pf-ink: var(--ink, #161616);
+  --pf-soft: var(--ink-soft, #4A4741);
+  --pf-mute: var(--mute, #6E6A61);
+  --pf-red: var(--red, #C8352B);
+  --pf-blue: var(--blue, #2563EB);
+
+  --pf-line: var(--line, 1.5px);
+  --pf-radius: var(--radius, 18px);
+
+  --pf-display:
+    var(
+      --display,
+      "Fraunces", "Noto Serif KR", serif
+    );
+
+  --pf-sans:
+    var(
+      --sans,
+      "Poppins", "Noto Sans KR", sans-serif
+    );
+
+  --pf-outer-x: clamp(10px, 1.8vw, 28px);
+  --pf-outer-y: clamp(8px, 1.5vh, 22px);
+
+  --pf-pad-x: clamp(14px, 1.8vw, 26px);
+  --pf-pad-y: clamp(10px, 1.5vh, 20px);
+
+  --pf-gap: clamp(8px, .9vw, 14px);
+  --pf-row-gap: 8px;
+
+  --pf-modal-w: 1240px;
+  --pf-modal-h: 980px;
+
+  --pf-touch: 44px;
+
+  --pf-card-radius: 16px;
+  --pf-card-pad-x: clamp(7px, .9vw, 15px);
+  --pf-card-pad-y: clamp(6px, .85vh, 12px);
+
+  --pf-h2-size: clamp(22px, 2.2vw, 32px);
+  --pf-control-size: clamp(13px, 1.15vw, 16px);
+
+  --pf-stars-size: 17px;
+
+  --pf-safe-top: env(safe-area-inset-top, 0px);
+  --pf-safe-right: env(safe-area-inset-right, 0px);
+  --pf-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --pf-safe-left: env(safe-area-inset-left, 0px);
+
+  --pf-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+
+/* ==========================================================
+   02. Modal viewport
+   ========================================================== */
+
+#panel-mode.panel.modal {
+  position: fixed;
+
+  inset: 0;
+
+  width: 100%;
+
+  height: 100vh;
+  height: 100dvh;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+
+  margin: 0;
+
+  padding-top:
+    max(var(--pf-outer-y), var(--pf-safe-top));
+
+  padding-right:
+    max(var(--pf-outer-x), var(--pf-safe-right));
+
+  padding-bottom:
+    max(var(--pf-outer-y), var(--pf-safe-bottom));
+
+  padding-left:
+    max(var(--pf-outer-x), var(--pf-safe-left));
+
+  align-items: center;
+  justify-content: center;
+  justify-items: center;
+
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+
+  box-sizing: border-box;
+
+  overflow: hidden;
+
+  overscroll-behavior: contain;
+}
+
+#panel-mode .modal-card,
+#panel-mode .modal-card *,
+#panel-mode .modal-card *::before,
+#panel-mode .modal-card *::after {
+  box-sizing: border-box;
+}
+
+#panel-mode .modal-card {
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(12, minmax(0, 1fr));
+
+  grid-template-rows:
+    auto
+    auto
+    auto
+    minmax(0, 1fr)
+    auto
+    auto
+    auto;
+
+  column-gap: 0;
+  row-gap: 0;
+
+  align-items: stretch;
+
+  width: min(100%, var(--pf-modal-w));
+  height: min(100%, var(--pf-modal-h));
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+
+  margin: auto;
+
+  padding:
+    var(--pf-pad-y)
+    var(--pf-pad-x);
+
+  flex: none;
+
+  border: var(--pf-line) solid var(--pf-ink);
+  border-radius: 24px;
+
+  background-color: var(--pf-paper);
+
+  color: var(--pf-ink);
+
+  overflow: hidden;
+
+  scrollbar-width: none;
+}
+
+#panel-mode .modal-card::-webkit-scrollbar {
+  display: none;
+}
+
+#panel-mode .modal-card > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+#panel-mode [hidden] {
+  display: none !important;
+}
+
+
+/* ==========================================================
+   03. Header
+
+   Desktop:
+   Title / View selector / Community and close
+   ========================================================== */
+
+#panel-mode .modal-card > .mode-head {
+  display: contents;
+
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+}
+
+#panel-mode .mode-head::before,
+#panel-mode .mode-head::after {
+  content: none;
+}
+
+#panel-mode .mode-head > h2 {
+  grid-column: 1 / 5;
+  grid-row: 1;
+
+  align-self: center;
+  justify-self: start;
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  color: var(--pf-ink);
+
+  font-family: var(--pf-display);
+  font-size: var(--pf-h2-size);
+  font-weight: 800;
+
+  letter-spacing: -.045em;
+
+  line-height: 1.15;
+
+  word-break: keep-all;
+}
+
+#panel-mode .mode-head-btns {
+  grid-column: 9 / -1;
+  grid-row: 1;
+
+  align-self: center;
+  justify-self: end;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 8px;
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+}
+
+#panel-mode .mode-head-btns > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: var(--pf-touch);
+  min-height: var(--pf-touch);
+
+  height: auto;
+
+  margin: 0;
+
+  padding: 6px 15px;
+
+  border: var(--pf-line) solid var(--pf-ink);
+  border-radius: 999px;
+
+  font-family: var(--pf-sans);
+  font-size: var(--pf-control-size);
+  font-weight: 600;
+
+  line-height: 1.15;
+
+  white-space: nowrap;
+
+  touch-action: manipulation;
+}
+
+#panel-mode .mode-head-btns .btn-close {
+  flex-shrink: 0;
+}
+
+
+/* ==========================================================
+   04. View selector
+   ========================================================== */
+
+#panel-mode #pick-view.pick-view {
+  grid-column: 5 / 9;
+  grid-row: 1;
+
+  align-self: center;
+  justify-self: center;
+
+  display: inline-flex;
+  align-items: stretch;
+  justify-content: center;
+
+  width: max-content;
+  max-width: 100%;
+
+  min-width: 0;
+  min-height: var(--pf-touch);
+
+  margin: 0;
+  padding: 0;
+
+  border-radius: 999px;
+
+  overflow: hidden;
+}
+
+#panel-mode #pick-view.pick-view > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 1 1 auto;
+
+  min-width: var(--pf-touch);
+  min-height: var(--pf-touch);
+
+  height: auto;
+
+  padding: 7px clamp(12px, 1.5vw, 24px);
+
+  font-family: var(--pf-sans);
+  font-size: var(--pf-control-size);
+  font-weight: 700;
+
+  line-height: 1.15;
+
+  letter-spacing: -.025em;
+
+  white-space: nowrap;
+
+  touch-action: manipulation;
+}
+
+
+/* ==========================================================
+   05. Hint
+   ========================================================== */
+
+#panel-mode .modal-card > .pick-hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin: 9px 0 0;
+
+  padding: 9px 0 0;
+
+  border-top:
+    var(--pf-line) solid var(--pf-ink);
+
+  font-family: var(--pf-sans);
+  font-size: clamp(13px, 1.2vw, 17px);
+
+  line-height: 1.3;
+
+  color: var(--pf-soft);
+}
+
+#panel-mode .pick-hint .pick-main {
+  flex: 0 1 auto;
+
+  color: var(--pf-ink);
+
+  font-size: inherit;
+  font-weight: 700;
+
+  letter-spacing: -.025em;
+
+  word-break: keep-all;
+}
+
+#panel-mode #mode-pick-hint {
+  min-width: 0;
+
+  color: var(--pf-mute);
+
+  font-size: clamp(11px, 1vw, 14px);
+
+  text-align: right;
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+#panel-mode #mode-pick-hint:empty {
+  display: none;
+}
+
+
+/* ==========================================================
+   06. Daily mission strip
+   ========================================================== */
+
+#panel-mode #daily-strip.daily-strip {
+  grid-column: 1 / -1;
+  grid-row: 3;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: flex-start;
+
+  flex-wrap: nowrap;
+
+  gap: clamp(5px, .7vw, 11px);
+
+  width: 100%;
+
+  min-width: 0;
+
+  margin: 7px 0 var(--pf-row-gap);
+
+  padding: 0;
+
+  font-family: var(--pf-sans);
+  font-size: clamp(11px, 1vw, 14px);
+
+  line-height: 1.2;
+}
+
+#panel-mode #daily-strip .ds-title {
+  flex: 0 0 auto;
+
+  margin: 0;
+
+  color: var(--pf-ink);
+
+  font-size: inherit;
+  font-weight: 700;
+
+  letter-spacing: -.025em;
+
+  white-space: nowrap;
+}
+
+#panel-mode #daily-strip .ds-item {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 1 auto;
+
+  gap: 5px;
+
+  min-width: 0;
+  min-height: 30px;
+
+  margin: 0;
+
+  padding: 5px 10px;
+
+  font-size: clamp(10px, .95vw, 13px);
+
+  line-height: 1.18;
+
+  letter-spacing: -.025em;
+
+  white-space: nowrap;
+}
+
+#panel-mode #daily-strip .ds-item .pdt-check {
+  width: 15px;
+  height: 15px;
+
+  flex: 0 0 15px;
+}
+
+#panel-mode #daily-strip .ds-week {
+  display: inline-flex;
+  align-items: center;
+
+  flex: 0 0 auto;
+
+  gap: 4px;
+
+  min-width: 0;
+
+  margin-left: auto;
+
+  color: var(--pf-mute);
+
+  font-size: inherit;
+
+  line-height: 1.2;
+
+  white-space: nowrap;
+}
+
+#panel-mode #daily-strip .ds-week .pdt-calendar {
+  flex: 0 0 auto;
+
+  width: 17px;
+  height: 17px;
+
+  margin: 0;
+}
+
+#panel-mode #daily-strip .ds-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 auto;
+
+  gap: 5px;
+
+  min-width: var(--pf-touch);
+  min-height: var(--pf-touch);
+
+  height: auto;
+
+  margin: 0;
+
+  padding: 6px 14px;
+
+  border-radius: 999px;
+
+  font-family: var(--pf-sans);
+  font-size: inherit;
+  font-weight: 700;
+
+  line-height: 1.15;
+
+  white-space: nowrap;
+
+  touch-action: manipulation;
+}
+
+
+/* ==========================================================
+   07. Main selection area
+   ========================================================== */
+
+#panel-mode #mode-list.mode-list {
+  grid-column: 1 / -1;
+  grid-row: 4;
+
+  position: relative;
+
+  display: grid;
+
+  align-self: stretch;
+  justify-self: stretch;
+
+  align-items: stretch;
+  justify-items: stretch;
+
+  align-content: stretch;
+  justify-content: stretch;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+
+  margin: 0;
+  padding: 0;
+
+  gap: var(--pf-gap);
+
+  overflow: visible;
+
+  isolation: isolate;
+}
+
+
+/* ==========================================================
+   08. Individual games
+   ========================================================== */
+
+#panel-mode #mode-list.game-grid {
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  grid-template-rows:
+    repeat(4, minmax(0, 1fr));
+
+  grid-template-areas: none;
+
+  grid-auto-flow: row;
+
+  grid-auto-rows: minmax(0, 1fr);
+
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+#panel-mode #mode-list.game-grid
+> button.mode-card[data-mode] {
+  grid-area: auto !important;
+
+  order: 0;
+}
+
+
+/* ==========================================================
+   09. Course hexagon layout
+
+   Top: speed
+   Upper right: react
+   Lower right: control
+   Bottom: wide
+   Lower left: vision
+   Upper left: sense
+   ========================================================== */
+
+#panel-mode #mode-list.course-grid {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1.06fr)
+    minmax(0, 1fr);
+
+  grid-template-rows:
+    repeat(8, minmax(0, 1fr));
+
+  grid-template-areas:
+    ".      speed  ."
+    "sense  speed  react"
+    "sense  wait   react"
+    "sense  wait   react"
+    "vision wait   control"
+    "vision wait   control"
+    "vision wide   control"
+    ".      wide   .";
+
+  column-gap: clamp(12px, 2vw, 30px);
+
+  row-gap: clamp(5px, .75vh, 9px);
+}
+
+#panel-mode #mode-list.course-grid
+> .course-card {
+  align-self: stretch;
+  justify-self: stretch;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+}
+
+
+/* ==========================================================
+   10. Center ability chart
+   ========================================================== */
+
+#panel-mode #mode-list.course-grid
+> .course-hex {
+  grid-area: wait;
+
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  align-self: stretch;
+  justify-self: stretch;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+
+  margin: 0;
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+
+  overflow: visible;
+
+  pointer-events: none;
+}
+
+#panel-mode .course-hex > svg.ab-hex {
+  grid-area: 1 / 1;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: 100%;
+  max-height: 100%;
+
+  margin: auto;
+
+  object-fit: contain;
+
+  aspect-ratio: 340 / 300;
+
+  overflow: visible;
+
+  pointer-events: none;
+}
+
+#panel-mode .course-hex svg.ab-hex text.ab-v {
+  font-family: var(--pf-display);
+
+  font-size: 23px;
+  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+
+  paint-order: stroke fill;
+
+  stroke: var(--pf-paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+#panel-mode .course-hex > i {
+  position: absolute;
+
+  z-index: 2;
+
+  top: 50%;
+  left: 50%;
+
+  width: 26px;
+  height: 26px;
+
+  min-width: 0;
+  min-height: 0;
+
+  margin: 0;
+
+  border-radius: 50%;
+
+  transform: translate(-50%, -50%);
+
+  pointer-events: none;
+}
+
+
+/* ==========================================================
+   11. Center puck waiting area
+   ========================================================== */
+
+#panel-mode #mode-list.game-grid
+> .mode-wait.mode-center {
+  position: absolute;
+
+  z-index: 5;
+
+  grid-area: auto !important;
+
+  top: 50%;
+  left: 50%;
+
+  right: auto;
+  bottom: auto;
+
+  width: 54px;
+  height: 54px;
+
+  min-width: 0;
+  min-height: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border-radius: 50%;
+
+  transform: translate(-50%, -50%);
+
+  pointer-events: none;
+}
+
+#panel-mode #mode-list.game-grid
+> .mode-wait.mode-center:not(.need) {
+  display: none;
+}
+
+#panel-mode #mode-list.game-grid
+> .mode-wait.mode-center.need {
+  display: grid;
+  place-items: center;
+}
+
+#panel-mode #mode-list.game-grid
+> .mode-center > i {
+  width: 26px;
+  height: 26px;
+
+  margin: 0;
+
+  border-radius: 50%;
+}
+
+#panel-mode #mode-cursor {
+  position: fixed;
+
+  z-index: 30;
+
+  pointer-events: none;
+}
+
+
+/* ==========================================================
+   12. Base card
+
+   Each card is its own size query container.
+   ========================================================== */
+
+#panel-mode #mode-list
+> button.mode-card {
+  position: relative;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+
+  grid-template-rows:
+    auto
+    auto
+    auto
+    auto
+    auto;
+
+  align-content: center;
+  align-items: center;
+
+  justify-content: stretch;
+  justify-items: start;
+
+  row-gap: 0;
+  column-gap: 4px;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: none;
+  max-height: none;
+
+  margin: 0;
+
+  padding:
+    var(--pf-card-pad-y)
+    var(--pf-card-pad-x);
+
+  border-width: var(--pf-line);
+  border-radius: var(--pf-card-radius);
+
+  box-sizing: border-box;
+
+  font-family: var(--pf-sans);
+
+  text-align: left;
+
+  line-height: 1.2;
+
+  white-space: normal;
+
+  letter-spacing: normal;
+
+  touch-action: manipulation;
+
+  -webkit-tap-highlight-color: transparent;
+
+  container-name: pdt-tile;
+  container-type: size;
+
+  overflow: hidden;
+}
+
+/* Existing absolute-positioned elements reset */
+
+#panel-mode #mode-list
+> .mode-card > :is(
+  .no,
+  .time,
+  b,
+  em,
+  small,
+  .best,
+  .card-stars
+) {
+  position: static;
+
+  inset: auto;
+
+  float: none;
+
+  min-width: 0;
+  min-height: 0;
+
+  max-width: 100%;
+
+  margin: 0;
+  padding: 0;
+
+  transform: none;
+
+  pointer-events: none;
+}
+
+/* Keep title and stars as the default minimum */
+
+#panel-mode #mode-list
+> .mode-card > :where(
+  .no,
+  .time,
+  em,
+  small,
+  .best
+) { /* :where 로 가중치를 낮춰 아래 카드 크기 규칙(설명, 기록 보이기)이 이기게 */
+  display: none;
+}
+
+#panel-mode #mode-list
+> .mode-card > b {
+  grid-column: 1 / -1;
+  grid-row: 2;
+
+  display: block;
+
+  align-self: center;
+  justify-self: center;
+
+  width: 100%;
+
+  font-family: var(--pf-display);
+  font-size: 16px;
+
+  font-size:
+    clamp(
+      14px,
+      min(22cqw, 29cqh),
+      25px
+    );
+
+  font-weight: 800;
+
+  line-height: 1.17;
+
+  letter-spacing: -.038em;
+
+  color: inherit;
+
+  text-align: center;
+
+  white-space: normal;
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  text-wrap: balance;
+
+  overflow: visible;
+
+  text-overflow: clip;
+}
+
+#panel-mode #mode-list
+> .mode-card > .card-stars {
+  grid-column: 1 / -1;
+  grid-row: 5;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  align-self: center;
+  justify-self: center;
+
+  gap: 2px;
+
+  width: auto;
+
+  min-height: 0;
+
+  margin-top: 5px;
+
+  font-family: var(--pf-sans);
+  font-size: 13px;
+  font-weight: 600;
+
+  line-height: 1;
+
+  white-space: nowrap;
+}
+
+#panel-mode #mode-list
+> .mode-card > .card-stars:empty {
+  display: none;
+}
+
+#panel-mode #mode-list
+.mode-card .card-stars .pdt-star-small {
+  display: block;
+
+  flex-shrink: 0;
+
+  width: 16px;
+  height: 16px;
+
+  width: clamp(13px, 18cqh, 20px);
+  height: clamp(13px, 18cqh, 20px);
+}
+
+#panel-mode #mode-list
+.mode-card .card-stars .pdt-star-small-off {
+  color: inherit;
+
+  opacity: .55;
+}
+
+#panel-mode #mode-list
+.mode-card .pdt-star-count {
+  display: inline-flex;
+
+  align-items: baseline;
+
+  gap: 1px;
+}
+
+#panel-mode #mode-list
+.mode-card .pdt-star-count b {
+  font-family: var(--pf-display);
+
+  font-size: clamp(14px, 18cqh, 19px);
+  font-weight: 800;
+
+  line-height: 1;
+}
+
+#panel-mode #mode-list
+.mode-card .pdt-star-count > span {
+  font-size: clamp(11px, 14cqh, 14px);
+}
+
+
+/* ==========================================================
+   13. Card information
+   ========================================================== */
+
+#panel-mode #mode-list
+> .mode-card > .no {
+  grid-column: 1;
+  grid-row: 1;
+
+  align-self: center;
+  justify-self: start;
+
+  color: var(--pf-red);
+
+  font-family: var(--pf-sans);
+  font-size: clamp(11px, 12cqh, 14px);
+
+  font-weight: 700;
+
+  line-height: 1.15;
+
+  white-space: nowrap;
+}
+
+#panel-mode #mode-list
+> .mode-card > .time {
+  grid-column: 2;
+  grid-row: 1;
+
+  align-self: center;
+  justify-self: end;
+
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 3px;
+
+  color: inherit;
+
+  font-family: var(--pf-sans);
+  font-size: clamp(11px, 12cqh, 14px);
+
+  font-weight: 600;
+
+  line-height: 1.15;
+
+  white-space: nowrap;
+
+  opacity: .84;
+}
+
+#panel-mode #mode-list
+> .mode-card > .time svg {
+  width: 13px;
+  height: 13px;
+
+  flex: 0 0 13px;
+}
+
+#panel-mode #mode-list
+> .mode-card > small {
+  grid-column: 1 / -1;
+  grid-row: 3;
+
+  align-self: center;
+  justify-self: start;
+
+  width: 100%;
+
+  color: inherit;
+
+  font-family: var(--pf-sans);
+  font-size: clamp(12px, 11cqh, 15px);
+  font-weight: 400;
+
+  line-height: 1.28;
+
+  letter-spacing: -.025em;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  overflow: hidden;
+
+  opacity: .78;
+}
+
+#panel-mode #mode-list
+> .mode-card > .best {
+  grid-column: 1 / -1;
+  grid-row: 4;
+
+  align-self: center;
+  justify-self: start;
+
+  width: 100%;
+
+  font-family: var(--pf-sans);
+  font-size: clamp(11px, 10cqh, 13px);
+  font-weight: 600;
+
+  line-height: 1.2;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  overflow: hidden;
+
+  opacity: .85;
+}
+
+
+/* ==========================================================
+   14. Card container queries
+
+   Important:
+   Thresholds refer to card content box.
+   ========================================================== */
+
+/* Very narrow cards */
+
+@container pdt-tile (max-width: 79px) {
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    font-size: clamp(13px, 21cqw, 16px);
+
+    line-height: 1.14;
+
+    letter-spacing: -.045em;
+
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    gap: 1px;
+
+    margin-top: 5px;
+  }
+
+  #panel-mode #mode-list
+  .mode-card .card-stars .pdt-star-small {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+/* Narrow but tall */
+
+@container pdt-tile
+  (min-width: 65px)
+  and (min-height: 92px) {
+
+  #panel-mode #mode-list
+  > .mode-card > .no {
+    display: block;
+
+    grid-column: 1 / -1;
+
+    justify-self: center;
+
+    margin-bottom: 5px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    font-size: clamp(15px, 20cqw, 21px);
+  }
+}
+
+/* Standard cards */
+
+@container pdt-tile
+  (min-width: 125px)
+  and (min-height: 79px) {
+
+  #panel-mode #mode-list
+  > .mode-card > .no {
+    display: block;
+
+    grid-column: 1;
+
+    justify-self: start;
+
+    margin-bottom: 6px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .time {
+    display: inline-flex;
+
+    margin-bottom: 6px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    justify-self: start;
+
+    text-align: left;
+
+    font-size:
+      clamp(
+        17px,
+        min(12cqw, 23cqh),
+        24px
+      );
+
+    line-height: 1.15;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    justify-self: start;
+    justify-content: flex-start;
+
+    margin-top: 7px;
+  }
+}
+
+/* Wide cards with limited height */
+
+@container pdt-tile
+  (min-width: 165px)
+  and (max-height: 78px) {
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    text-align: left;
+
+    justify-self: start;
+
+    font-size: clamp(17px, 31cqh, 23px);
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    justify-self: start;
+
+    margin-top: 5px;
+  }
+}
+
+/* Short and wide cards */
+
+@container pdt-tile
+  (min-width: 185px)
+  and (max-height: 58px) {
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    grid-column: 1;
+    grid-row: 2;
+
+    text-align: left;
+
+    font-size:
+      clamp(
+        15px,
+        min(9cqw, 44cqh),
+        21px
+      );
+
+    line-height: 1.1;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    grid-column: 2;
+    grid-row: 2;
+
+    justify-self: end;
+
+    margin-top: 0;
+  }
+
+  #panel-mode #mode-list
+  .mode-card .card-stars .pdt-star-small {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+/* Room for description */
+
+@container pdt-tile
+  (min-width: 170px)
+  and (min-height: 112px) {
+
+  #panel-mode #mode-list
+  > .mode-card > small {
+    display: block;
+
+    margin-top: 6px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    margin-top: 8px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    font-size: clamp(18px, 11cqw, 25px);
+  }
+}
+
+/* Room for personal best */
+
+@container pdt-tile
+  (min-width: 195px)
+  and (min-height: 148px) {
+
+  #panel-mode #mode-list
+  > .mode-card > .best:not(:empty) {
+    display: block;
+
+    margin-top: 5px;
+  }
+}
+
+/* Larger cards */
+
+@container pdt-tile
+  (min-width: 240px)
+  and (min-height: 170px) {
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    font-size: clamp(22px, 10cqw, 29px);
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .no,
+
+  #panel-mode #mode-list
+  > .mode-card > .time {
+    font-size: 14px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > small {
+    font-size: 15px;
+
+    margin-top: 8px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    margin-top: 11px;
+  }
+
+  #panel-mode #mode-list
+  .mode-card .card-stars .pdt-star-small {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Course cards without ability category */
+
+@container pdt-tile
+  (min-width: 130px)
+  and (min-height: 76px) {
+
+  #panel-mode #mode-list
+  > .course-card > .time {
+    display: inline-flex;
+
+    grid-column: 2;
+    grid-row: 1;
+
+    justify-self: end;
+
+    margin-bottom: 5px;
+  }
+
+  #panel-mode #mode-list
+  > .course-card > b {
+    text-align: left;
+
+    justify-self: start;
+  }
+
+  #panel-mode #mode-list
+  > .course-card > .card-stars {
+    justify-self: start;
+  }
+}
+
+@container pdt-tile
+  (min-width: 180px)
+  and (min-height: 113px) {
+
+  #panel-mode #mode-list
+  > .course-card.weak > .best:not(:empty) {
+    display: block;
+
+    grid-column: 1;
+    grid-row: 1;
+
+    justify-self: start;
+
+    margin: 0 0 5px;
+
+    color: var(--pf-red);
+
+    font-weight: 700;
+  }
+}
+
+
+/* ==========================================================
+   15. Existing selected and focus states
+   ========================================================== */
+
+#panel-mode #mode-list
+.mode-card:is(
+  .active,
+  .selected,
+  .is-selected,
+  .is-active,
+  [aria-pressed="true"],
+  [aria-selected="true"]
+) > :is(
+  .time,
+  small,
+  .best,
+  .card-stars
+) {
+  color: inherit;
+}
+
+#panel-mode #mode-list
+.mode-card:is(
+  .active,
+  .selected,
+  .is-selected,
+  .is-active,
+  [aria-pressed="true"],
+  [aria-selected="true"]
+) > .no {
+  color: inherit;
+
+  opacity: .85;
+}
+
+#panel-mode button:focus-visible,
+#panel-mode input:focus-visible {
+  outline: 3px solid var(--pf-blue);
+
+  outline-offset: 2px;
+}
+
+#panel-mode .seg > button:focus-visible {
+  outline-offset: -4px;
+}
+
+#panel-mode #mode-list
+.mode-card:focus-visible {
+  outline: 3px solid var(--pf-blue);
+
+  outline-offset: 2px;
+
+  z-index: 3;
+}
+
+
+/* ==========================================================
+   16. Footer settings
+   ========================================================== */
+
+#panel-mode .modal-card > .mode-foot {
+  grid-column: 1 / -1;
+  grid-row: 5;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+
+  margin: var(--pf-row-gap) 0 0;
+
+  padding: 8px 0 0;
+
+  border-top:
+    1px solid rgba(22, 22, 22, .22);
+}
+
+#panel-mode .mode-foot .mode-opts {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: nowrap;
+
+  gap: 10px;
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+}
+
+#panel-mode .mode-opts > .seg {
+  display: inline-flex;
+
+  align-items: stretch;
+  justify-content: center;
+
+  min-width: 0;
+
+  min-height: var(--pf-touch);
+
+  margin: 0;
+  padding: 0;
+
+  border-radius: 999px;
+
+  overflow: hidden;
+}
+
+#panel-mode .mode-opts > .seg > button {
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: var(--pf-touch);
+  min-height: var(--pf-touch);
+
+  height: auto;
+
+  margin: 0;
+
+  padding: 6px clamp(12px, 1.3vw, 20px);
+
+  font-family: var(--pf-sans);
+  font-size: var(--pf-control-size);
+  font-weight: 600;
+
+  line-height: 1.12;
+
+  white-space: nowrap;
+
+  touch-action: manipulation;
+}
+
+#panel-mode.course-view #time-seg {
+  display: none !important;
+}
+
+
+/* ==========================================================
+   17. Ranking note
+   ========================================================== */
+
+#panel-mode .modal-card > .rank-note {
+  grid-column: 1 / -1;
+  grid-row: 6;
+
+  margin: 6px 0 0;
+  padding: 0;
+
+  color: var(--pf-mute);
+
+  font-family: var(--pf-sans);
+  font-size: 12px;
+
+  line-height: 1.35;
+
+  text-align: center;
+
+  word-break: keep-all;
+}
+
+#panel-mode.course-view .rank-note {
+  display: none !important;
+}
+
+
+/* ==========================================================
+   18. Transparent mode and versus
+   ========================================================== */
+
+#panel-mode .modal-card > .versus-row {
+  grid-column: 1 / -1;
+  grid-row: 7;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 4px 22px;
+
+  min-width: 0;
+
+  margin: 8px 0 0;
+
+  padding: 5px 0 0;
+
+  border-top:
+    1px solid rgba(22, 22, 22, .21);
+}
+
+#panel-mode .versus-row > label.switch {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  min-width: 0;
+  min-height: var(--pf-touch);
+
+  margin: 0;
+  padding: 3px 0;
+
+  font-family: var(--pf-sans);
+  font-size: clamp(12px, 1.05vw, 14px);
+  font-weight: 500;
+
+  letter-spacing: -.02em;
+
+  line-height: 1.32;
+
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+
+  touch-action: manipulation;
+}
+
+#panel-mode .versus-row > label.switch
+input[type="checkbox"] {
+  flex: 0 0 auto;
+
+  width: 20px;
+  height: 20px;
+
+  min-width: 20px;
+  min-height: 20px;
+
+  margin: 0;
+
+  accent-color: var(--pf-ink);
+}
+
+#panel-mode .versus-row
+> label.switch:not(.invisible-switch) {
+  flex-shrink: 0;
+}
+
+#panel-mode .versus-row .invisible-switch {
+  flex: 0 1 auto;
+}
+
+#panel-mode.course-view .versus-row
+> label.switch:not(.invisible-switch) {
+  display: none !important;
+}
+
+#panel-mode.course-view #versus-names {
+  display: none !important;
+}
+
+#panel-mode #versus-names {
+  flex: 1 1 100%;
+
+  min-width: 0;
+  max-width: 100%;
+
+  margin: 0;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+}
+
+#panel-mode #versus-names input {
+  width: min(42%, 230px);
+
+  min-width: 0;
+  min-height: var(--pf-touch);
+
+  padding: 6px 10px;
+
+  font-family: var(--pf-sans);
+
+  font-size: 16px;
+}
+
+
+/* ==========================================================
+   19. Large laptop and desktop
+   ========================================================== */
+
+@media
+  (min-width: 1200px)
+  and (min-height: 900px) {
+
+  #panel-mode {
+    --pf-modal-w: 1240px;
+    --pf-modal-h: 980px;
+
+    --pf-pad-x: 26px;
+    --pf-pad-y: 20px;
+
+    --pf-gap: 14px;
+    --pf-row-gap: 12px;
+
+    --pf-card-pad-x: 16px;
+    --pf-card-pad-y: 12px;
+
+    --pf-h2-size: 32px;
+    --pf-control-size: 16px;
+  }
+
+  #panel-mode .modal-card {
+    border-radius: 26px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    column-gap: 30px;
+    row-gap: 9px;
+  }
+
+  #panel-mode .course-hex > svg.ab-hex {
+    max-height: 310px;
+  }
+
+  #panel-mode .mode-foot .mode-opts {
+    gap: 13px;
+  }
+}
+
+
+/* ==========================================================
+   20. Laptop 768 and iPad landscape
+   ========================================================== */
+
+@media
+  (min-width: 1024px)
+  and (max-height: 899px) {
+
+  #panel-mode {
+    --pf-modal-w: 1160px;
+
+    --pf-outer-x: 20px;
+    --pf-outer-y: 12px;
+
+    --pf-pad-x: 20px;
+    --pf-pad-y: 13px;
+
+    --pf-gap: 10px;
+    --pf-row-gap: 8px;
+
+    --pf-card-pad-x: 12px;
+    --pf-card-pad-y: 8px;
+
+    --pf-card-radius: 15px;
+
+    --pf-h2-size: 27px;
+    --pf-control-size: 14px;
+  }
+
+  #panel-mode .modal-card > .pick-hint {
+    margin-top: 7px;
+    padding-top: 6px;
+
+    font-size: 14px;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    margin-top: 4px;
+    margin-bottom: 8px;
+
+    gap: 8px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    column-gap: 24px;
+    row-gap: 6px;
+  }
+
+  #panel-mode .modal-card > .rank-note {
+    display: none;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / 6;
+
+    grid-row: 5;
+
+    justify-content: flex-start;
+
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 6 / -1;
+    grid-row: 5;
+
+    justify-content: flex-end;
+
+    margin-top: 8px;
+
+    padding: 7px 0 0 12px;
+
+    gap: 5px 14px;
+  }
+
+  #panel-mode .mode-foot .mode-opts {
+    gap: 8px;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    padding-inline: 13px;
+
+    font-size: 14px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 12px;
+  }
+
+  #panel-mode .versus-row .invisible-switch {
+    flex: 1 1 280px;
+  }
+
+  #panel-mode.course-view
+  .modal-card > .mode-foot {
+    grid-column: 1 / 5;
+  }
+
+  #panel-mode.course-view
+  .modal-card > .versus-row {
+    grid-column: 5 / -1;
+  }
+}
+
+
+/* ==========================================================
+   21. Medium tablet landscape
+   ========================================================== */
+
+@media
+  (min-width: 900px)
+  and (max-width: 1023px)
+  and (min-height: 501px) {
+
+  #panel-mode {
+    --pf-outer-x: 12px;
+    --pf-outer-y: 10px;
+
+    --pf-pad-x: 15px;
+    --pf-pad-y: 11px;
+
+    --pf-gap: 9px;
+    --pf-row-gap: 7px;
+
+    --pf-card-pad-x: 10px;
+    --pf-card-pad-y: 7px;
+
+    --pf-control-size: 14px;
+  }
+
+  #panel-mode .modal-card > .rank-note {
+    display: none;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    margin-top: 5px;
+    padding-top: 3px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 12px;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    gap: 6px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    padding-inline: 8px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    column-gap: 15px;
+    row-gap: 6px;
+  }
+}
+
+
+/* ==========================================================
+   22. iPad portrait
+   ========================================================== */
+
+@media
+  (min-width: 700px)
+  and (max-width: 1023px)
+  and (orientation: portrait) {
+
+  #panel-mode {
+    --pf-modal-w: 930px;
+    --pf-modal-h: 1120px;
+
+    --pf-outer-x: 16px;
+    --pf-outer-y: 18px;
+
+    --pf-pad-x: 18px;
+    --pf-pad-y: 17px;
+
+    --pf-gap: 11px;
+    --pf-row-gap: 10px;
+
+    --pf-card-pad-x: 10px;
+    --pf-card-pad-y: 10px;
+
+    --pf-h2-size: 26px;
+    --pf-control-size: 14px;
+  }
+
+  #panel-mode .mode-head > h2 {
+    grid-column: 1 / 5;
+  }
+
+  #panel-mode #pick-view.pick-view {
+    grid-column: 4 / 10;
+  }
+
+  #panel-mode .mode-head-btns {
+    grid-column: 10 / -1;
+
+    gap: 5px;
+  }
+
+  #panel-mode .mode-head-btns > button {
+    padding-inline: 11px;
+
+    font-size: 13px;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    display: grid;
+
+    grid-template-columns:
+      repeat(6, minmax(0, 1fr));
+
+    grid-template-rows: auto auto;
+
+    gap: 6px 8px;
+
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+
+  #panel-mode #daily-strip .ds-title {
+    grid-column: 1 / 3;
+    grid-row: 1;
+
+    justify-self: start;
+
+    font-size: 14px;
+  }
+
+  #panel-mode #daily-strip .ds-week {
+    grid-column: 3 / 5;
+    grid-row: 1;
+
+    justify-self: center;
+
+    margin-left: 0;
+
+    font-size: 13px;
+  }
+
+  #panel-mode #daily-strip .ds-card {
+    grid-column: 5 / 7;
+    grid-row: 1;
+
+    justify-self: end;
+
+    font-size: 13px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    grid-column: span 2;
+    grid-row: 2;
+
+    width: 100%;
+
+    min-height: 32px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1.2fr)
+      minmax(0, 1fr);
+
+    column-gap: 12px;
+    row-gap: 8px;
+  }
+
+  #panel-mode .course-hex > svg.ab-hex {
+    max-height: 280px;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    gap: 4px 18px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 12px;
+  }
+}
+
+
+/* ==========================================================
+   23. Phones and small tablets
+   Stacked header and view selector
+   ========================================================== */
+
+@media
+  (max-width: 899px)
+  and (min-height: 501px)
+  and (orientation: landscape),
+
+  (max-width: 699px)
+  and (orientation: portrait) {
+
+  #panel-mode {
+    --pf-outer-x: 8px;
+    --pf-outer-y: 8px;
+
+    --pf-pad-x: 10px;
+    --pf-pad-y: 10px;
+
+    --pf-gap: 8px;
+    --pf-row-gap: 7px;
+
+    --pf-card-pad-x: 6px;
+    --pf-card-pad-y: 6px;
+
+    --pf-card-radius: 13px;
+
+    --pf-h2-size: 23px;
+    --pf-control-size: 13px;
+  }
+
+  #panel-mode .modal-card {
+    grid-template-rows:
+      auto
+      auto
+      auto
+      auto
+      minmax(0, 1fr)
+      auto
+      auto
+      auto;
+
+    border-radius: 19px;
+  }
+
+  #panel-mode .mode-head > h2 {
+    grid-column: 1 / 7;
+    grid-row: 1;
+  }
+
+  #panel-mode .mode-head-btns {
+    grid-column: 7 / -1;
+    grid-row: 1;
+
+    gap: 6px;
+  }
+
+  #panel-mode .mode-head-btns > button {
+    padding-inline: 11px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode #pick-view.pick-view {
+    grid-column: 1 / -1;
+    grid-row: 2;
+
+    justify-self: stretch;
+
+    width: 100%;
+
+    margin-top: 5px;
+  }
+
+  #panel-mode #pick-view.pick-view > button {
+    flex: 1 1 50%;
+
+    padding-inline: 8px;
+
+    font-size: 14px;
+  }
+
+  #panel-mode .modal-card > .pick-hint {
+    grid-column: 1 / -1;
+    grid-row: 3;
+
+    justify-content: center;
+
+    min-height: 0;
+
+    margin: 5px 0 0;
+    padding: 0;
+
+    border: 0;
+
+    font-size: 13px;
+
+    line-height: 1.25;
+
+    text-align: center;
+  }
+
+  #panel-mode .pick-hint:has(
+    #mode-pick-hint:not(:empty):not([hidden])
+  ) .pick-main {
+    display: none;
+  }
+
+  #panel-mode #mode-pick-hint {
+    font-size: 12px;
+
+    text-align: center;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    grid-column: 1 / -1;
+    grid-row: 4;
+
+    display: grid;
+
+    grid-template-columns:
+      repeat(6, minmax(0, 1fr));
+
+    grid-template-rows: auto auto;
+
+    gap: 4px 5px;
+
+    margin: 3px 0 7px;
+  }
+
+  #panel-mode #daily-strip .ds-title {
+    grid-column: 1 / 3;
+    grid-row: 1;
+
+    justify-self: start;
+
+    font-size: 11px;
+  }
+
+  #panel-mode #daily-strip .ds-week {
+    grid-column: 3 / 5;
+    grid-row: 1;
+
+    justify-self: center;
+
+    gap: 3px;
+
+    margin: 0;
+
+    font-size: 10px;
+  }
+
+  #panel-mode #daily-strip .ds-week .pdt-calendar {
+    width: 14px;
+    height: 14px;
+  }
+
+  #panel-mode #daily-strip .ds-card {
+    grid-column: 5 / 7;
+    grid-row: 1;
+
+    justify-self: stretch;
+
+    width: 100%;
+
+    min-width: 0;
+
+    padding: 4px 5px;
+
+    gap: 3px;
+
+    font-size: 10px;
+
+    white-space: normal;
+
+    text-align: center;
+
+    word-break: keep-all;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    grid-column: span 2;
+    grid-row: 2;
+
+    width: 100%;
+
+    gap: 3px;
+
+    min-height: 28px;
+
+    padding: 4px 3px;
+
+    font-size: 10px;
+
+    line-height: 1.15;
+
+    text-align: center;
+
+    white-space: normal;
+
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  #panel-mode #daily-strip .ds-item .pdt-check {
+    width: 13px;
+    height: 13px;
+
+    flex-basis: 13px;
+  }
+
+  #panel-mode #mode-list.mode-list {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / -1;
+    grid-row: 6;
+
+    margin-top: 7px;
+
+    padding-top: 6px;
+  }
+
+  #panel-mode .mode-foot .mode-opts {
+    width: 100%;
+
+    gap: 6px;
+  }
+
+  #panel-mode .mode-opts > .seg {
+    flex: 1 1 auto;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    flex: 1 1 auto;
+
+    min-width: 44px;
+
+    padding: 5px 6px;
+
+    font-size: 13px;
+  }
+
+  #panel-mode.course-view .mode-opts > #level-seg {
+    flex: 0 1 270px;
+  }
+
+  #panel-mode .modal-card > .rank-note {
+    display: none;
+
+    grid-row: 7;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 1 / -1;
+    grid-row: 8;
+
+    justify-content: space-between;
+
+    gap: 3px 9px;
+
+    margin-top: 5px;
+    padding-top: 4px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    gap: 5px;
+
+    font-size: 11px;
+
+    line-height: 1.25;
+  }
+
+  #panel-mode .versus-row .invisible-switch {
+    flex: 1 1 57%;
+  }
+
+  #panel-mode .versus-row
+  > label.switch:not(.invisible-switch) {
+    flex: 0 1 35%;
+  }
+
+  #panel-mode .versus-row > label.switch
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+
+    min-width: 18px;
+    min-height: 18px;
+  }
+
+  #panel-mode.course-view
+  .versus-row .invisible-switch {
+    flex: 1 1 100%;
+  }
+}
+
+
+/* ==========================================================
+   24. Phone portrait game grid
+   ========================================================== */
+
+@media
+  (max-width: 699px)
+  and (orientation: portrait) {
+
+  #panel-mode #mode-list.game-grid {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+
+    grid-template-rows:
+      repeat(4, minmax(0, 1fr));
+
+    gap: 7px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-card {
+    padding: 6px 4px;
+
+    column-gap: 0;
+
+    border-radius: 12px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-center.need {
+    width: 44px;
+    height: 44px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-center > i {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+
+/* ==========================================================
+   25. Phone portrait course grid
+
+   Staggered top and bottom cards.
+   The central chart spans all three columns.
+   ========================================================== */
+
+@media
+  (max-width: 699px)
+  and (orientation: portrait) {
+
+  #panel-mode #mode-list.course-grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    grid-template-rows:
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(0, 1.75fr)
+      minmax(0, 1.75fr)
+      minmax(0, 1fr)
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+
+    grid-template-areas:
+      ".      speed  ."
+      "sense  speed  react"
+      "sense  .      react"
+      "wait   wait   wait"
+      "wait   wait   wait"
+      "vision .      control"
+      "vision wide   control"
+      ".      wide   .";
+
+    column-gap: 8px;
+    row-gap: 5px;
+  }
+
+  #panel-mode #mode-list.course-grid
+  > .course-card {
+    padding: 6px;
+
+    border-radius: 13px;
+  }
+
+  #panel-mode #mode-list.course-grid
+  > .course-hex {
+    padding: 0;
+  }
+
+  #panel-mode .course-hex > svg.ab-hex {
+    width: 100%;
+    height: 100%;
+
+    max-width: 260px;
+    max-height: 240px;
+  }
+
+  #panel-mode .course-hex svg.ab-hex text.ab-v {
+    font-size: 25px;
+
+    stroke-width: 3.5px;
+  }
+}
+
+
+/* ==========================================================
+   26. Compact phone portrait
+   ========================================================== */
+
+@media
+  (max-width: 420px)
+  and (max-height: 760px)
+  and (orientation: portrait) {
+
+  #panel-mode {
+    --pf-outer-x: 5px;
+    --pf-outer-y: 5px;
+
+    --pf-pad-x: 8px;
+    --pf-pad-y: 7px;
+
+    --pf-gap: 6px;
+    --pf-row-gap: 5px;
+
+    --pf-h2-size: 21px;
+  }
+
+  #panel-mode .modal-card {
+    border-radius: 17px;
+  }
+
+  #panel-mode .modal-card > .pick-hint {
+    display: none;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    grid-template-rows: auto;
+
+    margin: 2px 0 5px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    display: none;
+  }
+
+  #panel-mode #pick-view.pick-view {
+    margin-top: 3px;
+  }
+
+  #panel-mode #mode-list.game-grid {
+    gap: 6px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    column-gap: 6px;
+    row-gap: 4px;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    margin-top: 5px;
+    padding-top: 4px;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    margin-top: 3px;
+    padding-top: 2px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 10.5px;
+  }
+}
+
+
+/* ==========================================================
+   27. Short landscape
+   Phones and split-screen browser windows
+   ========================================================== */
+
+@media
+  (orientation: landscape)
+  and (max-height: 500px) {
+
+  #panel-mode {
+    --pf-modal-w: 1300px;
+    --pf-modal-h: 500px;
+
+    --pf-outer-x: 6px;
+    --pf-outer-y: 5px;
+
+    --pf-pad-x: 10px;
+    --pf-pad-y: 6px;
+
+    --pf-gap: 8px;
+    --pf-row-gap: 5px;
+
+    --pf-card-pad-x: 5px;
+    --pf-card-pad-y: 5px;
+
+    --pf-card-radius: 12px;
+
+    --pf-h2-size: 21px;
+    --pf-control-size: 13px;
+  }
+
+  #panel-mode .modal-card {
+    grid-template-columns:
+      repeat(12, minmax(0, 1fr));
+
+    grid-template-rows:
+      auto
+      auto
+      minmax(0, 1fr)
+      auto;
+
+    border-radius: 16px;
+  }
+
+  #panel-mode .mode-head > h2 {
+    grid-column: 1 / 4;
+    grid-row: 1;
+
+    font-size: clamp(18px, 2.45vw, 23px);
+  }
+
+  #panel-mode #pick-view.pick-view {
+    grid-column: 4 / 9;
+    grid-row: 1;
+
+    justify-self: center;
+
+    margin: 0;
+  }
+
+  #panel-mode #pick-view.pick-view > button {
+    min-height: 44px;
+
+    padding: 5px 14px;
+
+    font-size: 13px;
+  }
+
+  #panel-mode .mode-head-btns {
+    grid-column: 9 / -1;
+    grid-row: 1;
+
+    justify-self: end;
+
+    gap: 6px;
+  }
+
+  #panel-mode .mode-head-btns > button {
+    min-height: 44px;
+
+    padding: 5px 12px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode .modal-card > .pick-hint,
+  #panel-mode .modal-card > .rank-note {
+    display: none;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: flex-start;
+
+    flex-wrap: nowrap;
+
+    gap: 6px;
+
+    margin: 3px 0 6px;
+    padding: 0;
+
+    min-width: 0;
+
+    font-size: 11px;
+  }
+
+  #panel-mode #daily-strip .ds-title {
+    font-size: 11px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    gap: 3px;
+
+    min-height: 25px;
+
+    padding: 4px 7px;
+
+    font-size: 10px;
+
+    white-space: nowrap;
+  }
+
+  #panel-mode #daily-strip .ds-item .pdt-check {
+    width: 13px;
+    height: 13px;
+
+    flex-basis: 13px;
+  }
+
+  #panel-mode #daily-strip .ds-week {
+    gap: 3px;
+
+    margin-left: auto;
+
+    font-size: 10.5px;
+
+    white-space: nowrap;
+  }
+
+  #panel-mode #daily-strip .ds-week .pdt-calendar {
+    width: 14px;
+    height: 14px;
+  }
+
+  #panel-mode #daily-strip .ds-card {
+    min-height: 44px;
+
+    padding: 5px 10px;
+
+    font-size: 11px;
+  }
+
+  #panel-mode #mode-list.mode-list {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  /* 16 games in 8 columns and 2 rows */
+
+  #panel-mode #mode-list.game-grid {
+    grid-template-columns:
+      repeat(8, minmax(0, 1fr));
+
+    grid-template-rows:
+      repeat(2, minmax(0, 1fr));
+
+    column-gap: 7px;
+    row-gap: 9px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-card {
+    padding: 6px 4px;
+
+    column-gap: 0;
+
+    border-radius: 12px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-wait.mode-center.need {
+    width: 44px;
+    height: 44px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-center > i {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Stable directions for course hexagon */
+
+  #panel-mode #mode-list.course-grid {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1.12fr)
+      minmax(0, 1fr);
+
+    grid-template-rows:
+      repeat(8, minmax(0, 1fr));
+
+    grid-template-areas:
+      ".      speed  ."
+      "sense  speed  react"
+      "sense  wait   react"
+      "sense  wait   react"
+      "vision wait   control"
+      "vision wait   control"
+      "vision wide   control"
+      ".      wide   .";
+
+    column-gap: 14px;
+    row-gap: 3px;
+  }
+
+  #panel-mode #mode-list.course-grid
+  > .course-card {
+    padding: 4px 9px;
+
+    border-radius: 12px;
+  }
+
+  #panel-mode #mode-list.course-grid
+  > .course-hex {
+    padding: 0;
+  }
+
+  #panel-mode .course-hex > svg.ab-hex {
+    width: 100%;
+    height: 100%;
+
+    max-width: 230px;
+    max-height: 145px;
+  }
+
+  #panel-mode .course-hex svg.ab-hex text.ab-v {
+    font-size: 29px;
+
+    stroke-width: 3px;
+  }
+
+  #panel-mode .course-hex > i {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Bottom settings in one row */
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / 6;
+    grid-row: 4;
+
+    justify-content: flex-start;
+
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+
+  #panel-mode .mode-foot .mode-opts {
+    display: flex;
+
+    justify-content: flex-start;
+
+    gap: 5px;
+
+    width: 100%;
+  }
+
+  #panel-mode .mode-opts > .seg {
+    flex: 1 1 auto;
+
+    min-height: 44px;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    flex: 1 1 auto;
+
+    min-width: 44px;
+    min-height: 44px;
+
+    padding: 5px 6px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 6 / -1;
+    grid-row: 4;
+
+    align-items: center;
+    justify-content: flex-start;
+
+    gap: 3px 10px;
+
+    margin-top: 6px;
+
+    padding: 4px 0 0 12px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    gap: 5px;
+
+    min-height: 44px;
+
+    font-size: 10.5px;
+
+    line-height: 1.23;
+
+    letter-spacing: -.035em;
+  }
+
+  #panel-mode .versus-row .invisible-switch {
+    flex: 1 1 55%;
+  }
+
+  #panel-mode .versus-row
+  > label.switch:not(.invisible-switch) {
+    flex: 0 1 32%;
+  }
+
+  #panel-mode .versus-row > label.switch
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+
+    min-width: 18px;
+    min-height: 18px;
+  }
+
+  #panel-mode.course-view
+  .modal-card > .mode-foot {
+    grid-column: 1 / 4;
+  }
+
+  #panel-mode.course-view
+  .modal-card > .versus-row {
+    grid-column: 4 / -1;
+  }
+
+  #panel-mode.course-view
+  .versus-row .invisible-switch {
+    flex: 1 1 100%;
+  }
+
+  #panel-mode.course-view
+  .mode-opts > #level-seg {
+    flex: 0 1 220px;
+  }
+
+  #panel-mode #versus-names {
+    gap: 5px;
+  }
+
+  #panel-mode #versus-names input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+
+/* ==========================================================
+   28. Landscape height under 410px
+   Hide mission details before shrinking game cards.
+   ========================================================== */
+
+@media
+  (orientation: landscape)
+  and (max-height: 410px) {
+
+  #panel-mode {
+    --pf-pad-y: 5px;
+    --pf-row-gap: 4px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    display: none;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    gap: 12px;
+
+    margin: 1px 0 4px;
+  }
+
+  #panel-mode #daily-strip .ds-title {
+    font-size: 12px;
+  }
+
+  #panel-mode #daily-strip .ds-week {
+    font-size: 11px;
+  }
+
+  #panel-mode #daily-strip .ds-card {
+    font-size: 11px;
+  }
+
+  #panel-mode #mode-list.game-grid {
+    column-gap: 7px;
+    row-gap: 8px;
+  }
+
+  #panel-mode #mode-list.course-grid {
+    column-gap: 13px;
+    row-gap: 3px;
+  }
+
+  #panel-mode .modal-card > .mode-foot,
+  #panel-mode .modal-card > .versus-row {
+    margin-top: 5px;
+    padding-top: 3px;
+  }
+}
+
+
+/* ==========================================================
+   29. Extra compact landscape
+   ========================================================== */
+
+@media
+  (orientation: landscape)
+  and (max-height: 350px) {
+
+  #panel-mode {
+    --pf-outer-y: 3px;
+    --pf-pad-y: 4px;
+    --pf-pad-x: 7px;
+
+    --pf-card-pad-y: 4px;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    display: none;
+  }
+
+  #panel-mode .modal-card {
+    grid-template-rows:
+      auto
+      0
+      minmax(0, 1fr)
+      auto;
+  }
+
+  #panel-mode #mode-list.mode-list {
+    margin-top: 4px;
+
+    height: calc(100% - 4px);
+  }
+
+  #panel-mode #mode-list.course-grid {
+    row-gap: 2px;
+  }
+
+  #panel-mode .modal-card > .mode-foot,
+  #panel-mode .modal-card > .versus-row {
+    margin-top: 4px;
+    padding-top: 2px;
+  }
+}
+
+
+/* ==========================================================
+   30. Narrow landscape phones
+   ========================================================== */
+
+@media
+  (orientation: landscape)
+  and (max-height: 500px)
+  and (max-width: 740px) {
+
+  #panel-mode {
+    --pf-outer-x: 4px;
+    --pf-pad-x: 6px;
+
+    --pf-card-radius: 10px;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    display: none;
+  }
+
+  #panel-mode .mode-head > h2 {
+    grid-column: 1 / 4;
+
+    font-size: 18px;
+  }
+
+  #panel-mode #pick-view.pick-view {
+    grid-column: 4 / 9;
+  }
+
+  #panel-mode #pick-view.pick-view > button {
+    padding-inline: 8px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode .mode-head-btns {
+    grid-column: 9 / -1;
+
+    gap: 4px;
+  }
+
+  #panel-mode .mode-head-btns > button {
+    padding-inline: 9px;
+
+    font-size: 11px;
+  }
+
+  #panel-mode #mode-list.game-grid {
+    column-gap: 5px;
+    row-gap: 7px;
+  }
+
+  #panel-mode #mode-list.game-grid
+  > .mode-card {
+    padding-inline: 3px;
+
+    border-radius: 10px;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / 7;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 7 / -1;
+
+    padding-left: 7px;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    padding-inline: 4px;
+
+    font-size: 11px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 10px;
+  }
+
+  #panel-mode .versus-row .invisible-switch {
+    flex-basis: 56%;
+  }
+}
+
+
+/* ==========================================================
+   31. Short notebook and browser split screen
+   ========================================================== */
+
+@media
+  (min-width: 900px)
+  and (min-height: 501px)
+  and (max-height: 660px) {
+
+  #panel-mode {
+    --pf-outer-y: 7px;
+
+    --pf-pad-x: 15px;
+    --pf-pad-y: 8px;
+
+    --pf-gap: 8px;
+    --pf-row-gap: 6px;
+
+    --pf-card-pad-x: 10px;
+    --pf-card-pad-y: 6px;
+  }
+
+  #panel-mode .modal-card > .pick-hint,
+  #panel-mode .modal-card > .rank-note {
+    display: none;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    margin: 3px 0 6px;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / 6;
+    grid-row: 5;
+
+    justify-content: flex-start;
+
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 6 / -1;
+    grid-row: 5;
+
+    gap: 4px 12px;
+
+    margin-top: 6px;
+    padding: 4px 0 0 10px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 11px;
+  }
+
+  #panel-mode .versus-row .invisible-switch {
+    flex: 1 1 55%;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    padding-inline: 9px;
+
+    font-size: 13px;
+  }
+}
+
+
+/* ==========================================================
+   32. Short medium-width landscape
+   ========================================================== */
+
+@media
+  (min-width: 700px)
+  and (max-width: 899px)
+  and (min-height: 501px)
+  and (max-height: 670px)
+  and (orientation: landscape) {
+
+  #panel-mode {
+    --pf-pad-y: 8px;
+    --pf-pad-x: 10px;
+
+    --pf-gap: 7px;
+  }
+
+  #panel-mode .modal-card > .pick-hint {
+    display: none;
+  }
+
+  #panel-mode #daily-strip .ds-item {
+    display: none;
+  }
+
+  #panel-mode #daily-strip.daily-strip {
+    grid-template-rows: auto;
+
+    margin-bottom: 6px;
+  }
+
+  #panel-mode .modal-card > .mode-foot {
+    grid-column: 1 / 6;
+    grid-row: 6;
+
+    justify-content: flex-start;
+  }
+
+  #panel-mode .modal-card > .versus-row {
+    grid-column: 6 / -1;
+    grid-row: 6;
+
+    margin-top: 7px;
+    padding: 6px 0 0 10px;
+  }
+
+  #panel-mode .mode-opts > .seg > button {
+    padding-inline: 5px;
+
+    font-size: 12px;
+  }
+
+  #panel-mode .versus-row > label.switch {
+    font-size: 10.5px;
+  }
+}
+
+
+/* ==========================================================
+   33. Two-player input space
+   ========================================================== */
+
+@supports selector(:has(*)) {
+
+  @media (max-height: 820px) {
+
+    #panel-mode:not(.course-view)
+    .modal-card:has(
+      .versus-row
+      > label.switch:not(.invisible-switch)
+      input:checked
+    ) > .rank-note {
+      display: none;
+    }
+  }
+
+  @media
+    (orientation: landscape)
+    and (max-height: 500px) {
+
+    #panel-mode:not(.course-view)
+    .modal-card:has(
+      .versus-row
+      > label.switch:not(.invisible-switch)
+      input:checked
+    ) > #daily-strip {
+      display: none;
+    }
+  }
+
+  @media
+    (max-width: 699px)
+    and (orientation: portrait) {
+
+    #panel-mode:not(.course-view)
+    .modal-card:has(
+      .versus-row
+      > label.switch:not(.invisible-switch)
+      input:checked
+    ) > .pick-hint {
+      display: none;
+    }
+
+    #panel-mode:not(.course-view)
+    .modal-card:has(
+      .versus-row
+      > label.switch:not(.invisible-switch)
+      input:checked
+    ) #daily-strip .ds-item {
+      display: none;
+    }
+
+    #panel-mode:not(.course-view)
+    .modal-card:has(
+      .versus-row
+      > label.switch:not(.invisible-switch)
+      input:checked
+    ) #daily-strip {
+      grid-template-rows: auto;
+    }
+  }
+}
+
+
+/* ==========================================================
+   34. Touch devices
+   ========================================================== */
+
+@media (pointer: coarse) {
+
+  #panel-mode {
+    --pf-touch: 44px;
+  }
+
+  #panel-mode button,
+  #panel-mode label.switch {
+    touch-action: manipulation;
+  }
+
+  #panel-mode #mode-list > .mode-card {
+    -webkit-touch-callout: none;
+
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card:active {
+    transform: none;
+  }
+}
+
+
+/* ==========================================================
+   35. Multilingual support
+   ========================================================== */
+
+#panel-mode:lang(en) #mode-list
+> .mode-card > b {
+  word-break: normal;
+
+  overflow-wrap: anywhere;
+
+  hyphens: auto;
+
+  letter-spacing: -.025em;
+}
+
+#panel-mode:lang(ja) #mode-list
+> .mode-card > b,
+
+#panel-mode:lang(zh) #mode-list
+> .mode-card > b {
+  word-break: normal;
+
+  overflow-wrap: anywhere;
+
+  line-break: strict;
+
+  letter-spacing: -.035em;
+}
+
+#panel-mode:lang(en) .mode-head > h2 {
+  letter-spacing: -.035em;
+}
+
+#panel-mode:lang(en) .seg > button,
+#panel-mode:lang(ja) .seg > button,
+#panel-mode:lang(zh) .seg > button {
+  white-space: normal;
+
+  overflow-wrap: anywhere;
+
+  text-align: center;
+}
+
+#panel-mode:lang(en) #daily-strip .ds-item,
+#panel-mode:lang(ja) #daily-strip .ds-item,
+#panel-mode:lang(zh) #daily-strip .ds-item {
+  white-space: normal;
+
+  overflow-wrap: anywhere;
+
+  text-align: center;
+}
+
+@container pdt-tile (max-width: 115px) {
+
+  #panel-mode:lang(en) #mode-list
+  > .mode-card > b {
+    font-size: clamp(12px, 17cqw, 16px);
+
+    line-height: 1.12;
+  }
+
+  #panel-mode:lang(ja) #mode-list
+  > .mode-card > b,
+
+  #panel-mode:lang(zh) #mode-list
+  > .mode-card > b {
+    font-size: clamp(13px, 18cqw, 16px);
+
+    line-height: 1.16;
+  }
+}
+
+@media
+  (max-width: 899px)
+  and (orientation: landscape) {
+
+  #panel-mode:lang(en) #daily-strip .ds-item,
+  #panel-mode:lang(ja) #daily-strip .ds-item,
+  #panel-mode:lang(zh) #daily-strip .ds-item {
+    display: none;
+  }
+}
+
+
+/* ==========================================================
+   36. Fallback when size container queries
+   are unavailable
+   ========================================================== */
+
+@supports not (container-type: size) {
+
+  #panel-mode #mode-list
+  > .mode-card > b {
+    font-size: clamp(14px, 1.55vw, 21px);
+
+    text-align: center;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > .card-stars {
+    justify-self: center;
+
+    margin-top: 5px;
+  }
+
+  #panel-mode #mode-list
+  > .mode-card > :is(
+    .no,
+    .time,
+    small,
+    .best
+  ) {
+    display: none;
+  }
+
+  #panel-mode #mode-list
+  .mode-card .card-stars .pdt-star-small {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media
+    (min-width: 1000px)
+    and (min-height: 750px) {
+
+    #panel-mode #mode-list
+    > .mode-card > .time {
+      display: inline-flex;
+
+      margin-bottom: 5px;
+
+      font-size: 12px;
+    }
+
+    #panel-mode #mode-list
+    > .mode-card > .no {
+      display: block;
+
+      margin-bottom: 5px;
+
+      font-size: 12px;
+    }
+  }
+}
+
+
+/* ==========================================================
+   37. Reduced motion
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  #panel-mode .modal-card,
+  #panel-mode #mode-list .mode-card,
+  #panel-mode #pick-view > button,
+  #panel-mode .mode-opts button,
+  #panel-mode #daily-strip .ds-item {
+    transition-duration: 0s !important;
+
+    animation-duration: 0s !important;
+  }
+}
+
+
+/* ==========================================================
+   38. System contrast
+   ========================================================== */
+
+@media (prefers-contrast: more) {
+
+  #panel-mode #mode-list .mode-card {
+    border-width: 2px;
+  }
+
+  #panel-mode #mode-list
+  .mode-card .card-stars .pdt-star-small-off {
+    opacity: .8;
+  }
+
+  #panel-mode #daily-strip .ds-week,
+  #panel-mode #mode-pick-hint {
+    color: var(--pf-ink);
+  }
+}/* 통합 보정: 예전 style.css 의 육각형 absolute 배치가 남아 가운데에서 밀리던 것 */
+#panel-mode #mode-list.course-grid > .course-hex > svg.ab-hex { position: static; inset: auto; }
+
+/* 능력별 위아래 카드(스피드, 와이드)는 조금 낮아도 게임 목록 한 줄은 보이게 */
+@container pdt-tile (min-width: 170px) and (min-height: 92px) {
+  #panel-mode #mode-list > .course-card > small { display: block; margin-top: 4px; }
+}
+
+/* 아이패드 세로처럼 좁고 높은 게임 카드: 설명을 두 줄까지 (빈 위쪽을 쓰게) */
+@container pdt-tile (min-width: 140px) and (min-height: 150px) {
+  #panel-mode #mode-list.game-grid > .mode-card > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; text-overflow: clip; margin-top: 6px; }
+  #panel-mode #mode-list.game-grid > .mode-card > small .snt { white-space: normal; text-wrap: wrap; }
+}
+
+/* 영어, 일본어 휴대폰 세로: 미션 줄의 "이번 주 훈련" 글이 길어 미션 수와 겹치므로 숨김 (내 선수 카드와 미션은 남김) */
+@media (max-width: 600px) {
+  #panel-mode:lang(en) #daily-strip .ds-week, #panel-mode:lang(ja) #daily-strip .ds-week { display: none; }
+}
+
+/* =====================================================================
+   게임 고르기: 능력 카드 넘기기 (2026-12-14 운영자가 예시안 B로 정함)
+   능력 하나 = 카드 한 장. 가운데 카드에 그 능력 게임 2~3개(그림), 별 합, 코스 시작.
+   양옆 카드가 살짝 보이고, 화살표와 아래 능력 줄로 넘긴다. src/main.js renderModeList, src/drill-art.js
+   ===================================================================== */
+#panel-mode #mode-list.mode-list.deck-view { display: flex; flex-direction: column; gap: 6px; overflow: hidden; padding-top: 4px; }
+#panel-mode .deck { position: relative; flex: 1 1 auto; min-height: 0; --cw: min(500px, 46%); --gap: 26px; --arrow: clamp(52px, 8vmin, 72px); }
+#panel-mode .deck-card { position: absolute; top: 2px; bottom: 6px; left: 50%; width: var(--cw); margin-left: calc(var(--cw) / -2);
+  display: flex; flex-direction: column; background: #FBFAF6; border: 1.5px solid var(--ink); border-radius: 24px; overflow: hidden;
+  transform: translateX(calc(var(--off) * (100% + var(--gap)))) scale(0.9); opacity: 0.5; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s; }
+#panel-mode .deck-card.cur { transform: none; opacity: 1; z-index: 2; }
+#panel-mode .deck-card.far { opacity: 0; visibility: hidden; }
+#panel-mode .deck-card:not(.cur) > :not(.dk-peek) { pointer-events: none; }
+#panel-mode .deck-card.weak { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+#panel-mode .dk-peek { position: absolute; inset: 0; z-index: 3; background: transparent; border: 0; border-radius: inherit; cursor: pointer; padding: 0; }
+#panel-mode .dk-peek.hover { background: rgba(200, 53, 43, 0.08); box-shadow: inset 0 0 0 3px var(--red); }
+#panel-mode .dk-peek::after { content: ""; position: absolute; left: 0; bottom: 0; height: 6px; width: var(--dwell, 0%); background: var(--red); }
+
+#panel-mode .dk-head { position: relative; flex: none; display: flex; align-items: center; gap: 12px; padding: clamp(10px, 1.8vmin, 16px) 16px; background: var(--ink); color: var(--paper); }
+#panel-mode .deck-card.side .dk-head { background: var(--ink-soft); }
+#panel-mode .dk-head .ab-emblem { width: clamp(38px, 6.5vmin, 54px); flex: none; --em-fill: var(--red); --em-stroke: var(--paper); --em-ink: #fff; }
+#panel-mode .dk-title { display: flex; flex-direction: column; min-width: 0; }
+#panel-mode .dk-title b { font-family: var(--display); font-weight: 900; font-size: clamp(22px, 4.2vmin, 36px); line-height: 1.05; }
+#panel-mode .dk-title small { font-size: 13px; opacity: 0.82; margin-top: 3px; }
+#panel-mode .dk-n { margin-left: auto; align-self: flex-start; font-weight: 800; font-size: 13px; color: #FFE5A0; white-space: nowrap; }
+#panel-mode .dk-weak { position: absolute; right: 14px; bottom: 9px; font-size: 11px; font-weight: 800; background: var(--red); color: #fff; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+
+#panel-mode .dk-games { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding: 12px 12px 4px; }
+#panel-mode .deck .deck-game { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px; border-radius: 14px; background: var(--paper); text-align: left; overflow: hidden; }
+#panel-mode .deck .deck-game .drill { flex: 1 1 auto; min-height: 0; width: 100%; }
+#panel-mode .deck .deck-game b { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(14px, 2.2vmin, 19px); line-height: 1.15; }
+#panel-mode .deck .deck-game .dk-meta { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+#panel-mode .deck .deck-game .time { font-size: 12px; }
+#panel-mode .deck .deck-game .best { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.2; }
+#panel-mode .deck .deck-game.hover { background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--red); }
+
+#panel-mode .dk-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 6px 14px 14px; }
+#panel-mode .dk-sum { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+#panel-mode .dk-bar { flex: 1; display: block; height: 8px; border-radius: 99px; background: var(--paper-2); border: 1.5px solid var(--ink); overflow: hidden; }
+#panel-mode .dk-bar > i { display: block; height: 100%; background: var(--gold, #E6B84D); }
+#panel-mode .course-go { position: relative; overflow: hidden; height: clamp(46px, 7.5vmin, 58px); border: 0; border-radius: 999px; background: var(--red); color: #fff; font-weight: 800; font-size: clamp(15px, 2.2vmin, 18px); box-shadow: 0 3px 0 #8E231C; cursor: pointer; }
+#panel-mode .course-go small { margin-left: 6px; font-size: 0.82em; font-weight: 600; opacity: 0.88; }
+#panel-mode .course-go::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--dwell, 0%); background: #fff; opacity: 0.75; }
+#panel-mode .course-go.hover { box-shadow: 0 3px 0 #8E231C, 0 0 0 3px var(--ink); }
+#panel-mode .deck-card.side .course-go { background: var(--mute); box-shadow: none; }
+#panel-mode .dk-tip { margin: 0; text-align: center; font-size: 12px; color: var(--mute); }
+
+#panel-mode .deck-arrow { position: absolute; top: 50%; z-index: 4; width: var(--arrow); height: var(--arrow); margin-top: calc(var(--arrow) / -2); padding: 0;
+  border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--ink);
+  font-size: calc(var(--arrow) * 0.5); font-weight: 900; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+#panel-mode .deck-arrow.prev { left: max(0px, calc(50% - var(--cw) / 2 - var(--arrow) - 14px)); }
+#panel-mode .deck-arrow.next { right: max(0px, calc(50% - var(--cw) / 2 - var(--arrow) - 14px)); }
+#panel-mode .deck-arrow::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--red) var(--dwell, 0%), transparent 0); -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
+#panel-mode .deck-arrow.hover { background: var(--paper-2); }
+
+#panel-mode .deck-pager { flex: none; display: flex; justify-content: center; gap: clamp(4px, 1.2vmin, 12px); }
+#panel-mode .deck-pager button { position: relative; border: 0; background: none; padding: 2px 4px 4px; min-width: 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 700; color: var(--mute); cursor: pointer; }
+#panel-mode .deck-pager .ab-emblem { width: clamp(26px, 4.4vmin, 36px); }
+#panel-mode .deck-pager .ab-emblem .et { display: none; }
+#panel-mode .deck-pager .ab-emblem .eh { fill: transparent; stroke: var(--mute); stroke-width: 5; }
+#panel-mode .deck-pager button.sel { color: var(--ink); }
+#panel-mode .deck-pager button.sel .ab-emblem .eh { fill: var(--red); stroke: var(--ink); }
+#panel-mode .deck-pager button.hover { color: var(--ink); }
+#panel-mode .deck-pager button.hover .ab-emblem .eh { stroke: var(--red); }
+#panel-mode .deck-pager button::after { content: ""; position: absolute; left: 10%; bottom: 0; height: 3px; width: calc(var(--dwell, 0%) * 0.8); background: var(--red); }
+
+/* 시작 준비 직후 퍽을 먼저 둘 가운데 원 */
+#panel-mode #mode-list.deck-view > .mode-wait.mode-center { position: absolute; left: 50%; top: 45%; width: 58px; height: 58px; min-height: 0; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--paper); z-index: 6; display: none; place-items: center; pointer-events: none; opacity: 1; box-shadow: 0 0 0 1px var(--red); }
+#panel-mode #mode-list.deck-view > .mode-wait.mode-center.need { display: grid; }
+
+/* 훈련 그림 (src/drill-art.js) */
+.drill .rk { fill: #FBFAF6; stroke: var(--ink); stroke-width: 2; }
+.drill .rl, .drill .rc { fill: none; stroke: var(--red); stroke-width: 1; opacity: 0.22; }
+.drill .zn { fill: rgba(200, 53, 43, 0.13); stroke: var(--red); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.drill .pk, .drill .cb { fill: var(--ink); }
+.drill .cn, .drill .en, .drill .rd { fill: var(--red); }
+.drill .co { fill: #E6B84D; stroke: #B88727; stroke-width: 1.4; }
+.drill .ci { fill: none; stroke: #B88727; stroke-width: 1; }
+.drill .pt { fill: none; stroke: var(--red); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.drill .pt.dash { stroke-dasharray: 1 5; }
+.drill .ar { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drill .ar.r { stroke: var(--red); }
+.drill .ar.gate { stroke-width: 3; }
+.drill .ar.w0 { opacity: 0.45; } .drill .ar.w1 { opacity: 0.63; } .drill .ar.w2 { opacity: 0.81; }
+.drill .rg { fill: none; stroke: var(--red); stroke-width: 3; }
+.drill .rg.off { stroke: #B9B4A8; } .drill .rd.off { fill: #B9B4A8; }
+.drill .wt { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 4; }
+.drill .dot { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.drill .dn { font: 700 10px var(--sans); text-anchor: middle; fill: var(--ink); }
+.drill .nt { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.ab-emblem { display: block; height: auto; }
+.ab-emblem .eh { fill: var(--em-fill, var(--paper)); stroke: var(--em-stroke, var(--ink)); stroke-width: 4; stroke-linejoin: round; }
+.ab-emblem .et { font-family: var(--display); font-weight: 900; text-anchor: middle; letter-spacing: 0.5px; fill: var(--em-ink, var(--ink)); }
+
+/* 세로 화면 (휴대폰, 아이패드 세로): 카드 안 게임은 위아래로 (그림 왼쪽, 글 오른쪽), 화살표는 아래 능력 줄 양끝 */
+@media (orientation: portrait) {
+  #panel-mode .deck { --cw: min(640px, 82%); --gap: 14px; --arrow: 46px; }
+  #panel-mode .dk-games { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); grid-auto-columns: auto; padding: 10px 10px 4px; gap: 8px; }
+  #panel-mode .deck .deck-game { display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: 12px; row-gap: 3px; padding: 6px; }
+  #panel-mode .deck .deck-game .drill { grid-column: 1; grid-row: 1 / 5; align-self: center; max-height: 100%; }
+  #panel-mode .deck .deck-game b { grid-column: 2; grid-row: 2; font-size: clamp(15px, 3.6vw, 26px); }
+  #panel-mode .deck .deck-game .dk-meta { grid-column: 2; grid-row: 3; }
+  #panel-mode .deck .deck-game .best { grid-column: 2; grid-row: 4; align-self: start; }
+  #panel-mode .deck-arrow { top: calc(100% + 6px); margin-top: 0; box-shadow: 0 3px 0 var(--ink); }
+  #panel-mode .deck-arrow.prev { left: 6px; } #panel-mode .deck-arrow.next { right: 6px; }
+  #panel-mode .deck-view .deck-pager { padding-inline: 58px; min-height: 52px; align-items: center; gap: 2px; }
+  #panel-mode .deck-pager button { min-width: 0; flex: 1; max-width: 64px; font-size: 10.5px; padding-inline: 0; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #panel-mode .dk-tip, #panel-mode .dk-title small { display: none; }
+  #panel-mode .dk-head { padding: 8px 12px; }
+  #panel-mode .dk-foot { gap: 6px; padding: 4px 12px 10px; }
+  #panel-mode .deck .deck-game .best { display: none; }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  #panel-mode .deck { --arrow: 60px; }
+  #panel-mode .deck .deck-game { padding: 10px; column-gap: 18px; }
+  #panel-mode .deck .deck-game .time, #panel-mode .deck .deck-game .best { font-size: 14px; }
+  #panel-mode .deck-view .deck-pager { padding-inline: 80px; }
+  #panel-mode .deck-pager button { max-width: 80px; font-size: 13px; }
+}
+/* 낮은 가로 화면 (휴대폰 가로): 카드를 가로로 (게임 그림 왼쪽, 별과 코스 시작 오른쪽) */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel-mode .deck { --cw: min(640px, 66%); --gap: 18px; --arrow: 46px; }
+  #panel-mode .deck-card { display: grid; grid-template-columns: minmax(0, 1fr) 170px; grid-template-rows: auto minmax(0, 1fr); }
+  #panel-mode .dk-head { grid-column: 1 / -1; padding: 6px 12px; gap: 8px; }
+  #panel-mode .dk-head .ab-emblem { width: 28px; }
+  #panel-mode .dk-title b { font-size: 20px; }
+  #panel-mode .dk-title small, #panel-mode .dk-tip, #panel-mode .deck .deck-game .best { display: none; }
+  #panel-mode .dk-weak { bottom: auto; top: 50%; translate: 0 -50%; right: 52px; }
+  #panel-mode .dk-games { padding: 8px 4px 8px 8px; gap: 6px; }
+  #panel-mode .deck .deck-game { padding: 5px; gap: 3px; }
+  #panel-mode .deck .deck-game b { font-size: 13.5px; }
+  #panel-mode .dk-foot { justify-content: center; padding: 8px 10px; }
+  #panel-mode .course-go { height: 42px; font-size: 14px; }
+  #panel-mode .course-go small { display: block; margin: 0; }
+  #panel-mode .deck-pager button { flex-direction: row; gap: 4px; padding: 0 4px; font-size: 11px; }
+  #panel-mode .deck-pager .ab-emblem { width: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel-mode .deck-card { transition: none; }
+}
+/* 능력 카드 보정: 가운데 원은 글자를 가리지 않게 고리만, 세로 화면 그림은 칸 안에 맞춤, 작은 화면 별 크기, 단추 높이 */
+#panel-mode #mode-list.deck-view > .mode-wait.mode-center { background: transparent; box-shadow: none; }
+#panel-mode #mode-list.deck-view > .mode-wait.mode-center > i { width: 36px; height: 36px; border: 3px solid var(--red); border-radius: 50%; background: rgba(244, 241, 234, 0.5); }
+@media (orientation: portrait) {
+  #panel-mode .deck .deck-game .drill { width: 100%; height: 100%; }
+  #panel-mode .deck .deck-game .dk-meta { flex-wrap: nowrap; }
+  #panel-mode .deck-pager button { min-height: 44px; justify-content: center; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  #panel-mode .deck .card-stars .pdt-star-small { width: 13px; height: 13px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel-mode .deck-pager button { min-height: 30px; }
+}
+/* 아주 낮은 가로 화면 (작은 휴대폰 가로): 아래 능력 줄은 숨기고 (화살표로 넘김) 카드를 키워 그림이 보이게, 게임 이름은 한 줄 */
+@media (orientation: landscape) and (max-height: 420px) {
+  #panel-mode .deck-view .deck-pager { display: none; }
+  #panel-mode .deck .deck-game b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+  #panel-mode .deck .deck-game .time { font-size: 11px; }
+  #panel-mode .deck .card-stars .pdt-star-small { width: 12px; height: 12px; }
+}
+/* 좁은 세로 화면에서 영어, 일본어 능력 이름은 길어 서로 붙는다: 고른 능력 이름만 (나머지는 육각형만) */
+@media (orientation: portrait) and (max-width: 480px) {
+  html:not([lang="ko"]) #panel-mode .deck-pager button:not(.sel) span { visibility: hidden; }
+  html:not([lang="ko"]) #panel-mode .deck-pager button.sel span { white-space: nowrap; }
+}
+
+/* 결과 맨 위 한 덩어리 (2026-12-14): 별과 칭찬 | 점수(최고 기록). 넓으면 가운데 세로줄을 두고 나란히, 좁으면 위아래로. 모두 가운데 맞춤 */
+#panel-result .result-hero { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0 18px; }
+#panel-result .result-hero .stat.star-result { padding: 0; border: 0; gap: 8px; }
+#panel-result .result-hero .stat.star-result > small { margin-top: 4px; font-size: 28px; }
+#panel-result .hero-score { display: flex; flex-direction: column; align-items: center; text-align: center; }
+#panel-result .hero-score small { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-soft); }
+#panel-result .hero-score b { font-family: var(--display); font-weight: 900; font-variation-settings: "SOFT" 100; font-variant-numeric: tabular-nums; font-size: clamp(56px, 9vw, 84px); line-height: 1; margin-top: 4px; }
+#panel-result .hero-score.winner small { font-family: var(--script); font-size: 28px; font-weight: 700; letter-spacing: 0; color: var(--red); }
+#panel-result .hero-score.winner b { color: var(--red); }
+@media (min-width: 560px) {
+  #panel-result .result-hero.two { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0 28px; }
+  #panel-result .result-hero.two::before { content: ""; grid-column: 2; grid-row: 1; width: 1px; align-self: stretch; background: rgba(22, 22, 22, 0.18); }
+  #panel-result .result-hero.two > .star-result { grid-column: 1; grid-row: 1; justify-self: end; }
+  #panel-result .result-hero.two > .hero-score { grid-column: 3; grid-row: 1; justify-self: start; }
+}
+
+/* 시작 전 점수 안내 띠 (2026-12-14, 아케이드와 코인 모으기): 위 자막 바로 아래, 종이색 띠에 아이콘과 점수 */
+.hud-rules { position: absolute; left: 50%; top: calc(100% + 74px); transform: translateX(-50%); width: max-content; max-width: min(94vw, 40em);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 8px 18px; border: 1.5px solid var(--ink); border-radius: 8px;
+  background: rgba(244, 241, 234, 0.94); color: var(--ink); font-size: 17px; font-weight: 800; line-height: 1.2; pointer-events: none; z-index: 3; }
+.hud-rules.hidden { display: none; }
+.hud-rules .rule { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hud-rules .rule i { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 16px; font-weight: 900; }
+.hud-rules .rule-coin i { background: #E6B84D; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.hud-rules .rule-red i { background: var(--red); }
+.hud-rules .rule-side i { width: auto; border-radius: 0; }
+@media (max-width: 600px) { .hud-rules { top: calc(100% + 64px); font-size: 14px; gap: 4px 12px; padding: 6px 12px; } .hud-rules .rule i { width: 15px; height: 15px; } }
+@media (max-height: 520px) and (orientation: landscape) { .hud-rules { top: calc(100% + 54px); font-size: 14px; padding: 5px 12px; } .hud-rules .rule i { width: 15px; height: 15px; } }
+/* 반응 타겟 점수 안내: 빨간 고리 = 타겟, 나머지 줄은 아이콘 없이 */
+.hud-rules .rule-fast i { background: transparent; box-shadow: inset 0 0 0 3px var(--red); }
+.hud-rules .rule-slow i { display: none; }
+/* 진짜 타겟 안내 아이콘과 카드 그림 (2026-12-14): 진짜 = 빨간 원 + 흰 점, 가짜 = 빨간 원 + 검은 점 */
+.hud-rules .rule-real i { background: radial-gradient(circle, #fff 0 30%, var(--red) 32%); }
+.hud-rules .rule-fake i { background: radial-gradient(circle, var(--ink) 0 30%, var(--red) 32%); }
+.drill .rg.off { stroke: var(--red); } .drill .rd.off { fill: var(--ink); }
+/* 훈련 n/m: 게임 이름 밑 작은 줄 (2026-12-15) */
+.hud-stage { font-size: 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hud-stage:empty { display: none; }
+@media (max-width: 600px) { .hud-stage { font-size: 12px; } }
+@media (max-height: 520px) and (orientation: landscape) { .hud-stage { font-size: 12px; } }

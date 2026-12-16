@@ -16,7 +16,7 @@ export const MODES = [
   { id: 'quick', name: '퀵 핸즈', en: 'Quick Hands', duration: 0, timed: true, stages: 3,
     desc: '오른쪽 → 앞쪽 → 왼쪽. 세 구역에서 퍽을 빠르게 좌우로 움직여요.' },
   { id: 'reaction', name: '반응 타겟', en: 'Reaction Target', duration: 30, levels: true,
-    desc: '나타나는 타겟으로 최대한 빨리 이동.' },
+    desc: '나타나는 타겟으로 최대한 빨리 이동. 빨리 출발할수록 점수가 높아요.' },
   { id: 'free', name: '자유 연습', en: 'Free Practice', duration: 0, levels: true,
     desc: '번호를 놓아 나만의 코스로 연습.' },
 ];
@@ -28,7 +28,8 @@ export const MODES = [
 export const SHUTTLE_DRILLS = [{ label: '좁은 왕복', seq: null, endX: 0.33 }];
 export const TEMPO_DRILLS = [{ label: '박자 드리블', seq: null, endX: 0.3, beat: true }];
 export const WIDTH_DRILLS = [{ label: '폭 1', seq: null, endX: 0.36 }, { label: '폭 2', seq: null, endX: 0.28 }, { label: '폭 3', seq: null, endX: 0.2 }, { label: '폭 4', seq: null, endX: 0.1375 }];
-export const N2W_DRILLS = [{ label: '좁게 세 번, 넓게 한 번', seq: [5, 6, 5, 10, 6, 5, 6, 1] }];
+/** 좁게 넓게 (2026-12-15): 똑딱 박자(1초)마다 한 칸. 가운데 두 칸(5, 6)을 좁게 오가다 끝(1, 10)으로 넓게. 운영자 순서 3,2,3,1,3,2,3,2,4,2 (1=왼쪽 끝, 2=가운데 왼쪽, 3=가운데 오른쪽, 4=오른쪽 끝) */
+export const N2W_DRILLS = [{ label: '좁게 세 번, 넓게 한 번', seq: [6, 5, 6, 1, 6, 5, 6, 5, 10, 5], beat: true, beatS: 1 }];
 export const COURSE_MODES = [
   { id: 'shuttle', kind: 'wide', course: true, name: '좁은 왕복', en: 'Quick Shuttle', duration: 0, timed: true, stages: 1, drills: SHUTTLE_DRILLS,
     desc: '가운데 가까운 두 구역을 최대한 빠르게 오가요.' },
@@ -37,7 +38,7 @@ export const COURSE_MODES = [
   { id: 'signal', kind: 'reaction', course: true, name: '신호 출발', en: 'Go Signal', duration: 0, timed: true,
     desc: '가운데 원에서 기다리다 빨간 신호가 뜨면 바로 출발.' },
   { id: 'choice', kind: 'reaction', course: true, name: '진짜 타겟', en: 'Pick the Target', duration: 0, timed: true,
-    desc: '빨간 타겟만 찍어요. 회색 타겟은 건드리지 마세요.' },
+    desc: '가운데 흰 점이 있는 빨간 타겟만 찍어요. 닮은 가짜는 건드리지 마세요.' },
   { id: 'figure8v', kind: 'figure8', course: true, name: '세로 8자', en: 'Vertical 8', duration: 0, timed: true,
     desc: '앞뒤로 놓인 두 콘을 8자로 돌아요.' },
   { id: 'shape', kind: 'figure8', course: true, name: '모양 따라가기', en: 'Shape Trace', duration: 0, timed: true,
@@ -45,7 +46,7 @@ export const COURSE_MODES = [
   { id: 'widths', kind: 'wide', course: true, name: '네 가지 폭', en: 'Four Widths', duration: 0, timed: true, stages: 4, drills: WIDTH_DRILLS,
     desc: '좌우 폭을 네 단계로 넓혀 가요.' },
   { id: 'n2w', kind: 'wide', course: true, name: '좁게 넓게', en: 'Narrow to Wide', duration: 0, timed: true, stages: 1, drills: N2W_DRILLS,
-    desc: '가운데에서 좁게 세 번, 끝까지 넓게 한 번.' },
+    desc: '똑딱 박자에 맞춰 가운데에서 좁게 세 번, 끝까지 넓게 한 번.' },
   { id: 'gauntlet', kind: 'figure8', course: true, name: '장애물 숲', en: 'Gauntlet', duration: 0, timed: true, gateK: 1.5,
     desc: '흩어진 콘을 건드리지 않고 위아래 문을 오가요.' },
   { id: 'collect', kind: 'obstacle', course: true, name: '코인 모으기', en: 'Coin Run', duration: 0, timed: true,
@@ -265,25 +266,74 @@ export const SHAPES = [
   { label: 'L자', pts: [[0.3, 0.2], [0.3, 0.8], [0.72, 0.8], [0.3, 0.8]] },
   { label: '네모', pts: [[0.3, 0.22], [0.7, 0.22], [0.7, 0.78], [0.3, 0.78]] },
 ];
-/** 장애물 숲: 위아래 문 사이 가운데 띠에 콘 n개 (서로, 문, 지금 퍽 자리와 떨어지게) */
-export function gauntletCones(A = 1, n = 6, avoid = null) {
-  const out = [];
-  for (let tries = 0; out.length < n && tries < 400; tries++) {
-    const c = { x: rand(0.15, 0.85), y: rand(0.33, 0.67) * A, r: CONE_R, moving: false, hitUntil: 0 };
-    if (out.some((o) => dist(o, c) < 0.16)) continue;
-    if (avoid && dist(avoid, c) < 0.14) continue;
-    out.push(c);
+/** 장애물 숲 콘이 좌우로 오가는 빠르기 (game.js 의 움직이는 콘: 한 번 오가는 데 2.2/speed 초) */
+/** 장애물 숲 고깔 크기 배율 (2026-12-15: 너무 커 보여 조금 작게. 그림과 충돌 판정이 같이 작아진다) */
+export const GAUNTLET_CONE_K = 0.82;
+export const GAUNTLET_DRIFT = { easy: 0.25, normal: 0.4, hard: 0.6 };
+/** 두 움직이는 콘(가로 선분)이 가장 가까워지는 거리 */
+const driftGap = (a, b) => Math.hypot(Math.max(0, Math.abs(a.baseX - b.baseX) - a.amp - b.amp), a.y - b.y);
+/**
+ * 장애물 숲: 위아래 문 사이 가운데 띠에 콘 n개. 콘마다 좌우로 천천히 오간다 (2026-12-14: 계속 바뀌는 게 더 재미있게).
+ * 오가는 범위끼리도 떨어지고(겹쳐 보이지 않게), 지금 퍽 자리는 오가는 범위 전체가 피한다. drift = 빠르기 (0이면 가만히)
+ */
+export function gauntletCones(A = 1, n = 6, avoid = null, drift = GAUNTLET_DRIFT.normal) {
+  let best = [];
+  for (let round = 0; round < 30 && best.length < n; round++) { // 앞에 놓은 콘 때문에 자리가 막히면(가끔 5개) 처음부터 다시 흩는다
+    const out = [];
+    for (let tries = 0; out.length < n && tries < 400; tries++) {
+      const amp = drift > 0 ? rand(0.02, 0.04) : 0;
+      const x = rand(0.15 + amp, 0.85 - amp);
+      const c = { x, baseX: x, amp, phase: rand(0, Math.PI * 2), speed: drift, y: rand(0.28, 0.72) * A, r: CONE_R * GAUNTLET_CONE_K, moving: drift > 0, hitUntil: 0 };
+      if (out.some((o) => dist(o, c) < 0.16 || driftGap(o, c) < 0.1)) continue;
+      if (avoid && coneDist(avoid, c) < 0.14) continue;
+      out.push(c);
+    }
+    if (out.length > best.length) best = out;
   }
-  return out;
+  return best;
+}
+/** 장애물 숲 문: 위(top) 또는 아래 끝 띠의 아무 가로 자리 (지날 때마다 새 자리). 판 구석의 방향 글자와 겹치지 않게 가로는 0.2~0.8 */
+export function gauntletGate(A = 1, top = true, prevX = null) {
+  let x = rand(0.2, 0.8);
+  for (let i = 0; i < 8 && prevX !== null && Math.abs(x - prevX) < 0.15; i++) x = rand(0.2, 0.8); // 같은 자리 근처는 피한다
+  return { x, y: (top ? rand(0.08, 0.12) : rand(0.88, 0.92)) * A };
 }
 /** 박자 드리블: 박자 간격(초). 1초에서 8박마다 0.05초씩 빨라지고 0.5초 아래로는 안 간다 (카메라로 퍽을 읽는 속도를 생각해 너무 빠르지 않게) */
 export const tempoPeriod = (beats) => Math.max(0.5, 1 - 0.05 * Math.floor(beats / 8));
 /** 신호 출발: 신호가 뜰 수 있는 자리 (평면 비율) */
 const SIGNAL_SPOTS = [[0.15, 0.5], [0.85, 0.5], [0.25, 0.2], [0.75, 0.2], [0.25, 0.8], [0.75, 0.8]];
 const HOME_R = 0.055; // 신호 출발 가운데 원
+/** 인식 보호: 퍽을 이만큼(초) 넘게 못 찾으면 게임을 멈춘다. 다시 보이면 READY_S 뒤 이어서 */
+export const LOST_PAUSE_S = 1.2, READY_S = 1;
+/**
+ * 콤보와 피버 (2026-12-14, ChatGPT 회의 합의). 성공이 이어지면 콤보가 늘고, 확실한 실수(확실한 위치로 판정한 충돌, 회색 터치, 박자 놓침)에만 끊긴다.
+ * 확실하게 추적되는 동안 COMBO_GAP_S 넘게 성공이 없어도 끊긴다 (인식이 흔들리거나 멈춘 시간은 세지 않음).
+ * 10콤보마다 보호막 1개(최대 1개, 실수 한 번을 막음)와 피버 FEVER_S 초. 피버는 연출만 하고 점수, 별, 랭킹, 능력치에는 아무것도 더하지 않는다
+ */
+export const COMBO_GAP_S = 3.5, FEVER_EVERY = 10, FEVER_S = 7;
 
+/** 퍽 피하기 빨간 퍽 속도 (평면 폭/초): 난이도와 상관없이 모두 같다. 예전 가장 느린 퍽(쉬움 최저) 빠르기 (2026-12-14: 너무 빠르다는 운영자 의견) */
+export const FLY_SPEED = 0.18;
+/** 코인 모으기: 동시에 나오는 빨간 퍽 최대 수 (2026-12-14 운영자 요청) */
+export const COLLECT_RED = { easy: 5, normal: 7, hard: 10 };
+/** 코인 모으기 점수: 코인 하나 +10, 빨간 퍽에 닿으면 −20 (시작 전 안내와 점수 계산이 같은 값을 쓴다) */
+export const COLLECT_COIN = 10, COLLECT_HIT = 20;
+/**
+ * 반응 타겟 한 개의 원점수 (2026-12-14): 반응 시간에 비례. 0.1초 이하 10점, 0.1초 늦을 때마다 1점씩 줄고, 1초가 넘으면 1점.
+ * 예전 식(10 − 8×반응)과 흔한 반응 0.3~0.6초에서 같은 점수라 기록을 그대로 비교할 수 있다
+ */
+/**
+ * 진짜 타겟의 가짜 (2026-12-14 운영자 요청: 회색 대신 진짜와 살짝 다른 모양, 집중해서 골라내는 훈련).
+ * 진짜 = 빨간 원 + 가운데 흰 점. 가짜는 한 가지만 다르다: ring 가운데가 비었음, edge 검은 테두리, inkdot 가운데 검은 점, nodot 가운데 점 없음, bigdot 흰 점이 큼.
+ * 쉬움은 잘 보이는 차이 1개, 보통 2개, 어려움은 작은 차이 3개
+ */
+export const DECOY_LOOKS = { easy: ['ring', 'edge'], normal: ['ring', 'edge', 'inkdot', 'nodot'], hard: ['inkdot', 'nodot', 'bigdot'] };
+export const DECOY_COUNT = { easy: 1, normal: 2, hard: 3 };
+export const DECOY_PENALTY = 3;
+export const reactPoints = (rt) => Math.max(1, Math.min(10, Math.round(11 - rt * 10)));
 const DIFF = {
-  // flyMin~flyMax: 날아오는 퍽의 속도 범위(평면 폭/초). 퍽마다 이 안에서 무작위로 정해지고 이후 일정
+  // 퍽 피하기는 난이도마다 나오는 퍽 수만 다르다 (flyers 처음 수, flyEvery 초마다 하나 더, flyMax_n 최대). 속도는 FLY_SPEED 하나
+  // flyMin~flyMax: 코인 모으기의 날아오는 코인 속도 범위를 정하는 값 (그대로 둠, 아래 coin 에서 줄여 씀)
   easy:   { cones: 2, moving: 0,   speed: 0.10, addEvery: 20, maxCones: 4, flyers: 1, flyEvery: 12, flyMin: 0.18, flyMax: 0.55, flyMax_n: 10 },
   normal: { cones: 3, moving: 0.5, speed: 0.16, addEvery: 15, maxCones: 6, flyers: 2, flyEvery: 9,  flyMin: 0.25, flyMax: 0.85, flyMax_n: 12 },
   hard:   { cones: 5, moving: 1,   speed: 0.24, addEvery: 12, maxCones: 8, flyers: 3, flyEvery: 7,  flyMin: 0.35, flyMax: 1.10, flyMax_n: 14 },
@@ -376,6 +426,8 @@ export class Game {
     this.f8Hold = null; // 8자 시작 대기 {t: 가운데 원에 퍽을 둔 시간(초)}. null 이면 진행 중
     this.quickSet = 0;  // 퀵 핸즈: 지금 세트 (0 = 3시, 1 = 12시, 2 = 9시)
     this.shapeIdx = 0;  // 모양 따라가기: 지금 모양
+    this.lostPause = null; this._lostT = 0; // 인식 보호: 퍽을 오래 놓쳐 멈춘 상태
+    this.combo = 0; this.comboBest = 0; this.shield = false; this.fever = null; this._comboIdle = 0; this._sure = false; this.feverCount = 0; // 콤보와 피버 (연출 전용)
     this.signal = null; // 신호 출발: { phase: 'home'|'go', t: 가운데에 둔 시간, wait: 기다릴 시간 }
     this._decoyTouch = 0; // 진짜 타겟: 회색 타겟에 연속으로 닿은 프레임
     this._A = this.plane.A; // 경기장 세로 비율이 바뀌면(화면 회전 등) 코스·목표를 다시 맞춘다
@@ -389,7 +441,8 @@ export class Game {
     this.wpIndex = 0;
     if (this.mode.id === 'figure8v') { this.cones = [0.3, 0.7].map((y) => ({ x: 0.5, y: y * A, r: CONE_R, moving: false, hitUntil: 0 })); this.waypoints = figure8VWaypoints(A); return; }
     if (this.mode.id === 'shape') { this.cones = []; const s = SHAPES[(this.shapeIdx || 0) % SHAPES.length]; this.waypoints = s.pts.map(([x, y]) => ({ x, y: y * A })); return; }
-    if (this.mode.id === 'gauntlet') { this.cones = gauntletCones(A, 6, this.me); this.waypoints = [{ x: 0.5, y: 0.09 * A }, { x: 0.5, y: 0.91 * A }]; return; }
+    // 장애물 숲: 콘은 게임이 시작될 때 생긴다 (시작 전 대기 화면에는 콘도 문도 없이 가운데 원만)
+    if (this.mode.id === 'gauntlet') { this.cones = this.running ? gauntletCones(A, 6, this.me, GAUNTLET_DRIFT[this.difficulty] ?? GAUNTLET_DRIFT.normal) : []; this.waypoints = [gauntletGate(A, true), gauntletGate(A, false)]; return; }
     this.cones = F8_CONES.map((x) => ({ x, y: 0.5 * A, r: CONE_R, moving: false, hitUntil: 0 }));
     this.waypoints = figure8Waypoints(this.figure8Dir).map((p) => ({ x: p.x, y: p.y * A }));
   }
@@ -497,7 +550,7 @@ export class Game {
       case 'figure8':
         this._figure8Course();
         this.stats = { laps: 0, gates: 0, hits: 0, shapes: 0 };
-        this.instruction = '진한 빨간 원으로. 옅은 원이 그다음';
+        this.instruction = this.mode.id === 'gauntlet' ? '' : '진한 빨간 원으로. 옅은 원이 그다음'; // 장애물 숲은 문이 계속 움직여 판 위 자막이 문을 가리므로 없음
         // 시작 원에서 이미 3·2·1을 셌으면(자동 시작) 바로 시작. 버튼으로 시작하면 가운데 원에 3초부터 (장애물 숲은 콘이 가운데에 있을 수 있어 바로)
         this.f8Hold = opts.handsFree || this.mode.id === 'gauntlet' ? null : { t: 0 };
         this._f8HoldText();
@@ -513,7 +566,7 @@ export class Game {
         if (this.mode.id === 'signal') { this.signal = { phase: 'home', t: 0, wait: rand(0.8, 2) }; this._signalHome(); break; }
         this._spawnTarget(p, 0.3, 0.5); // spawnedAt은 첫 update에서 게임 시계 기준으로 기록
         if (this.mode.id === 'choice') this._spawnDecoy(p);
-        this.instruction = this.mode.id === 'choice' ? '빨간 타겟만! 회색은 피하기' : '타겟이 나타나면 바로 출발!';
+        this.instruction = this.mode.id === 'choice' ? '흰 점 타겟만! 닮은 가짜는 피하기' : '타겟이 나타나면 바로 출발!';
         break;
       default: // free: 직접 만든 코스를 번호 순서대로
         this.timeLeft = 0;
@@ -537,10 +590,13 @@ export class Game {
   /** dt: 초, puck: Tracker, now: ms */
   update(dt, puck, now) {
     if (this._A !== this.plane.A) this._replane();
+    // 인식 보호 (2026-12-14): 퍽을 LOST_PAUSE_S 넘게 못 찾으면 시계와 판정을 멈추고, 다시 보이면 READY_S 뒤 이어서 (아케이드는 자체 일시정지)
+    const paused = this.running && this.kind !== 'arcade' && this._lostPauseStep(dt, puck, now);
     // 와이드 드리블: 훈련 전 가운데 대기 중에는 게임 시계가 멈춤
-    if (!(this.running && ((this.wide && this.wide.hold != null) || this.f8Hold))) this.elapsed += dt;
+    if (!paused && !(this.running && ((this.wide && this.wide.hold != null) || this.f8Hold))) this.elapsed += dt;
     for (const e of this.effects) e.age = (now - e.t0) / e.dur;
     this.effects = this.effects.filter((e) => e.age < 1);
+    if (paused) return;
 
     if (!this.running) return;
     const d = DIFF[this.difficulty] || DIFF.normal;
@@ -563,6 +619,8 @@ export class Game {
 
     const pos = puck.pos;
     const tracked = puck.state === 'tracked';
+    this._sure = tracked && puck.confident !== false;
+    this._comboStep(dt, now);
     const pp = pos ? { x: pos.x, y: pos.y } : null;
     // 아케이드를 뺀 모든 모드는 평면 경기장(가로 1 × 세로 A)에서 판정한다 — 화면에 보이는 그대로
     const me = pp && this.kind !== 'arcade' ? this.toPlane(pp.x, pp.y) : null;
@@ -580,8 +638,10 @@ export class Game {
         const A = this.plane.A;
         // 시간이 지날수록 동시에 날아오는 퍽 수 증가
         const coin = this.mode.id === 'collect';
-        const dd0 = coin ? { ...d, flyMin: d.flyMin * 0.55, flyMax: d.flyMax * 0.45 } : d;
-        const want = coin ? Math.min(3, 1 + Math.floor(this.elapsed / 20)) : Math.min(d.flyMax_n, d.flyers + Math.floor(this.elapsed / d.flyEvery));
+        const dd0 = coin ? { ...d, flyMin: d.flyMin * 0.55, flyMax: d.flyMax * 0.45 } : { ...d, flyMin: FLY_SPEED, flyMax: FLY_SPEED };
+        // 코인 모으기 (2026-12-14): 동시에 나오는 빨간 퍽 최대 쉬움 5, 보통 7, 어려움 10. 최대의 반부터 시작해 8초마다 하나씩 는다
+        const cap = COLLECT_RED[this.difficulty] ?? COLLECT_RED.normal;
+        const want = coin ? Math.min(cap, Math.ceil(cap / 2) + Math.floor(this.elapsed / 8)) : Math.min(d.flyMax_n, d.flyers + Math.floor(this.elapsed / d.flyEvery));
         this.flySpawnTimer -= dt;
         if (this.flyers.length < want && this.flySpawnTimer <= 0) {
           this._spawnFlyer(me, dd0, now, A);
@@ -589,12 +649,12 @@ export class Game {
         }
         this.stats.maxFlyers = Math.max(this.stats.maxFlyers, this.flyers.length);
         this.hits = this.stats.hits;
-        this.score = coin ? Math.max(0, this.stats.coins * 10 - this.stats.hits * 20) : Math.max(0, Math.floor(this.elapsed) * 10 + this.stats.dodged * 5 + this.stats.close * 15 - this.stats.hits * DODGE_HIT_PENALTY);
+        this.score = coin ? Math.max(0, this.stats.coins * COLLECT_COIN - this.stats.hits * COLLECT_HIT) : Math.max(0, Math.floor(this.elapsed) * 10 + this.stats.dodged * 5 + this.stats.close * 15 - this.stats.hits * DODGE_HIT_PENALTY);
         if (coin && me && tracked) {
           const prevC = this._prevMe && dist(this._prevMe, me) < 0.15 ? this._prevMe : me; // 튄 큰 점프는 선분으로 보지 않음
           this._prevMe = { x: me.x, y: me.y };
           for (const t of [...this.targets]) if (segDist(prevC, me, t) < overlapReach(PUCK_R, t.r)) {
-            this.stats.coins++; this._ring(t.x, t.y, t.r, now); this._pop(t.x, t.y - 0.06, '+10', C.ink); this.sfx?.rep();
+            this.stats.coins++; this._ring(t.x, t.y, t.r, now); this._pop(t.x, t.y - 0.06, '+10', C.ink); this.sfx?.coin ? this.sfx.coin() : this.sfx?.rep(); this._success(now);
             this.targets = this.targets.filter((q) => q !== t); this._spawnCoins(me);
           }
         }
@@ -616,13 +676,14 @@ export class Game {
               this._pop(f.x, f.y - 0.08, `충돌 −${coin ? 20 : Math.max(1, Math.round(DODGE_HIT_PENALTY * this.scoreK))}`, C.red);
               this.effects.push({ type: 'flash', t0: now, dur: 350, age: 0 });
               this.sfx?.hit();
+              this._miss(now);
             }
           }
           const gone = f.x < -FLYER_MARGIN - 0.05 || f.x > 1 + FLYER_MARGIN + 0.05 || f.y < -FLYER_MARGIN - 0.05 || f.y > A + FLYER_MARGIN + 0.05;
           if (gone && f.entered && !f.counted) {
             f.counted = true;
             if (!f.hit) {
-              this.stats.dodged++;
+              this.stats.dodged++; this._success(now);
               if (!coin && f.minDist < FLYER_R + PUCK_R + 0.035) { this.stats.close++; this._pop(me?.x ?? 0.5, (me?.y ?? A / 2) - 0.1, `아슬! +${Math.max(1, Math.round(15 * this.scoreK))}`, C.red, 'script'); this.sfx?.rep(); }
             }
           }
@@ -659,9 +720,9 @@ export class Game {
         if (me && tracked && z && now >= (w.rearmAt || 0) && segHitsBox(prevW, me, wideHitBox(z))) {
           w.rearmAt = now + WIDE_REARM_MS;
           w.prev = null; // 다음 칸은 이 자리부터 새로
-          if (w.beat) { w.hitThisBeat = true; this.stats.reps++; this.stats.drills[w.stage]++; this.sfx?.rep(); this._pop(z.x, z.y, '좋아요', C.ink); this._wideZones(); break; } // 박자 드리블: 박자가 올 때 다음 구역으로
+          if (w.beat) { w.hitThisBeat = true; this.stats.reps++; this.stats.drills[w.stage]++; this.sfx?.rep(); this._success(now); this._pop(z.x, z.y, '좋아요', C.ink); this._wideZones(); break; } // 박자 드리블: 박자가 올 때 다음 구역으로
           this.stats.reps++; this.stats.drills[w.stage]++; this.score = this.stats.reps;
-          this.sfx?.rep();
+          this.sfx?.rep(); this._success(now);
           if (w.seq) {
             w.idx = (w.idx + 1) % w.seq.length;
             if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.red, 'script'); this.sfx?.target(); }
@@ -684,19 +745,23 @@ export class Game {
           if (segDist(prev, me, wp) < overlapReach(PUCK_R, this.gateR)) {
             this.stats.gates++; this.score += 1;
             this._ring(wp.x, wp.y, this.gateR, now); // 숫자 대신 지나간 자리에 퍼지는 고리
-            this.sfx?.rep();
+            this.sfx?.gate ? this.sfx.gate() : this.sfx?.rep(); this._success(now);
+            const passed = this.wpIndex;
             this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
-            if (this.mode.id === 'gauntlet') { this.score += 1; this.cones = gauntletCones(this.plane.A, 6, me); this._coneTouch = null; } // 문을 지날 때마다 콘을 새로 흩는다 (게이트 2점)
+            if (this.mode.id === 'gauntlet') { // 문을 지날 때마다 콘을 새로 흩고, 지난 문은 같은 쪽 끝의 새 자리로 (게이트 2점)
+              this.score += 1; this.cones = gauntletCones(this.plane.A, 6, me, GAUNTLET_DRIFT[this.difficulty] ?? GAUNTLET_DRIFT.normal); this._coneTouch = null;
+              this.waypoints[passed] = gauntletGate(this.plane.A, passed === 0, wp.x);
+            }
             else if (this.wpIndex === 0) {
               this.stats.laps++; this.score += 4;
               if (this.mode.id === 'shape') { this.stats.shapes++; this.shapeIdx++; const s = SHAPES[this.shapeIdx % SHAPES.length]; this.waypoints = s.pts.map(([x, y]) => ({ x, y: y * this.plane.A })); this._pop(this.center.x, this.center.y, s.label, C.red, 'script'); }
               else this._pop(this.center.x, this.center.y, `${this.stats.laps}바퀴!`, C.red, 'script');
               this.sfx?.target();
             }
-            this.instruction = `다음 게이트 ${this.wpIndex + 1}/${this.waypoints.length}`;
+            if (this.mode.id !== 'gauntlet') this.instruction = `다음 게이트 ${this.wpIndex + 1}/${this.waypoints.length}`;
           }
           // 게이트 통과는 블레이드로 이은 자리로도 세지만(블레이드 밑에 덮고 끌고 가는 퍽), 콘 충돌(감점)은 확실한 자리로만
-          this._checkCones(me, now, () => { this.stats.hits++; this.score = Math.max(0, this.score - 2); }, puck.confident !== false);
+          this._checkCones(me, now, () => { this.stats.hits++; this.score = Math.max(0, this.score - 2); this._miss(now); }, puck.confident !== false);
         } else this._coneTouch = null;
         break;
       }
@@ -706,7 +771,7 @@ export class Game {
         if (me && tracked) {
           if (discInRect(me, PUCK_R, z)) {
             const touches = puck.touches - this._puckTouchesBase;
-            if (touches > this.stats.touches) { this.sfx?.rep(); this.stats.sets[this.quickSet] += touches - this.stats.touches; }
+            if (touches > this.stats.touches) { this.sfx?.rep(); this.stats.sets[this.quickSet] += touches - this.stats.touches; for (let k = this.stats.touches; k < touches; k++) this._success(now); }
             this.stats.touches = touches; this.score = touches;
             this.instruction = '좋아요, 계속!';
             z.warn = false;
@@ -719,6 +784,8 @@ export class Game {
         break;
       }
       case 'reaction': {
+        // 시작 안내는 잠깐만 (2026-12-14: 계속 떠 있어 거슬림). 신호 출발은 안내가 신호 자체라 그대로
+        if (this.mode.id !== 'signal' && this.instruction && this.elapsed > (this.mode.id === 'choice' ? 5 : 2.5)) this.instruction = '';
         if (this.mode.id === 'signal' && this._signalStep(dt, me, tracked, puck, now)) break;
         if (this.mode.id === 'choice') this._decoyStep(me, tracked, puck, now);
         const t = this.targets.find((q) => !q.decoy && !q.home);
@@ -738,10 +805,11 @@ export class Game {
           this._checkTargets(prev, me, (t) => {
             const total = (now - t.spawnedAt) / 1000;
             const rt = ((t.movedAt || now) - t.spawnedAt) / 1000;
-            this.stats.times.push(rt); this.stats.travel.push(total - rt); this.stats.hits++;
+            this.stats.times.push(rt); this.stats.travel.push(total - rt); this.stats.hits++; this._success(now);
             this._ring(t.x, t.y, t.r, now);
-            this.score += Math.max(1, Math.round(10 - rt * 8));
-            this._pop(t.x, t.y, `반응 ${rt.toFixed(2)}s`, C.ink);
+            const pts = reactPoints(rt);
+            this.score += pts;
+            this._pop(t.x, t.y, `+${Math.max(1, Math.round(pts * this.scoreK))}  ${rt.toFixed(2)}s`, C.ink); // 받은 점수(화면 점수 기준)와 반응 시간
             this.sfx?.target();
             if (this.mode.id === 'signal') { this.signal = { phase: 'home', t: 0, wait: rand(0.8, 2) }; this._signalHome(); return; } // 신호 출발: 가운데로 돌아가 다음 신호를 기다린다
             // 도착 즉시 다음 타겟을 무작위 자리에 (기다림 없음)
@@ -761,7 +829,7 @@ export class Game {
           if (dd > reach * 1.6) this.courseLeft = true; // 같은 포인트를 다시 찍으려면 한 번 벗어나야 함
           if (dd < overlapReach(PUCK_R, reach) && this.courseLeft) { // 퍽 원이 목표 원에 30% 이상 걸치면
             this.stats.reached++;
-            this.sfx?.rep();
+            this.sfx?.rep(); this._success(now);
             this.courseIdx++;
             if (pts.length === 1) this.courseLeft = false;
             if (this.courseIdx >= pts.length) {
@@ -866,6 +934,52 @@ export class Game {
     onHit(c);
   }
 
+/**
+   * 인식 보호: 이번 프레임을 멈출지. 퍽이 없는 상태(lost, 위치 없음)가 LOST_PAUSE_S 를 넘으면 멈추고,
+   * 퍽이 다시 보인 뒤 READY_S 동안 준비 시간을 준다. 멈춘 동안은 시계, 점수, 감점, 날아오는 퍽이 모두 멈춘다
+   */
+  _lostPauseStep(dt, puck, now) {
+    const lost = !puck || !puck.pos || puck.state === 'lost';
+    this._lostT = lost ? (this._lostT || 0) + dt : 0;
+    if (!this.lostPause && this._lostT > LOST_PAUSE_S) { this.lostPause = { ready: 0, instr: this.instruction }; this.sfx?.tick(); }
+    const lp = this.lostPause;
+    if (!lp) return false;
+    if (lost) { lp.ready = 0; this.instruction = '퍽을 찾고 있어요. 퍽을 화면에 보여 주세요'; return true; }
+    lp.ready += dt;
+    if (lp.ready < READY_S) { this.instruction = '찾았어요! 다시 시작해요'; return true; }
+    this.instruction = lp.instr; this.lostPause = null; this._prevMe = null; this.invulnUntil = now + 600; // 다시 시작하자마자 부딪히지 않게
+    return false;
+  }
+
+  /** 성공 한 번: 콤보 +1, 10콤보마다 보호막과 피버 (점수에는 더하지 않음) */
+  _success(now) {
+    this.combo++; this._comboIdle = 0;
+    if (this.combo > this.comboBest) this.comboBest = this.combo;
+    if (this.combo >= 3 && (this.kind !== 'quick' || this.combo % 5 === 0)) this.sfx?.comboStep?.(Math.min(this.combo, 20)); // 빠른 퀵 핸즈는 5번마다만 (소리가 겹쳐 피곤하지 않게)
+    if (this.combo % FEVER_EVERY === 0) {
+      if (!this.shield && this.kind !== 'reaction' && this.kind !== 'quick') { this.shield = true; /* 반응 게임과 퀵 핸즈는 실수가 없어 보호막이 필요 없다 (2026-12-14, 12-15) */ this._pop(this.me?.x ?? 0.5, (this.me?.y ?? this.plane.A / 2) - 0.12, '보호막!', C.ink, 'script'); }
+      this.fever = { until: this.elapsed + FEVER_S, start: now, nextPulse: this.elapsed + 0.5 }; this.feverCount++;
+      this.effects.push({ type: 'fever', t0: now, dur: 900, age: 0 });
+      this.sfx?.feverStart?.();
+    }
+  }
+
+  /** 확실한 실수 한 번: 보호막이 있으면 보호막만 쓰고, 없으면 콤보가 0 */
+  _miss(now) {
+    if (this.combo <= 0) return;
+    if (this.shield) { this.shield = false; this._pop(this.me?.x ?? 0.5, (this.me?.y ?? this.plane.A / 2) - 0.12, '보호막이 막았어요', C.ink); return; }
+    this.combo = 0; this.fever = null; this._comboIdle = 0;
+  }
+
+  /** 프레임마다: 확실히 추적되는 동안만 성공 없는 시간을 세고(COMBO_GAP_S 넘으면 콤보 끝), 피버 박자와 끝 */
+  _comboStep(dt) {
+    if (this.combo > 0 && this._sure) { this._comboIdle += dt; if (this._comboIdle > COMBO_GAP_S) { this.combo = 0; this.fever = null; this._comboIdle = 0; } }
+    const f = this.fever;
+    if (!f) return;
+    if (this.elapsed >= f.until) { this.fever = null; this.sfx?.feverEnd?.(); return; }
+    if (this.elapsed >= f.nextPulse) { f.nextPulse += 0.5; this.sfx?.feverPulse?.(); } // 120BPM, 실제 경기 시간 기준이라 멈추면 같이 멈춤
+  }
+
   /** 코인 모으기: 코인이 3개가 되게 (내 퍽, 다른 코인과 떨어진 자리) */
   _spawnCoins(avoid) {
     const A = this.plane.A, p = avoid || this.center;
@@ -876,27 +990,32 @@ export class Game {
     }
   }
 
-  /** 진짜 타겟: 회색 타겟 하나 (빨간 타겟, 내 퍽과 떨어진 자리) */
+  /** 진짜 타겟: 닮은 가짜를 난이도만큼 (진짜 타겟, 내 퍽, 서로와 떨어진 자리). 모양은 겹치지 않게 골라 섞는다 */
   _spawnDecoy(avoid) {
     const A = this.plane.A, real = this.targets.find((q) => !q.decoy), r = TARGET_DRAW_R * this.zoneK;
     this.targets = this.targets.filter((q) => !q.decoy);
-    for (let tries = 0; tries < 120; tries++) {
-      const c = newTarget(A, r); c.decoy = true;
-      if (avoid && dist(c, avoid) < 0.22) continue;
-      if (real && dist(c, real) < 0.2) continue;
-      this.targets.push(c); return;
+    const lv = DECOY_COUNT[this.difficulty] ? this.difficulty : 'normal';
+    const looks = [...DECOY_LOOKS[lv]].sort(() => Math.random() - 0.5);
+    for (let k = 0; k < DECOY_COUNT[lv]; k++) {
+      for (let tries = 0; tries < 120; tries++) {
+        const c = newTarget(A, r); c.decoy = true; c.look = looks[k % looks.length];
+        if (avoid && dist(c, avoid) < 0.22) continue;
+        if (real && dist(c, real) < 0.2) continue;
+        if (this.targets.some((q) => q.decoy && dist(c, q) < 0.16)) continue;
+        this.targets.push(c); break;
+      }
     }
   }
 
-  /** 진짜 타겟: 회색에 닿으면 감점. 감점은 확실한 자리(confident)로 2프레임 연속 닿았을 때만 (튄 자리로 감점하지 않게) */
+  /** 진짜 타겟: 가짜에 닿으면 감점. 감점은 확실한 자리(confident)로 2프레임 연속 닿았을 때만 (튄 자리로 감점하지 않게) */
   _decoyStep(me, tracked, puck, now) {
-    const dc = this.targets.find((q) => q.decoy);
-    if (!dc || !me || !tracked || puck.confident === false || now < this.invulnUntil) { this._decoyTouch = 0; return; }
-    if (dist(me, dc) >= overlapReach(PUCK_R, dc.r)) { this._decoyTouch = 0; return; }
+    if (!me || !tracked || puck.confident === false || now < this.invulnUntil) { this._decoyTouch = 0; return; }
+    const dc = this.targets.find((q) => q.decoy && dist(me, q) < overlapReach(PUCK_R, q.r));
+    if (!dc) { this._decoyTouch = 0; return; }
     if (++this._decoyTouch < CONE_CONFIRM) return;
-    this._decoyTouch = 0; this.stats.wrong++; this.score = Math.max(0, this.score - 3);
+    this._decoyTouch = 0; this.stats.wrong++; this.score = Math.max(0, this.score - DECOY_PENALTY);
     this.invulnUntil = now + 800;
-    this._pop(dc.x, dc.y - 0.06, '회색! −3', C.red); this.sfx?.hit();
+    this._pop(dc.x, dc.y - 0.06, `가짜! −${Math.max(1, Math.round(DECOY_PENALTY * this.scoreK))}`, C.red); this.sfx?.hit(); this._miss(now);
     this._spawnDecoy(me);
   }
 
@@ -928,21 +1047,26 @@ export class Game {
   /** 박자 드리블: 박자마다 지금 구역을 찍었는지 보고 다음 구역으로. 박자 소리(똑딱)에 맞춘다 */
   _tempoStep(now) {
     const w = this.wide;
-    if (w.nextBeat == null) { w.nextBeat = this.elapsed + tempoPeriod(0) * 2; w.beats = 0; w.hitThisBeat = false; return; } // 처음 두 박은 준비 (가운데에서 첫 구역까지 갈 시간)
+    const per = (b) => w.beatS || tempoPeriod(b); // 좁게 넓게는 고정 박자, 박자 드리블은 점점 빨라짐
+    if (w.nextBeat == null) { w.nextBeat = this.elapsed + per(0) * 2; w.beats = 0; w.hitThisBeat = false; return; } // 처음 두 박은 준비 (가운데에서 첫 구역까지 갈 시간)
     if (this.elapsed < w.nextBeat) return;
-    if (w.hitThisBeat) { this.stats.onBeat++; this.score = this.stats.onBeat; } else { this.stats.missBeat++; const z = this.zones.find((q) => q.active); if (z) this._pop(z.x, z.y, '놓침', C.red); }
-    w.beats++; w.hitThisBeat = false; w.idx = 1 - w.idx;
-    w.nextBeat = this.elapsed + tempoPeriod(w.beats);
+    if (w.hitThisBeat) { this.stats.onBeat++; this.score = this.stats.onBeat; } else { this.stats.missBeat++; if (this._sure) this._miss(now); const z = this.zones.find((q) => q.active); if (z) this._pop(z.x, z.y, '놓침', C.red); }
+    w.beats++; w.hitThisBeat = false;
+    if (w.seq) {
+      w.idx = (w.idx + 1) % w.seq.length;
+      if (w.idx === 0) { this.stats.sets[w.stage]++; this._pop(0.5, this.plane.A * 0.5, `${this.stats.sets[w.stage]}세트!`, C.red, 'script'); }
+    } else w.idx = 1 - w.idx;
+    w.nextBeat = this.elapsed + per(w.beats);
     this.sfx?.tick();
     this._wideZones();
-    this.instruction = `박자 ${tempoPeriod(w.beats).toFixed(2)}초`;
+    this.instruction = w.beatS ? '' : `박자 ${tempoPeriod(w.beats).toFixed(2)}초`;
   }
 
   /** 와이드 드리블: i번째 훈련 시작 (처음 또는 시간이 지나 다음 훈련으로) */
   _wideStage(i) {
     const first = !this.wide;
     const d = this.drills[i];
-    this.wide = { stage: i, seq: d.seq, idx: 0, hold: 0, prev: null, rearmAt: 0, endX: d.endX ?? WIDE_END.x, beat: !!d.beat }; // hold: 가운데에 둔 시간(초). null 이면 훈련 진행 중
+    this.wide = { stage: i, seq: d.seq, idx: 0, hold: 0, prev: null, rearmAt: 0, endX: d.endX ?? WIDE_END.x, beat: !!d.beat, beatS: d.beatS || 0 }; // hold: 가운데에 둔 시간(초). null 이면 훈련 진행 중
     this._wideZones();
     if (!first) {
       this._pop(0.5, this.plane.A * 0.5, d.label, C.red, 'script'); // 바뀐 훈련 이름만 (숫자 없이)
@@ -956,7 +1080,7 @@ export class Game {
     const y = A / 2, h = WIDE_BAND * A;
     w.A = A;
     // 칸 k (1 ~ 10): 칸 폭에서 틈만큼 빼고 그린다. 1번·10번은 벽 쪽으로 열린 끝 칸
-    const lane = (k, active) => ({ id: k, n: k, x: laneX(k), y, w: 1 / WIDE_LANES - WIDE_GAP, h, active, next: !active, edge: k === 1 ? 'L' : k === WIDE_LANES ? 'R' : null });
+    const lane = (k, active) => ({ id: k, n: k, x: laneX(k), y, w: 1 / WIDE_LANES - WIDE_GAP, h, active, next: !active, edge: k === 1 ? 'L' : k === WIDE_LANES ? 'R' : null, done: active && !!w.beat && !!w.hitThisBeat });
     // 훈련 1의 끝 구역 (L·R)
     const end = (side, active) => ({ id: side, x: side === 'L' ? w.endX : 1 - w.endX, y, w: WIDE_END.w, h, active, edge: side, done: active && !!w.beat && !!w.hitThisBeat });
     if (w.hold != null) {
@@ -969,14 +1093,14 @@ export class Game {
     if (!w.seq) {
       // 훈련 1: 좌우 끝 구역을 번갈아 (idx 0 = 왼쪽부터)
       this.zones = [end('L', w.idx === 0), end('R', w.idx === 1)];
-      if (!w.beat) this.instruction = w.idx === 0 ? '← 왼쪽 끝으로' : '오른쪽 끝으로 →';
+      if (!w.beat) this.instruction = ''; // 시간 밑 좌우 방향 안내는 없앤다: 진한 빨간 구역이 곧 안내 (2026-12-15)
       return;
     }
     const n = w.seq[w.idx], next = w.seq[(w.idx + 1) % w.seq.length];
     const prev = w.seq[(w.idx + w.seq.length - 1) % w.seq.length];
     this.zones = [lane(n, true), lane(next, false)];
     // 화면에 숫자를 쓰지 않으므로 안내도 방향으로 (직전 자리 기준)
-    this.instruction = n < prev ? '← 진한 빨간 영역으로' : '진한 빨간 영역으로 →';
+    if (!w.beat) this.instruction = n < prev ? '← 진한 빨간 영역으로' : '진한 빨간 영역으로 →'; // 좁게 넓게(박자)는 똑딱 소리와 빨간 칸이 안내
   }
 
   /** 목표를 지나간 자리에 잠깐 퍼지며 사라지는 잉크 고리 */
@@ -985,7 +1109,7 @@ export class Game {
   _pop(x, y, text, color = C.ink, style = 'display') { this.effects.push({ type: 'pop', x, y, text, color, style, t0: clockNow(), dur: 900, age: 0 }); }
 
   _buildResult(reason) {
-    const r = { mode: this.mode, score: this.score, reason, elapsed: this.elapsed, limit: this.limit, seconds: this.mode.timed ? this.playSeconds : 0, invisible: this.invisible, level: modeLevel(this.mode.id, this.difficulty), rankKey: rankKey(this.mode.id, this.playSeconds, this.invisible, this.difficulty), items: [] };
+    const r = { comboBest: this.comboBest, feverCount: this.feverCount, mode: this.mode, score: this.score, reason, elapsed: this.elapsed, limit: this.limit, seconds: this.mode.timed ? this.playSeconds : 0, invisible: this.invisible, level: modeLevel(this.mode.id, this.difficulty), rankKey: rankKey(this.mode.id, this.playSeconds, this.invisible, this.difficulty), items: [] };
     const minutes = `${Math.round(this.playSeconds / 60)}분`;
     const s = this.stats;
     const id = this.mode.id;
@@ -1000,6 +1124,7 @@ export class Game {
         break;
       case 'wide':
         if (id === 'tempo') { r.items = [['점수', this.score], ['박자 맞춤', s.onBeat], ['박자 놓침', s.missBeat]]; break; }
+        if (id === 'n2w') { r.items = [['점수', this.score], ['박자 맞춤', s.onBeat], ['박자 놓침', s.missBeat], ['세트', s.sets[0]]]; break; }
         if (this.mode.course) { r.items = [['점수', this.score], ...this.drills.map((d, i) => [d.label, d.seq ? `${s.drills[i]} (${s.sets[i]}세트)` : s.drills[i]])]; break; }
         r.items = [['점수', this.score],
           ...WIDE_DRILLS.map((d, i) => [`훈련 ${i + 1}: ${d.label}`, d.seq ? `${s.drills[i]} (${s.sets[i]}세트)` : s.drills[i]]),
@@ -1016,7 +1141,7 @@ export class Game {
         const mean = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
         const best = s.times.length ? Math.min(...s.times) : 0;
         r.items = [['점수', this.score], ['타겟 성공', s.hits], ['평균 반응', `${mean(s.times).toFixed(2)}s`], ['최고 반응', `${best.toFixed(2)}s`], ['평균 이동', `${mean(s.travel).toFixed(2)}s`]];
-        if (id === 'choice') r.items.push(['회색 터치', s.wrong]);
+        if (id === 'choice') r.items.push(['가짜 터치', s.wrong]);
         if (id === 'signal') r.items.push(['부정 출발', s.early]);
         break;
       }

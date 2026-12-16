@@ -19,16 +19,23 @@ export const findCourse = (id) => COURSES.find((c) => c.id === id) || null;
 export const courseSeconds = (c, stagesOf = () => 1) => c.steps.reduce((s, st) => s + st.sec * (stagesOf(st.mode) || 1), 0);
 
 /**
- * 게임 고르기 화면의 3×3 배치 (육각형의 꼭짓점 방향과 맞춘다: 위 = 스피드, 오른쪽 위 = 반응, 오른쪽 아래 = 컨트롤,
- * 아래 = 와이드, 왼쪽 아래 = 시야, 왼쪽 위 = 센스). 가운데 = 내 육각형 + 퍽 대기, 가운데 줄 양옆 = 자유 연습, 커뮤니티
+ * 게임 고르기 코스 칸 (2026-12-14 운영자 요청): 코스 6개를 육각형 꼭짓점 자리에 (위 = 스피드, 오른쪽 위 = 반응, 오른쪽 아래 = 컨트롤,
+ * 아래 = 와이드, 왼쪽 아래 = 시야, 왼쪽 위 = 센스). 가운데 = 내 능력치 육각형 + 퍽 대기. 자유 연습은 빼고, 커뮤니티는 제목 줄 단추로.
+ * 자리는 CSS grid-area 이름(셀 id, 가운데는 wait)으로 정한다. 순서는 화면 읽기 순서
  */
-export const COURSE_CELLS = ['sense', 'speed', 'react', 'free', 'wait', 'community', 'vision', 'wide', 'control'];
+export const COURSE_CELLS = ['speed', 'sense', 'react', 'wait', 'vision', 'control', 'wide'];
 
 /** 코스 결과 요약: 게임별 점수와 합계 */
 export function courseSummary(results) {
-  const total = results.reduce((s, r) => s + (Number(r.score) || 0), 0);
-  return { total, games: results.length };
+  const main = results.filter((r) => !r.bonus); // 골드 러시 보너스는 합계와 별에서 뺀다
+  const total = main.reduce((s, r) => s + (Number(r.score) || 0), 0);
+  return { total, games: main.length };
 }
+
+/** 골드 러시 (2026-12-14 회의 합의): 코스 끝에 붙는 30초 보너스. 코인 모으기를 그대로 쓰고, 합계와 별에는 넣지 않는다 (즐거운 마무리) */
+export const GOLD_RUSH = { mode: 'collect', sec: 30, bonus: true };
+/** 코스에서 실제로 할 게임들: 코인 모으기가 이미 있는 코스(센스)는 보너스 없이 */
+export const courseSteps = (def) => (def.steps.some((s) => s.mode === GOLD_RUSH.mode) ? def.steps.slice() : [...def.steps, GOLD_RUSH]);
 
 /**
  * 게임 고르기 가운데의 작은 육각형 (SVG). res: computeAbilities 결과 (없으면 빈 육각형).

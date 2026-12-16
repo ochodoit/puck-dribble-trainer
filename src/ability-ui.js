@@ -7,7 +7,8 @@ const ang = (i) => ((i * 60 - 90) * Math.PI) / 180;
 const at = (i, v) => { const r = (R * Math.max(0, Math.min(100, v || 0))) / 100; return [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))]; };
 const poly = (vals) => vals.map((v, i) => at(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
 
-function hexSvg(res) {
+/** 능력치 육각형 SVG. 게임 고르기 코스 칸 가운데에도 같은 그림을 쓴다 */
+export function hexSvg(res) {
   const L = res.list;
   const rings = [25, 50, 75, 100].map((v) => `<polygon class="ab-ring${v === 100 ? ' out' : ''}" points="${poly(L.map(() => v))}" />`).join('');
   const axes = L.map((_, i) => { const [x, y] = at(i, 100); return `<line class="ab-axis" x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" />`; }).join('');

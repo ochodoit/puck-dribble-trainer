@@ -249,7 +249,11 @@
       <header id="hud" class="hud">
         <div class="hud-left">
           <span id="hud-mode" class="hud-mode">아케이드</span>
+          <!-- 훈련 n/4: 게임 이름 바로 밑 (2026-12-15: 점수 밑과 바닥 귀퉁이 두 곳에 있어 어정쩡했다) -->
+          <span id="hud-stage" class="hud-stage"></span>
           <span id="hud-instruction" class="hud-instruction"></span>
+          <!-- 시작 전 점수 안내 (아케이드, 코인 모으기): 무엇이 몇 점인지 처음 하는 사람도 알게 -->
+          <span id="hud-rules" class="hud-rules hidden"></span>
         </div>
         <div class="hud-center">
           <span class="hud-label">시간</span>
@@ -260,6 +264,8 @@
           <span id="hud-combo" class="hud-combo"></span>
           <span id="hud-score" class="hud-score">0</span>
           <span id="hud-lives" class="hud-lives"></span>
+          <span id="hud-star" class="hud-star" aria-live="off"></span>
+          <span id="hud-ghost" class="hud-ghost" aria-live="off"></span>
         </div>
       </header>
 
@@ -354,13 +360,11 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>게임 고르기</h2><button class="btn btn-ghost btn-close" data-close="panel-mode">닫기</button></header>
+        <header class="mode-head"><h2>게임 고르기</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">커뮤니티</button><button class="btn btn-ghost btn-close" data-close="panel-mode">닫기</button></span></header>
         <p class="pick-hint"><b class="pick-main">해 보고 싶은 게임을 누르세요</b> <span id="mode-pick-hint" class="muted hidden">퍽으로 고를 때는 카드 가운데에 2초</span></p>
-        <!-- 코스 시안 (2026-12-14): 게임 하나씩 고르기와 능력치별 코스(2~3게임 연속) 고르기 -->
-        <div id="pick-view" class="seg pick-view" role="radiogroup" aria-label="고르는 방식">
-          <button type="button" role="radio" data-view="game">게임</button>
-          <button type="button" role="radio" data-view="course">코스 (시안)</button>
-        </div>
+        <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
+        <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
+        <div id="daily-strip" class="daily-strip" aria-label="오늘의 미션"></div>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
         <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
@@ -582,6 +586,18 @@
     </div>
 
     <!-- 결과 -->
+    <!-- 내 선수 카드 (2026-12-14 회의 합의): 레벨(노력), 육각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
+    <div id="panel-card" class="panel modal hidden">
+      <div class="modal-card player-card-modal">
+        <header><h2>내 선수 카드</h2><button class="btn btn-ghost btn-close" data-close="panel-card">닫기</button></header>
+        <div id="player-card" class="player-card"></div>
+        <h3 class="pc-sub">배지</h3>
+        <div id="pc-badges" class="pc-badges"></div>
+        <h3 class="pc-sub">라커 <small class="muted">레벨과 배지로 열려요. 게임 화면의 내 퍽은 늘 빨강이에요</small></h3>
+        <div id="pc-locker" class="pc-locker"></div>
+      </div>
+    </div>
+
     <div id="panel-result" class="panel modal hidden">
       <div class="modal-card">
         <header><h2 id="result-title">결과</h2><button class="btn btn-ghost btn-close" data-close="panel-result">닫기</button></header>
@@ -594,7 +610,7 @@
           <div id="choice-track" class="choice-track" aria-hidden="true">
             <span class="zone zone-l"></span><span class="zone zone-r"></span>
             <i id="choice-dot" class="hidden"></i>
-            <small id="choice-hint">퍽을 왼쪽이나 오른쪽에 2초</small>
+            <small id="choice-hint">퍽을 왼쪽이나 오른쪽에 5초</small>
           </div>
           <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">게임 고르기</span><small>퍽을 오른쪽에 →</small></button>
         </div>

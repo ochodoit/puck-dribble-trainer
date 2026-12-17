@@ -101,6 +101,7 @@ export const COLUMNS = [
       ['NHL.com (Seattle Kraken): Sticking to It', 'https://www.nhl.com/kraken/news/how-the-pros-stickhandle-308489074'],
     ],
     game: 'quick',
+    taste: 'reaction',
   },
 
   // ───────────────────────────────────────────── 2
@@ -263,6 +264,7 @@ export const COLUMNS = [
       ['Minnesota Hockey: The Secret to Silky Mitts and Sick Dangles', 'https://www.minnesotahockey.org/news_article/show/573473'],
     ],
     game: 'arcade',
+    taste: 'obstacle',
   },
 
   // ───────────────────────────────────────────── 3
@@ -344,6 +346,7 @@ export const COLUMNS = [
       ['University of Calgary SHRed: Partner bobbleheads with stick handling', 'https://ucalgary.ca/shred-injuries/all-sports/ice-hockey/partner-bobbleheads-stick-handling'],
     ],
     game: 'obstacle',
+    taste: 'obstacle',
   },
 
   // ───────────────────────────────────────────── 4 (Canada)
@@ -442,6 +445,7 @@ export const COLUMNS = [
       ['USA Hockey ADM: 5 summer stickhandling drills for 14U/16U', 'https://www.admkids.com/news_article/show/806977'],
     ],
     game: 'free',
+    taste: 'figure8',
   },
 
   // ───────────────────────────────────────────── 5
@@ -884,6 +888,7 @@ export const COLUMNS = [
       ['NHL Sense Arena: FAQs (DanglePro and age guidance)', 'https://hockey.sensearena.com/resources/faqs'],
     ],
     game: 'reaction',
+    taste: 'reaction',
   },
   // ───────────────────────────────────────────── 9
   {
@@ -1042,6 +1047,7 @@ export const COLUMNS = [
       ['How To Hockey: How to Toe Drag, Off-Ice Tutorial', 'https://howtohockey.com/how-to-toe-drag-off-ice-lesson/'],
     ],
     game: 'figure8',
+    taste: 'figure8',
   },
   // ───────────────────────────────────────────── 10
   {
@@ -1162,6 +1168,7 @@ export const COLUMNS = [
       ['Sports Health: “Strength Training in Children and Adolescents: Raising the Bar for Young Athletes?” (2009)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3445252/'],
     ],
     game: 'free',
+    taste: 'reaction',
   },
   // ───────────────────────────────────────────── 11
   {
@@ -1390,6 +1397,7 @@ export const COLUMNS = [
       ['Puck Dribble Trainer: Hockey stickhandling apps with camera tracking, compared', 'https://puck-trainer.com/en/compare/'],
     ],
     game: 'arcade',
+    taste: 'reaction',
     related: ['stick-handling-trainer', 'stick-handling-drills-at-home', 'how-to-stickhandle-with-your-head-up'],
   },
 
@@ -2019,6 +2027,7 @@ export const COLUMNS = [
     ],
     related: ['stick-handling-drills-at-home', 'youth-hockey-skills-by-age', 'stickhandling-drills'],
     game: 'quick',
+    taste: 'reaction',
     cta: 'Turn station 1 into a Quick Hands round',
   },
 ];

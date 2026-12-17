@@ -90,6 +90,10 @@ export const EN = {
   '퍽 등록을 건너뛰었습니다': 'Puck registration skipped',
   '게임을 고른 뒤 원 안에 퍽을 두면 등록됩니다': 'Pick a game, then place the puck in the circle to register it',
   '카메라 없이 체험하기': 'Try it without a camera',
+  '나중에 할 링크 복사하기': 'Copy the link for later',
+  '나중에 할 링크 보내기': 'Send the link for later',
+  '집에서 퍽 드리블 연습하기: 퍽 드리블 트레이너': 'Stickhandling practice at home: Puck Dribble Trainer',
+  '링크를 복사했어요. 휴대폰 메신저나 메모에 붙여 넣어 두세요.': 'Link copied. Paste it into a message or a note on your phone.',
   // 바로가기 만들기 (src/install.js)
   '바로가기 만들기': 'Add a shortcut',
   '바탕화면에 바로가기 만들기': 'Add a desktop shortcut',

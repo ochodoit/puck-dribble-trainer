@@ -6,6 +6,8 @@
 //   sign_up { method }   login { method }   camera_start   camera_error { error }   puck_registered
 //   install_prompt { outcome }   install_help { kind }   app_installed   (바로가기 만들기, src/install.js)
 //   첫 화면 미리 해 보기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from: tabs | hex | next }
+//   칼럼 안 맛보기도 demo_play, demo_end 로 센다 (어느 글인지는 페이지 경로로 구분). 맛보기가 반쯤 보이면 demo_view { mode }
+//   나중에 하기 (src/later.js): later_open { from }   later_save { from, method: share | copy }   다시 온 사람은 유입 소스 utm_source=later
 //   게임으로 가는 링크 클릭 (src/page.js, 안내 페이지 전부): play_click { from, mode? } — from = 어느 단추(data-cta), mode = 도전 링크의 게임
 //   sep_check { result }   (시작 준비 끝 인식 점검: 'good' 또는 먼저 고칠 항목 floor·stick·light·clutter, src/sep-check.js)
 //   share_card { mode, method, size }   (결과 카드 공유·저장. size = '4:5' 카드 | '9:16' 세로 스토리 — 보려면 측정기준 size 도 등록)
@@ -17,10 +19,15 @@ let send = null; // 켜지면 gtag 함수
 /** 이 주소에서 통계를 켜는가: 공식 주소(https)만 */
 export const analyticsAllowed = (loc) => loc?.protocol === 'https:' && HOSTS.includes(loc?.hostname);
 
+// 운영자가 쓰는 브라우저는 통계에서 뺀다: 운영자로 로그인하면 이 표시를 남기고, 그 뒤로 이 브라우저에서는 아무것도 보내지 않는다
+const SKIP_KEY = 'puck.stats.skip';
+const skipped = () => { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch { return false; } };
+export function skipMyStats() { send = null; try { localStorage.setItem(SKIP_KEY, '1'); } catch { /* 사생활 보호 모드 */ } }
+
 /** GA4 태그를 한 번만 불러온다. 반환: 켜졌는지 */
 export function initAnalytics(loc = globalThis.location, doc = globalThis.document) {
   if (send) return true;
-  if (!doc || !analyticsAllowed(loc)) return false;
+  if (!doc || !analyticsAllowed(loc) || skipped()) return false;
   const w = doc.defaultView;
   w.dataLayer = w.dataLayer || [];
   w.gtag = function gtag() { w.dataLayer.push(arguments); }; // gtag.js 가 읽는 형식 그대로 (arguments 객체)

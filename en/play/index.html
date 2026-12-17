@@ -92,6 +92,11 @@
             <button id="btn-mouse" class="btn btn-trial">Try it without a camera</button>
             <p class="trial-start-note">Use your mouse or finger. Scores aren’t saved</p>
           </div>
+          <!-- 지금 퍽을 놓을 수 없는 사람: 링크를 남겨 둔다 (src/later.js). 카메라 켜기를 가리지 않게 작은 글자 링크로 -->
+          <div id="later-start" class="later-start">
+            <button type="button" id="btn-later" class="later" data-later="game"><span class="m">Copy the link for later</span><span class="t">Send the link for later</span></button>
+            <span class="later-done" data-later-done role="status" hidden><span data-ok>Link copied. Paste it into a message or a note on your phone.</span><span data-url-text data-ugc></span></span>
+          </div>
         </section>
         <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
         <div id="remote-start" class="remote-start">

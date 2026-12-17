@@ -1394,6 +1394,41 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   if (!ok) failed = true;
 }
 
+// ---- 6-2) 칼럼 안 15초 맛보기와 나중에 할 링크 (src/hub-demo.js data-taste, src/later.js), 운영자 브라우저는 통계에서 빼기 (src/analytics.js) ----
+{
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage(), errors = [], reqs = [];
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (q) => reqs.push(q.url()));
+  await page.addInitScript(() => { navigator.share = async (d) => { window.__shared = d; }; });
+  await page.goto(`${base}/ja/columns/rikutore-renshu-keikaku/`); await page.waitForTimeout(500);
+  const lazy = !reqs.some((u) => u.includes('hub-demo.js'));
+  await page.locator('[data-taste]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('[data-taste] canvas').width !== 640, null, { timeout: 8000 });
+  await page.tap('[data-taste] [data-try-start]');
+  await page.waitForFunction(() => !document.querySelector('[data-taste] [data-try-end]').hidden, null, { timeout: 25000 }).catch(() => errors.push('no end'));
+  const light = (c) => c.match(/\d+/g).slice(0, 3).every((v) => +v > 200);
+  const end = await page.evaluate(() => { const e = document.querySelector('.taste-end'); return { go: e.querySelector('[data-try-go]').getAttribute('href'), colors: [...e.querySelectorAll('p:not([hidden]), .later, .taste-again')].map((x) => getComputedStyle(x).color), fit: e.scrollHeight <= e.clientHeight + 1 }; });
+  await page.tap('.taste-end [data-later]');
+  const shared = await page.evaluate(() => window.__shared?.url);
+  // 대회, 비용 같은 글에는 맛보기가 없고 안내 상자의 링크만 있다
+  await page.goto(`${base}/ja/columns/chugaku-zenchu-chiiki-ikou/`);
+  const far = await page.evaluate(() => ({ taste: !!document.querySelector('[data-taste]'), later: document.querySelectorAll('.col-cta [data-later]').length }));
+  await page.goto(`${base}/en/play/`); await page.waitForFunction(() => document.querySelector('#btn-later')?.dataset.url);
+  await page.tap('#btn-later'); const game = await page.evaluate(() => window.__shared);
+  const skip = await page.evaluate(async () => {
+    const loc = { protocol: 'https:', hostname: 'puck-trainer.com' }, doc = { defaultView: {}, createElement: () => ({}), head: { appendChild() {} } };
+    const a = await import('/src/analytics.js?t=1'), on = a.initAnalytics(loc, doc); a.track('x'); const n = doc.defaultView.dataLayer.length;
+    a.skipMyStats(); a.track('y'); const same = doc.defaultView.dataLayer.length === n;
+    const b = await import('/src/analytics.js?t=2'); return { on, same, off: b.initAnalytics(loc, doc) === false };
+  });
+  await ctx.close();
+  const tag = 'utm_source=later&utm_medium=share&utm_campaign=net2612';
+  const ok = lazy && end.go === '/ja/play/?ch=figure8.60.normal' && end.fit && end.colors.length >= 3 && end.colors.every(light) && shared === `https://puck-trainer.com/ja/play/?ch=figure8.60.normal&${tag}`
+    && !far.taste && far.later === 1 && game?.url === `https://puck-trainer.com/en/play/?${tag}` && /Stickhandling/.test(game.title) && skip.on && skip.same && skip.off && !errors.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} column taste box: game code loads only near the box, 15 s round ends with readable text, 'real puck' and 'link for later' buttons with a counted link; other columns only get the link; the operator's browser sends no statistics (${JSON.stringify({ lazy, end, shared, far, game, skip, errors })})`);
+  if (!ok) failed = true;
+}
+
 // ---- 7) 번역 누락 검사: 소스의 모든 한국어 문구가 영어 사전에 있어야 함 ----
 {
   const { checkCoverage } = await import('./i18n-coverage.mjs');

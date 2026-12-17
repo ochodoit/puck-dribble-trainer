@@ -80,6 +80,7 @@ export const COLUMNS = [
       ['USA Hockey: Dryland Training', 'https://www.usahockey.com/dryland'],
     ],
     game: 'quick',
+    taste: 'reaction',
   },
 
   {
@@ -168,6 +169,7 @@ export const COLUMNS = [
       ['문화체육관광부: 2025 유청소년 클럽리그 i-League 제45회 유한철배 전국 중등부 아이스하키대회', 'https://www.mcst.go.kr/site/s_culture/sports/sportsView.jsp?pRo=-1&pSeq=6020'],
     ],
     game: 'arcade',
+    taste: 'reaction',
   },
 
   {
@@ -1022,6 +1024,7 @@ export const COLUMNS = [
       ['NHL Sense Arena: FAQs', 'https://hockey.sensearena.com/resources/faqs'],
     ],
     game: 'arcade',
+    taste: 'obstacle',
   },
   // ---- 2026-12-16 학부모 시점 칼럼 (사실 장부: docs/columns-parent-2026-12-16) ----
   {

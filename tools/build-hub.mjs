@@ -66,6 +66,31 @@ export function buildHub(h) {
         <p class="news-error" hidden>${esc(n.error)}</p>
       </form>`;
   };
+  // ---- 나중에 할 링크 (src/later.js): 휴대폰은 공유 창, 컴퓨터는 복사. 다시 온 사람은 utm_source=later 로 센다 ----
+  const laterBtn = (lang, from, mode = '', cls = 'later') => {
+    const l = HUB[lang].later, link = `${url(pathOf(lang, 'play'))}?${mode ? `ch=${mode}.60.normal&` : ''}utm_source=later&utm_medium=share&utm_campaign=net2612`;
+    return `<button type="button" class="${cls}" data-later="${from}" data-url="${esc(link)}" data-title="${esc(l.title)}"><span class="m">${esc(l.copy)}</span><span class="t">${esc(l.send)}</span></button><span class="later-done" data-later-done role="status" hidden><span data-ok>${esc(l.done)}</span><span data-url-text></span></span>`;
+  };
+  // ---- 칼럼 안 맛보기: 집 연습 글의 첫 답 바로 아래 (2026-12-17). 진짜 게임 코드를 15초만, 카메라 없이 (src/hub-demo.js data-taste) ----
+  const tasteBox = (lang, mode) => {
+    const u = HUB[lang], s = u.taste, play = pathOf(lang, 'play');
+    if (!['obstacle', 'figure8', 'reaction'].includes(mode)) throw new Error(`맛보기에 쓸 수 없는 게임: ${mode}`); // 아케이드는 15초에 점수가 잘 안 나고, 와이드와 퀵 핸즈는 훈련 3개로 나뉘어 너무 짧다
+    return `<figure class="taste" data-taste data-mode="${mode}" data-sec="15" data-calm="6" data-play="${play}" data-pts="${esc(u.tryPts)}" data-laps="${esc(u.tryLaps)}">
+      <figcaption><b>${esc(s.title.replace('{0}', gameName(lang, mode)))}</b><span>${esc(u.demoWhat[mode])}${lang === 'ja' ? '' : ' '}${esc(s.sub)}</span></figcaption>
+      <div class="taste-stage">
+        <canvas data-try-canvas width="640" height="400" tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas>
+        <div class="taste-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div>
+        <button type="button" class="taste-start" data-try-start>${esc(u.tryStart[0])}</button>
+        <div class="taste-end" data-try-end hidden>
+          <p class="taste-final" data-try-final></p>
+          <p class="taste-zero" data-try-zero hidden><span class="m">${esc(u.tryZero[0])}</span><span class="t">${esc(u.tryZero[1])}</span></p>
+          <p class="taste-need">${esc(s.need)}</p>
+          <p class="taste-acts"><a class="btn" data-try-go data-cta="taste" href="${play}?ch=${mode}.60.normal">${esc(s.go)}</a>${laterBtn(lang, 'taste', mode)}</p>
+          <button type="button" class="taste-again" data-try-again>${esc(u.tryAgain)}</button>
+        </div>
+      </div>
+    </figure>`;
+  };
   const calendarBtn = (lang) => `<button type="button" class="btn ghost" data-calendar data-title="${esc(NEWS[lang].calTitle)}" data-url="${url(pathOf(lang, 'play'))}">${esc(NEWS[lang].calBtn)}</button>`;
   const areaOptions = (lang) => ['KR', 'JP', 'US', 'CA'].map((cc) => `<optgroup label="${esc(NEWS[lang].countries[cc])}">${AREAS.filter((a) => a.country === cc).map((a) => `<option value="${a.id}">${esc(a.name[lang])}</option>`).join('')}</optgroup>`).join('');
   const localBlock = (lang) => {
@@ -281,7 +306,7 @@ ${localBlock(lang)}`;
     if (c.jump && !(c.jump[0] >= 1 && c.jump[0] <= c.sections.length)) throw new Error(`칼럼 ${c.slug}: jump 섹션 번호가 없음`);
     for (const s of c.related || []) if (!byLang[lang].some((x) => x.slug === s)) throw new Error(`칼럼 ${c.slug}: related ${s} 없음`);
     const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b>: ${esc(game[lang].skills)}</p>` : '';
-    const ctaBlock = `<aside class="col-cta">${ctaHead}<p><a class="btn" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(game ? GAME_CTA[lang](game[lang].name) : p.cta)}</a></p></aside>`;
+    const ctaBlock = `<aside class="col-cta">${ctaHead}<p class="col-acts"><a class="btn" data-cta="colcta" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(game ? GAME_CTA[lang](game[lang].name) : p.cta)}</a>${laterBtn(lang, 'colcta', c.game)}</p></aside>`;
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
@@ -290,6 +315,7 @@ ${localBlock(lang)}`;
     <figure class="col-cover"><img src="${coverPath(c, 'webp')}" alt="${esc(coverAlt(c))}" width="${COVER.width}" height="${COVER.height}" decoding="async" fetchpriority="high" /></figure>
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
+    ${c.taste ? tasteBox(lang, c.taste) : ''}
     <nav class="col-toc" aria-label="${esc(p.toc)}"><p>${esc(p.toc)}</p><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></nav>
 ${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b) => `    ${block(b)}`).join('\n')}</section>`).join('\n')}
     ${c.ctaAfter ? '' : ctaBlock}

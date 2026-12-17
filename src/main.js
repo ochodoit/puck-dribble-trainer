@@ -26,7 +26,8 @@ import { initI18n, bindLangButtons, onLangChange, beforeLangChange, tr, setLang,
 import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
 import { memberStats, joinVia } from './stats.js';
-import { initAnalytics, track } from './analytics.js';
+import { initAnalytics, track, skipMyStats } from './analytics.js';
+import { initLater } from './later.js';
 import { makeCard, shareCard, shareLink, CARD_SIZES } from './share-card.js';
 import { initOps } from './ops-ui.js';
 import { initInstall } from './install.js';
@@ -124,7 +125,7 @@ if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, gam
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
 
 function init() {
-  if (ITCH) setupItch(); // itch.io 판: 가입, 로그인, 랭킹, 커뮤니티를 숨기고 공식 사이트로 안내 (edition.js)
+  if (ITCH) setupItch(); else setupLater(); // itch.io 판: 가입, 로그인, 랭킹, 커뮤니티를 숨기고 공식 사이트로 안내 (edition.js)
   initAnalytics(); // 방문·플레이 통계 (공식 주소에서만, 개인정보 없이)
   initInstall(); // 바로가기 만들기 버튼 + 오프라인 실행 (서비스 워커, 공식 주소에서만)
   initI18n();
@@ -467,6 +468,7 @@ function restoreAuthCard() {
 
 function refreshAuthUI() {
   const u = app.account?.current();
+  if (isAdmin(u)) skipMyStats(); // 운영자가 해 본 판이 방문 통계에 섞이지 않게 (이 브라우저에서만)
   els.authLogged.classList.toggle('hidden', !u);
   els.authForm.classList.toggle('hidden', !!u);
   if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${esc(u.team)}, ${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
@@ -706,7 +708,15 @@ function openJoin() {
  * itch.io 판 준비: <html class="itch"> 로 가입, 로그인, 랭킹, 커뮤니티, 휴대폰 카메라 연결, 바로가기 칸을 숨기고 (style.css),
  * 첫 화면의 '로그인 없이 = 게스트' 줄을 공식 사이트 안내로 바꾼다. 기록은 기기 내 저장소(firebase-config.js 가 null)에만
  */
+/** 시작 화면의 '나중에 할 링크': 지금 퍽이 없는 사람이 게임 링크를 남겨 둔다 (later.js). itch.io 판에서는 숨긴다 */
+function setupLater() {
+  $('#btn-later').dataset.url = `${siteUrl(getLang(), 'play/')}?utm_source=later&utm_medium=share&utm_campaign=net2612`;
+  $('#btn-later').dataset.title = tr('집에서 퍽 드리블 연습하기: 퍽 드리블 트레이너');
+  initLater();
+}
+
 function setupItch() {
+  $('#later-start').remove();
   document.documentElement.classList.add('itch');
   const note = $('.start-note');
   if (note) note.replaceChildren(document.createTextNode('랭킹과 무료 가입은 공식 사이트에서: '), siteLink('puck-trainer.com', ''));

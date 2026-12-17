@@ -51,6 +51,9 @@ export const HUB = {
     tryPts: '점',
     tryLaps: '바퀴',
     tryAgain: '한 번 더',
+    // 칼럼 안 맛보기(15초)와 나중에 할 링크 (tools/build-hub.mjs tasteBox, laterBtn)
+    taste: { title: '15초만 해 보기: {0}', sub: '카메라 없이 마우스나 손가락으로 퍽을 움직여요.', go: '진짜 퍽으로 하기', need: '휴대폰이나 노트북, 스틱, 퍽만 있으면 돼요. 가입 없이 무료예요.' },
+    later: { copy: '나중에 할 링크 복사하기', send: '나중에 할 링크 보내기', title: '집에서 퍽 드리블 연습하기: 퍽 드리블 트레이너', done: '링크를 복사했어요. 휴대폰 메신저나 메모에 붙여 넣어 두세요.' },
     tryReal: '게임 시작하기',
     // 첫 화면 영상이 있을 때(HERO_VIDEO.src): 영상 아래 한 줄, 그리고 미리 해 보기 띠의 제목·설명
     filmCap: '실제 거실에서: 카메라가 바닥의 퍽을 따라가요',
@@ -147,6 +150,8 @@ export const HUB = {
     tryPts: 'pts',
     tryLaps: 'laps',
     tryAgain: 'Play again',
+    taste: { title: 'Try 15 seconds: {0}', sub: 'No camera needed. Move the puck with your mouse or finger.', go: 'Play with a real puck', need: 'All you need is a phone or laptop, a stick and a puck. Free, no sign-up.' },
+    later: { copy: 'Copy the link for later', send: 'Send the link for later', title: 'Stickhandling practice at home: Puck Dribble Trainer', done: 'Link copied. Paste it into a message or a note on your phone.' },
     tryReal: 'Start playing',
     filmCap: 'A real living room: the camera follows the puck on the floor',
     tryTitle: 'Try it without a camera first',
@@ -232,6 +237,8 @@ export const HUB = {
     tryPts: '点',
     tryLaps: '周',
     tryAgain: 'もう一回',
+    taste: { title: '15秒だけお試し：{0}', sub: 'カメラなしで、マウスや指でパックを動かせます。', go: '本物のパックでやる', need: 'スマホかノートPC、スティック、パックがあればOK。登録なしで無料です。' },
+    later: { copy: 'あとで遊ぶリンクをコピー', send: 'あとで遊ぶリンクを送る', title: 'おうちでパックドリブル練習：パックドリブルトレーナー', done: 'リンクをコピーしました。スマホのメッセージやメモに貼り付けておいてください。' },
     tryReal: 'ゲームをはじめる',
     filmCap: '実際のリビングで：カメラが床のパックを追いかけます',
     tryTitle: 'カメラなしで先に体験する',

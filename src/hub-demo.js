@@ -27,6 +27,8 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 const PREROLL_S = 2.6;
 
+// 칼럼 안 맛보기 (root.dataset.taste, 2026-12-17): 게임 하나(data-mode), 짧게(data-sec), 1위 줄과 게임 고르기 없이.
+// 글 읽기를 방해하지 않게 자동 움직임은 data-calm 초 뒤에 멈춘다. 끝난 화면의 단추는 tools/build-hub.mjs tasteBox
 export function initDemo(root, { topFor } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
@@ -50,7 +52,8 @@ export function initDemo(root, { topFor } = {}) {
   // 앞뒤 방향은 게임 화면의 기본값과 같게 (와이드만 그대로, 나머지는 위아래 반대) — 마우스 좌표는 pointerToUV 가 되돌려 맞춘다
   game.onModeChange = () => { game.arcade.flipY = true; game.plane.flip = game.mode.id !== 'wide'; };
 
-  let modeId = modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode || 'arcade';
+  let modeId = modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode || root.dataset.mode || 'arcade';
+  const tasteSec = Number(root.dataset.sec) || 0, calm = Number(root.dataset.calm) || 0;
   let state = 'attract';       // attract(자동) | play(내가) | end(점수 화면)
   let switching = false;       // 게임을 바꾸며 멈출 때는 끝난 화면을 띄우지 않는다
   let client = null;           // 마지막 포인터 자리 (화면 px)
@@ -144,9 +147,9 @@ export function initDemo(root, { topFor } = {}) {
     switching = false;
     modeId = id;
     showTop(id);
-    game.playSeconds = DEMO_SEC[id] || 60;
+    game.playSeconds = tasteSec || DEMO_SEC[id] || 60;
     game.setMode(id);
-    if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: DEMO_DURATION[id] }; game.resetState(); }
+    if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: tasteSec || DEMO_DURATION[id] }; game.resetState(); }
     layout();
     state = as;
     root.classList.toggle('is-playing', as === 'play');
@@ -276,6 +279,7 @@ export function initDemo(root, { topFor } = {}) {
     if (state === 'attract' && !game.running && now > restartAt) begin(modeId, 'attract');
     if (state === 'end' && !game.effects.length) return; // 점수 화면: 남은 효과가 끝나면 멈춘다
     if (reduce && state === 'attract') return;           // 동작 줄이기: 자동 움직임 없이 한 장면
+    if (calm && state === 'attract' && t > calm) return; // 칼럼 안: 잠깐만 움직이고 멈춘다
     wake();
   }
   function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }

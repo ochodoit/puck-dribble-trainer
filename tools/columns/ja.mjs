@@ -129,6 +129,7 @@ export const COLUMNS = [
       ['福島県アイスホッケー連盟「練習動画」', 'https://fihf.sakura.ne.jp/training_videos.html'],
     ],
     game: 'arcade',
+    taste: 'reaction',
     related: ['rikutore-renshu-keikaku', 'stick-nagasa-kodomo', 'nansai-kara-hajimeru'],
   },
 
@@ -374,6 +375,7 @@ export const COLUMNS = [
       ['USA Hockey ADM「12U at Home: Stickhandling, Bodyweight Exercises & More」', 'https://www.admkids.com/news_article/show/1099650'],
     ],
     game: 'figure8',
+    taste: 'figure8',
   },
 
   {

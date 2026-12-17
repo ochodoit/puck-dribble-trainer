@@ -4,7 +4,7 @@
 // 퍽을 날에 이어 붙이는 일(occlusion.js)에는 쓰지 않는다: 날을 더 자주 읽는다고 이어 붙인 퍽 자리가 나아지지 않았다.
 // 검정, 흰색, 회색처럼 색기가 없는 테이프는 null 을 내고 예전 방식에 맡긴다.
 const B = {
-  chroma: 22,              // 테이프 색기가 바닥보다 이만큼은 달라야 쓴다
+  chroma: 35,              // 테이프 색이 바닥과도 회색과도 이만큼은 달라야 쓴다. 바닥과만 견주면 색 있는 바닥(나무, 타일)에서 흰 테이프와 회색 바지, 신발이 같은 색기가 된다
   lo: 0.05, ratio: 0.12,   // 테이프가 섞인 비율의 바닥값, 어두워진 정도에 견준 비율 (그림자와 검은 자루를 거른다)
   perp: 0.75, dark: 0.08,  // 다른 색기(빨간 자루, 초록 퍽)가 섞인 정도의 한도, 바닥보다 어두운 정도
   seed: 0.08, grow: 0.45, total: 0.1, // 덩어리를 시작하고 넓히는 문턱, 날로 볼 가장 작은 양 (퍽 반지름² 기준)
@@ -17,7 +17,8 @@ const lum = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
 
 /** 이 테이프 색이면 날을 새 방식으로 읽을 수 있는가 (검정, 흰색, 회색은 바닥을 어둡게 한 것과 구별이 안 된다). floor 를 모르면 흰 바닥으로 본다 */
 export function tapeReadable(tape, floor = { r: 215, g: 215, b: 215 }) {
-  const k = lum(tape) / (lum(floor) || 1); return Math.hypot(tape.r - floor.r * k, tape.g - floor.g * k, tape.b - floor.b * k) >= B.chroma;
+  const Y = lum(tape), k = Y / (lum(floor) || 1), far = (r, g, b) => Math.hypot(tape.r - r, tape.g - g, tape.b - b) >= B.chroma;
+  return far(floor.r * k, floor.g * k, floor.b * k) && far(Y, Y, Y);
 }
 
 export class Blade {
@@ -34,7 +35,7 @@ export class Blade {
     const key = quad ? quad.join() : ''; if (key !== this.key) { this.key = key; this._area(w, h, quad, R); }
     const fY = lum(mid) || 1, tY = lum(tape), f = [mid.r - fY, mid.g - fY, mid.b - fY];
     const tint = (c) => { const Y = lum(c), k = Y / fY; return [c.r - Y - f[0] * k, c.g - Y - f[1] * k, c.b - Y - f[2] * k]; }; // 바닥색을 어둡게 한 것과 다른 만큼
-    const t = tint(tape), tt = t[0] * t[0] + t[1] * t[1] + t[2] * t[2]; if (tt < B.chroma * B.chroma) return null;
+    const t = tint(tape), tt = t[0] * t[0] + t[1] * t[1] + t[2] * t[2]; if (!tapeReadable(tape, mid)) return null;
     const p = tint(puck), alike = (p[0] * t[0] + p[1] * t[1] + p[2] * t[2]) / tt > 0.06; // 퍽에도 테이프 색기가 조금 있다: 퍽 자리의 옅은 신호는 버린다
     const { m, s, inside } = this;
     for (let i = 0, q = 0; i < n; i++, q += 3) {

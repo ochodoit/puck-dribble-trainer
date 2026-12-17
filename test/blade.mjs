@@ -50,6 +50,10 @@ const turn = (b, { heel, tip }) => { if (!b) return 90; let a = Math.abs(Math.at
 { // 5-2) 등록할 때 알려 줄 테이프 색
   const t = (r, g, b) => tapeReadable({ r, g, b }, { r: 205, g: 200, b: 192 }); ok(Object.values(TAPE).every((c) => t(...c)) && !t(30, 30, 32) && !t(235, 235, 235) && !t(120, 120, 122), 'B5b coloured tape is called readable; black, white and grey are not');
 }
+{ // 5-3) 색 있는 바닥(나무, 잔디): 흰 테이프는 새 방식으로 안 읽는다 (회색 바지나 신발과 색기가 같다). 파란 테이프는 읽는다
+  const wood = { r: 136, g: 93, b: 56 }, turf = { r: 111, g: 125, b: 68 }, blue = { r: 20, g: 52, b: 105 };
+  ok([wood, turf].every((f) => !tapeReadable({ r: 202, g: 186, b: 185 }, f) && !tapeReadable({ r: 60, g: 60, b: 62 }, f) && tapeReadable(blue, f)), 'B5c on a coloured floor white and grey tape are still left to the older way, blue tape is read');
+}
 { // 6) 영역 밖의 같은 색 물건보다 영역 안의 날
   const blade = { heel: [120, 60], tip: [104, 86] }, b = look({ blade, extra: [2, 60, TAPE.blue] }); ok(off(b, blade) < 4, 'B6 something of the tape colour outside the area is ignored', off(b, blade));
 }

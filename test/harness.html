@@ -299,8 +299,8 @@
     const tg = g2.targets[0];
     const dd = Math.hypot(tg.x - 0.5, tg.y - 0.5);
     check('R7 target within distance band', dd >= 0.3 && dd <= 0.5, dd);
-    const moveTo = (to, frames) => { const from = { ...tr2.pos }; for (let i = 1; i <= frames; i++) { tr2.pos = { x: from.x + (to.x - from.x) * i / frames, y: from.y + (to.y - from.y) * i / frames }; tr2.speed = 1; g2.update(0.033, tr2, t2); t2 += 33; } };
-    for (let i = 0; i < 15; i++) { g2.update(0.033, tr2, t2); t2 += 33; } // 0.5초 정지 (반응 중)
+    const moveTo = (to, frames) => { const from = { ...tr2.pos }; for (let i = 1; i <= frames; i++) { tr2.pos = { x: from.x + (to.x - from.x) * i / frames, y: from.y + (to.y - from.y) * i / frames }; tr2.speed = 1; tr2.seq++; g2.update(0.033, tr2, t2); t2 += 33; } };
+    for (let i = 0; i < 15; i++) { tr2.seq++; g2.update(0.033, tr2, t2); t2 += 33; } // 0.5초 정지 (반응 중)
     moveTo(tg, 15); // 0.5초 동안 타겟으로
     check('R7 reaction excludes travel time', g2.stats.times.length === 1 && g2.stats.times[0] > 0.45 && g2.stats.times[0] < 0.6 && g2.stats.travel[0] > 0.4, g2.stats);
     // R8) 도착하자마자 다음 타겟이 무작위 자리에 (기다림 없음), 크기는 예전의 절반.

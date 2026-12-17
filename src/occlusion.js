@@ -60,12 +60,16 @@ export class StickBridge {
       this.lostAt = null; this.armed = false; this.active = false; this.expired = false;
       if (stick) {
         const du = puck.u - stick.u, dv = puck.v - stick.v;
-        if (Math.hypot(du, dv) < BRIDGE_NEAR) {
+        // 애매한 조각 하나로는 '붙어 있음'을 새로 만들지 않는다 (이미 붙어 있던 간격을 따라가기만)
+        if (Math.hypot(du, dv) < BRIDGE_NEAR && (!puck.doubtful || (this.offset && now - this.nearAt <= BRIDGE_RECENT_MS))) {
           // 붙어 다니는 동안의 간격 (조금씩 부드럽게 따라감)
           this.offset = this.offset && now - this.nearAt < 200
             ? { u: this.offset.u + (du - this.offset.u) * 0.5, v: this.offset.v + (dv - this.offset.v) * 0.5 }
             : { u: du, v: dv };
           this.nearAt = now;
+        } else if (!puck.doubtful) {
+          // 퍽이 날에서 떨어져 나간 것을 직접 봤다: 옛 간격은 버린다 (다음에 안 보일 때 날로 다시 끌려오지 않게)
+          this.offset = null; this.nearAt = -Infinity;
         }
       }
       return puck;

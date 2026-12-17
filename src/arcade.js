@@ -176,7 +176,7 @@ export class Arcade {
       const d = Math.hypot(a.x - o.x, a.y - o.y);
       if (d < o.minDist) o.minDist = d;
       const touch = o.r + PUCK_R;
-      if (!o.hit && d <= touch && canHit) this._onHit(o, now);
+      if (!o.hit && d <= touch && canHit && now >= this.invulnUntil) this._onHit(o, now); // 무적 시간은 부딪힐 때마다 다시 본다 (동시에 두 개에 닿아도 한 번)
       // 확실하지 않은 자리로 닿음: 감점하지 않고 넘기되 퍽마다 한 번 센다 (인식 기록)
       else if (!o.hit && !o.unsure && d <= touch && tracked && puck.confident === false && now >= this.invulnUntil) { o.unsure = true; this.unsure++; }
       // 나를 겨냥한 퍽: 0.8초 안에 닿을 거리 위에서, 내 퍽과 같은 줄(닿는 폭 안)에 있었던 적이 있음

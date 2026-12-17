@@ -111,6 +111,9 @@ export const PUCK_R = 0.0125; // 내 퍽(잉크 정원) 반지름 = 목표 판�
 const CONE_R = 0.045;
 // 8자 콘 충돌: 확실한 자리(추적기 confident)가 같은 콘에 이만큼 연속 프레임 닿아야 감점 (한 프레임 튄 값으로 감점하지 않게)
 export const CONE_CONFIRM = 2;
+// 지나간 선분으로 판정할 때 앞뒤 자리가 이 시간 안이어야 잇는다: 한두 장 놓친 것은 잇고, 그보다 오래 못 본 사이를 지나갔다고 득점하지 않는다 (2026-12-17)
+export const SEG_GAP_MS = 120;
+const SEG_MAX = 0.15;                  // 추적이 튄 큰 점프는 선분으로 보지 않음 (경기장 폭)
 // 목표 지점 크기 (경기장 가로 대비): 예전의 절반 = 어려움 크기. 쉬움·보통은 ZONE_SCALE 배 (game.zoneK)
 export const TARGET_DRAW_R = 0.02125; // 반응 타겟 원 반지름 (예전의 절반)
 const REACT_APPROACH = 0.4;       // 타겟 쪽으로 이만큼(폭/초) 빠르게 다가가기 시작하면 '반응'
@@ -305,6 +308,7 @@ export class Game {
     this._f8Prev = null;
     this._coneTouch = null; // 8자: 지금 닿아 있는 콘과 연속 프레임 수 (CONE_CONFIRM)
     this._prevMe = null;
+    this._seq = null;       // 마지막으로 판정한 카메라 프레임 번호 (tracker.seq)
     this.f8Hold = null; // 8자 시작 대기 {t: 가운데 원에 퍽을 둔 시간(초)}. null 이면 진행 중
     this.quickSet = 0;  // 퀵 핸즈: 지금 세트 (0 = 3시, 1 = 12시, 2 = 9시)
     this._A = this.plane.A; // 경기장 세로 비율이 바뀌면(화면 회전 등) 코스·목표를 다시 맞춘다
@@ -484,6 +488,9 @@ export class Game {
       }
     }
 
+    // 새 카메라 영상인지: 이 함수는 화면을 그릴 때마다 불려서 같은 영상이 두세 번 들어온다. '몇 번 연속'과 다가가는 속도는 새 영상에서만 센다
+    const fresh = puck.seq === undefined || puck.seq !== this._seq;
+    this._seq = puck.seq;
     const pos = puck.pos;
     const tracked = puck.state === 'tracked';
     const pp = pos ? { x: pos.x, y: pos.y } : null;
@@ -523,7 +530,7 @@ export class Game {
             f.minDist = Math.min(f.minDist, dd);
             // 확실하지 않은 자리로 닿음: 감점하지 않고 넘기되 날아오는 퍽마다 한 번 센다 (인식 기록)
             if (!canHit && !f.hit && !f.unsure && tracked && puck.confident === false && now >= this.invulnUntil && dd < FLYER_R + PUCK_R) { f.unsure = true; this.stats.unsure = (this.stats.unsure || 0) + 1; }
-            if (canHit && !f.hit && dd < FLYER_R + PUCK_R) {
+            if (canHit && now >= this.invulnUntil && !f.hit && dd < FLYER_R + PUCK_R) { // 무적 시간은 부딪힐 때마다 다시 본다
               f.hit = true; this.stats.hits++; // 목숨 없음: 감점 + 1.2초 무적
               this.invulnUntil = now + 1200;
               this._pop(f.x, f.y - 0.08, `충돌 −${Math.max(1, Math.round(DODGE_HIT_PENALTY * this.scoreK))}`, C.red);
@@ -566,8 +573,8 @@ export class Game {
         }
         const z = this.zones.find((zz) => zz.active);
         // 퍽 가운데가 빨간 구역에 들어가면 (빠르게 지나쳐도 선분으로). 칸 사이 틈 + 읽은 뒤 잠깐 쉼 -> 붙은 두 칸을 한 번에 읽지 않음
-        const prevW = me && tracked && w.prev && dist(w.prev, me) < 0.15 ? w.prev : me; // 추적이 튄 큰 점프는 선분으로 보지 않음
-        w.prev = me && tracked ? { x: me.x, y: me.y } : null;
+        const prevW = me && tracked ? this._segFrom(w.prev, me, now) : me;
+        if (me && tracked) w.prev = { x: me.x, y: me.y, t: now };
         if (me && tracked && z && now >= (w.rearmAt || 0) && segHitsBox(prevW, me, wideHitBox(z))) {
           w.rearmAt = now + WIDE_REARM_MS;
           w.prev = null; // 다음 칸은 이 자리부터 새로
@@ -589,8 +596,8 @@ export class Game {
         if (this.f8Hold) { this._f8HoldStep(dt, me, puck); break; }
         if (me && tracked) {
           const wp = this.waypoints[this.wpIndex];
-          const prev = this._f8Prev && dist(this._f8Prev, me) < 0.15 ? this._f8Prev : me; // 추적이 튄 큰 점프는 선분으로 보지 않음
-          this._f8Prev = { x: me.x, y: me.y };
+          const prev = this._segFrom(this._f8Prev, me, now);
+          this._f8Prev = { x: me.x, y: me.y, t: now };
           // 퍽 원이 게이트 원(난이도 크기)에 30% 이상 겹치면 통과 (빠르게 지나가 프레임 사이에 건너뛰어도 선분으로)
           if (segDist(prev, me, wp) < overlapReach(PUCK_R, this.gateR)) {
             this.stats.gates++; this.score += 1;
@@ -601,7 +608,7 @@ export class Game {
             this.instruction = `다음 게이트 ${this.wpIndex + 1}/${this.waypoints.length}`;
           }
           // 게이트 통과는 블레이드로 이은 자리로도 세지만(블레이드 밑에 덮고 끌고 가는 퍽), 콘 충돌(감점)은 확실한 자리로만
-          this._checkCones(me, now, () => { this.stats.hits++; this.score = Math.max(0, this.score - 2); }, puck.confident !== false);
+          if (fresh) this._checkCones(me, now, () => { this.stats.hits++; this.score = Math.max(0, this.score - 2); }, puck.confident !== false);
         } else this._coneTouch = null;
         break;
       }
@@ -628,7 +635,7 @@ export class Game {
         if (t && !t.spawnedAt) t.spawnedAt = now;
         // 반응 시간 = 타겟 출현 후 퍽이 그 타겟 쪽으로 움직이기 시작할 때까지 (이동 시간과 분리).
         // 도착하자마자 다음 타겟이 나오므로 '움직이는 중'이 아니라 '새 타겟 쪽으로 방향을 잡았는가'로 본다 (2프레임 연속)
-        if (t && !t.movedAt && tracked && me) {
+        if (t && !t.movedAt && tracked && me && fresh) {
           const d = dist(me, t);
           const v = t.lastD != null && now > t.lastAt ? (t.lastD - d) / ((now - t.lastAt) / 1000) : 0;
           if (v > REACT_APPROACH) { t.approachAt = t.approachAt || t.lastAt; if (++t.approachN >= 2) t.movedAt = t.approachAt; }
@@ -636,8 +643,8 @@ export class Game {
           t.lastD = d; t.lastAt = now;
         }
         if (me && tracked) {
-          const prev = this._prevMe && dist(this._prevMe, me) < 0.15 ? this._prevMe : me; // 빠르게 지나가도 선분으로 (튄 점프 제외)
-          this._prevMe = { x: me.x, y: me.y };
+          const prev = this._segFrom(this._prevMe, me, now); // 빠르게 지나가도 선분으로
+          this._prevMe = { x: me.x, y: me.y, t: now };
           this._checkTargets(prev, me, (t) => {
             const total = (now - t.spawnedAt) / 1000;
             const rt = ((t.movedAt || now) - t.spawnedAt) / 1000;
@@ -734,6 +741,9 @@ export class Game {
     }
     this.targets = [bestT];
   }
+
+  /** 선분 판정의 시작 자리: 앞 자리가 방금(SEG_GAP_MS) 것이고 멀리 튀지 않았으면 앞 자리, 아니면 지금 자리 */
+  _segFrom(prev, me, now) { return prev && now - prev.t <= SEG_GAP_MS && dist(prev, me) < SEG_MAX ? prev : me; }
 
   /** 반응 타겟 판정: 이번 프레임에 퍽이 지나간 선분(prev -> me)이 타겟과 30% 이상 겹치면 */
   _checkTargets(prev, me, onHit) {

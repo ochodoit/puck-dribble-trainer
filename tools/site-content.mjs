@@ -16,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-16', compare: '2026-12-15', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-05' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -404,6 +404,7 @@ export const PAGES = [
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명이나 나이 같은 개인정보는 보내지 않아요. 받는 정보, 보관 기간, 지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
         ['앱스토어나 구글 플레이에 있나요?', '아니요. 설치하는 앱이 아니라 브라우저에서 여는 무료 스틱핸들링 훈련 게임입니다. 아이폰, 아이패드, 안드로이드, 노트북에서 [게임 화면](/play/)을 열면 카메라가 진짜 퍽을 따라가요.'],
         ['오픈 소스인가요?', '아니요. 게임은 무료지만 오픈 소스는 아닙니다. GitHub에서 코드를 볼 수는 있어도, 허락 없이 복사하거나 고치거나 다른 사이트에 올릴 수 없어요.'],
+        ['퍽 드리블 트레이너는 훈련 용품인가요, 게임인가요?', '게임이에요. puck-trainer.com에서 열리는 무료 하키 게임이고, 스틱핸들링 판이나 게이트처럼 사서 쓰는 훈련 용품이 아니에요. 집에 있는 퍽이나 공, 스틱, 카메라가 있는 기기로 바로 할 수 있어요.'],
       ],
     },
     en: {
@@ -440,6 +441,7 @@ export const PAGES = [
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
         ['Is it in the App Store or on Google Play?', 'No. It is a free hockey stickhandling training app that runs in the browser, so there is nothing to download. Open the [game screen](/en/play/) on an iPhone, iPad, Android phone or laptop, and the camera tracks your real puck at home.'],
         ['Is it open source?', 'No. It is free to play, but it is not open source. You can view the code on GitHub, but you may not copy, change or host it without permission.'],
+        ['Is Puck Dribble Trainer a training aid or a game?', 'It is a game. Puck Dribble Trainer is a free hockey game at puck-trainer.com, not a stickhandling board, gate or other training aid you buy. You play it with a puck or ball and a stick you already have, plus a phone, tablet or laptop with a camera.'],
       ],
     },
   },

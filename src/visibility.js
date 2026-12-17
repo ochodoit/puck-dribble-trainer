@@ -10,7 +10,8 @@
 //                         queries: [{ name, clicks, impressions }], pages: [...], countries: [...],
 //                         daily: [{ date: '2026-12-01', clicks, impressions }],   // 날짜별 숫자 (옛것부터, 추이 그래프)
 //                         indexedAsOf: '2026-12-11' (색인 보고서의 최종 업데이트),
-//                         fresh: { clicks, impressions, ctr, position, period (몇 시부터 몇 시까지인지 글자), queries: [...] } },   // 최근 24시간의 임시 숫자
+//                         fresh: { clicks, impressions, ctr, position, period (몇 시부터 몇 시까지인지 글자), queries: [...] },   // 최근 24시간의 임시 숫자
+//                         ai: { clicks, impressions, ctr, period, asOf, pages: [...], countries: [...] } },   // 서치 콘솔 실적의 '생성형 AI 기능' 보고서
 //               bing: { indexed, clicks, impressions, period, asOf, note }, naver: {...}, daum: {...} },
 //   traffic: { users7d, views7d, organic7d, realtime30m, asOf, note },    // Google 애널리틱스
 //   asOf = 그 숫자가 며칠까지의 것인지 ('2026-12-14'). 구글 실적은 없으면 daily 의 마지막 날, 그다음 period 의 끝 날짜로 안다
@@ -53,6 +54,10 @@ const consoleOf = (c = {}) => ({
 const freshOf = (f) => (num(f?.clicks) === null && num(f?.impressions) === null ? null
   : { clicks: num(f.clicks), impressions: num(f.impressions), ctr: num(f.ctr), position: num(f.position), period: txt(f.period, 40), queries: list(f.queries, 10, statRow) });
 
+/** 구글의 생성형 AI 기능에 나온 숫자 (서치 콘솔 실적의 생성형 AI 보고서). 검색어는 구글이 주지 않는다 */
+const aiOf = (a) => (num(a?.clicks) === null && num(a?.impressions) === null ? null
+  : { clicks: num(a.clicks), impressions: num(a.impressions), ctr: num(a.ctr), period: txt(a.period, 40), asOf: dayOf(a.asOf), pages: list(a.pages, 10, statRow), countries: list(a.countries, 10, statRow) });
+
 /** 붙여 넣은 점검 결과를 저장할 모양으로: 칸·길이·개수를 정리하고 모르는 칸은 버린다 (Firestore 는 undefined 를 못 씀) */
 export function cleanSnapshot(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('점검 결과 형식이 아닙니다');
@@ -68,7 +73,7 @@ export function cleanSnapshot(raw) {
         ...consoleOf(g), notIndexed: num(g.notIndexed), sitemapPages: num(g.sitemapPages), ctr: num(g.ctr), position: num(g.position),
         queries: list(g.queries, 20, statRow), pages: list(g.pages, 20, statRow), countries: list(g.countries, 20, statRow),
         daily: list(g.daily, 60, dayRow).sort((x, y) => (x.date < y.date ? -1 : 1)),
-        indexedAsOf: dayOf(g.indexedAsOf), fresh: freshOf(g.fresh),
+        indexedAsOf: dayOf(g.indexedAsOf), fresh: freshOf(g.fresh), ai: aiOf(g.ai),
       },
       bing: consoleOf(c.bing), naver: consoleOf(c.naver), daum: consoleOf(c.daum),
     },
@@ -120,7 +125,7 @@ export function parseSnapshots(text) {
 }
 
 // ---------- 화면 (대시보드) ----------
-// 위에서 아래로: 요약과 지표 칸 → 할 일 → 구글 검색 추이(그래프) → 검색 순위 격자 → AI 답변 격자 → 검색엔진별 칸 → 서치 콘솔 표 → 방문자 → 외부 언급.
+// 위에서 아래로: 요약과 지표 칸 → 할 일 → 구글 검색 추이(그래프) → 구글 AI 답변 속 숫자 → 검색 순위 격자 → AI 답변 격자 → 검색엔진별 칸 → 서치 콘솔 표 → 방문자 → 외부 언급.
 // 색은 잉크 한 가지(진할수록 좋음)와 빨강(나빠짐, 강조)만 쓴다. 뜻은 늘 글자로도 적는다 (색만으로 알리지 않음).
 const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US'));
 const pages = (v) => (v === null || v === undefined ? '—' : `${fmt(v)}쪽`);
@@ -271,6 +276,16 @@ export function renderSnapshot(s, prev, hist = []) {
     const note = daily ? '날짜별로 확정된 숫자입니다 (구글 서치 콘솔 실적). 구글이 2~3일 늦게 주기 때문에 어제와 오늘은 아직 없습니다.' : '점검한 날마다 본 숫자입니다. 날짜별 숫자는 다음 점검부터 쌓입니다.';
     out.push(`<section class="adm-sec"><h3>구글 검색 추이</h3>${daily ? tagUntil(g.daily.at(-1).date) : ''}<p class="muted">${note}</p><div class="vis-charts">${charts}</div>
       <details class="adm-more"><summary>표로 보기</summary><div class="vis-mini"><div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>날짜</th><th>클릭</th><th>노출</th></tr></thead><tbody>${rows}</tbody></table></div></div></details></section>`);
+  }
+
+  // 구글 AI 답변 속 이 사이트: 서치 콘솔의 생성형 AI 보고서 (일반 검색 숫자와 따로 본다)
+  if (g.ai) {
+    const a = g.ai, pa = pg.ai || {};
+    const facts = [['클릭', a.clicks, pa.clicks, ''], ['노출', a.impressions, pa.impressions, ''], ['클릭률', a.ctr, pa.ctr, '%']].filter(([, v]) => v !== null)
+      .map(([l, v, p, unit]) => `<div><dt>${l}</dt><dd>${fmt(v)}${unit}${diff(v, p)}</dd></div>`).join('');
+    const per = a.period ? `<small data-ugc>${esc(a.period)}</small>` : '';
+    out.push(`<section class="adm-sec"><h3>구글 AI 답변에 나온 횟수</h3>${tagUntil(a.asOf)} ${per}<div class="vis-fresh vis-gai"><dl>${facts}</dl><div class="vis-minis">${statTable('페이지', a.pages.slice(0, 5))}${statTable('국가', a.countries.slice(0, 5))}</div></div>
+      <p class="muted">구글 검색의 생성형 AI 기능에 이 사이트가 나온 횟수와 눌린 횟수입니다. 어떤 질문에 나왔는지는 구글이 알려 주지 않습니다.</p></section>`);
   }
 
   if (s.searches.length) {

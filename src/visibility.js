@@ -8,9 +8,12 @@
 // { v: 1, date: '2026-11-30', at: '09:12' (점검을 마친 시각), auto: true (예약 작업이 넣었으면), summary: '한 줄 요약',
 //   consoles: { google: { indexed, notIndexed, sitemapPages, clicks, impressions, ctr, position, period, note,
 //                         queries: [{ name, clicks, impressions }], pages: [...], countries: [...],
-//                         daily: [{ date: '2026-12-01', clicks, impressions }] },   // 날짜별 숫자 (옛것부터, 추이 그래프)
-//               bing: { indexed, clicks, impressions, period, note }, naver: {...}, daum: {...} },
-//   traffic: { users7d, views7d, organic7d, realtime30m, note },          // Google 애널리틱스
+//                         daily: [{ date: '2026-12-01', clicks, impressions }],   // 날짜별 숫자 (옛것부터, 추이 그래프)
+//                         indexedAsOf: '2026-12-11' (색인 보고서의 최종 업데이트),
+//                         fresh: { clicks, impressions, ctr, position, period (몇 시부터 몇 시까지인지 글자), queries: [...] } },   // 최근 24시간의 임시 숫자
+//               bing: { indexed, clicks, impressions, period, asOf, note }, naver: {...}, daum: {...} },
+//   traffic: { users7d, views7d, organic7d, realtime30m, asOf, note },    // Google 애널리틱스
+//   asOf = 그 숫자가 며칠까지의 것인지 ('2026-12-14'). 구글 실적은 없으면 daily 의 마지막 날, 그다음 period 의 끝 날짜로 안다
 //   searches: [{ q, google: 1, bing: null, naver: null, daum: 7 }],      // 숫자 = 몇 번째, null = 안 나옴, 칸 없음 = 확인 안 함
 //   ai: [{ ai: 'chatgpt', q: '질문 이름', prompt: '실제 질문', result: 'recommended', rank: 2, note }],
 //   mentions: [{ where: 'Threads', title, url, note }], todo: ['할 일'] }
@@ -19,8 +22,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 export const VIS_ENGINES = [['google', '구글'], ['bing', 'Bing'], ['naver', '네이버'], ['daum', '다음']];
 export const VIS_AIS = [['chatgpt', 'ChatGPT'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['perplexity', 'Perplexity'], ['copilot', 'Copilot'], ['google-ai-mode', '구글 AI 모드']];
-/** 매일 자동 점검 시각 (운영자 PC 의 시각, 오전 0~11시. 화면에 '매일 오전 9시'로 나온다). 바꾸면 예약 작업 puck-trainer-daily-visibility 의 시각도 같이 */
-export const VIS_AUTO_HOUR = 9;
+/** 매일 자동 점검 시각 (운영자 PC 의 시각, 오전 0~11시. 화면에 '매일 오전 7시'로 나온다). 바꾸면 예약 작업 puck-trainer-daily-visibility 의 시각도 같이 */
+export const VIS_AUTO_HOUR = 7;
 /** AI 답변: 추천 목록에 나옴 · 이름으로 물으면 앎 · 안 나옴 · 로그인해야 답함 · 확인 못 함 */
 export const VIS_AI_RESULT = { recommended: '추천에 나옴', mentioned: '이름으로 물으면 앎', absent: '안 나옴', login: '로그인 필요', unknown: '확인 못 함' };
 const CONSOLES = ['google', 'bing', 'naver', 'daum'];
@@ -42,9 +45,13 @@ const statRow = (r) => {
 };
 /** 날짜별 숫자 한 줄 (구글 서치 콘솔 실적의 '날짜' 표) */
 const dayRow = (r) => (/^20\d\d-[01]\d-[0-3]\d$/.test(txt(r?.date, 10)) ? { date: txt(r.date, 10), clicks: num(r.clicks) ?? 0, impressions: num(r.impressions) ?? 0 } : null);
+const dayOf = (v) => (/^20\d\d-[01]\d-[0-3]\d$/.test(txt(v, 10)) ? txt(v, 10) : '');
 const consoleOf = (c = {}) => ({
-  indexed: num(c.indexed), clicks: num(c.clicks), impressions: num(c.impressions), period: txt(c.period, 40), note: txt(c.note, 400),
+  indexed: num(c.indexed), clicks: num(c.clicks), impressions: num(c.impressions), period: txt(c.period, 40), asOf: dayOf(c.asOf), note: txt(c.note, 400),
 });
+/** 구글이 먼저 보여 주는 최근 24시간의 임시 숫자. 클릭도 노출도 없으면 없는 것으로 */
+const freshOf = (f) => (num(f?.clicks) === null && num(f?.impressions) === null ? null
+  : { clicks: num(f.clicks), impressions: num(f.impressions), ctr: num(f.ctr), position: num(f.position), period: txt(f.period, 40), queries: list(f.queries, 10, statRow) });
 
 /** 붙여 넣은 점검 결과를 저장할 모양으로: 칸·길이·개수를 정리하고 모르는 칸은 버린다 (Firestore 는 undefined 를 못 씀) */
 export function cleanSnapshot(raw) {
@@ -55,16 +62,17 @@ export function cleanSnapshot(raw) {
   const g = c.google || {};
   const t = raw.traffic || {};
   return {
-    v: 1, date, at: /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(raw.at, 5)) ? txt(raw.at, 5) : '', auto: raw.auto === true, summary: txt(raw.summary, 400),
+    v: 1, date, at: /^([01]\d|2[0-3]):[0-5]\d$/.test(txt(raw.at, 5)) ? txt(raw.at, 5) : '', auto: raw.auto === true, summary: txt(raw.summary, 800),
     consoles: {
       google: {
         ...consoleOf(g), notIndexed: num(g.notIndexed), sitemapPages: num(g.sitemapPages), ctr: num(g.ctr), position: num(g.position),
         queries: list(g.queries, 20, statRow), pages: list(g.pages, 20, statRow), countries: list(g.countries, 20, statRow),
         daily: list(g.daily, 60, dayRow).sort((x, y) => (x.date < y.date ? -1 : 1)),
+        indexedAsOf: dayOf(g.indexedAsOf), fresh: freshOf(g.fresh),
       },
       bing: consoleOf(c.bing), naver: consoleOf(c.naver), daum: consoleOf(c.daum),
     },
-    traffic: { users7d: num(t.users7d), views7d: num(t.views7d), organic7d: num(t.organic7d), realtime30m: num(t.realtime30m), note: txt(t.note, 400) },
+    traffic: { users7d: num(t.users7d), views7d: num(t.views7d), organic7d: num(t.organic7d), realtime30m: num(t.realtime30m), asOf: dayOf(t.asOf), note: txt(t.note, 400) },
     searches: list(raw.searches, 40, (r) => {
       const q = txt(r?.q, 80);
       if (!q) return null;
@@ -135,7 +143,7 @@ function spark(vals) {
   const [ex, ey] = xy[xy.length - 1];
   return `<svg class="vis-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3"/></svg>`;
 }
-const kpi = (label, value, d = '', sub = '', extra = '') => `<div class="me-stat vis-kpi"><span>${label}</span><b>${value}${d}</b>${sub ? `<small>${sub}</small>` : ''}${extra}</div>`;
+const kpi = (label, value, d = '', sub = '', extra = '', tag = '') => `<div class="me-stat vis-kpi"><span>${label}</span><b>${value}${d}</b>${sub ? `<small>${sub}</small>` : ''}${extra}${tag}</div>`;
 
 /** 검색어 중 어느 검색엔진에서든 10위 안에 든 것의 수 (첫 쪽) */
 const firstPage = (x) => (x ? x.searches.filter((r) => VIS_ENGINES.some(([k]) => Number.isInteger(r[k]) && r[k] <= 10)).length : null);
@@ -146,6 +154,13 @@ const answered = (x) => (x ? x.ai.filter((a) => !isNameQ(a) && a.result !== 'unk
 
 const niceMax = (v) => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
 const md = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+// 기준 날짜 꼬리표: 숫자마다 언제 것인지 적는다. 점검한 날 바로 본 것은 채운 점(now), 늦게 들어오는 자료는 빈 점
+const mon = (date) => Number(date.slice(5, 7)), dom = (date) => Number(date.slice(8, 10));
+const tagSeen = (date) => `<small class="vis-asof now">${mon(date)}/${dom(date)} 확인</small>`;
+const tagUntil = (date) => (date ? `<small class="vis-asof">${mon(date)}/${dom(date)}까지</small>` : '');
+const tagBase = (date) => (date ? `<small class="vis-asof">${mon(date)}/${dom(date)} 기준</small>` : '');
+/** 이 콘솔 숫자가 며칠까지의 것인지: asOf, 날짜별 숫자의 마지막 날, 기간 글자의 끝 날짜 순서로 찾는다. 모르면 '' */
+const untilOf = (c) => c.asOf || c.daily?.at(-1)?.date || (c.period.match(/20\d\d-[01]\d-[0-3]\d/g) || []).at(-1) || '';
 /**
  * 추이 그래프 한 장 (SVG). pts = [{ label: '12/1', v }], kind = 'bar' (막대) | 'line' (선).
  * 축은 하나, 계열도 하나라 범례가 없다 (제목이 무엇인지 말한다). 점마다 .vis-pt 에 올리면 값 말풍선 (createVisibility)
@@ -163,8 +178,9 @@ function trendChart(pts, kind, label) {
   if (kind === 'line') {
     const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
     const last = pts.length - 1;
+    const vy = Math.max(9, Math.min(...pts.slice(-4).map((p) => y(p.v))) - 8); // 값 글자는 끝쪽 선보다 위에 (선과 겹치지 않게)
     body = `<polygon class="area" points="${x(0).toFixed(1)},${base} ${line} ${x(last).toFixed(1)},${base}"/><polyline class="ln" points="${line}"/>`
-      + `<circle class="end" cx="${x(last).toFixed(1)}" cy="${y(pts[last].v).toFixed(1)}" r="4"/><text class="val" x="${x(last).toFixed(1)}" y="${(y(pts[last].v) - 8).toFixed(1)}" text-anchor="end">${fmt(pts[last].v)}</text>`;
+      + `<circle class="end" cx="${x(last).toFixed(1)}" cy="${y(pts[last].v).toFixed(1)}" r="4"/><text class="val" x="${x(last).toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="end">${fmt(pts[last].v)}</text>`;
   } else {
     const hi = pts.reduce((m, p, i) => (p.v > pts[m].v ? i : m), 0);
     if (pts[hi].v > 0) body = `<text class="val" x="${x(hi).toFixed(1)}" y="${(y(pts[hi].v) - 4).toFixed(1)}" text-anchor="middle">${fmt(pts[hi].v)}</text>`;
@@ -219,18 +235,30 @@ export function renderSnapshot(s, prev, hist = []) {
   const rankValue = s.searches.length ? `${firstPage(s)}/${s.searches.length}` : '—';
   const cmp = prev ? `${esc(prev.date)} 점검과 비교` : '처음 점검이라 비교할 기록이 없습니다';
   const when = [s.auto && '<span>자동 점검</span>', s.at && `<span>점검 시각 ${s.at}</span>`].filter(Boolean).join('. ');
+  const seen = tagSeen(s.date), gUntil = untilOf(g), gTag = tagUntil(gUntil);
   const tiles = [
-    kpi('구글 클릭', fmt(g.clicks), diff(g.clicks, pg.clicks), clickSub, series((x) => x.consoles.google.clicks)),
-    kpi('구글 노출', fmt(g.impressions), diff(g.impressions, pg.impressions), impSub, series((x) => x.consoles.google.impressions)),
-    kpi('구글 색인', pages(g.indexed), diff(g.indexed, pg.indexed), gSub, meter(g.indexed, g.sitemapPages)),
-    kpi('첫 쪽에 나온 검색어', rankValue, diff(firstPage(s), firstPage(prev)), '10위 안 / 점검한 검색어', meter(firstPage(s), s.searches.length)),
-    kpi('AI 추천', aiValue, diff(recs(s), recs(prev)), '추천에 나온 답 / 확인한 추천 질문 답', meter(recs(s), checked)),
-    kpi('방문자 7일', fmt(t.users7d), diff(t.users7d, pt.users7d), nowSub, series((x) => x.traffic.users7d)),
+    kpi('구글 클릭', fmt(g.clicks), diff(g.clicks, pg.clicks), clickSub, series((x) => x.consoles.google.clicks), gTag),
+    kpi('구글 노출', fmt(g.impressions), diff(g.impressions, pg.impressions), impSub, series((x) => x.consoles.google.impressions), gTag),
+    kpi('구글 색인', pages(g.indexed), diff(g.indexed, pg.indexed), gSub, meter(g.indexed, g.sitemapPages), tagBase(g.indexedAsOf)),
+    kpi('첫 쪽에 나온 검색어', rankValue, diff(firstPage(s), firstPage(prev)), '10위 안 / 점검한 검색어', meter(firstPage(s), s.searches.length), s.searches.length ? seen : ''),
+    kpi('AI 추천', aiValue, diff(recs(s), recs(prev)), '추천에 나온 답 / 확인한 추천 질문 답', meter(recs(s), checked), checked ? seen : ''),
+    kpi('방문자 7일', fmt(t.users7d), diff(t.users7d, pt.users7d), nowSub, series((x) => x.traffic.users7d), tagUntil(t.asOf)),
   ].join('');
+  const lag = gUntil ? '<p class="vis-lag">칸 아래 날짜는 그 숫자가 언제 것인지입니다. 구글은 클릭과 노출을 2~3일, 색인 수를 그보다 늦게 줍니다.</p>' : '';
   const sum = s.summary ? `<p class="vis-sum" data-ugc>${esc(s.summary)}</p>` : '';
-  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${when ? `${when}. ` : ''}<span>${cmp}</span></p><div class="me-stats vis-kpis">${tiles}</div></section>`);
+  out.push(`<section class="adm-sec"><h3>한눈에</h3>${sum}<p class="muted">${when ? `${when}. ` : ''}<span>${cmp}</span></p><div class="me-stats vis-kpis">${tiles}</div>${lag}</section>`);
 
   if (s.todo.length) out.push(`<section class="adm-sec vis-todo"><h3>할 일</h3><ol class="vis-list" data-ugc>${s.todo.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`);
+
+  // 구글 최근 24시간: 서치 콘솔의 하루 보기에 나오는 임시 숫자 (아래 그래프보다 새롭지만 나중에 바뀔 수 있음)
+  if (g.fresh) {
+    const f = g.fresh;
+    const facts = [['클릭', fmt(f.clicks)], ['노출', fmt(f.impressions)], f.position !== null && ['평균 순위', `${f.position}위`]].filter(Boolean)
+      .map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('');
+    const per = f.period ? `<small class="vis-asof now" data-ugc>${esc(f.period)}</small>` : seen;
+    out.push(`<section class="adm-sec"><h3>구글 최근 24시간</h3>${per}<div class="vis-fresh"><dl>${facts}</dl>${statTable('검색어', f.queries.slice(0, 5))}</div>
+      <p class="muted">구글이 먼저 보여 주는 임시 숫자라 나중에 조금 바뀔 수 있습니다. 확정된 숫자는 아래 그래프에 쌓입니다.</p></section>`);
+  }
 
   // 구글 검색 추이: 날짜별 숫자(daily)가 있으면 그것으로, 없으면 점검한 날마다의 숫자로 (두 번 이상 점검했을 때)
   const daily = g.daily.length >= 2;
@@ -240,8 +268,8 @@ export function renderSnapshot(s, prev, hist = []) {
       : byCheck.map((x) => ({ label: md(x.date), date: x.date, clicks: x.consoles.google.clicks ?? 0, impressions: x.consoles.google.impressions ?? 0 }));
     const charts = trendChart(src.map((r) => ({ label: r.label, v: r.clicks })), 'bar', '구글 클릭') + trendChart(src.map((r) => ({ label: r.label, v: r.impressions })), 'line', '구글 노출');
     const rows = src.map((r) => `<tr><td>${esc(r.date)}</td><td class="num">${fmt(r.clicks)}</td><td class="num">${fmt(r.impressions)}</td></tr>`).join('');
-    const note = daily ? '날짜별 숫자입니다 (구글 서치 콘솔 실적).' : '점검한 날마다 본 숫자입니다. 날짜별 숫자는 다음 점검부터 쌓입니다.';
-    out.push(`<section class="adm-sec"><h3>구글 검색 추이</h3><p class="muted">${note}</p><div class="vis-charts">${charts}</div>
+    const note = daily ? '날짜별로 확정된 숫자입니다 (구글 서치 콘솔 실적). 구글이 2~3일 늦게 주기 때문에 어제와 오늘은 아직 없습니다.' : '점검한 날마다 본 숫자입니다. 날짜별 숫자는 다음 점검부터 쌓입니다.';
+    out.push(`<section class="adm-sec"><h3>구글 검색 추이</h3>${daily ? tagUntil(g.daily.at(-1).date) : ''}<p class="muted">${note}</p><div class="vis-charts">${charts}</div>
       <details class="adm-more"><summary>표로 보기</summary><div class="vis-mini"><div class="rank-table-wrap"><table class="rank-table adm-table"><thead><tr><th>날짜</th><th>클릭</th><th>노출</th></tr></thead><tbody>${rows}</tbody></table></div></div></details></section>`);
   }
 
@@ -254,7 +282,7 @@ export function renderSnapshot(s, prev, hist = []) {
       group = country;
       return `${head}<tr><td data-ugc>${esc(q)}</td>${VIS_ENGINES.map(([k]) => rankCell(r[k], p ? p[k] : undefined)).join('')}</tr>`;
     }).join('');
-    out.push(`<section class="adm-sec"><h3>검색 순위</h3>
+    out.push(`<section class="adm-sec"><h3>검색 순위</h3>${seen}
       <p class="muted">숫자는 검색 결과에서 이 사이트가 처음 나온 자리입니다. 줄표는 안 나옴, 빈칸은 확인 안 함, ▲▼는 지난 점검과 비교한 변화입니다.</p>
       <p class="vis-key"><span><i class="t3"></i>1~3위</span><span><i class="t10"></i>4~10위</span><span><i class="t20"></i>11위부터</span></p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>검색어</th>${VIS_ENGINES.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`);
@@ -274,7 +302,7 @@ export function renderSnapshot(s, prev, hist = []) {
     const noteList = notes.length ? `<ul class="vis-list">${notes.map((a) => `<li><b>${VIS_AIS.find(([k]) => k === a.ai)[1]}</b> <span data-ugc>${esc(a.q)}: ${esc(a.note)}</span></li>`).join('')}</ul>` : '';
     const asked = qs.map((q) => [q, s.ai.find((a) => a.q === q && a.prompt)?.prompt]).filter(([, p]) => p);
     const askedList = asked.length ? `<details class="adm-more"><summary>실제로 물어본 질문</summary><ul class="vis-list" data-ugc>${asked.map(([q, p]) => `<li><b>${esc(q)}</b> ${esc(p)}</li>`).join('')}</ul></details>` : '';
-    out.push(`<section class="adm-sec"><h3>AI 답변</h3>
+    out.push(`<section class="adm-sec"><h3>AI 답변</h3>${seen}
       <p class="muted">같은 질문을 AI 에 물어 이 사이트를 추천하는지 봅니다. 추천에 나오면 몇 번째로 나왔는지 괄호에 적습니다.</p>
       <div class="rank-table-wrap"><table class="rank-table adm-table vis-table"><thead><tr><th>질문</th>${ais.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
       ${noteList}${askedList}</section>`);
@@ -285,8 +313,9 @@ export function renderSnapshot(s, prev, hist = []) {
     const c = s.consoles[k];
     const meta = [c.clicks !== null && `클릭 ${fmt(c.clicks)}`, c.impressions !== null && `노출 ${fmt(c.impressions)}`].filter(Boolean).join(', ');
     const period = c.period ? `<small data-ugc>${esc(c.period)}</small>` : '';
+    const tag = k === 'google' ? tagBase(c.indexedAsOf) : c.indexed !== null ? seen : '';
     const note = c.note ? `<p class="vis-note" data-ugc>${esc(c.note)}</p>` : '';
-    return `<div class="vis-eng"><h4>${label}</h4><b>${pages(c.indexed)}${diff(c.indexed, pc[k]?.indexed)}</b><span>색인</span>${meta ? `<small>${meta}</small>` : ''}${period}${note}</div>`;
+    return `<div class="vis-eng"><h4>${label}</h4><b>${pages(c.indexed)}${diff(c.indexed, pc[k]?.indexed)}</b><span>색인</span>${tag}${meta ? `<small>${meta}</small>` : ''}${period}${note}</div>`;
   }).join('');
   out.push(`<section class="adm-sec"><h3>검색엔진별</h3><div class="vis-engs">${engs}</div></section>`);
 
@@ -297,7 +326,7 @@ export function renderSnapshot(s, prev, hist = []) {
 
   const tMeta = [t.users7d !== null && `지난 7일 ${fmt(t.users7d)}명`, t.views7d !== null && `조회 ${fmt(t.views7d)}`, t.organic7d !== null && `검색으로 온 방문 ${fmt(t.organic7d)}`,
     t.realtime30m !== null && `지금(30분) ${fmt(t.realtime30m)}명`].filter(Boolean).join(', ');
-  if (tMeta || t.note) out.push(`<section class="adm-sec"><h3>방문자 (Google 애널리틱스)</h3><p class="muted">${esc(tMeta)}</p>${t.note ? `<p class="vis-note" data-ugc>${esc(t.note)}</p>` : ''}</section>`);
+  if (tMeta || t.note) out.push(`<section class="adm-sec"><h3>방문자 (Google 애널리틱스)</h3>${tagUntil(t.asOf)}<p class="muted">${esc(tMeta)}</p>${t.note ? `<p class="vis-note" data-ugc>${esc(t.note)}</p>` : ''}</section>`);
 
   if (s.mentions.length) {
     out.push(`<section class="adm-sec"><h3>외부 언급</h3><ul class="vis-list" data-ugc>${s.mentions.map((m) => `<li>${m.where ? `<b>${esc(m.where)}</b> ` : ''}${m.url

@@ -1827,8 +1827,9 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
       searches: [{ q: '퍽 드리블 트레이너', google: 3, naver: null }], ai: [{ ai: 'gemini', q: '한국어 추천', result: 'absent' }] },
     { v: 1, date: '2026-11-30', at: '09:12', auto: true, summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
       queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }], pages: [{ name: 'https://puck-trainer.com/en/games/', clicks: 2, impressions: 9 }],
+      indexedAsOf: '2026-11-25', fresh: { clicks: 3, impressions: 291, position: 15.3, period: '11/29 07시~11/30 06시', queries: [{ name: '하키 퍽', clicks: 0, impressions: 5 }] },
       daily: [{ date: '2026-11-29', clicks: 2, impressions: 30 }, { date: 'bad', clicks: 9 }, { date: '2026-11-28', clicks: 1, impressions: 12 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
-      traffic: { users7d: 38, realtime30m: 0 },
+      traffic: { users7d: 38, realtime30m: 0, asOf: '2026-11-29' },
       searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }, { q: 'stick handling game (미국)', google: 12, bing: null }],
       ai: [{ ai: 'gemini', q: '한국어 추천', result: 'recommended', rank: 1 }, { ai: 'chatgpt', q: '한국어 추천', result: 'weird', rank: 3 }],
       mentions: [{ where: 'Threads', title: '<img src=x onerror="window.__xss=1">들어가 봤습니다', url: 'https://www.threads.com/@a/post/1' },
@@ -1849,6 +1850,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
       grp: [...body.querySelectorAll('.vis-table tr.vis-grp')].map((r) => r.textContent.trim()), grouped: body.querySelector('.vis-table tr.vis-grp + tr')?.textContent.replace(/\s+/g, ' ').trim(),
       shades: [...body.querySelectorAll('.vis-table .vis-rank')].map((c) => c.className.replace('vis-rank ', '')).join(), engs: [...body.querySelectorAll('.vis-eng')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
       page: body.querySelector('.vis-minis')?.textContent.includes('/en/games/') && !body.querySelector('.vis-minis')?.textContent.includes('https://puck-trainer.com'),
+      tags: [...body.querySelectorAll('.vis-kpi')].map((k) => k.querySelector('.vis-asof')?.textContent || '-').join(), fresh: body.querySelector('.vis-fresh')?.textContent.replace(/\s+/g, ' ').trim(), freshAt: [...body.querySelectorAll('.vis-asof[data-ugc]')].map((x) => x.textContent).join(),
       meters: body.querySelectorAll('.vis-kpi .vis-meter').length, sparks: body.querySelectorAll('.vis-kpi .vis-spark').length };
     return { dash, first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
       xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent,
@@ -1888,6 +1890,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     && shown.dash.charts === 2 && shown.dash.tips[0] === '11/28: 1 | 11/29: 2' && shown.dash.tips[1] === '11/28: 12 | 11/29: 30'
     && shown.dash.grp.join() === '미국' && /^stick handling game\s*12위/.test(shown.dash.grouped || '') && shown.dash.shades === 't3,t10,t20'
     && shown.dash.engs.length === 4 && /^구글\s*8쪽 \+2\s*색인/.test(shown.dash.engs[0]) && shown.dash.engs[2].includes('콘솔 로그인 필요') && shown.dash.page
+    && shown.dash.tags === '11/29까지,11/29까지,11/25 기준,11/30 확인,11/30 확인,11/29까지' && /^클릭3노출291평균 순위15\.3위.*하키 퍽/.test(shown.dash.fresh || '') && shown.dash.freshAt === '11/29 07시~11/30 06시' && !older.includes('구글 최근 24시간')
     && shown.dash.meters === 3 && shown.dash.sparks >= 1 && /1\/2/.test(t) && !shown.ai.some((x) => /3번째/.test(x));
   console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility dashboard (KPI tiles, daily trend charts, rank grid by country, engine cards), pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted; daily automatic check time and today's status shown, check time kept only when valid ${JSON.stringify({ start, switched, autoCases, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
   if (!ok) failed = true;

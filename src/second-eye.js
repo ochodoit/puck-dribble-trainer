@@ -4,6 +4,7 @@
 // 망을 못 돌리거나 기기가 느리면 저절로 꺼지고 기존 인식 그대로 간다.
 import { SceneMap, PuckNet } from './puck-net.js';
 import { loadWeights } from './puck-net-weights.js';
+import { Blade } from './blade.js';
 
 // ---- 여러 가설을 함께 이어 가는 추적 (처리 px, 거리는 퍽 반지름 R 로 잰다). 값은 손 정답 영상으로 맞춤 ----
 const H = {
@@ -123,10 +124,34 @@ const SLOW_MS = 12;   // 한 장에 평균 이만큼 넘게 걸리는 기기에�
 const SLOW_FRAMES = 90;
 
 export class SecondEye {
-  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.switches = 0; }
-  reset() { this.map.reset(); this.hyp?.reset(); this.cross?.reset(); this.want = null; }
+  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.switches = 0; }
+  reset() { this.map.reset(); this.blade.reset(); this.shot = null; this.hyp?.reset(); this.cross?.reset(); this.want = null; }
   /** 퍽 등록처럼 자리를 아는 순간 (처리 px) */
   seed(x, y) { this.reset(); this.want = { x, y }; }
+
+  /**
+   * 영상 한 장에 한 번: 장면 지도를 만들고 스틱 날(등록한 테이프)을 찾는다. 추적기보다 먼저 부른다 (스틱으로 하는 게임이 날 자리를 바로 쓴다).
+   * 반환: { x, y, bbox, tip, heel, dx, dy, len } (처리 px, tip 은 화면 아래쪽 끝) 또는 null
+   */
+  look(vision, result, settings, now) {
+    const roi = vision.roi, model = settings.puckModel, tape = settings.stickModel; this.shot = null;
+    if (this.off || !roi || !result.floor?.mapping || !(model?.area > 0)) return null;
+    const t0 = performance.now(), R = Math.sqrt(model.area / Math.PI), map = this.map.build(roi, { y: vision.bgY, unknown: vision.bgUnk }, model, tape, Math.max(1.5, R * Math.sqrt(roi.sx * roi.sy)));
+    // 처리 px <-> 지도 칸
+    const kx = roi.W / map.w, ky = roi.H / map.h, ax = roi.x0 + 0.5 / roi.sx - 0.5, ay = roi.y0 + 0.5 / roi.sy - 0.5;
+    const toPx = (x, y) => [ax + (x * kx - 0.5) / roi.sx, ay + (y * ky - 0.5) / roi.sy], toCell = (x, y) => [((x - ax) * roi.sx + 0.5) / kx, ((y - ay) * roi.sy + 0.5) / ky];
+    this.shot = { result, map, toPx, toCell, ms: 0 };
+    let out = null;
+    if (tape) {
+      const { quad } = result.floor, half = ([x, y]) => [x - 0.5, y - 0.5], b = this.blade.find(map, tape, model, quad ? quad.map((p) => half(toCell(p[0], p[1]))) : null, now, result.puck ? half(toCell(result.puck.x, result.puck.y)) : null);
+      if (b) {
+        const px = (x, y) => toPx(x + 0.5, y + 0.5), [x, y] = px(b.x, b.y), [p, q] = b.ends.map((e) => px(e[0], e[1])).sort((u, v) => u[1] - v[1]), len = Math.hypot(q[0] - p[0], q[1] - p[1]), pad = b.wid / 2 * kx / roi.sx;
+        out = { x, y, area: b.amount * model.area / Math.PI, bbox: [Math.min(p[0], q[0]) - pad, p[1] - pad, Math.max(p[0], q[0]) + pad, q[1] + pad], heel: p, tip: q, dx: (q[0] - p[0]) / (len || 1), dy: (q[1] - p[1]) / (len || 1), len, wid: 2 * pad };
+      }
+    }
+    this.shot.ms = performance.now() - t0;
+    return out;
+  }
 
   /** 기존 추적기(tracker)를 확인해 게임에 줄 추적 값을 낸다. 쓸 수 없으면 tracker 그대로 */
   step(vision, result, settings, tracker, now) {
@@ -134,12 +159,10 @@ export class SecondEye {
     if (this.off || !roi || !m || !(model?.area > 0)) return tracker;
     const t0 = performance.now();
     try { this.net = this.net || new PuckNet(loadWeights(), { wasm: this.wasm }); } catch (e) { this.off = true; console.warn('second eye', e); return tracker; }
-    const R = Math.sqrt(model.area / Math.PI), k = Math.sqrt(roi.sx * roi.sy);
+    const before = this.shot?.result === result ? this.shot.ms : 0; if (!before) this.look(vision, result, settings, now);
+    const R = Math.sqrt(model.area / Math.PI), { map, toPx, toCell } = this.shot;
     if (R !== this.R) { this.R = R; this.hyp = new Hypotheses(R); this.cross = new CrossCheck(R); }
-    const map = this.map.build(roi, { y: vision.bgY, unknown: vision.bgUnk }, model, settings.stickModel, Math.max(1.5, R * k)), net = this.net.run(map.out, map.w, map.h);
-    // 처리 px <-> 지도 칸
-    const kx = roi.W / map.w, ky = roi.H / map.h, ax = roi.x0 + 0.5 / roi.sx - 0.5, ay = roi.y0 + 0.5 / roi.sy - 0.5;
-    const toPx = (x, y) => [ax + (x * kx - 0.5) / roi.sx, ay + (y * ky - 0.5) / roi.sy], toCell = (x, y) => [((x - ax) * roi.sx + 0.5) / kx, ((y - ay) * roi.sy + 0.5) / ky];
+    const net = this.net.run(map.out, map.w, map.h);
     const peaks = net.peaks().map((p) => { const [x, y] = toPx(p.x, p.y); return { x, y, s: p.s }; });
     const blobs = result.puckCandidates.map((c) => ({ x: c.cx, y: c.cy, q: c.base ?? 0, s: net.scoreAt(...toCell(c.cx, c.cy)), edge: !!c.edge, weak: !!(c.hosel || c.edgeThin), part: !!c.part }));
     const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null;
@@ -150,7 +173,7 @@ export class SecondEye {
     const uv = b.x === undefined ? null : m.toUV(b.x, b.y), out = !uv || !(uv[0] > -0.05 && uv[0] < 1.05 && uv[1] > -0.05 && uv[1] < 1.05);
     if (j.by === 'b' && out) { j.by = 'a'; j.state = tracker.pos ? 'predicted' : 'lost'; j.sure = false; }
     this.seen = { a, b, by: j.by }; // 마지막 판단 (시험과 인식 기록용)
-    this._pace(performance.now() - t0);
+    this._pace(performance.now() - t0 + before);
     // 추적기의 나머지 값(속도, 이동 거리, 장 번호)은 그대로 보이고 자리와 상태만 바꾼 겉옷
     const view = Object.create(tracker), own = (key, value) => Object.defineProperty(view, key, { value, writable: true, enumerable: true, configurable: true });
     own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b');

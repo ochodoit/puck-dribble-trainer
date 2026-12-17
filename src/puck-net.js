@@ -14,15 +14,15 @@ export class SceneMap {
     const { data: d, W, H } = roi, s = R / 4;
     const w = Math.max(16, Math.round(W / s)), h = Math.max(16, Math.round(H / s));
     if (w !== this.w || h !== this.h) {
-      this.w = w; this.h = h; this.out = new Uint8Array(w * h * CH);
+      this.w = w; this.h = h; this.out = new Uint8Array(w * h * CH); this.rgb = new Float32Array(w * h * 3); this.base = new Float32Array(w * h);
       this.prev = new Float32Array(w * h); this.cur = new Float32Array(w * h); this.hasPrev = false;
     }
-    const { out, prev, cur } = this, pk = colorKey(puckModel), sk = stickModel ? colorKey(stickModel) : null;
+    const { out, prev, cur, rgb, base } = this, pk = colorKey(puckModel), sk = stickModel ? colorKey(stickModel) : null;
     // 바닥색: 판 전체의 가운뎃값
     const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let count = 0;
     for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const p = (y * W + x) * 4; hist[0][d[p]]++; hist[1][d[p + 1]]++; hist[2][d[p + 2]]++; count++; }
     const mid = hist.map((q) => { let a = 0, i = 0; for (; i < 256; i++) { a += q[i]; if (a > count / 2) break; } return i; });
-    const fk = colorKey({ r: mid[0], g: mid[1], b: mid[2] }), floorY = Math.max(30, fk[0]);
+    this.mid = { r: mid[0], g: mid[1], b: mid[2] }; const fk = colorKey(this.mid), floorY = Math.max(30, fk[0]);
     const by = bg && bg.y && bg.y.length === W * H ? bg.y : null, un = by ? bg.unknown : null;
     const n = Math.max(1, Math.min(3, Math.round(s)));
     for (let j = 0, q = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, q += CH, o++) {
@@ -44,7 +44,7 @@ export class SceneMap {
       r /= m; g /= m; b /= m;
       const Y = 0.299 * r + 0.587 * g + 0.114 * b, a1 = r - Y, a2 = g - Y, a3 = b - Y;
       const dist = (k) => Math.sqrt(0.25 * (Y - k[0]) * (Y - k[0]) + (a1 - k[1]) * (a1 - k[1]) + (a2 - k[2]) * (a2 - k[2]) + (a3 - k[3]) * (a3 - k[3]));
-      cur[o] = Y;
+      cur[o] = Y; rgb[o * 3] = r; rgb[o * 3 + 1] = g; rgb[o * 3 + 2] = b; base[o] = by && skip < m ? B / (m - skip) : 0; // 날 찾기(blade.js)가 같이 쓴다
       out[q] = likeness(dist(pk));
       out[q + 1] = Math.min(255, 170 * Y / floorY);
       out[q + 2] = sk ? likeness(dist(sk)) : 0;

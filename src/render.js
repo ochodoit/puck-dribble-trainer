@@ -104,7 +104,7 @@ export class Renderer {
     // ---- 가운데 원: 물체 등록 / 핸즈프리 시작 ----
     if (calib?.active && calib.circle && !calib.plane) {
       this._drawCalib(ctx, calib, toC, sx, unit, fs, hair, idleHold);
-      if (mapping && !calib.manual) { this._drawStick(ctx, vision.stick, toC, unit, hair); this._drawPuck(ctx, puck, uvToC, unit, hair, now, PUCK_R * this._floorPx(uvToC)); }
+      if (mapping && !calib.manual) { this._drawStick(ctx, vision.blade || vision.stick, toC, unit, hair); this._drawPuck(ctx, puck, uvToC, unit, hair, now, PUCK_R * this._floorPx(uvToC)); }
       return;
     }
 
@@ -530,9 +530,18 @@ export class Renderer {
     if (puck.speed > 1.2) sparks(ctx, cx, cy, r * 1.25, r * 1.6, 8, rgba(C.ink, 0.7), hair, now / 300);
   }
 
-  /** 스틱 블레이드: 잉크 마름모 */
+  /** 스틱 블레이드: 날을 따라 그은 테두리와 가운데 점 (두 끝을 알 때), 아니면 잉크 마름모 */
   _drawStick(ctx, stick, toC, unit, hair) {
     if (!stick) return;
+    if (stick.tip) {
+      const [hx, hy] = toC(stick.heel[0], stick.heel[1]), [tx, ty] = toC(stick.tip[0], stick.tip[1]), [mx, my] = toC(stick.x, stick.y);
+      const [w0] = toC(0, 0), [w1] = toC(stick.wid, 0), wid = Math.max(unit * 0.022, Math.abs(w1 - w0) * 1.3);
+      const a = Math.atan2(ty - hy, tx - hx), r = wid / 2;
+      ctx.beginPath(); ctx.arc(hx, hy, r, a + Math.PI / 2, a + Math.PI * 1.5); ctx.arc(tx, ty, r, a - Math.PI / 2, a + Math.PI / 2); ctx.closePath();
+      ctx.fillStyle = rgba(C.paper, 0.15); ctx.fill(); inkStroke(ctx, hair * 1.6, C.ink);
+      ctx.beginPath(); ctx.arc(mx, my, unit * 0.007, 0, Math.PI * 2); ctx.fillStyle = C.ink; ctx.fill();
+      return;
+    }
     const [cx, cy] = toC(stick.x, stick.y);
     const s = unit * 0.02;
     ctx.beginPath(); ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy); ctx.closePath();

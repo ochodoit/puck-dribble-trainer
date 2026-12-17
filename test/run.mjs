@@ -103,6 +103,14 @@ const skipSetup = async (page, touch = false) => {
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-6) 테이프 감은 스틱 날 찾기 (Node 만) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'blade.mjs')], { encoding: 'utf8' });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 2) 실제 앱: 로드 -> 카메라 시작(가짜 장치) -> 모드 선택 -> 시작/중지, 콘솔 오류 없음 ----
 {
   const context = await newCtx({ viewport: { width: 1180, height: 820 }, permissions: ['camera'], deviceScaleFactor: 1 });

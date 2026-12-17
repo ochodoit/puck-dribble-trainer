@@ -2531,6 +2531,7 @@ function loop(raw) {
     autoCameraRate(performance.now());
 
     // 조작 대상(퍽 또는 스틱 블레이드) 측정값 -> 정규화 바닥 좌표
+    result.blade = secondEye.look(vision, result, settings, now); // 새로 읽은 스틱 날 (blade.js). 못 쓰는 테이프 색이면 null 이고 result.stick 을 쓴다
     const m = result.floor.mapping;
     const toUV = (obj) => {
       if (!m || !obj) return null;
@@ -2538,7 +2539,7 @@ function loop(raw) {
       return u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05 ? { u: clamp(u, 0, 1), v: clamp(v, 0, 1) } : null;
     };
     let meas;
-    if (settings.controller === 'stick') meas = toUV(result.stick);
+    if (settings.controller === 'stick') meas = toUV(result.blade || result.stick);
     else if (settings.stickModel) {
       // 스틱이 지정돼 있으면: 블레이드 바로 옆에서 퍽이 사라졌을 때(스틱에 가림) 잠시 블레이드 자리로 퍽을 잇는다.
       // 애매한 조각(가늘고 긴 샤프트 토막 등)이 블레이드 + 간격 자리에서 멀면 퍽으로 보지 않는다 (occlusion.js BRIDGE_TRUST)
@@ -2554,7 +2555,7 @@ function loop(raw) {
     tracker.update(meas, now);
     const te = performance.now();
     puckView = settings.controller === 'stick' ? tracker : secondEye.step(vision, result, settings, tracker, now);
-    app.procMs += (performance.now() - te) * 0.1; // 화면 칩의 '프레임당 ms' 에 함께 (processFrame 과 같은 평균)
+    app.procMs += (performance.now() - te + (secondEye.shot?.ms || 0)) * 0.1; // 화면 칩의 '프레임당 ms' 에 함께 (processFrame 과 같은 평균)
     // 인식 기록(숫자)·운영자 녹화 — 카메라 프레임마다, 게임 중에만. 기록이 실패해도 게임은 그대로 (한 번만 알림)
     if (game.running) { try { recordFrame(now, video, result, meas); } catch (e) { if (!app.recErr) { app.recErr = true; console.warn('vision log', e); } } }
 
@@ -3165,7 +3166,7 @@ function updateChips(result) {
     return;
   }
   setChip(els.chipPuck, result.puck ? 'ok' : (!stickCtl && (tracker.state === 'predicted' || stickBridge.active)) ? 'warn' : 'bad', stickCtl ? '퍽' : '퍽으로 해요');
-  if (settings.stickModel) setChip(els.chipStick, result.stick ? 'ok' : 'bad', stickCtl ? '스틱으로 해요' : '스틱');
+  if (settings.stickModel) setChip(els.chipStick, result.blade || result.stick ? 'ok' : 'bad', stickCtl ? '스틱으로 해요' : '스틱');
   else setChip(els.chipStick, '', '스틱 등록 안 함');
   els.chipFps.textContent = fpsChipText();
   els.chipFps.title = fpsChipTitle();
@@ -3928,7 +3929,7 @@ function drawTransparencyPreview(result) {
   ctx.beginPath(); ctx.arc(w * 0.72, h * 0.4, w * 0.045, 0, Math.PI * 2); ctx.fillStyle = C.red; ctx.fill(); // 목표 하나
   // 내 퍽: 지금 보이는 자리 — 평면 판 게임은 판에서와 같은 자리, 바닥 위 게임은 영역 안 자리
   // (와이드는 영상 속 진짜 퍽 자리, 퀵 핸즈는 위아래 반대). 못 찾으면 왼쪽 아래
-  const obj = settings.controller === 'stick' ? result?.stick : p, m = result?.floor?.mapping;
+  const obj = settings.controller === 'stick' ? result?.blade || result?.stick : p, m = result?.floor?.mapping;
   let uv = null, pos = { x: 0.3, y: 0.62 };
   if (obj && m) { const [u, v] = m.toUV(obj.x, obj.y); if (u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05) uv = { x: u, y: v }; }
   else if (tracker.pos && tracker.state !== 'lost') uv = tracker.pos;
@@ -3993,7 +3994,7 @@ function setTpPeek(on, label = null) {
 function drawPeek(now) {
   const result = app.lastVision;
   if (!result) return;
-  const m = result.floor?.mapping, obj = settings.controller === 'stick' ? result.stick : result.puck;
+  const m = result.floor?.mapping, obj = settings.controller === 'stick' ? result.blade || result.stick : result.puck;
   let pos = null;
   if (m && obj) { const [u, v] = m.toUV(obj.x, obj.y); if (u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05) pos = { x: clamp(u, 0, 1), y: clamp(v, 0, 1) }; }
   // 검출이 잠깐 끊겨도(스틱에 가림·흔들림) 0.6초 동안은 마지막 자리 (게임 중 퍽 가리기와 같은 기준)

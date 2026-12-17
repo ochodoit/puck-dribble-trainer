@@ -95,6 +95,14 @@ const skipSetup = async (page, touch = false) => {
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-5) 두 번째 눈 (학습망으로 퍽을 한 번 더 찾아 서로 확인, Node 만) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'second-eye.mjs')], { encoding: 'utf8' });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 2) 실제 앱: 로드 -> 카메라 시작(가짜 장치) -> 모드 선택 -> 시작/중지, 콘솔 오류 없음 ----
 {
   const context = await newCtx({ viewport: { width: 1180, height: 820 }, permissions: ['camera'], deviceScaleFactor: 1 });

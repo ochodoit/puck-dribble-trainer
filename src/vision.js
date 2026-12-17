@@ -678,6 +678,7 @@ export class Vision {
         && c.minx <= sBox[2] + HOSEL_GAP && c.maxx >= sBox[0] - HOSEL_GAP && c.miny <= sBox[3] + HOSEL_GAP && c.maxy >= sBox[1] - HOSEL_GAP;
       const score = fill * (0.5 + 0.5 * aspect) * (0.35 + 0.65 * prox) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1) * (c.hosel ? HOSEL_K : 1) * (c.core ? CORE_K : 1) * (shaftEnds && !last && c.ct >= SHAFT_END_CT ? SHAFT_END_FRESH_K : 1) * (calibrated && c.edge ? (!last ? EDGE_FRESH_K : Math.hypot(cx - predX, cy - predY) > EDGE_FAR_R * rP ? EDGE_FAR_K : 1) : 1);
       c.cx = cx; c.cy = cy; c.score = score;
+      c.base = fill * (0.5 + 0.5 * aspect) * (0.3 + 0.7 * areaFit) * (c.edgeThin ? EDGE_K : 1) * (c.hosel ? HOSEL_K : 1); // 앞 자리와의 거리를 뺀 '퍽다움' (second-eye.js)
       if (c.edge && this.decoys.length) for (const q of this.decoys) if (Math.hypot(cx - q.x, cy - q.y) < DECOY_R * rP) { c.decoy = true; c.score = score * DECOY_K; q.x += (cx - q.x) * 0.2; q.y += (cy - q.y) * 0.2; q.ttl = DECOY_TTL; break; }
       if (OB2_ON && OBST_ON && calibrated && !last) { const m = this.obst.find((q) => q.fixed && Math.hypot(cx - q.x, cy - q.y) <= Math.max(1, OBST_SAME * rP)); if (m && !(OB3_ON && this.trail && this.trail.some((p) => Math.hypot(cx - p[0], cy - p[1]) < OB3_R * rP))) { m.seen = true; c.stationary = true; c.score *= OBST_K; } } // OB2: 놓친 동안 새로 찾기에서도 굳은 장애물 자리는 깎는다
       if (OBST_ON && calibrated && last) {

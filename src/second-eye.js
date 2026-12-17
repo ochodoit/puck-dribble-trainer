@@ -1,0 +1,165 @@
+// 두 번째 눈: 색으로 읽는 기존 인식(vision.js + tracker.js)과 따로, 학습망(puck-net.js)으로 퍽을 한 번 더 찾아 서로 확인한다 (2026-12-17).
+// 둘이 같은 자리면 '확실', 다르면 근거가 뚜렷이 큰 쪽을 쓰거나 '확실하지 않음'으로 둔다. 감점과 득점은 이 결과로 판정한다.
+// 두 눈은 서로 자리를 알려 주지 않는다: 두 번째 눈의 자리를 기존 인식에 넣어 봤더니 함께 속는 일이 세 배로 늘었다 (장갑을 올려 둔 녹화).
+// 망을 못 돌리거나 기기가 느리면 저절로 꺼지고 기존 인식 그대로 간다.
+import { SceneMap, PuckNet } from './puck-net.js';
+import { loadWeights } from './puck-net-weights.js';
+
+// ---- 여러 가설을 함께 이어 가는 추적 (처리 px, 거리는 퍽 반지름 R 로 잰다). 값은 손 정답 영상으로 맞춤 ----
+const H = {
+  net: 0.55, blob: 1.7, base: 0.17,              // 한 자리의 점수 = net × 망 점수 + blob × 덩어리 점수 - base
+  s0: 0.955, sv: 0.572, sm: 3.23, far: 8.23,     // 다음 자리까지 허용하는 거리: 기본, 속도, 놓친 시간. far: 거리 벌점 한도
+  miss: 2.51, decay: 0.608, born: 4.3,           // 못 본 장의 벌점, 옛 점수가 남는 비율, 새 가설의 벌점
+  move: 0.788, still: 0.374, edge: 0.461,        // 움직이는 것에 덤, 내내 가만히 있는 것과 판 끝에 걸린 것에 벌점
+  minNet: -1.08, seed: 8, keep: 8,
+  t1: 0.865, t2: 3.17, netSeen: -1.46,           // '봤다'와 '확실하다'에 필요한 둘째 가설과의 점수 차, 봤다고 할 망 점수
+};
+const FRAME = 0.033, SURE_MS = 100;
+
+export class Hypotheses {
+  constructor(R) { this.R = R; this.reset(); }
+  reset() { this.list = []; this.t = null; this.since = 0; this.last = null; }
+
+  /** 망 봉우리와 색 덩어리를 합쳐 볼 자리 목록으로. peaks: [{x,y,s}], blobs: [{x,y,q (덩어리 점수), s (그 자리 망 점수), edge, weak, part}] */
+  _spots(peaks, blobs) {
+    const { R } = this, out = [], used = new Set();
+    for (const p of peaks) {
+      if (p.s < H.minNet) continue;
+      let m = null, md = 1.1 * R;
+      for (const b of blobs) { if (b.part) continue; const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < md) { md = d; m = b; } }
+      if (m) used.add(m);
+      const near = m && md < 0.7 * R;
+      out.push({ x: near ? (p.x + m.x) / 2 : p.x, y: near ? (p.y + m.y) / 2 : p.y, s: p.s, q: m ? m.q : 0, edge: !!m?.edge, weak: !!m?.weak });
+    }
+    for (const b of blobs) if (!used.has(b) && !b.part && b.s > H.minNet && !out.some((d) => Math.hypot(d.x - b.x, d.y - b.y) < 1.2 * R)) out.push({ ...b });
+    for (const d of out) d.e = H.net * d.s + H.blob * d.q - H.base - (d.edge ? H.edge : 0) - (d.weak ? H.edge : 0);
+    return out;
+  }
+
+  /** 등록하거나 시작할 때: 퍽이 여기 있다고 알고 시작 */
+  seed(x, y, now) { this.t = now; this.since = 0; this.list = [{ x, y, vx: 0, vy: 0, S: H.seed, gone: 0, n: 9, path: [[x, y, now]], spot: null }]; return this._emit(now, true); }
+
+  step(peaks, blobs, now) {
+    const { R } = this, dt = this.t === null ? FRAME : Math.max(0.004, Math.min(0.25, (now - this.t) / 1000)), f = dt / FRAME; this.t = now;
+    const spots = this._spots(peaks, blobs), next = [], decay = H.decay ** f;
+    for (const h of this.list) {
+      const px = h.x + h.vx * dt * 0.9, py = h.y + h.vy * dt * 0.9, speed = Math.hypot(h.vx, h.vy) * dt / R;
+      const sig = H.s0 * Math.sqrt(f) + H.sv * speed + H.sm * h.gone;
+      for (const d of spots) {
+        const q = Math.min(Math.hypot(d.x - px, d.y - py), h.gone > 0.1 ? Math.hypot(d.x - h.x, d.y - h.y) : Infinity) / R;
+        const z = q * q / 2 / sig / sig, cost = z < H.far ? z : H.far + Math.log(z / H.far + 1);
+        if (cost <= H.far + 1) next.push({ S: decay * h.S + d.e * f - cost, from: h, spot: d, x: d.x, y: d.y });
+      }
+      next.push({ S: decay * h.S - H.miss * f, from: h, spot: null, x: px, y: py });
+    }
+    for (const d of spots) if (d.e > 0) next.push({ S: d.e - H.born, from: null, spot: d, x: d.x, y: d.y });
+    for (const n of next) if (n.from && n.spot) {
+      let far = 0; for (const q of n.from.path) far = Math.max(far, Math.hypot(q[0] - n.x, q[1] - n.y));
+      const mv = Math.min(3, far / R) / 3; n.S += (H.move * mv - (mv < 0.25 ? H.still : 0)) * f;
+    }
+    next.sort((a, b) => b.S - a.S);
+    const keep = [];
+    for (const n of next) {
+      if (keep.some((k) => (n.spot && k.spot === n.spot) || Math.hypot(k.x - n.x, k.y - n.y) < 0.6 * R)) continue;
+      const h = n.from; let k;
+      if (!h) k = { vx: 0, vy: 0, gone: 0, n: 1, path: [[n.x, n.y, now]] };
+      else if (n.spot) {
+        const T = dt + h.gone, a = h.n < 2 ? 1 : 0.6;
+        k = { vx: h.vx + ((n.x - h.x) / T - h.vx) * a, vy: h.vy + ((n.y - h.y) / T - h.vy) * a, gone: 0, n: h.n + 1, path: [...h.path.filter((q) => now - q[2] < 700), [n.x, n.y, now]] };
+      } else k = { vx: h.vx * 0.8 ** f, vy: h.vy * 0.8 ** f, gone: h.gone + dt, n: h.n, path: h.path };
+      if (k.gone > 1.5) continue;
+      keep.push(Object.assign(k, { x: n.x, y: n.y, S: n.S, spot: n.spot })); if (keep.length >= H.keep) break;
+    }
+    if (keep.length && keep[0].S < -6) { const up = keep[0].S + 6; for (const k of keep) k.S -= up; }
+    this.list = keep;
+    return this._emit(now, false);
+  }
+
+  /** { state: 'tracked'|'predicted'|'lost', x, y, gap (둘째 가설과의 점수 차), net, sure } */
+  _emit(now, seeded) {
+    const { R } = this, b = this.list[0]; if (!b) { this.since = 0; this.last = null; return { state: 'lost' }; }
+    let gap = 20; for (const h of this.list) if (h !== b && Math.hypot(h.x - b.x, h.y - b.y) > 2 * R) { gap = b.S - h.S; break; }
+    const near = this.last && Math.hypot(b.x - this.last.x, b.y - this.last.y) < 12 * R, net = b.spot ? b.spot.s : -9;
+    const seen = seeded || (!!b.spot && gap >= H.t1 && net >= H.netSeen && b.n >= 2);
+    if (seen && near && gap >= H.t2) this.since = this.since || now; else this.since = 0;
+    this.last = { x: b.x, y: b.y };
+    return { state: seen ? 'tracked' : 'predicted', x: b.x, y: b.y, gap, net, sure: seen && !!this.since && now - this.since >= SURE_MS };
+  }
+}
+
+// ---- 두 눈 맞춰 보기 ----
+const J = {
+  agree: 1.6,               // 이 거리(R) 안이면 같은 자리
+  need: 3,                  // 두 번째 눈으로 옮기려면 이만큼 이어서 이겨야 한다
+  gap: 1.2, seen: 0, lead: 1, // 망 점수 차, 두 번째 눈의 망 점수, 둘째 가설과의 차
+  near: 8, nearGap: 1.5, nearSeen: 1, // 가까이(날 목처럼 같은 스틱 위일 수 있는 거리)에서 어긋나면 더 뚜렷해야 옮긴다
+  doubt: -1.5, doubtNear: 0.5, // 기존 자리의 망 점수가 이보다 낮으면 '봤다'로 치지 않는다 (가까이면 두 번째 눈의 점수가 doubtNear 를 넘을 때만)
+  sure: 0.5,                // 같은 자리라도 망이 퍽이라고 보는 점수가 이만큼은 되어야 확실 (둘이 같은 엉뚱한 물체를 볼 수 있다)
+  meet: 3, rejoin: 5, calm: 30, // 이어서 같은 자리여야 하는 장 수, 어긋났다 다시 만난 뒤에는 더 (calm 장 동안 같으면 잊는다)
+};
+export class CrossCheck {
+  constructor(R) { this.R = R; this.reset(); }
+  reset() { this.run = 0; this.second = false; this.same = 0; this.apart = false; }
+  /** a: 기존 인식 { state, x, y, sure, net (그 자리 망 점수) }, b: 두 번째 눈 (Hypotheses). 반환: { by: 'a'|'b', state, sure } */
+  step(a, b) {
+    if (b.x === undefined) return { by: 'a', state: a.state, sure: false };
+    if (a.x === undefined || a.state === 'lost') { this.same = 0; return { by: 'b', state: b.state === 'tracked' && b.net > J.seen && b.gap > 2 * J.lead ? 'tracked' : 'predicted', sure: false }; }
+    const d = Math.hypot(a.x - b.x, a.y - b.y) / this.R;
+    if (d <= J.agree) {
+      this.run = 0; this.second = false; if (++this.same > J.calm) this.apart = false;
+      return { by: 'a', state: a.state === 'tracked' || b.state === 'tracked' ? 'tracked' : 'predicted', sure: this.same >= J.meet + (this.apart ? J.rejoin : 0) && (a.sure || b.sure) && b.net > J.sure };
+    }
+    this.same = 0; this.apart = true;
+    const near = d < J.near, win = b.state === 'tracked' && b.net > J.seen + (near ? J.nearSeen : 0) && b.net - a.net > J.gap + (near ? J.nearGap : 0) && b.gap > J.lead;
+    this.run = win ? this.run + 1 : Math.max(0, this.run - 1);
+    if (this.run >= J.need) this.second = true;
+    else if (a.net - b.net > J.gap || (near && b.net < J.seen + J.nearSeen / 2)) { this.second = false; this.run = 0; }
+    if (this.second) return { by: 'b', state: b.state, sure: false };
+    return { by: 'a', state: a.net < J.doubt && b.net > (near ? J.doubtNear : a.net) ? 'predicted' : a.state, sure: false };
+  }
+}
+
+const SLOW_MS = 12;   // 한 장에 평균 이만큼 넘게 걸리는 기기에서는 끈다 (게임이 끊기는 것보다 낫다)
+const SLOW_FRAMES = 90;
+
+export class SecondEye {
+  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.switches = 0; }
+  reset() { this.map.reset(); this.hyp?.reset(); this.cross?.reset(); this.want = null; }
+  /** 퍽 등록처럼 자리를 아는 순간 (처리 px) */
+  seed(x, y) { this.reset(); this.want = { x, y }; }
+
+  /** 기존 추적기(tracker)를 확인해 게임에 줄 추적 값을 낸다. 쓸 수 없으면 tracker 그대로 */
+  step(vision, result, settings, tracker, now) {
+    const roi = vision.roi, m = result.floor?.mapping, model = settings.puckModel;
+    if (this.off || !roi || !m || !(model?.area > 0)) return tracker;
+    const t0 = performance.now();
+    try { this.net = this.net || new PuckNet(loadWeights(), { wasm: this.wasm }); } catch (e) { this.off = true; console.warn('second eye', e); return tracker; }
+    const R = Math.sqrt(model.area / Math.PI), k = Math.sqrt(roi.sx * roi.sy);
+    if (R !== this.R) { this.R = R; this.hyp = new Hypotheses(R); this.cross = new CrossCheck(R); }
+    const map = this.map.build(roi, { y: vision.bgY, unknown: vision.bgUnk }, model, settings.stickModel, Math.max(1.5, R * k)), net = this.net.run(map.out, map.w, map.h);
+    // 처리 px <-> 지도 칸
+    const kx = roi.W / map.w, ky = roi.H / map.h, ax = roi.x0 + 0.5 / roi.sx - 0.5, ay = roi.y0 + 0.5 / roi.sy - 0.5;
+    const toPx = (x, y) => [ax + (x * kx - 0.5) / roi.sx, ay + (y * ky - 0.5) / roi.sy], toCell = (x, y) => [((x - ax) * roi.sx + 0.5) / kx, ((y - ay) * roi.sy + 0.5) / ky];
+    const peaks = net.peaks().map((p) => { const [x, y] = toPx(p.x, p.y); return { x, y, s: p.s }; });
+    const blobs = result.puckCandidates.map((c) => ({ x: c.cx, y: c.cy, q: c.base ?? 0, s: net.scoreAt(...toCell(c.cx, c.cy)), edge: !!c.edge, weak: !!(c.hosel || c.edgeThin), part: !!c.part }));
+    const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null;
+    const a = { state: tracker.state, sure: tracker.confident, net: -5 };
+    if (tracker.pos) { [a.x, a.y] = m.toPx(tracker.pos.x, tracker.pos.y); for (const p of [...peaks, ...blobs]) if (Math.hypot(p.x - a.x, p.y - a.y) < 1.2 * R) a.net = Math.max(a.net, p.s); }
+    const was = this.cross.second, j = this.cross.step(a, b); if (this.cross.second && !was) this.switches++;
+    // 두 번째 눈이 본 퍽이 판 밖이면: 그 자리로 옮기지 않고, 판 안의 기존 자리도 '봤다'로 치지 않는다
+    const uv = b.x === undefined ? null : m.toUV(b.x, b.y), out = !uv || !(uv[0] > -0.05 && uv[0] < 1.05 && uv[1] > -0.05 && uv[1] < 1.05);
+    if (j.by === 'b' && out) { j.by = 'a'; j.state = tracker.pos ? 'predicted' : 'lost'; j.sure = false; }
+    this.seen = { a, b, by: j.by }; // 마지막 판단 (시험과 인식 기록용)
+    this._pace(performance.now() - t0);
+    // 추적기의 나머지 값(속도, 이동 거리, 장 번호)은 그대로 보이고 자리와 상태만 바꾼 겉옷
+    const view = Object.create(tracker), own = (key, value) => Object.defineProperty(view, key, { value, writable: true, enumerable: true, configurable: true });
+    own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b');
+    if (j.by === 'b') { own('pos', { x: Math.min(1, Math.max(0, uv[0])), y: Math.min(1, Math.max(0, uv[1])) }); own('bridged', false); own('trail', []); }
+    return view;
+  }
+
+  _pace(ms) {
+    this.ms = this.ms ? this.ms + (ms - this.ms) * 0.05 : ms;
+    if (++this.frames > SLOW_FRAMES && this.ms > SLOW_MS) this.off = true;
+  }
+}

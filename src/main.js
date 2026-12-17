@@ -3,6 +3,7 @@ import { isDevHost } from './guard.js'; // 맨 먼저: 공식 주소·내 컴퓨
 import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
 import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
 import { Tracker } from './tracker.js';
+import { SecondEye } from './second-eye.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
@@ -64,6 +65,10 @@ const camera = new Camera(els.video);
 const camRateAuto = new CameraRateAuto(); // '카메라 프레임: 자동' — 이 기기가 60을 다 인식하지 못하면 30으로
 const vision = new Vision(settings.procWidth);
 const tracker = new Tracker();
+const secondEye = new SecondEye(); // 학습망으로 퍽을 한 번 더 찾아 tracker 를 확인한다 (퍽으로 조작할 때만)
+let puckView = tracker;            // 게임 판정과 화면에 주는 퍽: tracker 에 두 번째 눈의 확인을 입힌 것 (못 쓰면 tracker 그대로)
+/** 추적을 처음부터 (퍽을 다시 등록함, 화면이 돌아감). at: 퍽이 있는 자리를 알면 {x, y} (처리 px) */
+function resetTracking(at = null) { tracker.reset(); puckView = tracker; if (at) secondEye.seed(at.x, at.y); else secondEye.reset(); }
 const stickBridge = new StickBridge(); // 스틱이 퍽을 가린 동안 블레이드로 퍽 자리를 잇는다 (스틱 지정 시)
 const visionLog = new VisionLog();     // 인식 품질 기록 (한 판마다 숫자만 — vision-log.js)
 const rec = new VisionRecorder();      // 운영자용 인식 녹화 (이상한 순간의 앞뒤 장면 — vision-rec.js)
@@ -122,7 +127,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -1677,7 +1682,7 @@ function bindUI() {
     if (app.started && !app.mouseMode) beginPuckSetup();
   });
   $('#set-controller').addEventListener('change', (e) => {
-    settings.controller = e.target.value; persist(); tracker.reset();
+    settings.controller = e.target.value; persist(); resetTracking();
     if (settings.controller === 'stick' && !settings.stickModel) toast('퍽과 스틱 등록에서 스틱을 먼저 등록하세요', 4000);
   });
   els.selCamera.addEventListener('change', async () => {
@@ -1956,7 +1961,7 @@ function onOrientationFlip(oldAr, newAr) {
   const k2 = (widthPerShort(oldAr) / widthPerShort(newAr)) ** 2;
   if (settings.puckModel.area > 0) settings.puckModel.area = Math.max(4, Math.round(settings.puckModel.area * k2));
   if (settings.stickModel?.area > 0) settings.stickModel.area = Math.max(4, Math.round(settings.stickModel.area * k2));
-  vision.lastPuck = null; vision.lastStick = null; tracker.reset(); stickBridge.reset();
+  vision.lastPuck = null; vision.lastStick = null; resetTracking(); stickBridge.reset();
   persist();
   if (app.mouseMode || !app.started) return;
   if (game.running) game.stop('manual');
@@ -2547,6 +2552,9 @@ function loop(raw) {
     }
     if (meas && !meas.bridged && result.puck?.switched) meas.switched = true; // 갈아탄 프레임: 확실한 자리는 잠깐 미룬다 (tracker.js)
     tracker.update(meas, now);
+    const te = performance.now();
+    puckView = settings.controller === 'stick' ? tracker : secondEye.step(vision, result, settings, tracker, now);
+    app.procMs += (performance.now() - te) * 0.1; // 화면 칩의 '프레임당 ms' 에 함께 (processFrame 과 같은 평균)
     // 인식 기록(숫자)·운영자 녹화 — 카메라 프레임마다, 게임 중에만. 기록이 실패해도 게임은 그대로 (한 번만 알림)
     if (game.running) { try { recordFrame(now, video, result, meas); } catch (e) { if (!app.recErr) { app.recErr = true; console.warn('vision log', e); } } }
 
@@ -2563,7 +2571,7 @@ function loop(raw) {
 
   const dt = app.lastLoop ? Math.min(0.1, (now - app.lastLoop) / 1000) : 1 / 60;
   app.lastLoop = now;
-  game.update(dt, tracker, now);
+  game.update(dt, puckView, now);
   updateCourseUI();
   const modeOpen = !els.panelMode.classList.contains('hidden');
   if (!modeOpen && app.modePick) { app.modePick = null; $('#mode-cursor').classList.add('hidden'); }
@@ -2580,7 +2588,7 @@ function loop(raw) {
   game.arcade.idleHold = app.idleHold;
   applyWash(); // 게임마다 다른 배경·퍽 투명도 규칙 (모드가 바뀌어도 바로)
   updatePuckCover(result, now);
-  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
+  renderer.draw({ vision: result, puck: puckView, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
   drawTransparencyPreview(result);
   if (settings.debug && vision.debugImage) els.debug.getContext('2d').putImageData(vision.debugImage, 0, 0);
 
@@ -2619,7 +2627,7 @@ function stepMouse(now) {
     tracker.vel = { x: dx / dt, y: dy / dt };
     tracker.pos = { x: meas.u - tracker.vel.x * dt, y: meas.v - tracker.vel.y * dt };
   }
-  tracker.update(meas, now);
+  tracker.update(meas, now); puckView = tracker;
 }
 
 /**
@@ -2986,7 +2994,7 @@ function applyProcWidth(pw) {
   $('#set-procWidth').value = String(pw);
   const k = vision.PW / before;
   for (const m of [settings.puckModel, settings.stickModel]) if (m?.area > 0) m.area = Math.max(3, Math.round(m.area * k * k));
-  stickBridge.reset();
+  stickBridge.reset(); secondEye.reset();
   return true;
 }
 
@@ -3076,7 +3084,7 @@ function commitLearnedModel(target, done, refresh = false) {
     const k = boostForSmallPuck(model.area);
     if (k !== 1) { boosted = true; model.area = Math.round(model.area * k * k); }
     settings.puckModel = model; settings.puckTol = done.tol;
-    vision.seedPuck(done.cx * k, done.cy * k, model.area); tracker.reset(); stickBridge.reset();
+    vision.seedPuck(done.cx * k, done.cy * k, model.area); resetTracking({ x: done.cx * k, y: done.cy * k }); stickBridge.reset();
     zone = objectZone(done.cx * k, done.cy * k, model.area);
   } else {
     settings.stickModel = model; settings.stickTol = done.tol;
@@ -3184,7 +3192,7 @@ function startRun(opts = {}) {
   if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 퍽과 스틱 등록에서 스틱을 먼저 등록하세요.'); return; }
   if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(빨간 점 표시)된 뒤 시작하세요.'); }
   tracker.resetStats();
-  game.start(tracker, opts);
+  game.start(puckView, opts);
   startVisionLog();
   if (!app.mouseMode) track('game_start', { mode: game.mode.name, member: app.account?.current() ? 'member' : 'guest' });
   if (settings.invisible) toast('투명 모드: 화면에 내 퍽이 보이지 않습니다. 손의 감각으로!', 2600);
@@ -3829,7 +3837,7 @@ function onViewTap(e) {
   if (target === 'puck') {
     const k = boostForSmallPuck(model.area);
     if (k !== 1) { boosted = true; model.area = Math.round(model.area * k * k); sx *= k; sy *= k; }
-    settings.puckModel = model; vision.seedPuck(sx, sy, model.area); tracker.reset(); stickBridge.reset();
+    settings.puckModel = model; vision.seedPuck(sx, sy, model.area); resetTracking({ x: sx, y: sy }); stickBridge.reset();
   } else settings.stickModel = model;
   // 허용 오차: 물체 자신의 색 퍼짐(need)과 이 집 영상의 바닥·그림자·얼룩을 보고 자동으로 (원 안에 3초 자동 지정과 같은 기준).
   // 물체에 붙지 못하고 누른 자리 색만 잰 경우(snapped 아님)는 need 를 모르므로 지금 값을 기준으로

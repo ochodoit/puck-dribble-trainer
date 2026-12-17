@@ -1201,7 +1201,7 @@
       const rs = rankSummaryOf(rows, { id: 'me', country: 'KR', team: 'Y' });
       check('I4 my rank summary: overall, my country, my team', rs.world.rank === 2 && rs.world.total === 3 && rs.country.rank === 2 && rs.country.total === 2 && rs.team.rank === 1 && rs.team.total === 2
         && rankSummaryOf(rows, { id: 'zzz' }) === null, rs);
-      check('I5 profile edit validation', !validateEdit({ team: '서울', age: 12, number: '', stick: 'R' }) && !!validateEdit({ team: '' }) && !!validateEdit({ age: 2 }) && !!validateEdit({ number: 100 }) && !!validateEdit({ stick: 'X' }));
+      check('I5 profile edit validation', !validateEdit({ team: '서울', age: 12, number: '', stick: 'R' }) && !validateEdit({ team: '' }) && !!validateEdit({ team: 'A'.repeat(21) }) && !!validateEdit({ age: 2 }) && !!validateEdit({ number: 100 }) && !!validateEdit({ stick: 'X' }));
       const ms = (() => { const mem = {}; return { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } }; })();
       const st = new LocalAccountStore(ms);
       st._putCode('MEMB1234', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 864e5 });

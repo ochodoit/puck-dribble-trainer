@@ -506,10 +506,25 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#panel-login:not(.hidden)');
   const joinForm = await page.evaluate(() => ({ result: !document.querySelector('#panel-result').classList.contains('hidden'), tab: document.querySelector('.auth-tabs .tab.active')?.dataset.tab }));
   await page.click('[data-close="panel-login"]');
-  const guestOk = loggedOut && guest.text.includes('정회원이었다면 지금 전체 2위 / 2명') && guest.text.includes('가입 코드는 필요 없어요') && guest.text.includes('보호자와 함께')
+  const guestOk = loggedOut && guest.text.includes('이 점수면 지금 전체 2위예요') && guest.text.includes('가입 코드는 필요 없어요') && guest.text.includes('보호자와 함께')
     && !/SNS|영상|#퍽챌린지|DM/.test(guest.text) && !guest.dm && guest.join && !guest.rank && !joinForm.result && joinForm.tab === 'register';
   console.log(`${guestOk ? 'PASS' : 'FAIL'} guest result: would-be rank + free sign-up with no code ([Join for free] opens sign-up), no DM code request or social video (${JSON.stringify({ text: guest.text.slice(0, 60), joinForm })})`);
   if (!guestOk) failed = true;
+  // 손님 결과에서 가입하면 방금 점수가 바로 랭킹에 올라간다. 팀 이름은 비워도 된다 (2026-12-17)
+  const before = await page.evaluate(() => JSON.stringify(localStorage)); // 뒤 시험의 회원 수가 바뀌지 않게 끝나면 되돌린다
+  await guestEnd(23);
+  await page.waitForSelector('#guest-join');
+  await page.click('#guest-join');
+  await page.fill('#auth-id', 'teamless01'); await page.fill('#auth-pin', 'hockey123'); await page.fill('#auth-pin2', 'hockey123');
+  await page.fill('#auth-nick', '얼음발'); await page.fill('#auth-team', ''); await page.fill('#auth-age', '30'); await page.click('#auth-stick [data-stick="R"]');
+  await page.click('#auth-submit');
+  await page.waitForSelector('#result-rank:not(.hidden)', { timeout: 5000 }).catch(() => {});
+  const claimed = await page.evaluate(() => { const a = window.__puckTrainer.account, u = a.current(); return a.myRank('wide@60', {}).then((r) => ({ nick: u?.nick, team: u?.team, score: r?.score, rank: r?.rank, shown: document.querySelector('#result-rank').textContent.slice(0, 30), facts: document.querySelector('#settings-account').textContent })); });
+  const claimOk = claimed.nick === '얼음발' && claimed.team === '' && claimed.score === 23 && claimed.rank === 1 && claimed.shown.includes('1위') && !claimed.facts.includes('(,');
+  console.log(`${claimOk ? 'PASS' : 'FAIL'} guest signs up from the result: that score is ranked right away, team is optional (${JSON.stringify(claimed)})`);
+  if (!claimOk) failed = true;
+  await page.click('[data-close="panel-result"]');
+  await page.evaluate((b) => { window.__puckTrainer.account.logout(); const s = JSON.parse(b); for (const k of Object.keys(localStorage)) if (!(k in s)) localStorage.removeItem(k); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, before);
   // 운영자 화면 (관리자 별명, 2026-12-06 정리): 한눈에·의견·인식 기록·운영자 설정·예전 가입 코드 다섯 칸.
   // 코드 만들기·베타 종료일·이용권·의견 추첨은 없고, 예전 코드는 칸을 열 때만 읽어 끄기·지우기만
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a.register({ loginId: 'opsadmin', password: 'ops12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'BETA2026' , stick: 'L' }); });

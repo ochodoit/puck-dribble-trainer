@@ -3,6 +3,7 @@
 // 개인정보(별명·나이·팀·등번호·계정 id)는 보내지 않고, 광고용 신호(Google 신호·광고 맞춤설정)도 끈다.
 // 보내는 이벤트 (GA 관리 > 맞춤 정의에 같은 이름으로 측정기준 mode·member·completed·method·error, 측정항목 play_seconds 등록):
 //   game_start { mode, member }   game_end { mode, member, completed, play_seconds, score }
+//   team_open (팀 링크로 들어옴)   team_share { method } (팀 링크를 보냄). 팀 이름은 보내지 않는다
 //   sign_up { method }   login { method }   camera_start   camera_error { error }   puck_registered
 //   install_prompt { outcome }   install_help { kind }   app_installed   (바로가기 만들기, src/install.js)
 //   첫 화면 미리 해 보기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from: tabs | hex | next }

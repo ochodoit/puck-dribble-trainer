@@ -14,7 +14,7 @@ import { Sfx } from './audio.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, clearScores } from './storage.js';
 import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
-import { shownNick } from './nick-guard.js';
+import { badNick, shownNick } from './nick-guard.js';
 import { findTeam } from './team-rank.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
@@ -27,7 +27,7 @@ import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAg
 import { initCommunity } from './community-ui.js';
 import { memberStats, joinVia } from './stats.js';
 import { initAnalytics, track, skipMyStats } from './analytics.js';
-import { initLater } from './later.js';
+import { initLater, sendLink } from './later.js';
 import { makeCard, shareCard, shareLink, CARD_SIZES } from './share-card.js';
 import { initOps } from './ops-ui.js';
 import { initInstall } from './install.js';
@@ -99,6 +99,8 @@ const app = {
   scoreChallenge: null, // 기록 자랑 글의 '나도 연습하기' 중: { id, title, key, score, nick, author, limit }
   communityStore: null, // Promise<커뮤니티 저장소>
   invite: null,         // 초대 링크(?c=코드)로 받은 가입 코드
+  teamLink: '',         // 팀 링크(?team=이름)로 받은 팀 이름
+  guestResult: null,    // 가입을 권한 손님 결과: 가입하면 이 점수부터 랭킹에 올린다
   pclip: newPlayerRecState(), // 플레이어 녹화의 이번 판 상태 (이상한 순간 수 등 — vision-rec.js)
   pclipSent: new Set(), // 이번 판에 보낸 플레이어 장면
   pclipHinted: false,   // 장면 보내기 안내 한 줄을 이번 방문에 보였는가 (한 번만)
@@ -111,6 +113,7 @@ let community = null;   // 커뮤니티 화면 (initCommunity 반환값)
 const autoCal = new AutoCalibrator(3);
 // init() 안에서 바로 쓰므로 init() 호출보다 위에 둔다 (const는 선언 전에 못 씀)
 const INVITE_KEY = 'puck-trainer.invite.v1';
+const TEAM_KEY = 'puck-trainer.team-link.v1';
 // 게임 고르기 안내 (renderModeList -> paintPickHint 가 init() 안에서 쓴다)
 const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
 const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
@@ -139,6 +142,7 @@ function init() {
   bindUI();
   watchBarHeights();
   app.invite = readInvite();
+  app.teamLink = readTeamLink();
   const accountReady = setupAuth();
   const rankLink = readRankLink(); // ?rank=teams (팀 순위), ?rank=players (선수 순위, itch.io 판의 랭킹 단추)
   if (rankLink) accountReady.then(() => openRank(null, rankLink)).catch(() => {});
@@ -165,10 +169,20 @@ function init() {
 }
 
 // =============== 계정 / 랭킹 ===============
+/** 가입 칸의 나라: 브라우저 언어의 지역(en-CA 면 캐나다), 없으면 화면 언어로 짐작한다. 사람이 바꿀 수 있다 */
+function guessCountry() {
+  const has = (c) => COUNTRIES.some(([code]) => code === c);
+  for (const l of navigator.languages || [navigator.language]) {
+    const c = /-([A-Z]{2})\b/.exec(l || '')?.[1];
+    if (c && has(c)) return c;
+  }
+  return { ko: 'KR', ja: 'JP' }[getLang()] || 'US';
+}
+
 async function setupAuth() {
   const sel = $('#auth-country');
   COUNTRIES.forEach(([code, label]) => { const o = document.createElement('option'); o.value = code; o.textContent = label; sel.appendChild(o); });
-  sel.value = 'KR';
+  sel.value = guessCountry();
   els.authCard.classList.remove('hidden');
   els.authNote.textContent = '계정 불러오는 중…';
   $$('.auth-tabs .tab').forEach((t) => t.addEventListener('click', () => setAuthTab(t.dataset.tab)));
@@ -190,6 +204,7 @@ async function setupAuth() {
   $('#btn-settings-logout').addEventListener('click', doLogout);
   // 랭킹 기록: 최고 기록을 못 넘은 판의 판수는 모아 두었다가, 화면을 떠날 때(탭 전환·앱 닫기) 한 번에 쓴다
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.account?.flushPlays?.().catch(() => {}); });
+  $('#team-call').addEventListener('submit', sendTeamLink);
   $('#btn-settings-login').addEventListener('click', openLogin);
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
@@ -237,6 +252,45 @@ function readInvite() {
     } else code = localStorage.getItem(INVITE_KEY);
   } catch { /* 저장 불가 */ }
   return code || null;
+}
+
+/** 팀 링크 ?team=이름 을 읽어 기억하고 주소에서는 지운다 (방문 통계에 팀 이름이 가지 않게). 욕설 같은 이름은 버린다 */
+function readTeamLink() {
+  const clean = (v) => { const t = String(v || '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20); return t && !badNick(t) ? t : ''; };
+  let team = '';
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('team')) {
+      team = clean(u.searchParams.get('team'));
+      u.searchParams.delete('team');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+      if (team) { localStorage.setItem(TEAM_KEY, team); track('team_open'); }
+    } else team = clean(localStorage.getItem(TEAM_KEY));
+  } catch { /* 저장 불가 */ }
+  return ITCH ? '' : team;
+}
+
+/** 팀 링크로 왔으면 첫 화면에 알리고 가입 칸의 팀 이름을 채운다 */
+function showTeamLink() {
+  const on = !!app.teamLink && !app.account?.current() && !app.account?.needsUpgrade?.();
+  $('#team-card').classList.toggle('hidden', !on);
+  if (!on) return;
+  $('#team-card-title').textContent = tr(`팀 링크: ${app.teamLink}`);
+  if (!$('#auth-team').value) $('#auth-team').value = app.teamLink;
+  setAuthTab('register');
+}
+
+/** 랭킹 > 이번 달 팀 순위의 [팀 링크 보내기] */
+async function sendTeamLink(e) {
+  e.preventDefault();
+  const team = $('#team-call-name').value.trim(), note = $('#team-call-note');
+  if (!team) return;
+  if (badNick(team)) { note.textContent = '쓸 수 없는 팀 이름이에요'; return; }
+  const url = `${siteUrl(getLang(), 'play/')}?team=${encodeURIComponent(team)}&utm_source=team&utm_medium=share&utm_campaign=team2612`;
+  const how = await sendLink(url, tr('퍽 드리블, 우리 팀 같이 해요'));
+  if (how === 'closed') return;
+  if (how !== 'fail') track('team_share', { method: how });
+  note.textContent = how === 'share' ? '보냈어요. 같은 팀 이름으로 2명이 챌린지 게임을 하면 순위에 올라가요.' : how === 'copy' ? '링크를 복사했어요. 팀 단톡방에 붙여 넣으세요.' : url;
 }
 
 /**
@@ -354,6 +408,7 @@ function setAuthTab(tab) {
   const reg = tab === 'register', up = tab === 'upgrade';
   const pend = up ? app.account?.needsUpgrade?.() : null, temp = pend?.kind === 'password';
   $$('.auth-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+  $('#panel-login h2').textContent = reg ? '회원가입' : '로그인';
   $$('.reg-only').forEach((e) => e.classList.toggle('hidden', !reg));
   $$('.login-only').forEach((e) => e.classList.toggle('hidden', tab !== 'login'));
   $$('.upgrade-only').forEach((e) => e.classList.toggle('hidden', !up));
@@ -410,6 +465,8 @@ async function onAuthSubmit(e) {
       await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick,
         guardian: !!$('#auth-guardian')?.checked, clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
       forgetInvite();
+      app.teamLink = '';
+      try { localStorage.removeItem(TEAM_KEY); } catch { /* ignore */ }
       $('#auth-code').value = '';
       const clipDropped = clipWant && !app.account.current().clipOk;
       ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
@@ -434,12 +491,23 @@ async function onAuthSubmit(e) {
     $('#auth-pin').value = ''; $('#auth-pin2').value = '';
     els.authError.classList.add('hidden');
     refreshAuthUI();
+    claimGuestResult();
     if (app.authTab === 'upgrade') (app.account.needsUpgrade?.()?.kind === 'password' ? $('#auth-pin') : $('#auth-id')).focus();
   } catch (err) {
     // 로그인이 오래돼 내보내졌으면(다시 로그인해야 함) 로그인 칸으로 돌아가 안내한다
     if (tab === 'upgrade' && !app.account.needsUpgrade?.()) refreshAuthUI();
     fail(err.message || String(err));
   } finally { els.authSubmit.disabled = false; }
+}
+
+/** 손님으로 낸 방금 점수를, 가입하거나 로그인한 바로 뒤에 그 사람의 기록으로 올린다 (결과 화면의 약속: '이 기록부터 랭킹에 올라가요') */
+function claimGuestResult() {
+  const r = app.guestResult;
+  if (!r || !app.account?.current()) return;
+  app.guestResult = null;
+  if (app.lastResult !== r || game.running) return; // 그새 다음 게임
+  open(els.panelResult);
+  submitResult(r);
 }
 
 function doLogout() {
@@ -471,8 +539,8 @@ function refreshAuthUI() {
   if (isAdmin(u)) skipMyStats(); // 운영자가 해 본 판이 방문 통계에 섞이지 않게 (이 브라우저에서만)
   els.authLogged.classList.toggle('hidden', !u);
   els.authForm.classList.toggle('hidden', !!u);
-  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${esc(u.team)}, ${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
-  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${u.team}, ${u.ageGroup})${u.stick ? ', ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
+  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${u.team ? `${esc(u.team)}, ` : ''}${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
+  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${[u.team, u.ageGroup].filter(Boolean).join(', ')})${u.stick ? ', ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
   $('#btn-settings-logout').classList.toggle('hidden', !u);
   $('#btn-settings-login').classList.toggle('hidden', !!u || !app.account); // 게스트로 플레이 중에도 설정에서 로그인
   if (u && !$('#panel-login').classList.contains('hidden')) close($('#panel-login'));
@@ -487,6 +555,7 @@ function refreshAuthUI() {
     els.authForm.classList.remove('hidden');
   }
   else $('#invite-card').classList.add('hidden');
+  showTeamLink();
 }
 
 /**
@@ -514,7 +583,7 @@ function rankFilters() {
   const f = {};
   if (els.rankAge.value) f.ageGroup = els.rankAge.value;
   if (els.rankScope.value === 'country' && u) f.country = u.country;
-  if (els.rankScope.value === 'team' && u) f.team = u.team;
+  if (els.rankScope.value === 'team' && u?.team) f.team = u.team;
   return f;
 }
 
@@ -595,6 +664,7 @@ async function renderTeamRank() {
   body.innerHTML = '<tr><td colspan="4" class="muted">불러오는 중…</td></tr>';
   meLine.textContent = '';
   const u = app.account.current();
+  if (!$('#team-call-name').value) $('#team-call-name').value = u?.team || app.teamLink || '';
   try {
     const rows = await app.account.teamBoard();
     const mine = u?.team ? findTeam(rows, u.team) : null;
@@ -685,7 +755,8 @@ async function renderGuestNotice(result, lapsed = false) {
     html.push('<p>이번 기록은 랭킹에 올라가지 않아요.</p>');
   } else {
     // 2026-12-05: 가입 코드 없이 누구나 무료 — 결과 화면에서 바로 가입 (인스타 DM 으로 코드를 받는 단계 없음)
-    if (r) html.push(`<p class="guest-rank"><b>정회원이었다면 지금 전체 ${r.rank}위 / ${r.total}명</b></p>`);
+    app.guestResult = result;
+    if (r) html.push(`<p class="guest-rank"><b>이 점수면 지금 전체 ${r.rank}위예요</b></p>`);
     html.push('<p>무료로 가입하면 이 기록부터 랭킹에 올라가요. 가입 코드는 필요 없어요.</p>');
     html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">무료로 가입하기</button></div>');
     html.push('<p class="muted">어린이는 보호자와 함께 가입해 주세요</p>');

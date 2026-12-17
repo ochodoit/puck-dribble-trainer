@@ -8,6 +8,15 @@ import { track } from './analytics.js';
 /** 공유 창을 쓸 기기인가: 손가락으로 쓰는 기기이고 공유 창이 있을 때만 (컴퓨터의 공유 창은 낯설어서 복사로) */
 export const canShare = (nav = navigator, coarse = matchMedia('(pointer: coarse)').matches) => coarse && typeof nav.share === 'function';
 
+/** 링크 보내기: 공유 창(휴대폰, 태블릿)이나 복사. 돌려주는 값: 'share' | 'copy' | 'closed'(사람이 닫음) | 'fail'(복사까지 막힘) */
+export async function sendLink(url, title) {
+  if (canShare()) {
+    try { await navigator.share({ title, url }); return 'share'; }
+    catch (e) { if (e?.name === 'AbortError') return 'closed'; } // 다른 까닭이면 복사로
+  }
+  return (await copy(url)) ? 'copy' : 'fail';
+}
+
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
   const t = document.createElement('textarea');
@@ -25,13 +34,9 @@ export function initLater(doc = document) {
     b.addEventListener('click', async () => {
       const { url, title } = b.dataset;
       track('later_open', { from });
-      if (canShare()) {
-        try { await navigator.share({ title, url }); track('later_save', { from, method: 'share' }); return; }
-        catch (e) { if (e?.name === 'AbortError') return; } // 사람이 닫았다. 다른 까닭이면 복사로
-      }
-      const ok = await copy(url);
-      if (ok) track('later_save', { from, method: 'copy' });
-      if (!done) return;
+      const how = await sendLink(url, title), ok = how === 'copy';
+      if (ok || how === 'share') track('later_save', { from, method: how });
+      if (!done || how === 'share' || how === 'closed') return;
       // 복사까지 막힌 브라우저: 주소를 글자로 보여 주어 길게 눌러 고르게 한다
       done.querySelector('[data-ok]').hidden = !ok;
       done.querySelector('[data-url-text]').textContent = ok ? '' : url;

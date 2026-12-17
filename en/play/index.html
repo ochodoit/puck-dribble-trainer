@@ -79,6 +79,11 @@
             <b id="challenge-title"></b>
             <span id="challenge-sub"></span>
           </div>
+          <!-- 팀 링크(?team=팀 이름)로 들어왔을 때: 먼저 해 보고, 가입 칸의 팀 이름은 채워 둔다 -->
+          <div id="team-card" class="invite-card challenge-card hidden" role="status">
+            <b id="team-card-title" data-ugc></b>
+            <span>Play a round first, no sign-up needed. We’ll fill in the team name if you join.</span>
+          </div>
           <button id="btn-camera" class="btn btn-primary btn-big">Turn on camera and start</button>
           <p class="ready-free">Play all 7 games without signing up.</p>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
@@ -137,6 +142,7 @@
               <button type="button" class="tab active" data-tab="login">Log in</button>
               <button type="button" class="tab" data-tab="register">Sign up</button>
             </div>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why">Sign-up is free and open to everyone: no code, no email. It adds leaderboards, score posts and the community.</p>
             <div class="auth-grid">
               <p class="upgrade-id-only hidden auth-hint">You now log in with an ID. Create an ID and a new password. Your nickname and records stay the same. <span class="muted">Old account:</span> <b id="auth-upgrade-nick" data-ugc></b></p>
               <p class="upgrade-pw-only hidden auth-hint">You logged in with a temporary password. Set a new password only you know to continue. <span class="muted">ID:</span> <b id="auth-temp-id" data-ugc></b></p>
@@ -147,7 +153,7 @@
               <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
               <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden">Country<select id="auth-country"></select></label>
-              <label class="reg-only hidden">Team name<input id="auth-team" type="text" maxlength="20" placeholder="e.g. Seoul Youth" /></label>
+              <label class="reg-only hidden">Team name (optional)<input id="auth-team" type="text" maxlength="20" placeholder="e.g. Seoul Youth" /></label>
               <label class="reg-only hidden">Age<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="e.g. 11" /></label>
               <label class="reg-only hidden">Jersey number (optional)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="e.g. 87" /></label>
               <div class="field reg-only hidden"><span id="auth-stick-label">Stick</span>
@@ -165,7 +171,6 @@
               </div>
             </div>
             <p class="reg-only hidden auth-hint">ID: 4–20 characters, starts with a lowercase letter, never shown. Nickname: shown on leaderboards, so not your real name. Password: 8+ characters, letters and numbers</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint">Sign-up is free and open to everyone: no code, no email. It adds leaderboards, score posts and the community.</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
             <div class="clip-consent reg-only hidden">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>If the puck often jumps or is misrecognized, I can send those moments to the developer (optional)</span></label>
@@ -554,6 +559,12 @@
         <div id="rank-teams" class="hidden">
           <p class="muted rank-note rank-team-how">Each teammate who played this month counts their best score across the six challenge games (1 min, Normal), and the team’s top five add up. Teams need two or more players. Team names match even if spaces or capitals differ.</p>
           <p id="rank-team-me" class="muted"></p>
+          <!-- 팀 링크 만들기: 로그인하지 않은 코치도 쓸 수 있다 (보내는 것은 팀 이름이 든 게임 주소뿐) -->
+          <form id="team-call" class="team-call">
+            <label>Invite your team<input id="team-call-name" type="text" maxlength="20" placeholder="Team name" required /></label>
+            <button type="submit" class="btn btn-primary">Send the team link</button>
+            <p id="team-call-note" role="status">The link fills in your team name on the sign-up form. Post it in your team chat.</p>
+          </form>
           <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Score</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
         </div>
         <div id="rank-players">
@@ -589,6 +600,8 @@
         <div id="result-body" class="result-body"></div>
         <!-- 최고 기록과 순위는 바로 보이게, 그 아래 한 번 더와 게임 고르기 -->
         <p id="result-rank" class="result-rank hidden"></p>
+        <!-- 손님에게는 이 점수의 순위와 무료 가입을 한 번 더 단추보다 먼저 보인다 (가입할 이유가 가장 큰 순간, 휴대폰에서 화면 끝에 잘리지 않게) -->
+        <div id="result-guest" class="result-guest hidden"></div>
         <div id="result-choice" class="choice">
           <button id="btn-result-again" class="choice-opt left"><span class="choice-fill"></span><span class="choice-label">Play again</span><small>← Puck to the left</small></button>
           <button id="btn-result-next" class="choice-opt left hidden"><span class="choice-fill"></span><span class="choice-label">Next player</span><small>← Puck to the left</small></button>
@@ -599,8 +612,6 @@
           </div>
           <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">Pick a game</span><small>Puck to the right →</small></button>
         </div>
-        <!-- 손님에게는 '정회원이었다면 몇 위'와 무료 가입을 접지 않고 보인다 (가입할 이유가 가장 큰 순간) -->
-        <div id="result-guest" class="result-guest hidden"></div>
         <!-- 공유 카드, 연습 알림, 장면 보내기는 펼쳐서 (다음 판으로 가는 길을 먼저 보이게) -->
         <details id="result-keep" class="keep">
           <summary>Keep your record</summary>
@@ -648,7 +659,7 @@
             <form id="me-edit" class="me-edit hidden" autocomplete="off">
               <div class="adm-row">
                 <label>Country<select id="me-country"></select></label>
-                <label>Team name<input id="me-team" type="text" maxlength="20" /></label>
+                <label>Team name (optional)<input id="me-team" type="text" maxlength="20" /></label>
                 <label>Age<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
                 <label>Jersey number (optional)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
               </div>

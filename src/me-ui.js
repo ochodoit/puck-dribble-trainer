@@ -172,7 +172,7 @@ export function initMe(deps) {
     const facts = [esc(deps.countryLabel(u.country)), esc(age), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(', ');
     const joined = u.joinedAt ? `가입 ${ymd(u.joinedAt)}` : '';
     $('#me-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
-      <p class="me-facts"><span data-ugc>${esc(u.team)}</span>, ${facts}</p>
+      <p class="me-facts">${u.team ? `<span data-ugc>${esc(u.team)}</span>, ` : ''}${facts}</p>
       <p class="me-facts muted">${[joined, esc(state)].filter(Boolean).join(', ')}</p>
       ${u.loginId ? `<p class="me-facts muted">로그인 아이디 <b data-ugc>${esc(u.loginId)}</b> (나만 보여요)</p>` : ''}
       ${needsGuardian(u.age) && u.guardianOk !== true ? '<p class="me-facts me-guardian-note">만 14세 미만은 보호자 동의가 필요해요. 프로필 수정에서 보호자와 함께 체크해 주세요</p>' : ''}`;

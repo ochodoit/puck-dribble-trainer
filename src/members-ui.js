@@ -153,7 +153,7 @@ export function initMembers(deps) {
     const facts = [esc(deps.countryLabel(u.country)), esc(`${u.ageGroup} (${u.age}세)`), u.stick ? deps.stickLabel(u.stick) : ''].filter(Boolean).join(', ');
     const joined = u.joinedAt || u.createdAt ? `가입 ${dotYmd(dayKey(u.joinedAt || u.createdAt))}` : '';
     $('#mm-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
-      <p class="me-facts"><span data-ugc>${esc(u.team)}</span>, ${facts}</p>
+      <p class="me-facts">${u.team ? `<span data-ugc>${esc(u.team)}</span>, ` : ''}${facts}</p>
       <p class="me-facts muted">${[joined, esc(deps.joinLabel(u))].filter(Boolean).join(', ')}</p>
       <p class="me-facts muted">${u.loginId ? `로그인 아이디 <b data-ugc>${esc(u.loginId)}</b>` : '<span class="mem-tag">아이디 없음</span>'}${u.tempPw ? ' <span class="chip-temp">임시 비밀번호</span>' : ''}${u.feedbackAt ? `, 의견 보냄 ${dotYmd(dayKey(u.feedbackAt))}` : ''}</p>
       ${u.admin ? '' : '<p class="mm-del"><button type="button" id="mm-delete" class="btn btn-ghost btn-del">회원 지우기</button></p>'}`;

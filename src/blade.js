@@ -15,6 +15,11 @@ const B = {
 const CELLS = 4; // 퍽 반지름이 몇 칸인가 (puck-net.js 의 SceneMap 과 같다)
 const lum = (c) => 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
 
+/** 이 테이프 색이면 날을 새 방식으로 읽을 수 있는가 (검정, 흰색, 회색은 바닥을 어둡게 한 것과 구별이 안 된다). floor 를 모르면 흰 바닥으로 본다 */
+export function tapeReadable(tape, floor = { r: 215, g: 215, b: 215 }) {
+  const k = lum(tape) / (lum(floor) || 1); return Math.hypot(tape.r - floor.r * k, tape.g - floor.g * k, tape.b - floor.b * k) >= B.chroma;
+}
+
 export class Blade {
   constructor() { this.n = 0; this.last = null; }
   reset() { this.last = null; }

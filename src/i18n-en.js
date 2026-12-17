@@ -1477,6 +1477,8 @@ export const EN = {
   '화면 방향이 바뀌었어요': 'The camera view turned',
   '바닥을 다시 맞춰 주세요': 'Please fit the floor again',
   // ---------- 등록한 퍽·스틱 색이 거의 같음 ----------
+  '검정이나 흰색 테이프는 빨리 움직이면 날을 자주 놓쳐요': 'Black or white tape is often lost when the blade moves fast',
+  '파랑이나 주황 테이프를 감으면 훨씬 잘 읽어요': 'Blue or orange tape is read much better',
   '퍽과 스틱 색이 거의 같아 서로 헷갈릴 수 있어요': 'The puck and stick colors are almost the same, so they can get mixed up',
   '스틱 날에 주황이나 노랑처럼 퍽이나 바닥과 다른 색 테이프를 감아 보세요': 'Try taping the blade in a color unlike the puck and floor, such as orange or yellow',
   // ---------- 휴대폰 카메라 연결 (로그인한 회원, 같은 Wi-Fi) ----------

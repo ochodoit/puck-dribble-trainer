@@ -108,7 +108,9 @@ export class CrossCheck {
     const d = Math.hypot(a.x - b.x, a.y - b.y) / this.R;
     if (d <= J.agree) {
       this.run = 0; this.second = false; if (++this.same > J.calm) this.apart = false;
-      return { by: 'a', state: a.state === 'tracked' || b.state === 'tracked' ? 'tracked' : 'predicted', sure: this.same >= J.meet + (this.apart ? J.rejoin : 0) && (a.sure || b.sure) && b.net > J.sure };
+      // 기존 자리가 짐작(예측, 날에 가린 동안 이어 붙인 자리)이고 두 번째 눈은 퍽을 실제로 보고 있으면 본 자리를 쓴다
+      const by = (a.state !== 'tracked' || a.guess) && b.state === 'tracked' && b.net > J.seen ? 'b' : 'a';
+      return { by, same: true, state: a.state === 'tracked' || b.state === 'tracked' ? 'tracked' : 'predicted', sure: this.same >= J.meet + (this.apart ? J.rejoin : 0) && (a.sure || b.sure) && b.net > J.sure };
     }
     this.same = 0; this.apart = true;
     const near = d < J.near, win = b.state === 'tracked' && b.net > J.seen + (near ? J.nearSeen : 0) && b.net - a.net > J.gap + (near ? J.nearGap : 0) && b.gap > J.lead;
@@ -166,7 +168,7 @@ export class SecondEye {
     const peaks = net.peaks().map((p) => { const [x, y] = toPx(p.x, p.y); return { x, y, s: p.s }; });
     const blobs = result.puckCandidates.map((c) => ({ x: c.cx, y: c.cy, q: c.base ?? 0, s: net.scoreAt(...toCell(c.cx, c.cy)), edge: !!c.edge, weak: !!(c.hosel || c.edgeThin), part: !!c.part }));
     const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null;
-    const a = { state: tracker.state, sure: tracker.confident, net: -5 };
+    const a = { state: tracker.state, sure: tracker.confident, guess: !!tracker.bridged, net: -5 };
     if (tracker.pos) { [a.x, a.y] = m.toPx(tracker.pos.x, tracker.pos.y); for (const p of [...peaks, ...blobs]) if (Math.hypot(p.x - a.x, p.y - a.y) < 1.2 * R) a.net = Math.max(a.net, p.s); }
     const was = this.cross.second, j = this.cross.step(a, b); if (this.cross.second && !was) this.switches++;
     // 두 번째 눈이 본 퍽이 판 밖이면: 그 자리로 옮기지 않고, 판 안의 기존 자리도 '봤다'로 치지 않는다
@@ -176,8 +178,8 @@ export class SecondEye {
     this._pace(performance.now() - t0 + before);
     // 추적기의 나머지 값(속도, 이동 거리, 장 번호)은 그대로 보이고 자리와 상태만 바꾼 겉옷
     const view = Object.create(tracker), own = (key, value) => Object.defineProperty(view, key, { value, writable: true, enumerable: true, configurable: true });
-    own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b');
-    if (j.by === 'b') { own('pos', { x: Math.min(1, Math.max(0, uv[0])), y: Math.min(1, Math.max(0, uv[1])) }); own('bridged', false); own('trail', []); }
+    own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b' && !j.same);
+    if (j.by === 'b') { own('pos', { x: Math.min(1, Math.max(0, uv[0])), y: Math.min(1, Math.max(0, uv[1])) }); own('bridged', false); if (!j.same) own('trail', []); }
     return view;
   }
 

@@ -57,6 +57,13 @@ const settings = { puckModel, stickModel }, at = (v) => [Math.round(v.pos.x * W)
   ok(r.join() === 'false,false,true,true' && f.join() === 'a,a,b,b' && n.every((x) => x === 'a') && gone.state === 'predicted', 'E4 agreeing three frames is sure; the second eye takes over only after three clear wins, and needs more when the two are close (stick heel)', { r, f, n, gone: gone.state });
 }
 
+// 4-3) 기존 자리가 짐작(예측, 날에 가려 이어 붙인 자리)일 때 두 번째 눈이 퍽을 보고 있으면 본 자리를 쓴다. 안 보고 있으면 짐작 그대로
+{
+  const b = (net, state = 'tracked') => ({ state, x: 6, y: 0, net, gap: 5, sure: false }), a = (state, guess) => ({ state, guess, x: 0, y: 0, net: -5, sure: false }), by = (p, q) => new CrossCheck(5).step(p, q).by;
+  const r = [by(a('predicted', false), b(1)), by(a('tracked', true), b(1)), by(a('tracked', true), b(1, 'predicted')), by(a('tracked', true), b(-0.5)), by(a('tracked', false), b(1))];
+  ok(r.join() === 'b,b,a,a,a', 'E8 when the usual place is only a guess and the second eye really sees the puck close by, the seen place is used', r);
+}
+
 // 4-2) 둘이 같은 자리라도 망이 퍽으로 보지 않으면 확실하지 않다. 어긋났다 다시 만난 뒤에는 더 오래 같아야 한다
 {
   const a = { state: 'tracked', x: 0, y: 0, net: 0, sure: true }, b = (x, net) => ({ state: 'tracked', x, y: 0, net, gap: 5, sure: true });

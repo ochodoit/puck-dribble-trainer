@@ -4,6 +4,7 @@ import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
 import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
 import { Tracker } from './tracker.js';
 import { SecondEye } from './second-eye.js';
+import { tapeReadable } from './blade.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
@@ -3067,9 +3068,15 @@ function paintTuneStatus() {
     + (hand ? `. 손으로 바꾼 값 쓰는 중: 퍽 ${settings.puckTol}${stick != null ? `, 스틱 ${settings.stickTol}` : ''}` : '');
 }
 
-function warnColorClash() {
+function warnColorClash(target = '') {
   const pm = settings.puckModel;
-  if (!(pm?.area > 0) || !colorsTooClose(pm, settings.stickModel)) return false;
+  if (!(pm?.area > 0)) return false;
+  if (!colorsTooClose(pm, settings.stickModel)) {
+    // 검정, 흰색, 회색 테이프: 퍽은 그대로 따라가지만 날은 자주 놓친다 (blade.js). 방금 스틱을 등록했을 때만 알린다
+    if (target !== 'stick' || !settings.stickModel || tapeReadable(settings.stickModel, secondEye.map.mid)) return false;
+    toast('검정이나 흰색 테이프는 빨리 움직이면 날을 자주 놓쳐요. 파랑이나 주황 테이프를 감으면 훨씬 잘 읽어요', 7000);
+    return true;
+  }
   toast('퍽과 스틱 색이 거의 같아 서로 헷갈릴 수 있어요. 스틱 날에 주황이나 노랑처럼 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 7000);
   return true;
 }
@@ -3097,9 +3104,9 @@ function commitLearnedModel(target, done, refresh = false) {
   persist(); refreshCalibUI();
   sfx.target();
   if (app.setup === 'puck' && target === 'puck') { beginStickSetup(); warnTune(tuned, target); return; } // 2/3 퍽 -> 스틱
-  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 2/3 스틱 -> 3/3
-  if (app.calibFromMode) { backToModeAfterCalib(); if (!warnColorClash() && !warnTune(tuned, target)) toast(target === 'puck' ? '퍽 등록 완료' : '스틱 등록 완료', 3000); return; }
-  if (warnColorClash() || warnTune(tuned, target)) return;
+  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 2/3 스틱 -> 3/3
+  if (app.calibFromMode) { backToModeAfterCalib(); if (!warnColorClash(target) && !warnTune(tuned, target)) toast(target === 'puck' ? '퍽 등록 완료' : '스틱 등록 완료', 3000); return; }
+  if (warnColorClash(target) || warnTune(tuned, target)) return;
   if (refresh) toast('등록된 퍽을 다시 인식했어요. 원에 3초 더 두면 시작', 3500);
   else if (boosted) toast('퍽 등록 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요', 4000);
   else toast(target === 'puck' ? '퍽 등록 완료. 원에 3초 더 두면 시작' : '스틱 등록 완료', 3500);
@@ -3846,8 +3853,8 @@ function onViewTap(e) {
   const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
   persist(); refreshCalibUI();
   if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
-  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
-  if (warnColorClash() || warnTune(tuned, target)) return;
+  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
+  if (warnColorClash(target) || warnTune(tuned, target)) return;
   toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
 }
 

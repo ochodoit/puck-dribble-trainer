@@ -1,5 +1,6 @@
 // 테이프 감은 스틱 날 찾기 (src/blade.js, SecondEye.look) 시험. Node 만으로: node test/blade.mjs
 import { SecondEye } from '../src/second-eye.js';
+import { tapeReadable } from '../src/blade.js';
 let failed = false;
 const ok = (c, name, info) => { console.log(`${c ? 'PASS' : 'FAIL'} ${name}${info === undefined ? '' : ' ' + JSON.stringify(info)}`); if (!c) failed = true; };
 const W = 240, H = 130, FLOOR = [205, 200, 192], mapping = { toUV: (x, y) => [x / W, y / H], toPx: (u, v) => [u * W, v * H] };
@@ -45,6 +46,9 @@ const turn = (b, { heel, tip }) => { if (!b) return 90; let a = Math.abs(Math.at
 }
 { // 5) 색기가 없는 테이프는 예전 방식에 맡긴다
   const blade = { heel: [120, 60], tip: [104, 86] }; ok([[30, 30, 32], [235, 235, 235], [120, 120, 122]].every((tape) => look({ tape, blade }) === null), 'B5 black, white and grey tape are left to the older way (null)');
+}
+{ // 5-2) 등록할 때 알려 줄 테이프 색
+  const t = (r, g, b) => tapeReadable({ r, g, b }, { r: 205, g: 200, b: 192 }); ok(Object.values(TAPE).every((c) => t(...c)) && !t(30, 30, 32) && !t(235, 235, 235) && !t(120, 120, 122), 'B5b coloured tape is called readable; black, white and grey are not');
 }
 { // 6) 영역 밖의 같은 색 물건보다 영역 안의 날
   const blade = { heel: [120, 60], tip: [104, 86] }, b = look({ blade, extra: [2, 60, TAPE.blue] }); ok(off(b, blade) < 4, 'B6 something of the tape colour outside the area is ignored', off(b, blade));

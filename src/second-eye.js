@@ -5,6 +5,7 @@
 import { SceneMap, PuckNet } from './puck-net.js';
 import { loadWeights } from './puck-net-weights.js';
 import { Blade } from './blade.js';
+import { PuckState } from './puck-state.js';
 
 // ---- 여러 가설을 함께 이어 가는 추적 (처리 px, 거리는 퍽 반지름 R 로 잰다). 값은 손 정답 영상으로 맞춤 ----
 const H = {
@@ -126,8 +127,8 @@ const SLOW_MS = 12;   // 한 장에 평균 이만큼 넘게 걸리는 기기에�
 const SLOW_FRAMES = 90;
 
 export class SecondEye {
-  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.switches = 0; }
-  reset() { this.map.reset(); this.blade.reset(); this.shot = null; this.hyp?.reset(); this.cross?.reset(); this.want = null; }
+  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.bladeSeen = null; this.switches = 0; }
+  reset() { this.map.reset(); this.blade.reset(); this.shot = null; this.hyp?.reset(); this.cross?.reset(); this.state?.reset(); this.want = null; }
   /** 퍽 등록처럼 자리를 아는 순간 (처리 px) */
   seed(x, y) { this.reset(); this.want = { x, y }; }
 
@@ -136,7 +137,7 @@ export class SecondEye {
    * 반환: { x, y, bbox, tip, heel, dx, dy, len } (처리 px, tip 은 화면 아래쪽 끝) 또는 null
    */
   look(vision, result, settings, now) {
-    const roi = vision.roi, model = settings.puckModel, tape = settings.stickModel; this.shot = null;
+    const roi = vision.roi, model = settings.puckModel, tape = settings.stickModel; this.shot = null; this.bladeSeen = null;
     if (this.off || !roi || !result.floor?.mapping || !(model?.area > 0)) return null;
     const t0 = performance.now(), R = Math.sqrt(model.area / Math.PI), map = this.map.build(roi, { y: vision.bgY, unknown: vision.bgUnk }, model, tape, Math.max(1.5, R * Math.sqrt(roi.sx * roi.sy)));
     // 처리 px <-> 지도 칸
@@ -151,7 +152,7 @@ export class SecondEye {
         out = { x, y, area: b.amount * model.area / Math.PI, bbox: [Math.min(p[0], q[0]) - pad, p[1] - pad, Math.max(p[0], q[0]) + pad, q[1] + pad], heel: p, tip: q, dx: (q[0] - p[0]) / (len || 1), dy: (q[1] - p[1]) / (len || 1), len, wid: 2 * pad };
       }
     }
-    this.shot.ms = performance.now() - t0;
+    this.shot.ms = performance.now() - t0; this.bladeSeen = out;
     return out;
   }
 
@@ -163,11 +164,11 @@ export class SecondEye {
     try { this.net = this.net || new PuckNet(loadWeights(), { wasm: this.wasm }); } catch (e) { this.off = true; console.warn('second eye', e); return tracker; }
     const before = this.shot?.result === result ? this.shot.ms : 0; if (!before) this.look(vision, result, settings, now);
     const R = Math.sqrt(model.area / Math.PI), { map, toPx, toCell } = this.shot;
-    if (R !== this.R) { this.R = R; this.hyp = new Hypotheses(R); this.cross = new CrossCheck(R); }
+    if (R !== this.R) { this.R = R; this.hyp = new Hypotheses(R); this.cross = new CrossCheck(R); this.state = new PuckState(R); }
     const net = this.net.run(map.out, map.w, map.h);
     const peaks = net.peaks().map((p) => { const [x, y] = toPx(p.x, p.y); return { x, y, s: p.s }; });
     const blobs = result.puckCandidates.map((c) => ({ x: c.cx, y: c.cy, q: c.base ?? 0, s: net.scoreAt(...toCell(c.cx, c.cy)), edge: !!c.edge, weak: !!(c.hosel || c.edgeThin), part: !!c.part }));
-    const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null;
+    const seeded = this.want; const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null; if (seeded) this.state.seed(seeded.x, seeded.y, now);
     const a = { state: tracker.state, sure: tracker.confident, guess: !!tracker.bridged, net: -5 };
     if (tracker.pos) { [a.x, a.y] = m.toPx(tracker.pos.x, tracker.pos.y); for (const p of [...peaks, ...blobs]) if (Math.hypot(p.x - a.x, p.y - a.y) < 1.2 * R) a.net = Math.max(a.net, p.s); }
     const was = this.cross.second, j = this.cross.step(a, b); if (this.cross.second && !was) this.switches++;
@@ -180,6 +181,18 @@ export class SecondEye {
     const view = Object.create(tracker), own = (key, value) => Object.defineProperty(view, key, { value, writable: true, enumerable: true, configurable: true });
     own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b' && !j.same);
     if (j.by === 'b') { own('pos', { x: Math.min(1, Math.max(0, uv[0])), y: Math.min(1, Math.max(0, uv[1])) }); own('bridged', false); if (!j.same) own('trail', []); }
+    return this._status(view, m, now, result);
+  }
+
+  /** 여섯 상태 (puck-state.js): '보임'이 아니면 게임 판정에 쓰지 않는다 (자리는 화면 표시용으로 남긴다) */
+  _status(view, m, now, result) {
+    const sees = view.state === 'tracked' && !view.bridged && view.pos;
+    let p = null; if (sees) { p = m.toPx(view.pos.x, view.pos.y); p.uv = [view.pos.x, view.pos.y]; }
+    const bl = this.bladeSeen?.heel && this.bladeSeen?.tip ? { heel: this.bladeSeen.heel, tip: this.bladeSeen.tip } : result.stick?.bbox ? { box: result.stick.bbox } : null;
+    const st = this.state.step(p, bl, now);
+    Object.defineProperty(view, 'status', { value: st, writable: true, enumerable: true, configurable: true });
+    if (st !== 'visible' && view.state === 'tracked' && !view.bridged) { // 날로 이은 자리는 지금처럼 흐리게만 (판정에 안 씀). 다시 찾는 중인 후보와 튄 자리는 예측으로 내린다
+       Object.defineProperty(view, 'state', { value: 'predicted', writable: true, enumerable: true, configurable: true }); Object.defineProperty(view, 'confident', { value: false, writable: true, enumerable: true, configurable: true }); }
     return view;
   }
 

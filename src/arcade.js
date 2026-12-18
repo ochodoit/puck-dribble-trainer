@@ -31,6 +31,7 @@ const STILL_MS = 1500;               // 이만큼 멈춰 있으면 연속 터치
 const STILL_MOVE = 0.02;             // 이 거리 넘게 움직여야 '움직였다' (화면 폭 단위)
 const INVULN_MS = 1500;              // 피격 후 무적
 const COUNTDOWN_S = 3;               // 헤드업 카운트다운 (페이스오프 서클에 정지)
+const OUT_PAUSE_MS = 200;          // 판 밖 판단이 이만큼 이어지면 일시정지 (한두 장 흔들림은 무시)
 const PAUSE_AFTER_LOST_MS = 600;     // 추적 끊김이 이 시간을 넘으면 일시정지 (시간도 멈춤)
 
 // 피해야 하는 퍽의 색: 모두 레드 (퍽 피하기와 같게). 잉크 블랙 = 나, 옐로 = 먹는 coin.
@@ -89,7 +90,7 @@ export class Arcade {
     this.obstacles = []; this.pickups = []; this.effects = [];
     this.spawnTimer = 0.8; this.pickupTimer = 2.5; this.pickupSide = 1;
     this.invulnUntil = 0; this.hold = 0; this.countdownShown = -1;
-    this.paused = false; this.lostSince = 0;
+    this.paused = false; this.lostSince = 0; this.outSince = 0; this.pausedOut = false;
     this.instruction = ''; this.avatar = null;
     this.startDistance = 0;
     this.idleHold = 0; this.idleAutoStart = false;
@@ -133,13 +134,16 @@ export class Arcade {
     const tracked = puck.state === 'tracked';
     if (puck.pos) { this.avatar = this.toZone(puck.pos.x, puck.pos.y); this.lostSince = 0; }
     else if (!this.lostSince) this.lostSince = now;
-    const lostLong = !puck.pos && this.lostSince && now - this.lostSince > PAUSE_AFTER_LOST_MS;
+    // 판 밖으로 나간 퍽 (puck-state.js): 예측 자리가 남아 있어도 잠깐(OUT_PAUSE_MS) 뒤 멈추고 '판 밖'이라고 알린다
+    if (puck.status === 'outside') { if (!this.outSince) this.outSince = now; } else this.outSince = 0;
+    const out = !!this.outSince && now - this.outSince > OUT_PAUSE_MS;
+    const lostLong = out || (!puck.pos && this.lostSince && now - this.lostSince > PAUSE_AFTER_LOST_MS);
 
     if (this.phase === 'countdown') return this._updateCountdown(dt, tracked, now);
 
     // ---- 플레이 ----
-    if (lostLong) { this.paused = true; this.instruction = '퍽을 찾는 중… 퍽을 카메라에 보여주세요'; return; }
-    this.paused = false;
+    if (lostLong) { this.paused = true; this.pausedOut = out; this.instruction = out ? '퍽이 판 밖으로 나갔어요. 판 안으로 가져오세요' : '퍽을 찾는 중… 퍽을 카메라에 보여주세요'; return; }
+    this.paused = false; this.pausedOut = false;
     this.elapsed += dt;
 
     // 터치(좌우 방향 전환)와 멈춤 판정
@@ -406,8 +410,8 @@ export class Arcade {
 
     if (this.paused && this.phase === 'play') {
       ctx.fillStyle = rgba(C.paper, 0.92); ctx.fillRect(0, 0, W, H);
-      text(ctx, '퍽을 찾는 중', W / 2, H / 2 - W * 0.01, W * 0.05, { family: F.display, weight: 900, halo: false });
-      text(ctx, '퍽을 카메라에 보이게 두면 이어서 진행됩니다. 시간은 멈춰 있습니다', W / 2, H / 2 + W * 0.04, fs, { weight: 500, color: C.inkSoft, halo: false });
+      text(ctx, this.pausedOut ? '퍽이 판 밖으로 나갔어요' : '퍽을 찾는 중', W / 2, H / 2 - W * 0.01, W * 0.05, { family: F.display, weight: 900, halo: false });
+      text(ctx, this.pausedOut ? '퍽을 판 안으로 가져오면 이어서 진행됩니다. 시간은 멈춰 있습니다' : '퍽을 카메라에 보이게 두면 이어서 진행됩니다. 시간은 멈춰 있습니다', W / 2, H / 2 + W * 0.04, fs, { weight: 500, color: C.inkSoft, halo: false });
     }
     ctx.restore();
   }

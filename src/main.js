@@ -25,7 +25,7 @@ import { C, rgba } from './theme.js';
 import { Renderer, dodgeField, FLOOR_MODES, FLOOR_FLIP_MODES } from './render.js';
 import { Sfx } from './audio.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, clearScores } from './storage.js';
-import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
+import { validateLoginId, validatePassword, validateProfile, createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { badNick, shownNick } from './nick-guard.js';
 import { findTeam } from './team-rank.js';
@@ -143,7 +143,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { authStep: (n) => authStep(n), settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -208,6 +208,13 @@ async function setupAuth() {
   els.authCard.classList.remove('hidden');
   els.authNote.textContent = '계정 불러오는 중…';
   $$('.auth-tabs .tab').forEach((t) => t.addEventListener('click', () => setAuthTab(t.dataset.tab)));
+  // 가입 3단계: 다음(이 단계 칸만 검사), 이전, 지난 단계 누르기. 첫 화면의 로그인과 새 선수 등록은 서랍을 연다
+  $('#auth-next').addEventListener('click', () => { const n = Number(els.authForm.dataset.step || 1), err = authStepError(n); if (err) authFail(err); else authStep(n + 1); });
+  $('#auth-prev').addEventListener('click', () => authStep(Number(els.authForm.dataset.step || 1) - 1));
+  $('#auth-steps').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b && Number(b.dataset.goto) < Number(els.authForm.dataset.step || 1)) authStep(Number(b.dataset.goto)); });
+  $('#auth-summary').addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) authStep(Number(b.dataset.goto)); });
+  $('#btn-splash-login').addEventListener('click', () => openLogin('login'));
+  $('#btn-splash-register').addEventListener('click', () => { openLogin('register'); track('join_click', { from: 'splash' }); });
   $$('#auth-stick button').forEach((b) => b.addEventListener('click', () => {
     app.authStick = b.dataset.stick;
     $$('#auth-stick button').forEach((x) => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
@@ -227,7 +234,7 @@ async function setupAuth() {
   // 랭킹 기록: 최고 기록을 못 넘은 판의 판수는 모아 두었다가, 화면을 떠날 때(탭 전환·앱 닫기) 한 번에 쓴다
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.account?.flushPlays?.().catch(() => {}); });
   $('#team-call').addEventListener('submit', sendTeamLink);
-  $('#btn-settings-login').addEventListener('click', openLogin);
+  $('#btn-settings-login').addEventListener('click', () => openLogin('login'));
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
   els.btnRank.addEventListener('click', () => (ITCH ? openSite('play/?rank=players') : openRank()));
@@ -431,7 +438,7 @@ async function showInvite() {
   $('#invite-sub').textContent = sub;
   card.classList.toggle('bad', !ok);
   card.classList.remove('hidden');
-  if (ok) { $('#auth-code').value = codeLabel(info.code); setAuthTab('register'); }
+  if (ok) { $('#auth-code').value = codeLabel(info.code); openLogin('register'); }
 }
 
 /**
@@ -467,6 +474,51 @@ function setAuthTab(tab) {
   const invited = !!$('#auth-code').value.trim();
   $('#auth-code-label').textContent = invited ? '친구 초대 코드' : '';
   $('#auth-code-row').classList.toggle('hidden', !reg || !invited);
+  $('#auth-carry').classList.toggle('hidden', !(reg && app.guestResult && app.lastResult === app.guestResult));
+  if (reg) authStep(1); else els.authForm.removeAttribute('data-step');
+}
+
+/** 가입 단계 바꾸기 (1 계정, 2 선수, 3 확인). 단계마다 그 칸만 보이고, 마지막에만 '가입하고 시작' */
+function authStep(n) {
+  if (app.authTab !== 'register') return;
+  n = Math.max(1, Math.min(3, n));
+  els.authForm.dataset.step = String(n);
+  $$('#auth-steps li').forEach((li, i) => { li.classList.toggle('done', i + 1 < n); li.classList.toggle('now', i + 1 === n); li.querySelector('button').setAttribute('aria-current', i + 1 === n ? 'step' : 'false'); });
+  els.authError.classList.add('hidden');
+  if (n === 3) renderAuthSummary();
+  const first = [...els.authForm.querySelectorAll(`[data-step="${n}"] input:not([type=checkbox]), [data-step="${n}"] select`)].find((i) => i.offsetParent);
+  if (first && !$('#panel-login').classList.contains('hidden')) first.focus({ preventScroll: true });
+}
+function authFail(msg) { els.authError.textContent = msg; els.authError.classList.remove('hidden'); }
+/** 이 단계의 칸만 검사 (가입 때 쓰는 검사와 같은 글). 1단계: 나이, 아이디, 비밀번호, 2단계: 별명, 나라, 팀, 등번호, 스틱 */
+function authStepError(n) {
+  const id = $('#auth-id').value, pw = $('#auth-pin').value, a = Number($('#auth-age').value);
+  if (n === 1) {
+    if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자';
+    return validateLoginId(id) || validatePassword(pw, { id }) || (pw !== $('#auth-pin2').value ? '비밀번호가 서로 다릅니다' : null);
+  }
+  if (n === 2) return validateProfile({ loginId: id, password: pw, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: a, number: $('#auth-number').value, stick: app.authStick, guardian: true });
+  return null;
+}
+/** 가입이 막힌 까닭이 어느 단계 칸인지 (그 단계로 돌아가 고치게) */
+function authErrorStep(msg) {
+  if (/아이디|비밀번호|나이/.test(msg)) return 1;
+  if (/별명|국가|팀|등번호|스틱/.test(msg)) return 2;
+  return 3;
+}
+/** 3P 확인: 적은 내용 요약. 고치기를 누르면 그 단계로 */
+function renderAuthSummary() {
+  const v = (s) => esc(String($(s).value || '').trim());
+  const fix = (n) => `<button type="button" class="link-btn" data-goto="${n}">${tr('고치기')}</button>`;
+  const row = (k, val, n) => `<div><dt>${tr(k)}</dt><dd data-ugc>${val || '-'}</dd>${n ? fix(n) : ''}</div>`;
+  $('#auth-summary').innerHTML = [
+    row('나이', v('#auth-age'), 1),
+    row('아이디', v('#auth-id'), 0),
+    row('별명', v('#auth-nick'), 2),
+    row('스틱', app.authStick ? esc(stickLabel(app.authStick)) : '', 0),
+    row('팀', [v('#auth-team'), $('#auth-number').value !== '' ? esc(jerseyLabel(Number($('#auth-number').value))) : ''].filter(Boolean).join(' '), 0),
+    row('국가', esc(countryLabel($('#auth-country').value)), 0),
+  ].join('');
 }
 
 /** 로그인 칸의 '비밀번호를 잊었어요': 메일로 찾을 수 없으니 공식 인스타 DM으로 운영자에게 (임시 비밀번호를 받음).
@@ -494,7 +546,7 @@ async function onAuthSubmit(e) {
   if (!app.account) return;
   const loginId = $('#auth-id').value, password = $('#auth-pin').value, tab = app.authTab;
   const fail = (msg) => { els.authError.textContent = msg; els.authError.classList.remove('hidden'); };
-  if ((tab === 'register' || tab === 'upgrade') && password !== $('#auth-pin2').value) { fail('비밀번호가 서로 다릅니다'); return; }
+  if ((tab === 'register' || tab === 'upgrade') && password !== $('#auth-pin2').value) { if (tab === 'register') authStep(1); fail('비밀번호가 서로 다릅니다'); return; }
   els.authSubmit.disabled = true;
   try {
     if (tab === 'register') {
@@ -533,6 +585,7 @@ async function onAuthSubmit(e) {
   } catch (err) {
     // 로그인이 오래돼 내보내졌으면(다시 로그인해야 함) 로그인 칸으로 돌아가 안내한다
     if (tab === 'upgrade' && !app.account.needsUpgrade?.()) refreshAuthUI();
+    if (tab === 'register') authStep(authErrorStep(err.message || ''));
     fail(err.message || String(err));
   } finally { els.authSubmit.disabled = false; }
 }
@@ -554,15 +607,15 @@ function doLogout() {
 }
 
 /** 게임 중(게스트) 로그인: 첫 화면의 로그인 카드를 로그인 창으로 잠시 옮겨 쓴다 (닫으면 제자리로) */
-function openLogin() {
+function openLogin(tab = 'login') {
   const card = $('#auth-card');
   if (!app.authHome) app.authHome = { parent: card.parentNode, next: card.nextSibling };
   $('#login-slot').appendChild(card);
   card.classList.remove('hidden');
-  setAuthTab('login');
   close(els.panelSettings);
   open($('#panel-login'));
-  $('#auth-id').focus();
+  setAuthTab(tab);
+  if (tab === 'login') $('#auth-id').focus();
 }
 function restoreAuthCard() {
   const h = app.authHome;
@@ -586,10 +639,12 @@ function refreshAuthUI() {
   $('#btn-settings-admin').classList.toggle('hidden', !isAdmin(u));
   tryOpsLink();
   refreshMouseButton();
+  $('#auth-doors').classList.toggle('hidden', !!u || !app.account);
   if (!u) {
     const up = !!app.account?.needsUpgrade?.();
     setAuthTab(up ? 'upgrade' : app.authTab === 'upgrade' ? 'login' : app.authTab);
     els.authForm.classList.remove('hidden');
+    if (up && $('#panel-login').classList.contains('hidden')) openLogin('upgrade');
   }
   else $('#invite-card').classList.add('hidden');
   showTeamLink();
@@ -796,7 +851,7 @@ async function renderGuestNotice(result, lapsed = false) {
     app.guestResult = result;
     if (r) html.push(`<p class="guest-rank"><b>이 점수면 지금 전체 ${r.rank}위예요</b></p>`);
     html.push('<p>무료로 가입하면 이 기록부터 랭킹에 올라가요. 가입 코드는 필요 없어요.</p>');
-    html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">무료로 가입하기</button></div>');
+    html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">기록 남기고 랭킹에 올리기</button></div>');
     html.push('<p class="muted">어린이는 보호자와 함께 가입해 주세요</p>');
   }
   box.innerHTML = html.join('');
@@ -807,8 +862,7 @@ async function renderGuestNotice(result, lapsed = false) {
 /** 게스트 결과 화면의 [무료로 가입하기]: 결과 창을 닫고 회원가입 칸을 연다 (초대 링크로 왔으면 그 코드가 이미 채워져 있음) */
 function openJoin() {
   close(els.panelResult);
-  openLogin();
-  setAuthTab('register');
+  openLogin('register');
   track('join_click', { from: 'result' });
 }
 
@@ -1876,9 +1930,8 @@ function setRemoteStatus(text, tone = '') {
 
 async function openRemote() {
   if (!app.account?.current()) {
-    toast('휴대폰 카메라 연결은 로그인한 뒤에 쓸 수 있습니다. 아래에서 로그인하세요', 4500);
-    const card = $('#auth-card');
-    if (card && !card.classList.contains('hidden')) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#auth-id')?.focus({ preventScroll: true }); }
+    toast('휴대폰 카메라 연결은 로그인한 뒤에 쓸 수 있습니다', 4500);
+    if (app.account) openLogin('login');
     return;
   }
   if (!window.RTCPeerConnection) { toast('이 브라우저는 휴대폰 카메라 연결을 지원하지 않습니다'); return; }

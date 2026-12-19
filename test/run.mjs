@@ -70,6 +70,9 @@ const skipSetup = async (page, touch = false) => {
   if (touch) await page.tap('[data-close="panel-mode"]'); else await page.click('[data-close="panel-mode"]');
 };
 
+// 가입 서랍 손잡이 (2026-12-19): 단계 옮기기, 닫혀 있으면 첫 화면의 새 선수 등록으로 열기
+const regStep = (pg, n) => pg.evaluate((k) => window.__puckTrainer.authStep(k), n);
+const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-login').classList.contains('hidden')) document.querySelector('#btn-splash-register').click(); else document.querySelector('.auth-tabs .tab[data-tab="register"]').click(); });
 // ---- 1) 영상처리/게임 로직 ----
 {
   const hctx = await newCtx({});
@@ -138,13 +141,31 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${noGate ? 'PASS' : 'FAIL'} no access-code gate: camera button is on the first screen`);
   if (!noGate) failed = true;
   // 2026-12-05 부터 가입 코드는 필요 없다. 대신 만 14세 미만은 보호자 동의 칸을 체크해야 가입된다 (11살 번개손)
+  // 가입은 서랍 안 3단계 (1P 계정: 나이, 아이디, 비밀번호 / 2P 선수 / 3P 확인과 보호자 동의). 단계는 시험용 손잡이로 옮긴다
   const fillReg = async (pw = 'puck2026', pw2 = pw, guardian = true) => {
-    await page.fill('#auth-id', 'Bungae11'); await page.fill('#auth-pin', pw); await page.fill('#auth-pin2', pw2); await page.fill('#auth-nick', '번개손');
-    await page.selectOption('#auth-country', 'KR'); await page.fill('#auth-team', '서울 유스'); await page.fill('#auth-age', '11'); await page.fill('#auth-number', '87');
+    await regStep(page, 1);
+    await page.fill('#auth-age', '11'); await page.fill('#auth-id', 'Bungae11'); await page.fill('#auth-pin', pw); await page.fill('#auth-pin2', pw2);
+    await regStep(page, 2);
+    await page.fill('#auth-nick', '번개손'); await page.selectOption('#auth-country', 'KR'); await page.fill('#auth-team', '서울 유스'); await page.fill('#auth-number', '87');
     await page.click('#auth-stick [data-stick="L"]');
+    await regStep(page, 3);
     if (guardian) await page.check('#auth-guardian'); else await page.uncheck('#auth-guardian');
   };
-  await page.click('.auth-tabs .tab[data-tab="register"]');
+  // 첫 화면: 가입 칸은 없고 로그인, 새 선수 등록 단추. 새 선수 등록은 서랍을 1P 계정부터 연다. 다음 단계는 그 단계 칸만 검사한다
+  const doors = await page.evaluate(() => ({ form: !!document.querySelector('#auth-form').offsetParent, login: !!document.querySelector('#btn-splash-login').offsetParent, reg: !!document.querySelector('#btn-splash-register').offsetParent }));
+  await page.click('#btn-splash-register');
+  await page.waitForSelector('#panel-login:not(.hidden)');
+  const step1 = await page.evaluate(() => ({ step: document.querySelector('#auth-form').dataset.step, vis: ['#auth-age', '#auth-id', '#auth-pin', '#auth-pin2', '#auth-nick', '#auth-guardian', '#auth-submit', '#auth-next'].filter((q) => document.querySelector(q).offsetParent).join(',') }));
+  await page.click('#auth-next');
+  const emptyErr = (await page.textContent('#auth-error')).trim();
+  await page.fill('#auth-age', '11'); await page.fill('#auth-id', 'stepkid01'); await page.fill('#auth-pin', 'step2026'); await page.fill('#auth-pin2', 'step2026');
+  await page.click('#auth-next');
+  const step2 = await page.evaluate(() => document.querySelector('#auth-form').dataset.step);
+  await page.click('#auth-prev');
+  const back = await page.evaluate(() => document.querySelector('#auth-form').dataset.step);
+  const stepsOk = !doors.form && doors.login && doors.reg && step1.step === '1' && step1.vis === '#auth-age,#auth-id,#auth-pin,#auth-pin2,#auth-next' && emptyErr === '나이는 3~99 사이 숫자' && step2 === '2' && back === '1';
+  console.log(`${stepsOk ? 'PASS' : 'FAIL'} first screen has log in and new player buttons; sign-up opens in a drawer in 3 steps, next checks only that step (${JSON.stringify({ doors, step1, emptyErr, step2, back })})`);
+  if (!stepsOk) failed = true;
   await fillReg('puck2026', 'puck2026', false);
   const guardianShown = await page.isVisible('#auth-guardian');
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
@@ -176,9 +197,9 @@ const skipSetup = async (page, touch = false) => {
   const differ = await regErr();
   await fillReg('bungae11x9');
   const hasId = await regErr();
-  const shownLogin = await page.evaluate(() => ({ nick: !!document.querySelector('#auth-nick').offsetParent, pin2: !!document.querySelector('#auth-pin2').offsetParent }));
+  const shownLogin = await page.evaluate(() => ({ step: document.querySelector('#auth-form').dataset.step, pin2: !!document.querySelector('#auth-pin2').offsetParent }));
   const pinErr = weak.out && weak.err === '비밀번호에 영문과 숫자를 함께 넣으세요' && differ.out && differ.err === '비밀번호가 서로 다릅니다'
-    && hasId.out && hasId.err === '비밀번호에 아이디나 별명을 넣지 마세요' && shownLogin.nick && shownLogin.pin2;
+    && hasId.out && hasId.err === '비밀번호에 아이디나 별명을 넣지 마세요' && shownLogin.step === '1' && shownLogin.pin2; // 막힌 칸이 있는 1P 로 돌아감
   console.log(`${pinErr ? 'PASS' : 'FAIL'} sign-up refuses a digits-only password, a mismatched confirmation and a password containing the ID (${JSON.stringify({ weak, differ, hasId, shownLogin })})`);
   if (!pinErr) failed = true;
   await fillReg();
@@ -566,12 +587,15 @@ const skipSetup = async (page, touch = false) => {
   await guestEnd(23);
   await page.waitForSelector('#guest-join');
   await page.click('#guest-join');
-  await page.fill('#auth-id', 'teamless01'); await page.fill('#auth-pin', 'hockey123'); await page.fill('#auth-pin2', 'hockey123');
-  await page.fill('#auth-nick', '얼음발'); await page.fill('#auth-team', ''); await page.fill('#auth-age', '30'); await page.click('#auth-stick [data-stick="R"]');
+  const carry = await page.isVisible('#auth-carry'); // 방금 낸 기록이 함께 저장된다는 안내
+  await page.fill('#auth-age', '30'); await page.fill('#auth-id', 'teamless01'); await page.fill('#auth-pin', 'hockey123'); await page.fill('#auth-pin2', 'hockey123');
+  await page.click('#auth-next');
+  await page.fill('#auth-nick', '얼음발'); await page.fill('#auth-team', ''); await page.click('#auth-stick [data-stick="R"]');
+  await page.click('#auth-next');
   await page.click('#auth-submit');
   await page.waitForSelector('#result-rank:not(.hidden)', { timeout: 5000 }).catch(() => {});
   const claimed = await page.evaluate(() => { const a = window.__puckTrainer.account, u = a.current(); return a.myRank('v2_wide@60', {}).then((r) => ({ nick: u?.nick, team: u?.team, score: r?.score, rank: r?.rank, shown: document.querySelector('#result-rank').textContent.slice(0, 30), facts: document.querySelector('#settings-account').textContent })); });
-  const claimOk = claimed.nick === '얼음발' && claimed.team === '' && claimed.score === 23 && claimed.rank === 1 && claimed.shown.includes('1위') && !claimed.facts.includes('(,');
+  const claimOk = carry && claimed.nick === '얼음발' && claimed.team === '' && claimed.score === 23 && claimed.rank === 1 && claimed.shown.includes('1위') && !claimed.facts.includes('(,');
   console.log(`${claimOk ? 'PASS' : 'FAIL'} guest signs up from the result: that score is ranked right away, team is optional (${JSON.stringify(claimed)})`);
   if (!claimOk) failed = true;
   await page.click('[data-close="panel-result"]');
@@ -761,10 +785,13 @@ const skipSetup = async (page, touch = false) => {
   await p2.goto(myInv.link);
   await p2.waitForSelector('#invite-card:not(.hidden)');
   const card2 = await p2.evaluate(() => ({ title: document.querySelector('#invite-title').textContent, sub: document.querySelector('#invite-sub').textContent, code: document.querySelector('#auth-code').value }));
-  await p2.fill('#auth-id', 'friend01'); await p2.fill('#auth-pin', 'friend123'); await p2.fill('#auth-pin2', 'friend123'); await p2.fill('#auth-nick', '친구1');
-  await p2.selectOption('#auth-country', 'KR'); await p2.fill('#auth-team', '서울 유스'); await p2.fill('#auth-age', '12');
-  await p2.check('#auth-guardian'); // 만 14세 미만: 보호자 동의
+  await regStep(p2, 1);
+  await p2.fill('#auth-age', '12'); await p2.fill('#auth-id', 'friend01'); await p2.fill('#auth-pin', 'friend123'); await p2.fill('#auth-pin2', 'friend123');
+  await regStep(p2, 2);
+  await p2.fill('#auth-nick', '친구1'); await p2.selectOption('#auth-country', 'KR'); await p2.fill('#auth-team', '서울 유스');
   await p2.click('#auth-stick [data-stick="R"]');
+  await regStep(p2, 3);
+  await p2.check('#auth-guardian'); // 만 14세 미만: 보호자 동의
   await p2.evaluate(() => document.querySelector('#auth-form').requestSubmit());
   await p2.waitForSelector('#auth-logged:not(.hidden)');
   const who2 = await p2.textContent('#auth-who');
@@ -1193,10 +1220,13 @@ const skipSetup = async (page, touch = false) => {
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.evaluate(() => { const a = window.__puckTrainer.account; a._putCode('ACE12345', { type: 'one' }); a._putCode('TEAMBETA', { type: 'beta', maxUses: 0 }); });
-  await page.click('.auth-tabs .tab[data-tab="register"]');
-  await page.fill('#auth-id', 'aceplayer'); await page.fill('#auth-pin', 'ace12345'); await page.fill('#auth-pin2', 'ace12345'); await page.fill('#auth-nick', 'Ace'); // 가입 코드 없이 (2026-12-05 부터 누구나 무료 가입)
-  await page.selectOption('#auth-country', 'US'); await page.fill('#auth-team', 'Blades'); await page.fill('#auth-age', '25');
+  await openReg(page);
+  await regStep(page, 1);
+  await page.fill('#auth-age', '25'); await page.fill('#auth-id', 'aceplayer'); await page.fill('#auth-pin', 'ace12345'); await page.fill('#auth-pin2', 'ace12345'); // 가입 코드 없이 (2026-12-05 부터 누구나 무료 가입)
+  await regStep(page, 2);
+  await page.fill('#auth-nick', 'Ace'); await page.selectOption('#auth-country', 'US'); await page.fill('#auth-team', 'Blades');
   await page.click('#auth-stick [data-stick="R"]');
+  await regStep(page, 3);
   await page.evaluate(() => document.querySelector('#auth-form').requestSubmit());
   await page.waitForSelector('#auth-logged:not(.hidden)'); await tick();
   const who = await page.textContent('#auth-who');

@@ -124,6 +124,11 @@
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
         <p class="start-note">登録なしですぐ遊べます。ランキングに載るには無料登録（14歳未満は保護者の同意が必要）</p>
+        <!-- 로그인과 가입은 옆 서랍(휴대폰은 아래 시트)에서 연다 (#panel-login). 가입은 기록을 남기고 싶을 때 -->
+        <div id="auth-doors" class="auth-doors hidden">
+          <button type="button" id="btn-splash-login" class="btn auth-door">ログイン</button>
+          <button type="button" id="btn-splash-register" class="btn auth-door">新しい選手登録</button>
+        </div>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>
@@ -142,21 +147,28 @@
               <button type="button" class="tab active" data-tab="login">ログイン</button>
               <button type="button" class="tab" data-tab="register">新規登録</button>
             </div>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why">登録はだれでも無料です。コードもメールアドレスもいりません。登録するとランキング、記録自慢、コミュニティが使えます。</p>
+            <!-- 가입 3단계: 1P 계정, 2P 선수, 3P 확인 (#auth-form data-step). 지난 단계는 눌러서 돌아간다 -->
+            <ol id="auth-steps" class="auth-steps reg-only hidden" aria-label="登録ステップ">
+              <li><button type="button" data-goto="1"><b>1P</b> アカウント</button></li>
+              <li><button type="button" data-goto="2"><b>2P</b> 選手</button></li>
+              <li><button type="button" data-goto="3"><b>3P</b> 確認</button></li>
+            </ol>
+            <p id="auth-carry" class="auth-carry hidden">さっきの記録もこのアカウントに保存されます。</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">登録はだれでも無料です。コードもメールアドレスもいりません。登録するとランキング、記録自慢、コミュニティが使えます。</p>
             <div class="auth-grid">
               <p class="upgrade-id-only hidden auth-hint">これからはIDでログインします。IDと新しいパスワードを作ってください。ニックネームと記録はそのままです。 <span class="muted">以前のアカウント：</span> <b id="auth-upgrade-nick" data-ugc></b></p>
               <p class="upgrade-pw-only hidden auth-hint">仮パスワードでログインしました。自分だけが知っている新しいパスワードを決めると、スタートできます。 <span class="muted">ID：</span> <b id="auth-temp-id" data-ugc></b></p>
-              <label id="auth-id-label">ID<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例：puckking07" required /></label>
-              <label>パスワード<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8文字以上、英字+数字" required /></label>
-              <label class="new-pw hidden">パスワード（確認）<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="パスワードをもう一度" /></label>
-              <label class="reg-only hidden">プレーヤーのニックネーム<input id="auth-nick" type="text" maxlength="12" placeholder="例：イナズマ" /></label>
+              <label class="reg-only hidden" data-step="1">年齢<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="例：11" /></label>
+              <label id="auth-id-label" data-step="1">ID<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例：puckking07" required /></label>
+              <label data-step="1">パスワード<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8文字以上、英字+数字" required /></label>
+              <label class="new-pw hidden" data-step="1">パスワード（確認）<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="パスワードをもう一度" /></label>
+              <label class="reg-only hidden" data-step="2">プレーヤーのニックネーム<input id="auth-nick" type="text" maxlength="12" placeholder="例：イナズマ" /></label>
               <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
-              <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-              <label class="reg-only hidden">国<select id="auth-country"></select></label>
-              <label class="reg-only hidden">チーム名（任意）<input id="auth-team" type="text" maxlength="20" placeholder="例：東京ユース" /></label>
-              <label class="reg-only hidden">年齢<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="例：11" /></label>
-              <label class="reg-only hidden">背番号（任意）<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="例：87" /></label>
-              <div class="field reg-only hidden"><span id="auth-stick-label">スティック</span>
+              <label id="auth-code-row" class="reg-only hidden" data-step="1"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+              <label class="reg-only hidden" data-step="2">国<select id="auth-country"></select></label>
+              <label class="reg-only hidden" data-step="2">チーム名（任意）<input id="auth-team" type="text" maxlength="20" placeholder="例：東京ユース" /></label>
+              <label class="reg-only hidden" data-step="2">背番号（任意）<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="例：87" /></label>
+              <div class="field reg-only hidden" data-step="2"><span id="auth-stick-label">スティック</span>
                 <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">レフト（L）</button>
                   <button type="button" role="radio" aria-checked="false" data-stick="R">ライト（R）</button>
@@ -164,15 +176,17 @@
               </div>
             </div>
             <!-- 만 14세 미만 가입: 보호자가 함께 읽고 동의해야 가입된다 (나이를 13 이하로 적으면 보임. 프로필 guardianOk, firestore.rules 15) -->
-            <div class="guardian-consent reg-only hidden">
+            <!-- 3P 확인: 적은 내용 요약과 고치기 (main.js renderAuthSummary) -->
+            <dl id="auth-summary" class="auth-summary reg-only hidden" data-step="3"></dl>
+            <div class="guardian-consent reg-only hidden" data-step="3">
               <div id="auth-guardian-row" class="hidden">
                 <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>保護者がいっしょに読んで、登録に同意しました</span><small>14歳未満は必須です</small></label>
                 <p class="auth-hint"><a href="/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシーで詳しく見る</a></p>
               </div>
             </div>
-            <p class="reg-only hidden auth-hint">ID：4〜20文字、英小文字で始める、公開されません。ニックネーム：ランキングに公開されるので本名は避けてください。パスワード：8文字以上、英字+数字</p>
+            <p class="reg-only hidden auth-hint" data-step="1">ID：4〜20文字、英小文字で始める、公開されません。ニックネーム：ランキングに公開されるので本名は避けてください。パスワード：8文字以上、英字+数字</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
-            <div class="clip-consent reg-only hidden">
+            <div class="clip-consent reg-only hidden" data-step="3">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>パックがよく飛んだり認識エラーが起きたりしたとき、その場面のクリップを開発者に送れます（任意）</span></label>
               <ul class="clip-explain">
                 <li>カメラ映像のうち、プレーエリアの部分だけを送ります。プレーエリアだけを切り出すので部屋や背景は入りませんが、プレーエリアに入った足やスティックは映ることがあります。</li>
@@ -200,6 +214,8 @@
             </div>
             <p id="auth-error" class="error hidden"></p>
             <div class="row" style="justify-content:center">
+              <button type="button" id="auth-prev" class="btn btn-ghost auth-prev">戻る</button>
+              <button type="button" id="auth-next" class="btn btn-primary auth-next">次へ</button>
               <button type="submit" id="auth-submit" class="btn btn-primary">ログイン</button>
               <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">ログアウト</button>
             </div>

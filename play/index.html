@@ -124,6 +124,11 @@
           <div id="install-help" class="install-help hidden" aria-live="polite"></div>
         </div>
         <p class="start-note">가입 없이 바로 해요. 랭킹에 올리려면 무료 가입 (만 14세 미만은 보호자 동의)</p>
+        <!-- 로그인과 가입은 옆 서랍(휴대폰은 아래 시트)에서 연다 (#panel-login). 가입은 기록을 남기고 싶을 때 -->
+        <div id="auth-doors" class="auth-doors hidden">
+          <button type="button" id="btn-splash-login" class="btn auth-door">로그인</button>
+          <button type="button" id="btn-splash-register" class="btn auth-door">새 선수 등록</button>
+        </div>
         <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
         <div id="invite-card" class="invite-card hidden" role="status">
           <b id="invite-title"></b>
@@ -142,21 +147,28 @@
               <button type="button" class="tab active" data-tab="login">로그인</button>
               <button type="button" class="tab" data-tab="register">회원가입</button>
             </div>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why">가입은 누구나 무료예요. 코드도 이메일도 필요 없어요. 가입하면 랭킹, 기록 자랑, 커뮤니티를 쓸 수 있어요.</p>
+            <!-- 가입 3단계: 1P 계정, 2P 선수, 3P 확인 (#auth-form data-step). 지난 단계는 눌러서 돌아간다 -->
+            <ol id="auth-steps" class="auth-steps reg-only hidden" aria-label="가입 단계">
+              <li><button type="button" data-goto="1"><b>1P</b> 계정</button></li>
+              <li><button type="button" data-goto="2"><b>2P</b> 선수</button></li>
+              <li><button type="button" data-goto="3"><b>3P</b> 확인</button></li>
+            </ol>
+            <p id="auth-carry" class="auth-carry hidden">방금 낸 기록이 이 계정에 함께 저장돼요.</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">가입은 누구나 무료예요. 코드도 이메일도 필요 없어요. 가입하면 랭킹, 기록 자랑, 커뮤니티를 쓸 수 있어요.</p>
             <div class="auth-grid">
               <p class="upgrade-id-only hidden auth-hint">이제 로그인은 아이디로 합니다. 아이디와 새 비밀번호를 만들어 주세요. 별명과 기록은 그대로예요. <span class="muted">예전 계정:</span> <b id="auth-upgrade-nick" data-ugc></b></p>
               <p class="upgrade-pw-only hidden auth-hint">임시 비밀번호로 로그인했어요. 나만 아는 새 비밀번호를 정해야 시작할 수 있어요. <span class="muted">아이디:</span> <b id="auth-temp-id" data-ugc></b></p>
-              <label id="auth-id-label">아이디<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: puckking07" required /></label>
-              <label>비밀번호<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8자 이상, 영문+숫자" required /></label>
-              <label class="new-pw hidden">비밀번호 확인<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더" /></label>
-              <label class="reg-only hidden">플레이어 별명<input id="auth-nick" type="text" maxlength="12" placeholder="예: 번개손" /></label>
+              <label class="reg-only hidden" data-step="1">나이<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="예: 11" /></label>
+              <label id="auth-id-label" data-step="1">아이디<input id="auth-id" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: puckking07" required /></label>
+              <label data-step="1">비밀번호<input id="auth-pin" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" autocomplete="current-password" placeholder="8자 이상, 영문+숫자" required /></label>
+              <label class="new-pw hidden" data-step="1">비밀번호 확인<input id="auth-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더" /></label>
+              <label class="reg-only hidden" data-step="2">플레이어 별명<input id="auth-nick" type="text" maxlength="12" placeholder="예: 번개손" /></label>
               <!-- 친구 링크로 왔을 때만 보이는 칸. 이름표는 main.js 가 그때 넣는다 (정적 HTML 에 두지 않기) -->
-              <label id="auth-code-row" class="reg-only hidden"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-              <label class="reg-only hidden">국가<select id="auth-country"></select></label>
-              <label class="reg-only hidden">팀 이름 (선택)<input id="auth-team" type="text" maxlength="20" placeholder="예: 서울 유스" /></label>
-              <label class="reg-only hidden">나이<input id="auth-age" type="number" inputmode="numeric" min="3" max="99" placeholder="예: 11" /></label>
-              <label class="reg-only hidden">등번호 (선택)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="예: 87" /></label>
-              <div class="field reg-only hidden"><span id="auth-stick-label">스틱</span>
+              <label id="auth-code-row" class="reg-only hidden" data-step="1"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+              <label class="reg-only hidden" data-step="2">국가<select id="auth-country"></select></label>
+              <label class="reg-only hidden" data-step="2">팀 이름 (선택)<input id="auth-team" type="text" maxlength="20" placeholder="예: 서울 유스" /></label>
+              <label class="reg-only hidden" data-step="2">등번호 (선택)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="예: 87" /></label>
+              <div class="field reg-only hidden" data-step="2"><span id="auth-stick-label">스틱</span>
                 <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">레프트 (L)</button>
                   <button type="button" role="radio" aria-checked="false" data-stick="R">라이트 (R)</button>
@@ -164,15 +176,17 @@
               </div>
             </div>
             <!-- 만 14세 미만 가입: 보호자가 함께 읽고 동의해야 가입된다 (나이를 13 이하로 적으면 보임. 프로필 guardianOk, firestore.rules 15) -->
-            <div class="guardian-consent reg-only hidden">
+            <!-- 3P 확인: 적은 내용 요약과 고치기 (main.js renderAuthSummary) -->
+            <dl id="auth-summary" class="auth-summary reg-only hidden" data-step="3"></dl>
+            <div class="guardian-consent reg-only hidden" data-step="3">
               <div id="auth-guardian-row" class="hidden">
                 <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>보호자가 함께 읽고 가입에 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
                 <p class="auth-hint"><a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침에서 자세히 보기</a></p>
               </div>
             </div>
-            <p class="reg-only hidden auth-hint">아이디: 4~20자, 영문 소문자로 시작, 공개 안 됨. 별명: 랭킹에 공개되니 실명은 피하세요. 비밀번호: 8자 이상, 영문+숫자</p>
+            <p class="reg-only hidden auth-hint" data-step="1">아이디: 4~20자, 영문 소문자로 시작, 공개 안 됨. 별명: 랭킹에 공개되니 실명은 피하세요. 비밀번호: 8자 이상, 영문+숫자</p>
             <!-- 인식 오류 장면 보내기 (선택, src/clip-report.js): 처음에는 꺼짐. 만 14세 미만은 보호자 동의 칸까지 체크해야 켜진다 (없으면 꺼짐으로 저장) -->
-            <div class="clip-consent reg-only hidden">
+            <div class="clip-consent reg-only hidden" data-step="3">
               <label class="switch"><input type="checkbox" id="auth-clip" /><span>잦은 퍽 튐이나 인식 오류가 생기면 그 장면을 개발자에게 보낼 수 있어요 (선택)</span></label>
               <ul class="clip-explain">
                 <li>카메라 화면 중 게임 판 부분만 보내요. 게임 판만 잘라 내서 방과 배경은 들어가지 않지만, 게임 판 안에 들어온 발이나 스틱은 보일 수 있어요.</li>
@@ -200,6 +214,8 @@
             </div>
             <p id="auth-error" class="error hidden"></p>
             <div class="row" style="justify-content:center">
+              <button type="button" id="auth-prev" class="btn btn-ghost auth-prev">이전</button>
+              <button type="button" id="auth-next" class="btn btn-primary auth-next">다음 단계</button>
               <button type="submit" id="auth-submit" class="btn btn-primary">로그인</button>
               <button type="button" id="auth-cancel" class="btn btn-ghost upgrade-only hidden">로그아웃</button>
             </div>

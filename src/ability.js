@@ -1,19 +1,26 @@
-// 능력치 (오각형, 2026-12-19 시야를 빼서 육각형에서 바뀜): 게임 5개 = 능력 5개. 화면 없는 순수 계산만 (그리기는 ability-ui.js).
-//  - 능력치 = 이 달 내 최고 기록 ÷ 같은 나이대 1등 기록 × 100 (0~100). 나이대 기록이 ABILITY_MIN_GROUP 개보다 적으면 전체 1등 기준
-//  - 기준 기록 = 보통 난이도·일반(투명 아님) 랭킹 키. 시간제 게임(1·3·5분)은 그 나이대 기록이 가장 많은 시간을 쓴다
-//  - 이 달 기록이 없는 게임은 그 전 가장 가까운 달 기록을 이어서 보여 준다 (carried)
-//  - 비교선 = 같은 기준의 상위 10% 기록 (기록 수 × 0.1 번째, 올림)
+// 능력치 (오각형): 능력 5개, 능력마다 게임 2~3개 (코스와 같은 묶음). 화면 없는 순수 계산만 (그리기는 ability-ui.js).
+// 2026-12-20 운영자 결정으로 12/16 규칙(docs/score-rules-2026-12-16.md)으로 바꿈:
+//  - 게임 능력치 = 내림(그 게임 내 최고 기록(1분으로 맞춘 값) ÷ 시작 목표선 R × 100). 최대 없음
+//  - 능력 = 그 능력 게임들 가운데 가장 높은 값. 새 게임을 해 봤다고 내려가지 않는다
+//  - 지금까지의 최고 기록으로 계산해서 떨어지지 않는다. 다른 아이 기록과 상관없다 (예전: 같은 나이대 1등 대비, 1등이 잘하면 내려감)
+//  - 지난달 = 지난달 마지막 날까지의 최고. 기준의 3배(300)를 넘는 기록은 이상한 기록으로 보고 뺀다
+//  - 코스 안에서 한 판도 들어간다 (main.js recordPlay). 보통 난이도, 일반(투명 아님) 판만
 import { dayKey, keyInfo } from './activity.js';
 
-/** 오각형 꼭짓점 순서 (위에서부터 시계 방향). key = 기록이 없을 때 기준을 볼 기본 랭킹 키 */
+/**
+ * 오각형 꼭짓점 순서 (위에서부터 시계 방향). mode = 대표 게임(추천과 랭킹 위치), key = 대표 랭킹 키, games = 이 능력에 드는 게임
+ * R = 시작 목표선 (능력치 100): 1분, 보통 난이도에서 별 3개가 되는 점수 (2026-12-20 별 기준을 1/3로 낮춘 뒤 play/v1 에서 잰 값).
+ * 가설 숫자라 한 나이대 한 게임 기록이 30명쯤 모이면 실제 상위 10% 로 바꾼다 (12/16 규칙 3절)
+ */
 export const ABILITIES = [
-  // 2026-12-19: 다섯 게임 모두 새 게임 화면이라 새 랭킹(v2_) 기록만 쓴다 (예전 규칙 점수와 섞지 않음)
-  { id: 'speed', name: '스피드', mode: 'quick', key: 'v2_quick@60' },
-  { id: 'react', name: '반응', mode: 'reaction', key: 'v2_reaction@60' },
-  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'v2_figure8@60' },
-  { id: 'wide', name: '와이드', mode: 'wide', key: 'v2_wide@60' },
-  { id: 'sense', name: '센스', mode: 'arcade', key: 'v2_arcade@60' },
+  { id: 'speed', name: '스피드', mode: 'quick', key: 'v2_quick@60', games: { quick: 57, shuttle: 44 } },
+  { id: 'react', name: '반응', mode: 'reaction', key: 'v2_reaction@60', games: { reaction: 207, signal: 64, choice: 180 } },
+  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'v2_figure8@60', games: { figure8: 57, figure8v: 74, shape: 57 } },
+  { id: 'wide', name: '와이드', mode: 'wide', key: 'v2_wide@60', games: { wide: 35, widths: 32, n2w: 40 } },
+  { id: 'sense', name: '센스', mode: 'arcade', key: 'v2_arcade@60', games: { arcade: 72, collect: 223 } },
 ];
+/** 이 값을 넘는 능력치는 이상한 기록으로 보고 뺀다 (기준의 3배) */
+export const ABILITY_MAX_SANE = 300;
 export const ABILITY_MIN_GROUP = 5;
 export const TOP_SHARE = 0.1;
 
@@ -23,10 +30,35 @@ export function prevMonthKey(mk) {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }
 
-/** 능력치에 쓰는 기록인지: 그 게임의 보통 난이도·일반 모드 */
+/** 능력치에 쓰는 기록인지: 그 게임의 새 화면(v2_) 보통 난이도, 일반 모드 */
 export function isStatKey(key, modeId) {
   const k = keyInfo(key);
   return k.modeId === modeId && k.level === 'normal' && !k.invisible && k.v2;
+}
+
+/** 한 기록 -> 그 게임 능력치 (1분으로 맞춰서 R 과 비교). 모르는 게임이나 이상한 기록은 null */
+export function gameStat(key, score) {
+  const k = keyInfo(key);
+  if (!k.v2 || k.level !== 'normal' || k.invisible || !Number.isFinite(score) || score <= 0) return null;
+  const ab = ABILITIES.find((a) => k.modeId in a.games);
+  if (!ab) return null;
+  const per60 = (score * 60) / (k.seconds || 60);
+  const v = Math.floor((100 * per60) / ab.games[k.modeId]);
+  return v > ABILITY_MAX_SANE ? null : v;
+}
+
+/** 능력 하나의 값: months 가운데 upTo 달까지(그 달 포함)의 기록으로, 게임 능력치 가운데 가장 높은 것 { value, key, score } */
+function bestOf(months, ab, upTo) {
+  let out = null;
+  for (const [mk, keys] of Object.entries(months)) {
+    if (mk > upTo) continue;
+    for (const [key, score] of Object.entries(keys || {})) {
+      if (!(keyInfo(key).modeId in ab.games)) continue;
+      const v = gameStat(key, score);
+      if (v != null && (!out || v > out.value)) out = { value: v, key, score };
+    }
+  }
+  return out;
 }
 
 /**
@@ -47,75 +79,43 @@ export function monthBests(act, best = []) {
   return out;
 }
 
-/** 이 달의 이 게임 기록 { mk, scores, carried }. 없으면 그 전 가장 가까운 달 (carried = true). 아무 기록도 없으면 null */
-function monthScores(months, mk, modeId) {
-  const pick = (m) => Object.fromEntries(Object.entries(months[m] || {}).filter(([k]) => isStatKey(k, modeId)));
-  for (const m of [mk, ...Object.keys(months).filter((x) => x < mk).sort().reverse()]) {
-    const scores = pick(m);
-    if (Object.keys(scores).length) return { mk: m, scores, carried: m !== mk };
-  }
-  return null;
-}
-
-/** 기준(나이대 1등·상위 10%)을 불러와야 하는 랭킹 키 */
+/** 내 위치(랭킹 순위)를 읽을 대표 랭킹 키: 기록이 있는 능력의 대표 키만 */
 export function abilityKeys(months, now = Date.now()) {
-  const cur = monthKey(now), prev = prevMonthKey(cur), keys = new Set();
-  for (const ab of ABILITIES) {
-    const a = monthScores(months, cur, ab.mode), b = monthScores(months, prev, ab.mode);
-    if (!a) keys.add(ab.key);
-    for (const x of [a, b]) if (x) Object.keys(x.scores).forEach((k) => keys.add(k));
-  }
-  return [...keys];
+  const cur = monthKey(now);
+  return ABILITIES.filter((ab) => bestOf(months, ab, cur)).map((ab) => ab.key);
 }
 
-/** 점수 높은 순 기록들 -> 기준 { scope, total, top, top10 } (total = 전체 기록 수. 받은 기록은 위에서부터 일부일 수 있음) */
+/** 점수 높은 순 기록들 -> 기준 { scope, total, top, top10 } (내 위치 계산용. total = 전체 기록 수) */
 export function refOf(sortedScores, total = sortedScores.length, scope = 'group') {
   if (!sortedScores.length || !total) return null;
   const n = Math.max(1, Math.ceil(total * TOP_SHARE));
   return { scope, total, top: sortedScores[0], top10: sortedScores[Math.min(n, sortedScores.length) - 1] };
 }
 
-/** 점수 -> 능력치 (기준 1등 = 100) */
-export function statOf(score, ref) {
-  if (!ref || !(ref.top > 0) || !Number.isFinite(score)) return null;
-  return Math.max(0, Math.min(100, Math.round((100 * score) / ref.top)));
-}
-
 const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+/** 다음 목표: 100 전에는 다음 10의 배수, 100부터는 다음 5의 배수 (12/16 규칙) */
+export const nextGoal = (v) => (v < 100 ? Math.floor(v / 10) * 10 + 10 : Math.floor(v / 5) * 5 + 5);
 
 /**
- * 능력치 계산. refs: { 랭킹 키: { scope, total, top, top10 } | null }
- * 반환: { month, prevMonth, list: [{ id, name, mode, key, value, prev, delta, top10, score, carried, scope, total }],
- *         ovr(이번 달 종합), delta(지난달과 둘 다 있는 능력의 평균 변화), top10Ovr(상위 10% 종합), weakest }
+ * 능력치 계산. months = monthBests 결과
+ * 반환: { month, prevMonth, list: [{ id, name, mode, key, value, prev, delta, score, goal }], ovr, prevOvr, delta, count, weakest }
+ *  - value = 지금까지의 최고 (떨어지지 않음), prev = 지난달 말까지의 최고, delta = value - prev (0 이상)
  */
-export function computeAbilities(months, refs, now = Date.now()) {
+export function computeAbilities(months, now = Date.now()) {
   const cur = monthKey(now), prev = prevMonthKey(cur);
-  // 고를 기준: 그 묶음 기록이 가장 많은 키, 같으면 짧은 시간
-  const choose = (scores) => Object.keys(scores).filter((k) => refs[k]?.top > 0)
-    .sort((a, b) => (refs[b].total - refs[a].total) || (keyInfo(a).seconds - keyInfo(b).seconds))[0] || null;
   const list = ABILITIES.map((ab) => {
-    const a = monthScores(months, cur, ab.mode), b = monthScores(months, prev, ab.mode);
-    const key = a ? choose(a.scores) : null;
-    const ref = refs[key || ab.key] || null;
-    const value = key ? statOf(a.scores[key], ref) : null;
-    let p = null;
-    if (b) { const kb = key && key in b.scores ? key : choose(b.scores); p = kb ? statOf(b.scores[kb], refs[kb]) : null; }
-    return {
-      // 이번 달 기록이 없어 지난달 기록을 이어 보여 주는 중이면 변화는 없음 (같은 기록끼리 비교)
-      ...ab, key: key || ab.key, value, prev: p, delta: value != null && p != null && !(a.carried && a.mk === b?.mk) ? value - p : null,
-      top10: ref ? statOf(ref.top10, ref) : null, score: key ? a.scores[key] : null, carried: !!(key && a.carried),
-      scope: ref?.scope || null, total: ref?.total || 0,
-    };
+    const a = bestOf(months, ab, cur), b = bestOf(months, ab, prev);
+    const value = a ? a.value : null, p = b ? b.value : null;
+    return { ...ab, key: a ? a.key : ab.key, value, prev: p, delta: value != null && p != null ? value - p : null, score: a ? a.score : null, goal: value != null ? nextGoal(value) : null };
   });
   const played = list.filter((x) => x.value != null);
   const both = list.filter((x) => x.delta != null);
   const weakest = list.find((x) => x.value == null) || played.slice().sort((x, y) => x.value - y.value)[0] || null;
   return {
     month: cur, prevMonth: prev, list,
-    ovr: avg(played.map((x) => x.value)),
+    ovr: avg(played.map((x) => x.value)), count: played.length,
     prevOvr: avg(list.filter((x) => x.prev != null).map((x) => x.prev)),
     delta: both.length ? avg(both.map((x) => x.delta)) : null,
-    top10Ovr: avg(list.filter((x) => x.top10 != null).map((x) => x.top10)),
     weakest,
   };
 }
@@ -126,15 +126,16 @@ export function computeAbilities(months, refs, now = Date.now()) {
  */
 export async function loadAbilities(store, { act, best = [], ageGroup = null, now = Date.now() }) {
   const months = monthBests(act, best);
-  const refs = {};
-  await Promise.all(abilityKeys(months, now).map(async (k) => { try { refs[k] = await store.abilityRef(k, ageGroup); } catch { refs[k] = null; } }));
-  const res = computeAbilities(months, refs, now);
+  const res = computeAbilities(months, now);
+  // 내 위치: 대표 게임(1분 보통 랭킹)의 최고 기록이 있을 때만. 능력치 값에는 쓰지 않는다
   await Promise.all(res.list.map(async (x) => {
-    const b = (best || []).find((r) => r.mode === x.key), ref = refs[x.key];
-    if (!b || !ref || x.value == null) return;
+    const b = (best || []).find((r) => r.mode === x.key);
+    if (!b || x.value == null || !store?.abilityRef) return;
     try {
+      const ref = await store.abilityRef(x.key, ageGroup);
+      if (!ref) return;
       const rank = await store.abilityRank(x.key, b.score, ageGroup, ref.scope);
-      x.rank = rank; x.of = Math.max(ref.total, rank);
+      x.rank = rank; x.of = Math.max(ref.total, rank); x.scope = ref.scope;
       x.pct = Math.max(1, Math.round((rank / x.of) * 100));
     } catch { /* 위치 없이 보여 줌 */ }
   }));

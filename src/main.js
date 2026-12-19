@@ -965,12 +965,16 @@ function noteAttendance() {
 }
 
 /** 한 판 끝: 출석·훈련 시간·이동 거리·터치를 더하고, 끝까지 한 판이면 그 게임의 최근 기록에 점수를 남긴다 */
-function recordPlay(result) {
+function recordPlay(result, inCourse = false) {
   const u = app.account?.current();
   if (!u || app.mouseMode || app.versus || !(result.elapsed >= 3)) return;
-  const done = result.reason !== 'manual' && result.mode.id !== 'free' && !result.mode.course; // 코스 전용 게임은 시간과 거리만
+  // 2026-12-20: 코스 판과 코스 전용 게임도 점수를 남긴다 (능력치에 들어감, ability.js). 랭킹에는 그대로 안 올라간다
+  const done = result.reason !== 'manual' && result.mode.id !== 'free';
+  let key = result.rankKey || result.mode.id;
+  // 코스 안 판은 길이가 랭킹 판(1분)과 다를 수 있어 실제 길이를 키에 적는다 (능력치가 1분으로 맞춰 계산)
+  if (inCourse && /@\d+/.test(key)) key = key.replace(/@\d+/, `@${Math.max(5, Math.round(result.elapsed / 5) * 5)}`);
   app.account.recordActivity({
-    key: done ? result.rankKey || result.mode.id : null, score: done ? result.score : null,
+    key: done ? key : null, score: done ? result.score : null,
     sec: result.elapsed, dist: (tracker.distance || 0) * settings.floorWidthM, touches: tracker.touches || 0, mode: result.mode.id,
   }).then(() => { app.attendedDay = `${u.id}:${dayKey()}`; }).catch(() => {});
 }
@@ -3492,6 +3496,7 @@ game.onEnd = (result) => {
   app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
+  if (app.course && !app.course.steps[app.course.i]?.bonus) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
   if (app.quietStop) { app.idleBlocked = true; updateHud(); return; } // 일시 정지 창에서 다시 시작, 게임 고르기: 결과 창 없이
   result.versus = !!app.versus;
@@ -4278,7 +4283,7 @@ function showCourseResult(c) {
   const cg = app.mouseMode ? { train: { id: c.def.id, plus: Math.max(1, got) }, demo: true } : growth({ courseDone: c.def.id, courseStars: got, ability: c.def.id });
   const ab = ABILITIES.find((a) => a.id === cg?.train?.id);
   const body = [`<div class="stat full star-result course-stamp" data-stars="${got}"><div class="stamp" aria-label="완주"></div><small>모은 별</small><b class="star-sum card-stars" data-got="${got}" data-max="${max}">★ ${got} / ${max}</b></div>`,
-    ...(ab ? [`<div class="stat full train-gain"><b class="tg-name">${ab.id.toUpperCase()}</b><b class="tg-plus">+${cg.train.plus}</b><small>${esc(ab.name)} 훈련 포인트${cg.demo ? ' (체험은 저장 안 됨)' : ''}</small></div>`] : []),
+    ...(ab ? [`<div class="stat full train-gain"><b class="tg-name">${ab.id.toUpperCase()}</b><b class="tg-plus">+${cg.train.plus}</b><small>${esc(ab.name)} 훈련 포인트${cg.demo ? ' (체험은 저장 안 됨)' : ''}</small>${!cg.demo && app.account?.current() ? `<small class="tg-ab">${esc(ab.name)} 능력치에도 들어가요</small>` : ''}</div>`] : []),
     `<div class="stat full"><small>${esc(tr(c.def.name))} 합계</small><b>${sum.total}</b></div>`];
   if (rush) body.push(`<div class="stat full gold-rush"><small>보너스 골드 러시 (합계에는 안 들어가요)</small><b>${rush.score}</b></div>`);
   for (const r of mainRes) body.push(`<div class="stat"><small>${esc(tr(r.mode.name))}</small><b>${r.stars != null ? `<span class="mini-stars">${starText(r.stars)}</span> ` : ''}${r.score}</b></div>`);

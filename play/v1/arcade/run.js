@@ -176,8 +176,11 @@ let want = 0;
   game.reset = (again) => { reset0(again); if (want) game.dur = want; };
   // 별 기준은 시안 길이(D0) 기준: 길이가 다르면 점수와 횟수를 그 길이로 바꿔 본다
   const stars0 = game.stars.bind(game);
+  // 별 기준을 임시로 1/3 (2026-12-20 운영자 결정): 시안 기준은 마우스로 잰 숫자라 실제 퍽으로는 첫 판이 늘 별 0개였다.
+  // 실제 기록이 게임마다 30명쯤 모이면 그 숫자로 다시 맞춘다 (docs/score-system-2026-12-19.md). 데모(홈 체험 상자)는 시안 그대로
+  const EASE = DEMO ? 1 : 3;
   game.stars = () => {
-    const k = D0 / game.dur;
+    const k = (D0 / game.dur) * EASE;
     if (Math.abs(k - 1) < 1e-6) return stars0();
     const s = game.score, t = game.touches;
     game.score = s * k; if (t != null) game.touches = t * k;

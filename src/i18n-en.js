@@ -2004,4 +2004,13 @@ export const EN = {
   "게임과 시간이 멈춰 있어요.": "The game and the clock are paused.",
   "다음 목표: 내 최고 기록 넘기": "Next goal: beat your best",
   "다음 목표: 어려움에서 별 3개": "Next goal: 3 stars on Hard",
+  "다음 목표 {0}": "Next goal {0}",
+  "지금": "Now",
+  "100 = 시작 목표선": "100 = starting goal line",
+  "능력 {0#}개 중 {1#}개로 계산": "Based on {1} of {0} abilities",
+  "게임이나 코스를 끝까지 하면 능력치가 생겨요": "Finish a game or course to get your stats",
+  "코스 하나가 능력 하나예요": "Each course is one ability",
+  "능력치 = 내 최고 기록 ÷ 시작 목표선 × 100": "Stat = your best ÷ starting goal line × 100",
+  "코스 판도 들어가고, 떨어지지 않아요 (보통 난이도, 일반 모드)": "Course games count too, and it never goes down (Normal, regular mode)",
+  "{0} 능력치에도 들어가요": "Also counts toward {0}",
 };

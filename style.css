@@ -1225,7 +1225,8 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 @media (max-width: 680px) { .ab-card { grid-template-columns: minmax(0, 1fr); } }
 .ab-hex { display: block; width: 100%; max-width: 360px; margin: 0 auto; overflow: visible; }
 .ab-hex .ab-ring { fill: none; stroke: var(--ink); stroke-opacity: 0.12; stroke-width: 1; }
-.ab-hex .ab-ring.out { stroke-opacity: 1; stroke-width: 1.5; }
+.ab-hex .ab-ring.out { stroke-opacity: 0.35; stroke-width: 1; }
+.ab-hex .ab-ring.goal { stroke-opacity: 1; stroke-width: 2; } /* 100 = 시작 목표선 (12/16 규칙: 늘 진하게) */
 .ab-hex .ab-axis { stroke: var(--ink); stroke-opacity: 0.12; stroke-width: 1; }
 .ab-hex .ab-top { fill: var(--paper-2); fill-opacity: 0.85; stroke: var(--mute); stroke-width: 1.5; stroke-linejoin: round; }
 .ab-hex .ab-prev { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linejoin: round; }
@@ -1240,6 +1241,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .ab-legend .sw.cur { background: color-mix(in srgb, var(--blue) 25%, transparent); border: 2px solid var(--blue); }
 .ab-legend .sw.prev { height: 0; border-top: 2px dashed var(--ink); border-radius: 0; vertical-align: 3px; }
 .ab-legend .sw.top { background: var(--paper-2); border: 1.5px solid var(--mute); }
+.ab-legend .sw.goal { background: transparent; border: 0; border-top: 2px solid var(--ink); height: 0; align-self: center; }
 .ab-ovr { display: flex; align-items: baseline; gap: 10px; }
 .ab-ovr b { font-family: var(--display); font-size: 58px; line-height: 1; color: var(--praise); }
 .ab-ovr span { font-weight: 600; color: var(--ink-soft); }

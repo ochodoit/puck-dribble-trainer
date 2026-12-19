@@ -680,7 +680,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
     scores: document.querySelectorAll('#mm-scores tr').length, spark: !!document.querySelector('#mm-scores svg.spark'),
   }));
   await page.waitForSelector('#mm-ability .ab-card');
-  const mmAb = await page.evaluate(() => { const b = document.querySelector('#mm-ability'); return { hex: !!b.querySelector('svg.ab-hex'), cur: !!b.querySelector('polygon.ab-cur'), top: !!b.querySelector('polygon.ab-top'), rows: b.querySelectorAll('.ab-table tbody tr').length, text: b.textContent }; });
+  const mmAb = await page.evaluate(() => { const b = document.querySelector('#mm-ability'); return { hex: !!b.querySelector('svg.ab-hex'), cur: !!b.querySelector('polygon.ab-cur'), top: !!b.querySelector('polygon.ab-ring.goal'), rows: b.querySelectorAll('.ab-table tbody tr').length, text: b.textContent }; });
   await page.click('#mm-back');
   const backToList = await page.evaluate(() => document.querySelector('#panel-member').classList.contains('hidden') && !document.querySelector('#panel-members').classList.contains('hidden'));
   await page.click('[data-close="panel-members"]'); await page.click('[data-close="panel-admin"]');
@@ -739,34 +739,32 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
     && byJoined === 'test123,번개손' && card.del && !card.text.includes('이용 기간') && !adminCardDel;
   console.log(`${extOk ? 'PASS' : 'FAIL'} operator members: ten columns (join date + route, no days left / ticks / extend), reuses the operator data, newest sign-ups sort, delete from the member card (not on the operator) (${JSON.stringify({ memTable, byJoined, card: { del: card.del, text: card.text.slice(0, 60) }, adminCardDel })})`);
   if (!extOk) failed = true;
-  // 능력치 (ability.js): 월별 최고 기록 저장(13달), 나이대 1등 = 100, 상위 10% 선, 지난달 대비, 이번 달 기록이 없으면 지난 기록을 이어서
+  // 능력치 (ability.js, 2026-12-20 12/16 규칙): 월별 최고 기록 저장(13달), 시작 목표선 R = 100, 최대 없음, 떨어지지 않음,
+  // 코스 판(다른 길이)은 1분으로 맞춰 계산, 능력 = 그 능력 게임들 중 가장 높은 값, 예전 규칙 기록·투명·쉬움은 빼고, 300 넘는 기록은 뺀다
   const ab = await page.evaluate(async () => {
     const A = await import('/src/ability.js'), V = await import('/src/activity.js');
     const now = new Date(2026, 10, 19, 12).getTime(), oct = new Date(2026, 9, 5, 12).getTime(), sep = new Date(2026, 8, 5, 12).getTime();
-    // 2026-12-19: 능력치는 새 게임 화면의 새 랭킹(v2_) 기록만. 예전 규칙 기록(arcade@60)은 쌓여 있어도 쓰지 않는다
     let act = V.addActivity({ uid: 'x' }, { key: 'v2_quick@60', score: 40, sec: 20, mode: 'quick' }, oct);
     act = V.addActivity(act, { key: 'v2_quick@60', score: 30, sec: 20, mode: 'quick' }, oct);
-    for (const [key, score] of [['v2_quick@60', 50], ['v2_arcade@60', 30], ['v2_arcade@180', 80], ['arcade@60', 99]]) act = V.addActivity(act, { key, score, sec: 60, mode: key.replace(/^v2_/, '').split('@')[0] }, now);
+    // 이번 달: 퀵 핸즈는 지난달보다 낮게(그래도 안 떨어짐), 좁은 왕복 코스 판(90초), 아케이드, 예전 규칙·투명·쉬움·이상한 기록
+    for (const [key, score] of [['v2_quick@60', 20], ['v2_shuttle@90', 99], ['v2_arcade@60', 36], ['arcade@60', 999], ['v2_figure8@60-inv', 50], ['v2_figure8@60-easy', 50], ['v2_shape@60', 999]]) act = V.addActivity(act, { key, score, sec: 60, mode: V.keyInfo(key).modeId }, now);
     const stored = V.cleanActivity(act, 'x').totals.months;
     const mk = (i) => { const d = new Date(2025, i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
     const trimmed = Object.keys(V.cleanActivity({ totals: { months: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [mk(i), { quick: i }])) } }, 'y').totals.months).sort();
-    const months = A.monthBests(act, [{ mode: 'v2_reaction@60', score: 12, at: sep }]);
-    const refs = { 'v2_quick@60': { scope: 'group', total: 10, top: 100, top10: 80 }, 'v2_arcade@60': { scope: 'group', total: 8, top: 60, top10: 45 }, 'v2_arcade@180': { scope: 'group', total: 2, top: 100, top10: 100 },
-      'v2_reaction@60': { scope: 'all', total: 3, top: 24, top10: 24 }, 'v2_wide@60': null, 'v2_figure8@60': null, 'arcade@60': { scope: 'group', total: 99, top: 99, top10: 99 } };
-    const res = A.computeAbilities(months, refs, now), by = Object.fromEntries(res.list.map((x) => [x.id, x]));
-    const pick = (x) => ({ key: x.key, value: x.value, prev: x.prev, delta: x.delta, top10: x.top10, carried: x.carried, scope: x.scope });
-    return { stored, trimmed: [trimmed.length, trimmed[0]], keys: A.abilityKeys(months, now).sort(), speed: pick(by.speed), sense: pick(by.sense), react: pick(by.react), control: pick(by.control),
-      ovr: res.ovr, delta: res.delta, top10Ovr: res.top10Ovr, weakest: res.weakest?.id, ref: A.refOf([90, 80, 70, 60, 50], 25, 'group'), order: res.list.map((x) => x.mode).join() };
+    const months = A.monthBests(act, [{ mode: 'v2_reaction@60', score: 414, at: sep }]);
+    const res = A.computeAbilities(months, now), by = Object.fromEntries(res.list.map((x) => [x.id, x]));
+    const pick = (x) => ({ key: x.key, value: x.value, prev: x.prev, delta: x.delta, goal: x.goal });
+    return { stored: Object.keys(stored['2026-11'] || {}).length, trimmed: [trimmed.length, trimmed[0]], keys: A.abilityKeys(months, now).sort(), speed: pick(by.speed), sense: pick(by.sense), react: pick(by.react), control: pick(by.control),
+      ovr: res.ovr, count: res.count, delta: res.delta, weakest: res.weakest?.id, goals: [A.nextGoal(62), A.nextGoal(100), A.nextGoal(103), A.nextGoal(0)], order: res.list.map((x) => x.mode).join(), g: A.gameStat('v2_quick@30', 20) };
   });
-  const abOk = JSON.stringify(Object.fromEntries(Object.entries(ab.stored).sort())) === JSON.stringify({ '2026-10': { 'v2_quick@60': 40 }, '2026-11': { 'v2_quick@60': 50, 'v2_arcade@60': 30, 'v2_arcade@180': 80, 'arcade@60': 99 } })
-    && ab.trimmed[0] === 13 && ab.trimmed[1] === '2025-03' && ab.keys.join() === 'v2_arcade@180,v2_arcade@60,v2_figure8@60,v2_quick@60,v2_reaction@60,v2_wide@60'
-    && ab.speed.value === 50 && ab.speed.prev === 40 && ab.speed.delta === 10 && ab.speed.top10 === 80
-    && ab.sense.key === 'v2_arcade@60' && ab.sense.value === 50 && ab.sense.top10 === 75 && ab.sense.prev === null && ab.sense.delta === null
-    && ab.react.value === 50 && ab.react.carried && ab.react.delta === null && ab.react.scope === 'all'
-    && ab.control.value === null && ab.control.top10 === null
-    && ab.ovr === 50 && ab.delta === 10 && ab.top10Ovr === 85 && ab.weakest === 'control' && ab.ref.top === 90 && ab.ref.top10 === 70
-    && ab.order === 'quick,reaction,figure8,wide,arcade';
-  console.log(`${abOk ? 'PASS' : 'FAIL'} stats pentagon math: monthly bests kept 13 months, age-group #1 = 100, top-10% line, change vs last month, earlier record carried when this month has none (${JSON.stringify(ab)})`);
+  // 퀵 핸즈 R 57: 지난달 40 -> 70, 이번 달 20 이지만 좁은 왕복 99점(90초) = 1분 66 -> 66/44 = 150 이 스피드. 반응 414/207 = 200 (지난 기록 이어서)
+  const abOk = ab.stored === 7 && ab.trimmed[0] === 13 && ab.trimmed[1] === '2025-03' && ab.keys.join() === 'v2_arcade@60,v2_quick@60,v2_reaction@60'
+    && ab.speed.value === 150 && ab.speed.key === 'v2_shuttle@90' && ab.speed.prev === 70 && ab.speed.delta === 80 && ab.speed.goal === 155
+    && ab.sense.key === 'v2_arcade@60' && ab.sense.value === 50 && ab.sense.prev === null && ab.sense.delta === null && ab.sense.goal === 60
+    && ab.react.value === 200 && ab.react.prev === 200 && ab.react.delta === 0
+    && ab.control.value === null && ab.ovr === 133 && ab.count === 3 && ab.delta === 40 && ab.weakest === 'control'
+    && ab.goals.join() === '70,105,105,10' && ab.g === 70 && ab.order === 'quick,reaction,figure8,wide,arcade';
+  console.log(`${abOk ? 'PASS' : 'FAIL'} stats pentagon math (12/16 rules): start goal line = 100, no max, never drops, course games scaled to 1 minute, best game of the ability, old/inv/easy/insane records left out, next goal +10/+5 (${JSON.stringify(ab)})`);
   if (!abOk) failed = true;
   // 내 정보 > 친구 초대: 내 초대 링크(3명) -> 다른 탭에서 그 링크로 들어오면 '○○님의 초대 링크예요' + 가입하면 바로 정회원
   await more(page, '#btn-me');

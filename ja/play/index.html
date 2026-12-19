@@ -85,6 +85,8 @@
             <span>登録なしで、まず1回遊んでみてください。登録するときは、チーム名が入力済みになります。</span>
           </div>
           <button id="btn-camera" class="btn btn-primary btn-big">カメラをオンにしてはじめる</button>
+          <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
+          <button type="button" id="btn-camera-redo" class="link-btn camera-redo hidden">最初から準備し直す</button>
           <p class="ready-free">登録不要。14のゲームがすべて無料で遊べます。</p>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
@@ -167,7 +169,7 @@
               <label id="auth-code-row" class="reg-only hidden" data-step="1"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden" data-step="2">国<select id="auth-country"></select></label>
               <label class="reg-only hidden" data-step="2">チーム名（任意）<input id="auth-team" type="text" maxlength="20" placeholder="例：東京ユース" /></label>
-              <label class="reg-only hidden" data-step="2">背番号（任意）<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="例：87" /></label>
+              <label class="reg-only hidden" data-step="2">背番号 (任意、自分のカードにだけ表示)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="例：87" /></label>
               <div class="field reg-only hidden" data-step="2"><span id="auth-stick-label">スティック</span>
                 <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">レフト（L）</button>
@@ -181,6 +183,8 @@
             <div class="guardian-consent reg-only hidden" data-step="3">
               <div id="auth-guardian-row" class="hidden">
                 <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>保護者がいっしょに読んで、登録に同意しました</span><small>14歳未満は必須です</small></label>
+                <!-- 만 14세 미만의 팀 이름 공개 (선택, 2026-12-20): 끄면 랭킹, 팀 순위, 글에 팀 이름을 쓰지 않는다 (account.js teamShown) -->
+                <label class="switch clip-guardian"><input type="checkbox" id="auth-teamshow" /><span>チーム名をランキングに表示 (任意)</span><small>オフにするとチーム名はランキング、チーム順位、投稿に出ません</small></label>
                 <p class="auth-hint"><a href="/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシーで詳しく見る</a></p>
               </div>
             </div>
@@ -198,11 +202,19 @@
               </ul>
               <label id="auth-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="auth-clip-guardian" /><span>保護者がいっしょに読んで同意しました</span><small>14歳未満は必須です</small></label>
             </div>
+            <p class="login-only auth-hint muted mail-login-hint hidden">保護者のメールを連携した場合は、IDの欄にそのメールを入力してもかまいません。</p>
             <p class="login-only auth-hint muted">以前ニックネームと6桁の数字で登録した場合は、ニックネームとそのパスワードでログインしてください。一度だけ新しくIDを作ります。</p>
             <div class="login-only auth-forgot">
               <button type="button" id="auth-forgot" class="link-btn" aria-expanded="false" aria-controls="auth-forgot-box">パスワードを忘れた</button>
               <div id="auth-forgot-box" class="forgot-box hidden">
-                <p>登録のときにメールアドレスを受け取っていないので、パスワード再設定のメールは送れません。公式InstagramにDMを送ってください。</p>
+                <!-- 보호자 메일을 연결한 계정 (선택, 2026-12-20): 그 메일로 비밀번호 다시 정하기 링크 (account-firebase.js sendReset). 로그인 칸 안이라 form 을 겹치지 않는다 -->
+                <div id="auth-reset" class="forgot-reset hidden">
+                  <p><b>保護者のメールを連携した場合は</b> そのメールでパスワードを再設定します。</p>
+                  <label>保護者のメール<input id="auth-reset-mail" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" /></label>
+                  <button type="button" id="auth-reset-send" class="btn btn-ghost">再設定メールを受け取る</button>
+                  <p id="auth-reset-msg" class="auth-hint" role="status" aria-live="polite"></p>
+                </div>
+                <p><b class="forgot-or hidden">連携していない場合は</b> 公式InstagramにDMを送ってください。</p>
                 <ol class="forgot-steps">
                   <li>DMには、ID（わからなければニックネーム）、チーム名、年齢、スティック（L/R）、登録した時期（だいたいでOK）を書いてください。</li>
                   <li>運営者が確認したあと、仮パスワードをDMでお送りします。</li>
@@ -326,6 +338,16 @@
         </div>
         <span class="bar-break"></span>
         <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
+      </div>
+      <!-- 다시 온 날: 저장된 바닥, 퍽, 스틱으로 퍽을 몇 초 움직여 보고 바로 게임 고르기 (main.js updateQuickCheck). 안 되면 처음부터 준비 -->
+      <div id="quick-bar" class="area-bar hidden">
+        <b class="setup-step">前回の準備を確認</b>
+        <span id="quick-hint" class="area-hint">パックを左右に動かしてみて</span>
+        <b id="quick-pct" class="test-count">0%</b>
+        <div class="area-actions">
+          <button id="quick-redo" class="btn btn-ghost">最初から準備</button>
+          <button id="quick-go" class="btn btn-ghost">それでもスタート</button>
+        </div>
       </div>
       <div id="test-bar" class="area-bar hidden">
         <b class="setup-step">3 / 3 動作チェック</b>
@@ -622,6 +644,20 @@
         <div class="break-btns"><button type="button" id="btn-break-done" class="btn btn-primary">できた</button><button type="button" id="btn-break-skip" class="btn btn-ghost">今回だけスキップ</button><button type="button" id="btn-break-stop" class="btn btn-ghost">練習をやめる</button></div>
       </div>
     </div>
+    <!-- 준비 끝, 아이에게 넘기기 (2026-12-20 부모 준비 모드): 처음 준비(바닥, 퍽, 스틱, 네 모서리)를 다 돌고 시작하면 한 번.
+         다음부터는 시작 화면의 '지난 준비로 시작'이 몇 초 확인만 한다 -->
+    <div id="panel-handoff" class="panel modal hidden">
+      <div class="modal-card handoff-card">
+        <header><h2>準備完了! お子さんに渡してください</h2></header>
+        <ul class="handoff-list">
+          <li>パックを床の真ん中に置き、パックを動かしてゲームを選べます。</li>
+          <li>周りに人や壊れやすい物がないか確認してください。</li>
+          <li>次からはスタート画面で「前回の準備で始める」を押せば数秒で済みます。</li>
+        </ul>
+        <p id="handoff-note" class="handoff-note muted hidden"></p>
+        <div class="handoff-btns"><button type="button" id="btn-handoff-go" class="btn btn-primary">ゲームを選ぶ</button></div>
+      </div>
+    </div>
     <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
     <div id="panel-pause" class="panel modal hidden">
       <div class="modal-card pause-card">
@@ -722,10 +758,12 @@
                 <label>国<select id="me-country"></select></label>
                 <label>チーム名（任意）<input id="me-team" type="text" maxlength="20" /></label>
                 <label>年齢<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
-                <label>背番号（任意）<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
+                <label>背番号 (任意、自分のカードにだけ表示)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
               </div>
               <!-- 만 14세 미만인데 보호자 동의가 아직 없을 때만 (나이를 13 이하로 바꾸려면 꼭 필요, 예전에 가입한 어린이는 여기서 남긴다) -->
               <label id="me-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-guardian" /><span>保護者がいっしょに読んで同意しました</span><small>14歳未満は必須です</small></label>
+              <!-- 만 14세 미만의 팀 이름 공개 (보호자가 켬, account.js teamShown). 14세 이상은 팀 이름이 그대로 공개된다 -->
+              <label id="me-teamshow-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-teamshow" /><span>チーム名をランキングに表示</span><small>14歳未満は保護者がオンにしてください。オフにするとチーム順位にも入りません</small></label>
               <div class="me-edit-stick"><span id="me-stick-label">スティック</span>
                 <div id="me-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="me-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">レフト（L）</button>
@@ -745,6 +783,26 @@
               <p class="muted">今のパスワードがわからない場合は、ログアウトしてからログイン画面の「パスワードを忘れた」を見てください。</p>
               <p id="me-pw-msg" class="error hidden"></p>
               <div class="row"><button type="submit" id="me-pw-save" class="btn btn-primary">変更する</button><button type="button" id="me-pw-cancel" class="btn btn-ghost">キャンセル</button></div>
+            </form>
+          </section>
+          <!-- 비밀번호 찾기용 보호자 메일 (선택, 2026-12-20, src/me-ui.js): 온라인 계정만. 메일은 로그인에만 쓰고 랭킹, 글에 나오지 않는다 -->
+          <section class="me-sec hidden" id="me-mail-sec">
+            <h3>パスワード再設定メール（任意）</h3>
+            <p id="me-mail-state" class="me-mail-state"></p>
+            <div class="row me-acts"><button type="button" id="me-mail-toggle" class="btn btn-ghost">保護者のメールを連携</button></div>
+            <form id="me-mail" class="me-edit hidden" novalidate>
+              <div class="adm-row">
+                <label>保護者のメール<input id="me-mail-addr" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
+                <label>現在のパスワード<input id="me-mail-pw" type="password" maxlength="64" autocomplete="current-password" required /></label>
+              </div>
+              <ul class="clip-explain">
+                <li>このメールに確認リンクを送ります。リンクを押すと連携されます。</li>
+                <li>連携すると、パスワードを忘れたときにこのメールで再設定できます。</li>
+                <li>ほかの端末ではIDの代わりにこのメールでログインします。この端末はIDでもログインできます。</li>
+                <li>メールはログインとパスワード再設定にだけ使い、ランキングや投稿には表示しません。</li>
+              </ul>
+              <p id="me-mail-msg" class="error hidden"></p>
+              <div class="row"><button type="submit" id="me-mail-save" class="btn btn-primary">確認メールを送る</button><button type="button" id="me-mail-cancel" class="btn btn-ghost">キャンセル</button></div>
             </form>
           </section>
           <!-- 인식 오류 장면 보내기 (opt-in, src/me-ui.js · src/clip-report.js): 켜기·끄기. 끄면 보낸 장면도 지운다 -->

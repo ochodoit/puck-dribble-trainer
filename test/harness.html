@@ -716,10 +716,10 @@
     let r1 = await acc.submitScore('arcade', 500);
     let r2 = await acc.submitScore('arcade', 300);
     let r3 = await acc.submitScore('arcade', 900);
-    check('C3 best score kept, plays counted', r1.improved && !r2.improved && r2.best === 500 && r3.improved && r3.best === 900 && r3.entry.plays === 3 && r3.entry.number === 87, { r1, r2, r3 });
+    check('C3 best score kept, plays counted', r1.improved && !r2.improved && r2.best === 500 && r3.improved && r3.best === 900 && r3.entry.plays === 3 && !('number' in r3.entry) && !('team' in r3.entry) && !('age' in r3.entry), { r1, r2, r3 }); // 2026-12-20: 등번호와 (만 14세 미만 비공개) 팀은 공개 기록에 안 씀
     // 다른 선수들 등록 (연령대/국가/팀 다양)
     const others = [['민준', 'KR', '서울 유스', 10, 1200], ['Ava', 'US', 'Boston Jr', 11, 700], ['Hana', 'KR', '부산 키즈', 14, 1500], ['Coach', 'KR', '서울 유스', 35, 2000], ['Liam', 'CA', 'Toronto', 9, 400]];
-    for (const [nick, country, team, age, score] of others) { acc.logout(); await acc.register({ loginId: ID(nick), nick, password: PW('111111'), country, team, age, code: 'TESTBETA', stick: 'L', guardian: true }); await acc.submitScore('arcade', score); await acc.submitScore('wide', score / 100); }
+    for (const [nick, country, team, age, score] of others) { acc.logout(); await acc.register({ loginId: ID(nick), nick, password: PW('111111'), country, team, age, code: 'TESTBETA', stick: 'L', guardian: true, teamShow: nick === '민준' }); await acc.submitScore('arcade', score); await acc.submitScore('wide', score / 100); }
     acc.logout(); await acc.login(ID('번개손'), PW('123456'));
     const all = await acc.leaderboard('arcade');
     check('C4 leaderboard sorted desc with ranks', all.length === 6 && all[0].nick === 'Coach' && all[0].rank === 1 && all[5].rank === 6 && all.every((r, i) => i === 0 || all[i - 1].score >= r.score), all.map((r) => [r.nick, r.score]));
@@ -727,7 +727,7 @@
     check('C4 age-group ranking (U12: 10~11세)', u12.map((r) => r.nick).join(',') === '민준,번개손,Ava', u12.map((r) => r.nick));
     const kr = await acc.leaderboard('arcade', { country: 'KR' });
     const team = await acc.leaderboard('arcade', { team: '서울 유스' });
-    check('C4 country / team filters', kr.length === 4 && team.map((r) => r.nick).join(',') === 'Coach,민준,번개손', { kr: kr.length, team: team.map((r) => r.nick) });
+    check('C4 country / team filters (under-14 team only when a parent turned team display on: 민준 yes, 번개손 no)', kr.length === 4 && team.map((r) => r.nick).join(',') === 'Coach,민준', { kr: kr.length, team: team.map((r) => r.nick) });
     const myAll = await acc.myRank('arcade'), myU12 = await acc.myRank('arcade', { ageGroup: 'U12' });
     check('C4 my rank overall and in age group', myAll.rank === 4 && myAll.total === 6 && myU12.rank === 2 && myU12.total === 3, { myAll, myU12 });
     const wide = await acc.leaderboard('wide');
@@ -3545,7 +3545,7 @@
         tie.length === 2 && tie[0].rank === 1 && tie[1].rank === 1 && teamRanking({}, { since }).length === 0 && teamRanking(null).length === 0, tie);
       // TR7 기기 내 저장소: 기록마다 마지막 쓰기 시각 t, 챌린지 게임 기록만 (3분 아케이드는 안 들어감), 다음 달이면 비어 있음
       const tacc = new LocalAccountStore(mem());
-      const join = async (nick, team, mode, score) => { tacc.logout(); await tacc.register({ loginId: ID(nick), nick, password: PW('246810'), country: 'KR', team, age: 11, stick: 'L', guardian: true }); await tacc.submitScore(mode, score); };
+      const join = async (nick, team, mode, score) => { tacc.logout(); await tacc.register({ loginId: ID(nick), nick, password: PW('246810'), country: 'KR', team, age: 11, stick: 'L', guardian: true, teamShow: true }); await tacc.submitScore(mode, score); };
       await join('부산하나', '부산 키즈', A, 300);
       await join('부산둘', '부산키즈', F8, 20);
       await tacc.submitScore('arcade@180', 5000);

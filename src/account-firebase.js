@@ -4,7 +4,7 @@
 // 예전 계정(별명 + 숫자 6자리): 로그인 주소가 u-<별명 hex>@<도메인> (더 예전은 @puck-trainer.app).
 //   별명 + 예전 비밀번호로 로그인하면 아이디·새 비밀번호를 만들 때까지 로그인 전으로 둔다 (needsUpgrade, upgradeLogin).
 //   로그인 주소를 아이디 주소로 바꾸지 못하면(프로젝트 설정) ids/{아이디} 에 적힌 예전 주소로 로그인한다.
-// 비밀번호를 잊으면: 가상 이메일이라 재설정 메일을 받을 수 없다. 운영자가 tools/admin/reset-password.mjs 로 임시 비밀번호를 주고
+// 비밀번호를 잊으면: 보호자 메일을 연결한 계정은 그 메일로 다시 정한다 (linkEmail, sendReset). 아니면 가상 이메일이라 메일을 받을 수 없어 운영자가 tools/admin/reset-password.mjs 로 임시 비밀번호를 주고
 //   users/{uid}.tempPw = true 를 적는다. 그 계정은 로그인한 뒤 새 비밀번호를 정할 때까지 로그인 전으로 둔다 (resetTempPassword).
 // 컬렉션: users/{uid} 프로필(= 정회원), nicks/{nickLower} 별명 고유성, ids/{아이디} 아이디 고유성·로그인 주소, scores_{mode}/{uid} 모드별 최고 기록,
 //         codes/{CODE} 가입 코드(오픈베타·1회용·회원의 초대 코드), meta/members 회원 수(정회원 번호), config/site 게스트 안내·베타 종료일,
@@ -14,7 +14,7 @@
 import {
   validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, codeError, makeCode, toMs, NOT_READY,
   betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS,
-  SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, writePublic,
+  SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, writePublic, publicAuthor, teamShown,
   LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG,
   PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit, FREE_FOREVER,
 } from './account.js';
@@ -36,6 +36,16 @@ const LEGACY_DOMAIN = 'puck-trainer.app';
 /** 리더보드를 다시 읽지 않는 시간 (랭킹 화면에서 조건을 바꿔 보는 동안) */
 const BOARD_TTL = 60 * 1000;
 const REF_TTL = 10 * 60 * 1000; // 능력치 기준(나이대 1등·상위 10%)은 10분 동안 다시 읽지 않음
+// 보호자 메일 연결 (2026-12-20, 선택): 로그인 주소를 가상 주소에서 보호자 메일로 바꾼다 (verifyBeforeUpdateEmail, 확인 링크를 눌러야 바뀜).
+// 그 뒤로는 그 메일로 비밀번호를 다시 정할 수 있다 (sendPasswordResetEmail). 메일은 Firebase Auth 에만 있고 Firestore(공개 문서 포함)에는 쓰지 않는다.
+// 아이디로 로그인하려면 로그인 주소를 알아야 해서, 이 기기는 아이디 -> 메일을 기억한다 (MAIL_KEY). 다른 기기에서는 아이디 칸에 메일을 적는다
+const MAIL_KEY = 'puck-trainer.login-mail.v1';
+const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const mailMap = () => { try { return JSON.parse(localStorage.getItem(MAIL_KEY) || '{}') || {}; } catch { return {}; } };
+const rememberMail = (lid, email) => {
+  if (!lid) return;
+  try { const m = mailMap(); if (email) m[lid] = email; else delete m[lid]; localStorage.setItem(MAIL_KEY, JSON.stringify(m)); } catch { /* 사생활 보호 모드 */ }
+};
 const BAD_LOGIN = ['auth/user-not-found', 'auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials', 'auth/invalid-email'];
 
 export class FirebaseAccountStore {
@@ -108,7 +118,7 @@ export class FirebaseAccountStore {
     try { admin = (await this.F.getDoc(this._doc('admins', uid))).exists(); } catch { admin = false; }
     try { const fb = await this.F.getDoc(this._doc('feedback', uid)); feedbackAt = fb.exists() ? toMs(fb.data().at) : null; } catch { feedbackAt = null; }
     const d = snap.data();
-    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin, clipOk: d.clipOk === true, guardianOk: d.guardianOk === true }; // clipOk·guardianOk: 예전 프로필은 없음 = 동의 안 함
+    this.user = { id: uid, ...d, until: toMs(d.until), feedbackAt, admin, clipOk: d.clipOk === true, guardianOk: d.guardianOk === true, teamShow: d.teamShow === true }; // clipOk·guardianOk: 예전 프로필은 없음 = 동의 안 함
     return this.user;
   }
 
@@ -157,7 +167,7 @@ export class FirebaseAccountStore {
    * guardian: 만 14세 미만 가입의 보호자 동의 (없으면 가입 안 됨, 있으면 guardianOk — 규칙도 검사).
    * clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian 이 없으면 false 로 저장
    */
-  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
+  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false, teamShow = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
     // 가입 코드는 선택 (2026-12-05 부터 누구나 무료): 초대 링크로 와서 쓸 수 있는 코드면 그 코드로(가입 경로 기록), 아니면 자유 가입(via 'open')
@@ -187,6 +197,7 @@ export class FirebaseAccountStore {
         };
         // 장면 보내기 동의는 켰을 때만 칸을 쓴다 (칸이 없으면 꺼짐 — 예전 프로필과 같음. 동의하지 않은 가입은 예전 규칙에서도 그대로 된다)
         if (clipConsent({ on: clipOk, age, guardian: clipGuardian })) p.clipOk = true;
+        if (needsGuardian(age) && teamShow === true) p.teamShow = true; // 만 14세 미만: 보호자가 팀 이름 공개를 켰을 때만 (없으면 팀은 공개 문서에 안 씀)
         if (needsGuardian(age)) p.guardianOk = true; // 만 14세 미만: 보호자 동의 (validateProfile 이 확인함. 규칙: 13세 이하면 꼭 있어야 함)
         tx.set(this._doc('users', uid), p);
         tx.set(nickRef, { uid });
@@ -196,7 +207,7 @@ export class FirebaseAccountStore {
         return p;
       });
       this.upgrade = null;
-      this.user = { id: uid, ...profile, feedbackAt: null, admin: false, clipOk: profile.clipOk === true, guardianOk: profile.guardianOk === true };
+      this.user = { id: uid, ...profile, feedbackAt: null, admin: false, clipOk: profile.clipOk === true, guardianOk: profile.guardianOk === true, teamShow: profile.teamShow === true };
       return this.user;
     } catch (e) {
       // 프로필을 못 만들었으면 방금 만든 로그인 계정도 지운다 (같은 아이디·별명으로 다시 가입할 수 있게)
@@ -226,9 +237,19 @@ export class FirebaseAccountStore {
    * 아이디를 만든 계정이 별명으로 들어오면 내보내고 아이디로 로그인하라고 알린다
    */
   async login(id, password) {
+    const raw = String(id ?? '').trim();
+    if (raw.includes('@')) { // 보호자 메일을 연결한 계정: 아이디 칸에 그 메일
+      const mail = raw.toLowerCase();
+      if (!MAIL_RE.test(mail) || !(await this._try(mail, password))) throw new Error(BAD_LOGIN_MSG);
+      const u = await this._settle();
+      if (u?.loginId) rememberMail(u.loginId, mail);
+      return u;
+    }
     const lid = normLoginId(id);
     if (LOGIN_ID_RE.test(lid)) {
       if (await this._try(this._idEmail(lid), password)) return this._settle();
+      const mem = mailMap()[lid]; // 이 기기에서 보호자 메일을 연결했거나 그 메일로 로그인한 적이 있으면
+      if (mem && await this._try(mem, password)) return this._settle();
       // 아이디를 만든 예전 계정: 로그인 주소를 아이디 주소로 못 바꿨으면 ids/{아이디} 에 적힌 주소로
       let email = null;
       try { const s = await this.F.getDoc(this._doc('ids', lid)); email = s.exists() ? s.data().email : null; } catch { email = null; }
@@ -302,6 +323,53 @@ export class FirebaseAccountStore {
     if (flush) flush.finally(out); else out();
   }
 
+  /** 보호자 메일이 연결돼 있으면 그 메일 (로그인 주소가 이 프로젝트의 가상 주소가 아니면), 아니면 null */
+  linkedEmail() {
+    const e = String(this.auth?.currentUser?.email || '').toLowerCase();
+    if (!e || e.endsWith(`@${this._domain()}`) || e.endsWith(`@${this._domain(true)}`)) return null;
+    return e;
+  }
+  /** 확인 링크를 누른 뒤 바뀐 로그인 주소를 다시 읽는다 */
+  async refreshEmail() {
+    try { await this.auth.currentUser?.reload(); } catch { /* 오프라인 */ }
+    const e = this.linkedEmail();
+    if (e && this.user?.loginId) rememberMail(this.user.loginId, e);
+    return e;
+  }
+  /**
+   * 보호자 메일 연결 (선택): 지금 비밀번호로 다시 확인한 뒤, 그 메일로 확인 링크를 보낸다.
+   * 링크를 눌러야 로그인 주소가 바뀐다 (그 전에는 그대로). 이 기기는 아이디 -> 메일을 기억해 아이디로도 들어온다
+   */
+  async linkEmail(email, password) {
+    const cu = this.auth.currentUser;
+    if (!this.user || !cu) throw new Error('로그인이 필요합니다');
+    const e = String(email ?? '').trim().toLowerCase();
+    if (!MAIL_RE.test(e) || e.length > 120) throw new Error('메일 주소를 다시 확인해 주세요');
+    if (e.endsWith(`@${this._domain()}`)) throw new Error('메일 주소를 다시 확인해 주세요');
+    if (e === this.linkedEmail()) throw new Error('이미 연결된 메일이에요');
+    try { await this.A.reauthenticateWithCredential(cu, this.A.EmailAuthProvider.credential(cu.email, String(password))); }
+    catch (er) { throw new Error(BAD_LOGIN.includes(er.code) ? '지금 비밀번호가 맞지 않습니다' : `확인 실패 (${er.code || er.message})`); }
+    try { this.auth.useDeviceLanguage?.(); await this.A.verifyBeforeUpdateEmail(cu, e); }
+    catch (er) {
+      throw new Error(er.code === 'auth/email-already-in-use' ? '이미 다른 계정에 연결된 메일이에요'
+        : er.code === 'auth/invalid-email' || er.code === 'auth/invalid-new-email' ? '메일 주소를 다시 확인해 주세요'
+        : er.code === 'auth/too-many-requests' ? '잠시 뒤 다시 해 보세요' : `확인 메일을 보내지 못했습니다 (${er.code || er.message})`);
+    }
+    if (this.user.loginId) rememberMail(this.user.loginId, e); // 링크를 누른 뒤 이 기기에서 아이디로 로그인할 때 쓴다 (안 누르면 가상 주소가 먼저 맞는다)
+    return e;
+  }
+  /** 비밀번호 다시 정하기 메일 (로그인 칸의 '비밀번호를 잊었어요'). 연결 안 된 메일이어도 같은 답 (어떤 메일이 회원인지 알려 주지 않게) */
+  async sendReset(email) {
+    const e = String(email ?? '').trim().toLowerCase();
+    if (!MAIL_RE.test(e) || e.length > 120) throw new Error('메일 주소를 다시 확인해 주세요');
+    try { this.auth.useDeviceLanguage?.(); await this.A.sendPasswordResetEmail(this.auth, e); }
+    catch (er) {
+      if (er.code === 'auth/user-not-found') return true;
+      throw new Error(er.code === 'auth/invalid-email' ? '메일 주소를 다시 확인해 주세요' : er.code === 'auth/too-many-requests' ? '잠시 뒤 다시 해 보세요' : `메일을 보내지 못했습니다 (${er.code || er.message})`);
+    }
+    return true;
+  }
+
   /** 비밀번호 바꾸기 (내 정보·운영자 화면): 지금 비밀번호로 다시 확인한 뒤 새 비밀번호로 (회원 8자 이상 영문+숫자, 운영자는 12자 이상도) */
   async changePassword(current, next) {
     const cu = this.auth.currentUser;
@@ -317,7 +385,7 @@ export class FirebaseAccountStore {
   }
 
   /** guardian: 만 14세 미만의 보호자 동의 칸 (account.js guardianEdit. 규칙: 나이를 13세 이하로 바꾸면 guardianOk 가 있어야 함) */
-  async updateProfile({ country, team, age, number, stick, guardian = false }) {
+  async updateProfile({ country, team, age, number, stick, guardian = false, teamShow }) {
     if (!this.user) throw new Error('로그인이 필요합니다');
     const err = validateEdit({ team, age, number, stick });
     if (err) throw new Error(err);
@@ -325,6 +393,7 @@ export class FirebaseAccountStore {
     if (g.error) throw new Error(g.error);
     const patch = {};
     if (g.record) patch.guardianOk = true;
+    if (typeof teamShow === 'boolean') patch.teamShow = teamShow;
     if (stick !== undefined) patch.stick = stick;
     if (number !== undefined) patch.number = jerseyOf(number);
     if (country) patch.country = country;
@@ -379,6 +448,33 @@ export class FirebaseAccountStore {
       if (c) Object.assign(c, want);
     }).catch(() => {});
   }
+  /**
+   * 예전에 쓴 내 랭킹 문서에서 등번호, 정확한 나이, (팀 비공개면) 팀과 팀 순위 색인을 지운다 (2026-12-20 개인정보 줄이기).
+   * keys = 내가 기록한 모드 키 (내 정보의 누적 기록). 규칙 privacyStripOnly: 지우기만 하는 수정은 본인이 할 수 있다. 반환: 고친 문서 수
+   */
+  async tidyPublic(keys = []) {
+    const u = this.user;
+    if (!u) return 0;
+    const del = this.F.deleteField(), hideTeam = !teamShown(u);
+    let n = 0;
+    for (const mode of new Set(keys)) {
+      if (!/^[A-Za-z0-9@_-]{1,40}$/.test(mode)) continue;
+      const d = await this._scoreDoc(u.id, mode).catch(() => null);
+      if (!d) continue;
+      const patch = {};
+      for (const k of ['number', 'age']) if (k in d) patch[k] = del;
+      if (hideTeam && 'team' in d) { patch.team = del; if ('tms' in d) patch.tms = del; }
+      if (!Object.keys(patch).length) continue;
+      try {
+        await this.F.updateDoc(this._doc(`scores_${mode}`, u.id), patch);
+        const c = this._mine?.docs.get(mode);
+        if (c) for (const k of Object.keys(patch)) delete c[k];
+        n++;
+      } catch { /* 다음에 다시 */ }
+    }
+    if (n) this._boards.clear();
+    return n;
+  }
   _dropBoards(mode) { for (const k of this._boards.keys()) if (k.startsWith(`${mode}|`)) this._boards.delete(k); }
 
   /**
@@ -386,7 +482,7 @@ export class FirebaseAccountStore {
    * 정확한 나이는 쓰지 않는다 (공개 문서라 나이대만) — 쓰기는 writePublic 으로
    */
   _entry(u, mode, score, at, plays) {
-    const e = { uid: u.id, nick: u.nick, number: u.number ?? null, country: u.country, team: u.team, ageGroup: u.ageGroup, mode, score, at, plays, t: this.F.serverTimestamp() };
+    const e = { ...publicAuthor(u), ageGroup: u.ageGroup, mode, score, at, plays, t: this.F.serverTimestamp() };
     return Object.assign(e, rankIdxFields(e));
   }
   /** 내 기록 문서 (uid 를 직접 받음: 로그아웃하는 중에도 쓸 수 있게) */

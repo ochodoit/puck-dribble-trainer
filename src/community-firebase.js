@@ -5,7 +5,7 @@ import {
   buildPost, boardOf, betterRecord, STARTER_POSTS, arrangePosts, bragKey, canRecordOn,
   scoreBoardOf, scoreOutcome, scoreRejected, scoreRow,
 } from './community.js';
-import { writePublic } from './account.js';
+import { writePublic, publicAuthor } from './account.js';
 
 const LIST_LIMIT = 60;
 export const RECORD_LIMIT = 100; // 글 하나의 도전 기록은 상위 100개까지만 읽는다 (+ 내 기록)
@@ -110,12 +110,12 @@ export class FirebaseCommunityStore {
   async create(user, data) {
     const { error, post } = buildPost(user, data);
     if (error) throw new Error(error);
-    // 공개 글에는 정확한 나이를 쓰지 않는다 (나이대만). 기록 자랑을 새 기록으로 바꿀 때는 예전 글의 나이 칸도 지운다
+    // 공개 글에는 정확한 나이와 등번호를 쓰지 않는다 (나이대만, 팀은 공개할 때만). 기록 자랑을 새 기록으로 바꿀 때는 예전 글의 그 칸도 지운다
     const { records, cheers, age, ...fields } = post;
     if (post.type === 'record') {
       const old = await this._myBrags(user, bragKey(post));
       if (old.length) {
-        await writePublic((d) => this.F.updateDoc(this.F.doc(this.db, 'posts', old[0].id), d), { ...fields, age: this.F.deleteField() }, user.age);
+        await writePublic((d) => this.F.updateDoc(this.F.doc(this.db, 'posts', old[0].id), d), { ...fields, age: this.F.deleteField(), number: this.F.deleteField(), ...(fields.team ? {} : { team: this.F.deleteField() }) }, user.age);
         await Promise.all(old.slice(1).map((p) => this.F.deleteDoc(this.F.doc(this.db, 'posts', p.id)))); // 예전 중복 글 정리
         return { ...old[0], ...post, id: old[0].id, replaced: true };
       }
@@ -145,7 +145,7 @@ export class FirebaseCommunityStore {
     if (improved) {
       if (p.uid === user.id && !p.official) { await this.F.updateDoc(this.F.doc(this.db, 'posts', id), { record }); p.record = record; }
       else {
-        const row = { uid: user.id, nick: user.nick, team: user.team, country: user.country, ...record, at: Date.now() };
+        const row = { ...publicAuthor(user), ...record, at: Date.now() };
         await this.F.setDoc(this.F.doc(this.db, 'posts', id, 'records', user.id), row);
         p.records = p.records.filter((r) => r.uid !== user.id).concat(row);
       }

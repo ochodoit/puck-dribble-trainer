@@ -228,6 +228,19 @@ async function setupAuth() {
   $('#auth-age').addEventListener('input', guardianRow);
   els.authForm.addEventListener('submit', onAuthSubmit);
   $('#auth-forgot').addEventListener('click', () => showForgot($('#auth-forgot-box').classList.contains('hidden')));
+  // 보호자 메일로 비밀번호 다시 정하기 (온라인 계정만). 로그인 칸 안이라 Enter 가 로그인을 보내지 않게 막는다
+  const sendReset = async () => {
+    const msg = $('#auth-reset-msg'), btn = $('#auth-reset-send');
+    btn.disabled = true; msg.classList.remove('error');
+    try {
+      await app.account.sendReset($('#auth-reset-mail').value);
+      msg.textContent = '보냈어요. 연결된 메일이면 몇 분 안에 도착해요. 스팸함도 봐 주세요';
+      track('password_reset_mail');
+    } catch (err) { msg.textContent = err.message || String(err); msg.classList.add('error'); }
+    finally { btn.disabled = false; }
+  };
+  $('#auth-reset-send').addEventListener('click', sendReset);
+  $('#auth-reset-mail').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendReset(); } });
   $('#btn-logout').addEventListener('click', doLogout);
   $('#auth-cancel').addEventListener('click', doLogout); // 예전 계정: 아이디를 만들지 않고 나가기
   $('#btn-settings-logout').addEventListener('click', doLogout);
@@ -455,6 +468,8 @@ function setAuthTab(tab) {
   $('#panel-login h2').textContent = reg ? '회원가입' : '로그인';
   $$('.reg-only').forEach((e) => e.classList.toggle('hidden', !reg));
   $$('.login-only').forEach((e) => e.classList.toggle('hidden', tab !== 'login'));
+  $$('.mail-login-hint').forEach((e) => e.classList.toggle('hidden', tab !== 'login' || typeof app.account?.linkEmail !== 'function'));
+  $('#auth-id').maxLength = tab === 'login' ? 120 : 20; // 로그인은 보호자 메일도 받는다
   $$('.upgrade-only').forEach((e) => e.classList.toggle('hidden', !up));
   $$('.upgrade-id-only').forEach((e) => e.classList.toggle('hidden', !up || temp));
   $$('.upgrade-pw-only').forEach((e) => e.classList.toggle('hidden', !temp));
@@ -527,6 +542,9 @@ async function showForgot(on) {
   const box = $('#auth-forgot-box');
   box.classList.toggle('hidden', !on);
   $('#auth-forgot').setAttribute('aria-expanded', String(on));
+  const canMail = typeof app.account?.sendReset === 'function'; // 온라인 계정만 (이 기기 계정은 메일이 없다)
+  $('#auth-reset').classList.toggle('hidden', !canMail);
+  box.querySelector('.forgot-or')?.classList.toggle('hidden', !canMail);
   if (!on) return;
   track('forgot_password');
   const paint = (final) => {
@@ -552,13 +570,13 @@ async function onAuthSubmit(e) {
     if (tab === 'register') {
       const clipWant = !!$('#auth-clip')?.checked; // 인식 오류 장면 보내기 (선택). 만 14세 미만은 보호자 동의 칸까지 있어야 켜짐
       await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick,
-        guardian: !!$('#auth-guardian')?.checked, clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
+        guardian: !!$('#auth-guardian')?.checked, clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked, teamShow: !!$('#auth-teamshow')?.checked });
       forgetInvite();
       app.teamLink = '';
       try { localStorage.removeItem(TEAM_KEY); } catch { /* ignore */ }
       $('#auth-code').value = '';
       const clipDropped = clipWant && !app.account.current().clipOk;
-      ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
+      ['#auth-clip', '#auth-clip-guardian', '#auth-guardian', '#auth-teamshow'].forEach((s) => { if ($(s)) $(s).checked = false; });
       ['#auth-clip-guardian-row', '#auth-guardian-row'].forEach((s) => $(s)?.classList.add('hidden'));
       toast(`환영합니다, ${app.account.current().nick}! ${memberBadge(app.account.current())}${clipDropped ? '. 보호자 동의가 없어 장면 보내기는 꺼 두었어요' : ''}`, clipDropped ? 6000 : 4000);
       track('sign_up', { method: ['beta', 'invite', 'open'].includes(app.account.current()?.via) ? app.account.current().via : 'one' });
@@ -803,6 +821,7 @@ async function submitResult(result) {
   const u = app.account?.current();
   if (result.mode.id === 'free' || result.reason === 'manual' || app.versus) return;
   if (app.mouseMode) { renderTrialNotice(); return; } // 체험: 어느 게임이든 카메라로 넘어가는 다리 (코스 전용 게임도)
+  if (result.unreliable) return; // 카메라가 퍽을 자주 놓친 판 (결과 화면에 이유 한 줄)
   if (result.mode.course) return; // 코스 전용 게임은 따로 해도 랭킹 없음 (시안, 내 최고 기록만)
   if (!u) { (ITCH ? renderItchNotice : renderGuestNotice)(result); return; }
   if (lapsedNow()) { renderGuestNotice(result, true); return; }
@@ -967,7 +986,7 @@ function noteAttendance() {
 /** 한 판 끝: 출석·훈련 시간·이동 거리·터치를 더하고, 끝까지 한 판이면 그 게임의 최근 기록에 점수를 남긴다 */
 function recordPlay(result, inCourse = false) {
   const u = app.account?.current();
-  if (!u || app.mouseMode || app.versus || !(result.elapsed >= 3)) return;
+  if (!u || app.mouseMode || app.versus || result.unreliable || !(result.elapsed >= 3)) return;
   // 2026-12-20: 코스 판과 코스 전용 게임도 점수를 남긴다 (능력치에 들어감, ability.js). 랭킹에는 그대로 안 올라간다
   const done = result.reason !== 'manual' && result.mode.id !== 'free';
   let key = result.rankKey || result.mode.id;
@@ -1656,7 +1675,12 @@ async function renderAdmin(force = false) {
 }
 
 function bindUI() {
-  els.btnCamera.addEventListener('click', startCamera);
+  els.btnCamera.addEventListener('click', () => startCamera(hasSavedSetup()));
+  $('#btn-camera-redo')?.addEventListener('click', () => startCamera(false));
+  $('#quick-redo').addEventListener('click', () => { app.quick = null; beginAreaSetup(); });
+  $('#quick-go').addEventListener('click', () => endQuickCheck(false));
+  $('#btn-handoff-go').addEventListener('click', () => { close($('#panel-handoff')); openModeAfterStart(); });
+  paintSplashStart();
   // 2026-12-19: 게임에 집중하게 체험 시작과 시작 단추에서 전체 화면으로 (주소창, 탭, 즐겨찾기 줄이 사라진다. Esc 나 전체 화면 단추로 나옴)
   $('#btn-mouse').addEventListener('click', () => { enterFullscreen(); startMouse(); });
   $('#btn-remote').addEventListener('click', openRemote);
@@ -2094,6 +2118,8 @@ function setSetup(step) {
   $('#area-step').classList.toggle('hidden', step !== 'area');
   $('#setup-bar').classList.toggle('hidden', step !== 'puck' && step !== 'stick');
   $('#test-bar').classList.toggle('hidden', step !== 'test');
+  $('#quick-bar').classList.toggle('hidden', step !== 'quick');
+  if (step !== 'quick') app.quick = null;
   app.setupGo = false; // 2/3 퍽, 스틱: 단계마다 등록하기를 눌러야 3초를 센다
   if (step === 'puck' || step === 'stick') paintSetupBar();
   armSetupHelp();
@@ -2270,10 +2296,10 @@ function goFromTest() {
   const d = app.testDone;
   app.testDone = null;
   quietCalibReset(); setSetup(null);
-  openModeAfterStart();
-  if (!d) return;
-  const msg = d.advice || '준비 완료. 게임을 고르세요';
-  toast(`${msg}${d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `. ${d.tuneNote}` : ''}`, 6000);
+  if (!d) { openModeAfterStart(); return; }
+  const msg = d.advice || '';
+  showHandoff(`${msg}${msg && d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `${msg ? '. ' : ''}${d.tuneNote}` : ''}`);
+  paintSplashStart();
 }
 
 function updateSetupTest(dt, now) {
@@ -2410,7 +2436,58 @@ function openModeAfterStart() {
 }
 
 // =============== 카메라 ===============
-async function startCamera() {
+/**
+ * 이 기기에 지난 준비(바닥, 퍽, 스틱 등록)가 저장돼 있나 (2026-12-20 부모 준비 모드):
+ * 있으면 시작 화면의 주 단추가 '지난 준비로 시작'이 되고, 카메라를 켜면 퍽을 몇 초 움직여 보는 확인만 한다
+ */
+function hasSavedSetup() {
+  return settings.puckModel?.area > 0 && !!settings.stickModel && (settings.floorMode !== 'manual' || !!settings.manualQuad);
+}
+/** 시작 화면: 처음 온 집은 '1분 준비 시작'(부모님이 먼저), 다시 온 집은 '지난 준비로 시작' + '처음부터 다시 준비하기' */
+function paintSplashStart() {
+  const again = hasSavedSetup();
+  els.btnCamera.textContent = again ? '지난 준비로 시작' : '1분 준비 시작';
+  $('#btn-camera-redo')?.classList.toggle('hidden', !again);
+  $('#ready-h').textContent = again ? '오늘도 연습할까요?' : '부모님, 먼저 1분만 준비해 주세요';
+  $('.ready-sub').textContent = again ? '카메라와 바닥 위치가 지난번과 같으면 바로 시작해요.' : '휴대폰이나 노트북을 세워 바닥을 비추면, 그다음부터 아이가 혼자 연습할 수 있어요.';
+}
+/** 지난 준비 확인: 퍽이 잘 보이며 바닥 폭의 0.6배쯤 움직이면 끝. 12초 안에 안 되면 처음부터 준비로 */
+const QUICK_MOVE = 0.6, QUICK_MAX_S = 12;
+function updateQuickCheck(dt) {
+  const q = app.quick; if (!q) return;
+  app.calib.active = false; app.idleHold = 0;
+  q.t += dt;
+  const seen = tracker.state === 'tracked' && !!tracker.pos;
+  if (seen) { q.seen += dt; if (q.last) q.dist += Math.min(0.2, Math.hypot(tracker.pos.x - q.last.x, tracker.pos.y - q.last.y)); q.last = { x: tracker.pos.x, y: tracker.pos.y }; }
+  else q.last = null;
+  const pct = Math.min(100, Math.round((q.dist / QUICK_MOVE) * 100));
+  const el = $('#quick-pct'); if (el.textContent !== `${pct}%`) el.textContent = `${pct}%`;
+  const hint = !seen && q.t > 2 ? '퍽이 안 보여요. 퍽을 바닥 가운데에 놓아 보세요' : '퍽을 좌우로 움직여 보세요';
+  if ($('#quick-hint').textContent !== hint) $('#quick-hint').textContent = hint;
+  if (q.dist >= QUICK_MOVE && q.seen / q.t >= 0.6) { sfx.target(); endQuickCheck(true); return; }
+  if (q.t >= QUICK_MAX_S) {
+    app.quick = null;
+    track('quick_check', { ok: 0 });
+    beginAreaSetup();
+    toast('지난번과 달라진 것 같아요. 바닥부터 다시 맞춰요', 6000);
+  }
+}
+function endQuickCheck(ok) {
+  if (!app.quick) return;
+  app.quick = null;
+  track('quick_check', { ok: ok ? 1 : 0 });
+  quietCalibReset(); setSetup(null);
+  openModeAfterStart();
+  if (ok) toast('준비 확인 끝. 게임을 고르세요', 4000);
+}
+/** 처음 준비를 마치면: 아이에게 넘기기 한 장 (부모님 화면). [게임 고르기]로 닫으면 퍽으로 고르는 게임 고르기 창 */
+function showHandoff(msg) {
+  const p = $('#panel-handoff'); if (!p) { openModeAfterStart(); if (msg) toast(msg, 6000); return; }
+  $('#handoff-note').textContent = msg || '';
+  $('#handoff-note').classList.toggle('hidden', !msg);
+  open(p);
+}
+async function startCamera(quick = false) {
   sfx.unlock();
   sfx.enabled = settings.sound;
   els.btnCamera.disabled = true;
@@ -2426,7 +2503,8 @@ async function startCamera() {
     noteAttendance();
     requestWakeLock();
     requestAnimationFrame(loop);
-    setSetup('area-wait'); // 첫 영상이 들어오면 1/3 영역 설정부터 (loop 에서 시작)
+    if (quick === true) { app.quick = { t: 0, seen: 0, dist: 0, last: null }; setSetup('quick'); } // 다시 온 날: 저장된 준비로 몇 초 확인만
+    else setSetup('area-wait'); // 첫 영상이 들어오면 1/3 영역 설정부터 (loop 에서 시작)
     if (document.documentElement.requestFullscreen && !navigator.standalone) {
       document.documentElement.requestFullscreen().catch(() => {});
     }
@@ -2695,8 +2773,9 @@ function loop(raw) {
   if (!modeOpen) app.modeNeedCenter = false; // 시작 준비 직후의 '가운데 칸 먼저'는 그 모드 창에서만
   if (app.calib.manual) updateAutoCalibration(dt);
   else if (app.setup === 'test') updateSetupTest(dt, now);
+  else if (app.setup === 'quick') updateQuickCheck(dt);
   else if (!els.panelCommunity.classList.contains('hidden')) pauseIdle(); // 글을 읽고 쓰는 동안은 핸즈프리 시작을 멈춘다
-  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장: 퍽으로 시작하지 않는다
+  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden') || !$('#panel-handoff').classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장, 넘기기 한 장: 퍽으로 시작하지 않는다
   else if (!els.panelResult.classList.contains('hidden')) updateResultChoice(dt);
   else if (modeOpen) updateModeChoice(dt);
   else if (game.mode.id === 'free' && !game.running && app.started && !app.areaEditing && !app.calibTarget) updateCourseIdle(dt);
@@ -3497,14 +3576,16 @@ game.onEnd = (result) => {
   app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
-  if (app.course && !app.course.steps[app.course.i]?.bonus) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
+  if (app.course && !app.course.steps[app.course.i]?.bonus && !isUnreliable(result)) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
   if (app.quietStop) { app.idleBlocked = true; updateHud(); return; } // 일시 정지 창에서 다시 시작, 게임 고르기: 결과 창 없이
   result.versus = !!app.versus;
+  // 카메라가 퍽을 절반도 못 본 판은 최고 기록, 랭킹, 능력치에 넣지 않는다 (점수가 실력이 아니라 카메라 탓일 수 있어서, 2026-12-20)
+  result.unreliable = isUnreliable(result);
   app.lastResult = result;
   // 0점은 최고 기록으로 치지 않는다 (처음 한 판을 바로 멈췄을 때 '최고 기록! 0' 방지)
   // 체험(마우스) 판은 최고 기록에 넣지 않는다 (2026-12-20 점검: 쉬운 마우스 점수가 '최고 기록!'으로 남아 진짜 퍽 기록을 가렸다)
-  const isBest = !app.mouseMode && result.mode.id !== 'free' && result.reason !== 'manual' && Number(result.score) > 0 ? saveBest(result.rankKey || result.mode.id, result.score) : false;
+  const isBest = !app.mouseMode && !result.unreliable && result.mode.id !== 'free' && result.reason !== 'manual' && Number(result.score) > 0 ? saveBest(result.rankKey || result.mode.id, result.score) : false;
   app.idleBlocked = result.reason === 'manual';
   try { trackVisionQuality(result); } catch (e) { app.lastQuality = null; console.warn('vision log', e); } // 결과 화면의 '인식이 이상했어요'가 쓸 요약을 먼저 (실패해도 결과는 그대로)
   showResult(result, isBest);
@@ -3515,6 +3596,48 @@ game.onEnd = (result) => {
   updateHud();
 };
 
+/**
+ * 결과 화면에 늘 보이는 숫자: 게임마다 핵심 둘 (2026-12-20 첨삭: 칸 4~9개가 한꺼번에 보여 아이가 읽지 못했다).
+ * 정한 이름이 있으면 그것, 없으면 게임이 넘겨준 순서의 앞 둘. 나머지와 퍽 추적률, 최고 콤보는 '자세한 기록' 안에
+ */
+const KEY_STATS = {
+  reaction: ['찍은 타겟', '평균 반응'], choice: ['찍은 타겟', '평균 반응'], signal: ['찍은 타겟', '평균 반응'],
+  figure8: ['완주 바퀴', '가장 빠른 바퀴'], figure8v: ['완주 바퀴', '가장 빠른 바퀴'], shape: ['완성한 모양', '지난 점'],
+};
+function splitStats(result, heroShown) {
+  const all = result.items.filter(([k]) => !(heroShown && k === '점수'));
+  const pool = all.filter(([k]) => k !== '퍽 추적률' && k !== '점수');
+  const want = KEY_STATS[result.mode.id] || [];
+  let shown = want.map((w) => pool.find(([k]) => k === w)).filter(Boolean);
+  if (shown.length < 2) shown = [...shown, ...pool.filter((it) => !shown.includes(it))].slice(0, 2);
+  if (!heroShown) { const sc = all.find(([k]) => k === '점수'); if (sc) shown.unshift(sc); }
+  const more = all.filter((it) => !shown.includes(it));
+  if (result.comboBest >= 3) more.push(['최고 콤보', result.comboBest]);
+  return { shown, more };
+}
+/** 카메라가 퍽을 절반도 못 본 판 (체험과 대결은 빼고) */
+function isUnreliable(result) {
+  return !app.mouseMode && !app.versus && result.trackRate != null && result.trackRate < 0.5 && result.reason !== 'manual';
+}
+/**
+ * 0점이거나 카메라가 퍽을 자주 놓친 판: 이유 한 줄과 고치는 단추 하나 (2026-12-20 ChatGPT 협업 판정 순서).
+ * 위에서부터 처음 맞는 하나만. 체험(마우스) 판에는 카메라 이유를 말하지 않는다. 판 위가 아니라 결과 창 안에만
+ */
+function resultWhy(result) {
+  if (app.versus || result.mode.id === 'free') return null;
+  const cam = !app.mouseMode && result.trackRate != null, tr = result.trackRate ?? 1, zero = !(Number(result.score) > 0);
+  if (zero && result.reason === 'manual') return { title: '중간에 멈췄어요', text: '다음엔 끝까지 해 봐요' };
+  if (cam && tr < 0.5) return { title: '퍽이 잘 안 보였어요', text: zero ? '부모님과 카메라를 다시 맞춰 봐요' : '그래서 이 판은 기록에 넣지 않았어요. 부모님과 카메라를 다시 맞춰 봐요', act: 'area', bad: true };
+  if (!zero) return null;
+  if (cam && tr < 0.8) return { title: '퍽이 가끔 안 보였어요', text: '퍽을 다시 등록하면 더 잘 봐요', act: 'puck' };
+  if (result.moved != null && result.moved < 0.5) return { title: '퍽을 움직여 봐요!', text: '스틱으로 퍽을 좌우로 밀어 봐요' };
+  return { title: '이번엔 점수가 없어요', text: '목표 쪽으로 퍽을 옮겨 봐요. 시작 전 그림을 한 번 더 봐요' };
+}
+/** 결과 창의 '카메라 다시 맞추기'(바닥 네 모서리부터), '퍽 다시 등록하기' */
+function fixCamera(kind) {
+  close(els.panelResult);
+  if (kind === 'area') beginAreaSetup(); else beginPuckSetup();
+}
 function showResult(result, isBest) {
   $('#result-keep').classList.remove('hidden'); // 코스 결과에서 숨긴 것 되돌리기
   $('#course-again-row').classList.add('hidden'); app.courseNext = null; app.courseAgain = null;
@@ -3537,9 +3660,12 @@ function showResult(result, isBest) {
   }
   const starHtml = result.starInfo && !app.versus ? starRowHtml(result.starInfo, result.mode.id, scoreScale(result.rankKey || result.mode.id)) : '';
   if (starHtml || heroHtml) body.unshift(`<div class="result-hero${starHtml && heroHtml ? ' two' : ''}">${starHtml}${heroHtml}</div>`);
-  for (const [k, v] of result.items) { if (heroHtml && k === '점수') continue; body.push(`<div class="stat"><small>${k}</small><b>${v}</b></div>`); }
-  if (result.comboBest >= 3) body.push(`<div class="stat"><small>최고 콤보</small><b>${result.comboBest}</b></div>`);
+  const why = resultWhy(result);
+  if (why) body.push(`<div class="res-why${why.bad ? ' bad' : ''}"><b>${why.title}</b><span>${why.text}</span>${why.act === 'area' || why.act === 'puck' ? `<button type="button" class="btn btn-ghost res-why-go" data-why="${why.act}">${why.act === 'area' ? '카메라 다시 맞추기' : '퍽 다시 등록하기'}</button>` : ''}</div>`);
+  const { shown: keyItems, more } = splitStats(result, !!heroHtml);
+  for (const [k, v] of keyItems) body.push(`<div class="stat"><small>${k}</small><b>${v}</b></div>`);
   if (!app.versus && !app.mouseMode && app.ghostRun) body.push(ghostRefHtml());
+  if (more.length) body.push(`<details class="res-more"><summary>자세한 기록</summary><div class="res-more-grid">${more.map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('')}</div></details>`);
 
   if (app.versus) {
     const vs = app.versus;
@@ -3568,6 +3694,7 @@ function showResult(result, isBest) {
   }
   els.resultTitle.textContent = title;
   els.resultBody.innerHTML = body.join('');
+  els.resultBody.querySelector('.res-why-go')?.addEventListener('click', (e) => fixCamera(e.currentTarget.dataset.why));
   // 카메라로 10초 넘게 한 판: '인식이 이상했어요' (그 판의 인식 숫자를 보내고, 운영자 녹화가 켜져 있으면 마지막 10초를 장면으로)
   const rp = $('#btn-result-report');
   rp.classList.toggle('hidden', !app.lastQuality); rp.disabled = false;
@@ -4249,6 +4376,13 @@ function paintCardStars() {
     if (el.dataset.max) renderCourseStars(el, n, Number(el.dataset.max)); else renderCardStars(el, n);
   });
 }
+/** 예전에 쓴 내 랭킹 문서에서 등번호와 (비공개면) 팀을 지운다: 계정마다 한 번 (2026-12-20, account-firebase.js tidyPublic) */
+function tidyMyPublic(acc, keys) {
+  const u = acc.current?.(); if (!u || !acc.tidyPublic) return;
+  const flag = `puck-trainer.tidy-public.v1.${u.id}.${u.teamShow ? 1 : 0}`;
+  try { if (localStorage.getItem(flag)) return; } catch { return; }
+  acc.tidyPublic(keys).then(() => { try { localStorage.setItem(flag, '1'); } catch { /* ignore */ } }).catch(() => {});
+}
 /** 내 능력치 (가운데 육각형): 로그인했으면 한 번 읽어 둔다 (게임이 끝나면 다시) */
 async function loadMyHex(force = false) {
   const acc = app.account; if (!acc?.current?.() || !acc.abilityRef) return;
@@ -4257,6 +4391,7 @@ async function loadMyHex(force = false) {
   try {
     const { KEYS } = gameKeyTools({ MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel });
     const [act, best] = await Promise.all([acc.getActivity().catch(() => null), acc.myScores(KEYS).catch(() => [])]);
+    tidyMyPublic(acc, KEYS);
     app.abilityRes = await loadAbilities(acc, { act, best, ageGroup: acc.current()?.ageGroup });
     if (!els.panelMode.classList.contains('hidden')) renderModeList(); // 가장 약한 능력 표시
   } catch { /* 빈 육각형 */ } finally { app.hexLoading = false; }

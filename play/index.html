@@ -85,6 +85,8 @@
             <span>가입 없이 먼저 한 판 해 보세요. 가입할 때 팀 이름은 채워 둘게요.</span>
           </div>
           <button id="btn-camera" class="btn btn-primary btn-big">카메라 켜고 시작하기</button>
+          <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
+          <button type="button" id="btn-camera-redo" class="link-btn camera-redo hidden">처음부터 다시 준비하기</button>
           <p class="ready-free">가입 없이 14가지 게임을 할 수 있어요.</p>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
@@ -167,7 +169,7 @@
               <label id="auth-code-row" class="reg-only hidden" data-step="1"><span id="auth-code-label"></span><input id="auth-code" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
               <label class="reg-only hidden" data-step="2">국가<select id="auth-country"></select></label>
               <label class="reg-only hidden" data-step="2">팀 이름 (선택)<input id="auth-team" type="text" maxlength="20" placeholder="예: 서울 유스" /></label>
-              <label class="reg-only hidden" data-step="2">등번호 (선택)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="예: 87" /></label>
+              <label class="reg-only hidden" data-step="2">등번호 (선택, 내 카드에만 보여요)<input id="auth-number" type="number" inputmode="numeric" min="0" max="99" placeholder="예: 87" /></label>
               <div class="field reg-only hidden" data-step="2"><span id="auth-stick-label">스틱</span>
                 <div id="auth-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="auth-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">레프트 (L)</button>
@@ -181,6 +183,8 @@
             <div class="guardian-consent reg-only hidden" data-step="3">
               <div id="auth-guardian-row" class="hidden">
                 <label class="switch clip-guardian"><input type="checkbox" id="auth-guardian" /><span>보호자가 함께 읽고 가입에 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
+                <!-- 만 14세 미만의 팀 이름 공개 (선택, 2026-12-20): 끄면 랭킹, 팀 순위, 글에 팀 이름을 쓰지 않는다 (account.js teamShown) -->
+                <label class="switch clip-guardian"><input type="checkbox" id="auth-teamshow" /><span>팀 이름을 랭킹에 보여 주기 (선택)</span><small>끄면 팀 이름이 랭킹, 팀 순위, 글에 나오지 않아요</small></label>
                 <p class="auth-hint"><a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침에서 자세히 보기</a></p>
               </div>
             </div>
@@ -198,11 +202,19 @@
               </ul>
               <label id="auth-clip-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="auth-clip-guardian" /><span>보호자가 함께 읽고 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
             </div>
+            <p class="login-only auth-hint muted mail-login-hint hidden">보호자 메일을 연결했다면 아이디 칸에 그 메일을 적어도 돼요.</p>
             <p class="login-only auth-hint muted">예전에 별명과 숫자 6자리로 가입했다면 별명과 그 비밀번호로 로그인하세요. 아이디를 한 번 새로 만들게 됩니다.</p>
             <div class="login-only auth-forgot">
               <button type="button" id="auth-forgot" class="link-btn" aria-expanded="false" aria-controls="auth-forgot-box">비밀번호를 잊었어요</button>
               <div id="auth-forgot-box" class="forgot-box hidden">
-                <p>가입할 때 메일 주소를 받지 않아서 비밀번호 찾기 메일은 보낼 수 없어요. 공식 인스타그램으로 DM을 보내 주세요.</p>
+                <!-- 보호자 메일을 연결한 계정 (선택, 2026-12-20): 그 메일로 비밀번호 다시 정하기 링크 (account-firebase.js sendReset). 로그인 칸 안이라 form 을 겹치지 않는다 -->
+                <div id="auth-reset" class="forgot-reset hidden">
+                  <p><b>보호자 메일을 연결했다면</b> 그 메일로 비밀번호를 다시 정해요.</p>
+                  <label>보호자 메일<input id="auth-reset-mail" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" /></label>
+                  <button type="button" id="auth-reset-send" class="btn btn-ghost">다시 정하기 메일 받기</button>
+                  <p id="auth-reset-msg" class="auth-hint" role="status" aria-live="polite"></p>
+                </div>
+                <p><b class="forgot-or hidden">연결하지 않았다면</b> 공식 인스타그램으로 DM을 보내 주세요.</p>
                 <ol class="forgot-steps">
                   <li>DM에 아이디(모르면 별명), 팀 이름, 나이, 스틱(L/R), 가입한 때(대략)를 적어 주세요.</li>
                   <li>운영자가 확인한 뒤 임시 비밀번호를 DM으로 보내 드려요.</li>
@@ -326,6 +338,16 @@
         </div>
         <span class="bar-break"></span>
         <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
+      </div>
+      <!-- 다시 온 날: 저장된 바닥, 퍽, 스틱으로 퍽을 몇 초 움직여 보고 바로 게임 고르기 (main.js updateQuickCheck). 안 되면 처음부터 준비 -->
+      <div id="quick-bar" class="area-bar hidden">
+        <b class="setup-step">지난 준비 확인</b>
+        <span id="quick-hint" class="area-hint">퍽을 좌우로 움직여 보세요</span>
+        <b id="quick-pct" class="test-count">0%</b>
+        <div class="area-actions">
+          <button id="quick-redo" class="btn btn-ghost">처음부터 준비</button>
+          <button id="quick-go" class="btn btn-ghost">그래도 시작</button>
+        </div>
       </div>
       <div id="test-bar" class="area-bar hidden">
         <b class="setup-step">3 / 3 움직여 보기</b>
@@ -622,6 +644,20 @@
         <div class="break-btns"><button type="button" id="btn-break-done" class="btn btn-primary">다 했어요</button><button type="button" id="btn-break-skip" class="btn btn-ghost">이번만 건너뛰기</button><button type="button" id="btn-break-stop" class="btn btn-ghost">연습 그만</button></div>
       </div>
     </div>
+    <!-- 준비 끝, 아이에게 넘기기 (2026-12-20 부모 준비 모드): 처음 준비(바닥, 퍽, 스틱, 네 모서리)를 다 돌고 시작하면 한 번.
+         다음부터는 시작 화면의 '지난 준비로 시작'이 몇 초 확인만 한다 -->
+    <div id="panel-handoff" class="panel modal hidden">
+      <div class="modal-card handoff-card">
+        <header><h2>준비 끝! 이제 아이에게 넘겨 주세요</h2></header>
+        <ul class="handoff-list">
+          <li>퍽을 바닥 가운데에 두고, 퍽을 옮겨 게임을 고를 수 있어요.</li>
+          <li>주변에 사람이나 깨질 물건이 없는지 한 번 봐 주세요.</li>
+          <li>다음부터는 시작 화면에서 '지난 준비로 시작'을 누르면 몇 초면 돼요.</li>
+        </ul>
+        <p id="handoff-note" class="handoff-note muted hidden"></p>
+        <div class="handoff-btns"><button type="button" id="btn-handoff-go" class="btn btn-primary">게임 고르기</button></div>
+      </div>
+    </div>
     <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
     <div id="panel-pause" class="panel modal hidden">
       <div class="modal-card pause-card">
@@ -722,10 +758,12 @@
                 <label>국가<select id="me-country"></select></label>
                 <label>팀 이름 (선택)<input id="me-team" type="text" maxlength="20" /></label>
                 <label>나이<input id="me-age" type="number" inputmode="numeric" min="3" max="99" /></label>
-                <label>등번호 (선택)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
+                <label>등번호 (선택, 내 카드에만 보여요)<input id="me-number" type="number" inputmode="numeric" min="0" max="99" /></label>
               </div>
               <!-- 만 14세 미만인데 보호자 동의가 아직 없을 때만 (나이를 13 이하로 바꾸려면 꼭 필요, 예전에 가입한 어린이는 여기서 남긴다) -->
               <label id="me-guardian-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-guardian" /><span>보호자가 함께 읽고 동의했어요</span><small>만 14세 미만은 꼭 필요해요</small></label>
+              <!-- 만 14세 미만의 팀 이름 공개 (보호자가 켬, account.js teamShown). 14세 이상은 팀 이름이 그대로 공개된다 -->
+              <label id="me-teamshow-row" class="switch clip-guardian hidden"><input type="checkbox" id="me-teamshow" /><span>팀 이름을 랭킹에 보여 주기</span><small>만 14세 미만은 보호자가 켜 주세요. 끄면 팀 순위에도 들어가지 않아요</small></label>
               <div class="me-edit-stick"><span id="me-stick-label">스틱</span>
                 <div id="me-stick" class="seg stick-seg" role="radiogroup" aria-labelledby="me-stick-label">
                   <button type="button" role="radio" aria-checked="false" data-stick="L">레프트 (L)</button>
@@ -745,6 +783,26 @@
               <p class="muted">지금 비밀번호를 모르면 로그아웃한 뒤 로그인 화면의 '비밀번호를 잊었어요'를 보세요.</p>
               <p id="me-pw-msg" class="error hidden"></p>
               <div class="row"><button type="submit" id="me-pw-save" class="btn btn-primary">바꾸기</button><button type="button" id="me-pw-cancel" class="btn btn-ghost">취소</button></div>
+            </form>
+          </section>
+          <!-- 비밀번호 찾기용 보호자 메일 (선택, 2026-12-20, src/me-ui.js): 온라인 계정만. 메일은 로그인에만 쓰고 랭킹, 글에 나오지 않는다 -->
+          <section class="me-sec hidden" id="me-mail-sec">
+            <h3>비밀번호 찾기 메일 (선택)</h3>
+            <p id="me-mail-state" class="me-mail-state"></p>
+            <div class="row me-acts"><button type="button" id="me-mail-toggle" class="btn btn-ghost">보호자 메일 연결하기</button></div>
+            <form id="me-mail" class="me-edit hidden" novalidate>
+              <div class="adm-row">
+                <label>보호자 메일<input id="me-mail-addr" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
+                <label>지금 비밀번호<input id="me-mail-pw" type="password" maxlength="64" autocomplete="current-password" required /></label>
+              </div>
+              <ul class="clip-explain">
+                <li>이 메일로 확인 링크를 보내요. 링크를 눌러야 연결돼요.</li>
+                <li>연결하면 비밀번호를 잊었을 때 이 메일로 다시 정할 수 있어요.</li>
+                <li>다른 기기에서는 아이디 대신 이 메일로 로그인해요. 이 기기는 아이디로도 돼요.</li>
+                <li>메일은 로그인과 비밀번호 찾기에만 쓰고, 랭킹이나 글에는 나오지 않아요.</li>
+              </ul>
+              <p id="me-mail-msg" class="error hidden"></p>
+              <div class="row"><button type="submit" id="me-mail-save" class="btn btn-primary">확인 메일 보내기</button><button type="button" id="me-mail-cancel" class="btn btn-ghost">취소</button></div>
             </form>
           </section>
           <!-- 인식 오류 장면 보내기 (opt-in, src/me-ui.js · src/clip-report.js): 켜기·끄기. 끄면 보낸 장면도 지운다 -->

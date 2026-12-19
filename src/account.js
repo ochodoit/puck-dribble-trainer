@@ -111,6 +111,18 @@ export async function writePublic(write, data, age) {
   }
 }
 
+/**
+ * 팀 이름을 공개 문서(랭킹, 글, 도전 기록)에 써도 되는가 (2026-12-20 개인정보 줄이기):
+ * 만 14세 이상이면 그대로 공개, 만 14세 미만은 보호자가 '팀 이름 공개'(teamShow)를 켰을 때만. 끄면 팀 순위에서도 빠진다
+ */
+export const teamShown = (u) => !(Number.isInteger(u?.age) && u.age <= 13) || u?.teamShow === true;
+/** 공개 문서의 글쓴이 칸: 별명, 나라, (공개할 때만) 팀. 등번호와 정확한 나이는 쓰지 않는다 (내 카드에만 보임) */
+export function publicAuthor(u) {
+  const a = { uid: u.id, nick: u.nick, country: u.country };
+  if (teamShown(u) && u.team) a.team = u.team;
+  return a;
+}
+
 /** 등번호(선택): 비어 있으면 null, 아니면 0~99 정수. 형식이 틀리면 NaN */
 export function jerseyOf(v) {
   if (v === undefined || v === null || String(v).trim() === '') return null;
@@ -431,6 +443,7 @@ export class LocalAccountStore {
       invite: u.invite || null, until: toMs(u.until), coupon: u.coupon || null,
       clipOk: u.clipOk === true, // 인식 오류 장면 보내기 동의 (예전 프로필은 없음 = 동의 안 함)
       guardianOk: u.guardianOk === true, // 만 14세 미만 가입의 보호자 동의 (14세 이상·예전 프로필은 없음)
+      teamShow: u.teamShow === true, // 만 14세 미만의 팀 이름 공개 (보호자가 켬, 없으면 비공개)
       admin: ADMIN_NICKS.includes(normNick(u.nick)),
     };
   }
@@ -481,7 +494,7 @@ export class LocalAccountStore {
    * guardian: 만 14세 미만 가입의 보호자 동의 (없으면 가입 안 됨, 있으면 guardianOk 로 남김).
    * clipOk: 인식 오류 장면 보내기 (선택). 만 14세 미만은 clipGuardian(보호자가 함께 읽고 동의함)이 없으면 false 로 저장
    */
-  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false }) {
+  async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false, teamShow = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
     const ckey = normCode(code); // 선택: 초대 링크로 왔으면 그 코드로 (가입 경로 기록), 없거나 못 쓰는 코드면 자유 가입
@@ -502,6 +515,7 @@ export class LocalAccountStore {
       ...(c ? { code: ckey, via: c.type, beta: c.type === 'beta' } : { via: 'open', beta: false }), memberNo: meta.count, joinedAt: now,
       clipOk: clipConsent({ on: clipOk, age, guardian: clipGuardian }),
       ...(needsGuardian(age) ? { guardianOk: true } : {}),
+      ...(needsGuardian(age) && teamShow === true ? { teamShow: true } : {}),
     };
     users[key] = u;
     this._set(this.CODES, codes);
@@ -808,7 +822,7 @@ export class LocalAccountStore {
   }
 
   /** guardian: 만 14세 미만의 보호자 동의 칸 (guardianEdit) */
-  async updateProfile({ country, team, age, number, stick, guardian = false }) {
+  async updateProfile({ country, team, age, number, stick, guardian = false, teamShow }) {
     if (!this.user) throw new Error('로그인이 필요합니다');
     const err = validateEdit({ team, age, number, stick });
     if (err) throw new Error(err);
@@ -816,6 +830,7 @@ export class LocalAccountStore {
     if (g.error) throw new Error(g.error);
     const users = this._users(); const u = users[this.user.id];
     if (g.record) u.guardianOk = true;
+    if (typeof teamShow === 'boolean') u.teamShow = teamShow;
     if (stick !== undefined) u.stick = stick;
     if (number !== undefined) u.number = jerseyOf(number);
     if (country) u.country = country;
@@ -837,7 +852,7 @@ export class LocalAccountStore {
     const i = scores.findIndex((s) => s.uid === this.user.id && s.mode === mode);
     const u = this.user;
     // t = 마지막 쓰기 시각 (온라인 기록 문서의 서버 시각 t 와 같은 뜻: 최고 기록을 못 넘은 판도 바뀐다 — 이번 달 팀 순위가 씀)
-    const entry = { uid: u.id, nick: u.nick, number: u.number ?? null, country: u.country, team: u.team, age: u.age, ageGroup: u.ageGroup, mode, score: Math.round(score), at: Date.now(), plays: 1, t: Date.now() };
+    const entry = { ...publicAuthor(u), ageGroup: u.ageGroup, mode, score: Math.round(score), at: Date.now(), plays: 1, t: Date.now() };
     let improved = true;
     if (i >= 0) {
       const prev = scores[i];

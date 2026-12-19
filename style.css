@@ -8473,3 +8473,48 @@ input[type="checkbox"] {
 }
 @media (prefers-reduced-motion: reduce) { #panel-mode .dc-chev { transition: none; } }
 #panel-mode:not(.opts-open) .modal-card > .mode-foot { grid-column: 1 / -1 !important; justify-content: flex-start; }
+
+/* 결과 화면: 핵심 숫자 둘 + 자세한 기록 접기, 0점과 추적 이유 한 줄 (2026-12-20) */
+.result-body .res-why, .result-body .res-more { grid-column: 1 / -1; }
+.res-why { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 6px; padding: 10px 14px; border: 1.5px solid var(--blue, #1666C5); border-radius: 12px; background: rgba(22, 102, 197, 0.06); }
+.res-why b { font-size: 16px; color: var(--ink, #0B1B33); }
+.res-why span { flex: 1 1 200px; font-size: 14px; color: var(--ink); }
+.res-why.bad { border-color: var(--red); background: rgba(200, 16, 46, 0.05); }
+.res-why .res-why-go { min-height: 44px; }
+.res-more { border-top: 1px solid rgba(11, 27, 51, 0.18); }
+.res-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--blue, #1666C5); list-style: none; }
+.res-more > summary::-webkit-details-marker { display: none; }
+.res-more > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 0.15s; }
+.res-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.res-more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 22px; padding-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { .res-more > summary::after { transition: none; } }
+
+/* 부모 준비 모드 (2026-12-20): 시작 화면의 '처음부터 다시 준비하기', 넘기기 한 장 */
+.camera-redo { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--blue); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.handoff-card { max-width: 520px; }
+.handoff-list { margin: 6px 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.handoff-note { font-size: 13px; margin: 0 0 12px; }
+.handoff-btns { display: flex; justify-content: flex-end; }
+.handoff-btns .btn { min-height: 48px; min-width: 160px; }
+
+/* 세로 화면: 준비 막대는 카메라 영상 위가 아니라 어두운 남색 무대(#stage) 위에 놓인다. 남색 글자가 안 보여서 흰 글자로 (2026-12-20) */
+@media (orientation: portrait) {
+  .area-bar .setup-step, .area-bar .area-hint { color: #FFFFFF; }
+  .area-bar .test-count { color: #6FB0FF; }
+  .area-bar .setup-step::after { background: rgba(255, 255, 255, 0.45); }
+}
+
+/* 비밀번호 찾기: 보호자 메일로 다시 정하기 (2026-12-20). 로그인 서랍의 입력 칸 모양을 따른다 */
+.forgot-reset { display: grid; gap: 8px; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
+.forgot-reset label { display: grid; gap: 6px; font-size: 14px; }
+#panel-login .forgot-reset input {
+  min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #3D5A82; background: rgba(22, 48, 90, 0.72); color: #fff; font: inherit; font-size: 16px;
+}
+#panel-login .forgot-reset input:focus { outline: none; border-color: #6FB0FF; box-shadow: 0 0 0 3px rgba(111, 176, 255, 0.3); }
+#panel-login .forgot-reset .btn { justify-self: start; min-height: 46px; background: transparent; color: #fff; border: 1.5px solid #fff; }
+#panel-login .forgot-reset .btn:disabled { opacity: 0.6; }
+.forgot-reset .auth-hint { margin: 0; }
+.forgot-reset .auth-hint:empty { display: none; }
+.forgot-reset .auth-hint.error { color: #FF8087; }
+/* 내 정보: 비밀번호 찾기 메일 상태 */
+.me-mail-state { margin: 0 0 8px; font-size: 14px; color: var(--ink); }

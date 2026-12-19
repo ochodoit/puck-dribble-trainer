@@ -16,7 +16,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-05' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-20' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -589,12 +589,12 @@ export const PAGES = [
       title: '개인정보 처리방침 | 퍽 드리블 트레이너',
       description: '퍽 드리블 트레이너가 받는 정보(아이디, 별명, 나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.',
       h1: '개인정보 처리방침',
-      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 11월 30일.',
+      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 20일.',
       sections: [
         ['한눈에 보기',
           ['ul', [
             '**게스트로 플레이하면** 서비스가 받는 개인정보가 없습니다. 설정과 최고 기록은 이 기기(브라우저)에만 남아요.',
-            '**가입할 때는** 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향(등번호는 선택)만 받습니다. 메일 주소, 전화번호, 실명은 받지 않습니다.',
+            '**가입할 때는** 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향(등번호는 선택)만 받습니다. 메일 주소, 전화번호, 실명은 받지 않습니다. 보호자 메일은 가입한 뒤 내 정보에서 직접 연결한 경우에만 둡니다 (비밀번호 찾기용, 선택).',
             '**카메라 영상은** 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않습니다. 예외는 하나, 회원이 **인식 오류 장면 보내기**를 켜고 결과 화면에서 직접 보낸 장면입니다.',
             '광고를 하지 않고, 개인정보를 팔거나 다른 곳에 넘기지 않습니다.',
           ]]],
@@ -602,8 +602,8 @@ export const PAGES = [
           ['table', {
             head: ['구분', '받는 정보', '쓰는 곳', '보관 기간'],
             rows: [
-              ['회원 가입과 로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드, 가입 경로, 회원 번호, 가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹과 커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'], ['소식 받기 (선택, 동의한 사람만)', '이메일, 사는 나라, 화면 언어, 받을 소식 종류, 동의한 문구의 판과 동의 시각', '월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식(광고성 정보 포함) 이메일 보내기', '수신을 끊을 때까지 (메일의 해지 링크 또는 /unsubscribe/). 2년마다 수신 동의를 다시 확인'], ['내 주변 하키 소식 (선택)', '고른 지역. 브라우저 위치를 쓰면 가장 가까운 도시 이름만 (정확한 위치는 쓰고 바로 버림)', '지역에 맞는 링크장과 특강 소식(광고) 보여 주기', '이 기기에만 저장 (서버로 보내지 않음)'],
-              ['랭킹과 커뮤니티 (모두에게 보임)', '별명, 팀, 국가, 연령대, 등번호, 모드별 최고 기록과 플레이 수, 쓴 글, 도전 기록, 응원', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
+              ['회원 가입과 로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드, 가입 경로, 회원 번호, 가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹과 커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'], ['비밀번호 찾기 메일 (선택, 연결한 회원만)', '보호자가 적은 메일 주소 (로그인 주소로 씀)', '연결 확인 메일과 비밀번호 다시 정하기 메일 보내기, 그 메일로 로그인. 랭킹과 글에는 나오지 않음', '탈퇴할 때까지 (다른 메일로 바꾸면 그 메일로 바뀜)'], ['소식 받기 (선택, 동의한 사람만)', '이메일, 사는 나라, 화면 언어, 받을 소식 종류, 동의한 문구의 판과 동의 시각', '월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식(광고성 정보 포함) 이메일 보내기', '수신을 끊을 때까지 (메일의 해지 링크 또는 /unsubscribe/). 2년마다 수신 동의를 다시 확인'], ['내 주변 하키 소식 (선택)', '고른 지역. 브라우저 위치를 쓰면 가장 가까운 도시 이름만 (정확한 위치는 쓰고 바로 버림)', '지역에 맞는 링크장과 특강 소식(광고) 보여 주기', '이 기기에만 저장 (서버로 보내지 않음)'],
+              ['랭킹과 커뮤니티 (모두에게 보임)', '별명, 국가, 연령대, 팀(만 14세 미만은 보호자가 켰을 때만), 모드별 최고 기록과 플레이 수, 쓴 글, 도전 기록, 응원. 등번호는 내 카드에만 보이고 공개하지 않아요', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
               ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력과 기록)', '탈퇴할 때까지'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
               ['인식 오류 장면 (선택, 동의한 회원만)', '게임 판 부분만 자른 낮은 화질 장면 몇 초와 프레임마다의 인식 결과, 별명, 회원 번호, 보낸 시각', '퍽 인식 고치기', '확인한 뒤 지움 (30일이 지난 장면은 지움). 동의를 끄면 바로 지움'],
@@ -611,7 +611,7 @@ export const PAGES = [
               ['방문 통계 (Google 애널리틱스)', '본 페이지, 플레이한 게임, 시간, 점수, 인식 품질 숫자, 기기와 브라우저 종류, 대략적인 지역(나라와 도시), 쿠키 식별자', '방문과 플레이 통계, 서비스 개선', '14개월 (다시 방문하면 그때부터 다시 셈)'],
             ],
           }],
-          '비밀번호는 Google Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다. 로그인에는 아이디로 만든 가상 주소를 쓰고, 실제 메일 주소는 받지 않습니다.',
+          '비밀번호는 Google Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다. 로그인에는 아이디로 만든 가상 주소를 쓰고, 실제 메일 주소는 받지 않습니다. 비밀번호 찾기 메일을 연결한 회원만 그 메일이 로그인 주소가 되며, Firebase Authentication에만 두고 회원 정보 데이터베이스에는 쓰지 않습니다.',
           '휴대폰 카메라 영상은 두 기기 사이에 직접 전달되고 서버에 저장되지 않습니다. 연결할 때 Google의 STUN 서버로 네트워크 주소를 확인합니다.',
           '설정(퍽과 스틱 색, 게임 판), 최고 기록, 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
         ['만 14세 미만 아동',
@@ -655,7 +655,7 @@ export const PAGES = [
           ['ul', [
             '모든 통신은 HTTPS로 암호화합니다.',
             '비밀번호는 Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다.',
-            '데이터베이스 보안 규칙으로 나이와 가입 코드가 든 프로필은 본인과 운영자만 읽고, 다른 사람에게 보이는 랭킹과 글에는 별명, 팀, 국가, 연령대, 등번호만 남깁니다.',
+            '데이터베이스 보안 규칙으로 나이와 가입 코드가 든 프로필은 본인과 운영자만 읽고, 다른 사람에게 보이는 랭킹과 글에는 별명, 국가, 연령대와 (공개를 켠 경우) 팀만 남깁니다. 등번호와 정확한 나이는 공개 문서에 쓰지 않습니다.',
             '운영자 화면은 운영자 계정만 열 수 있습니다.',
           ]]],
         ['개인정보 보호책임자와 문의',
@@ -673,7 +673,7 @@ export const PAGES = [
             '경찰청: 국번 없이 182, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['바뀔 때',
-          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 11월 30일부터 시행합니다.'],
+          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 20일부터 시행합니다.'],
       ],
     },
     en: {
@@ -681,12 +681,12 @@ export const PAGES = [
       title: 'Privacy Policy | Puck Dribble Trainer',
       description: 'What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.',
       h1: 'Privacy policy',
-      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 30 November 2026. The Korean version is the official one; this English version is for reference.',
+      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 20 December 2026. The Korean version is the official one; this English version is for reference.',
       sections: [
         ['At a glance',
           ['ul', [
             '**If you play as a guest**, the service collects no personal data. Settings and best scores stay on your device (in the browser).',
-            '**When you join**, we only ask for a login ID, password, nickname, country, team, age and stick side (jersey number is optional). We never ask for an email address, phone number or real name.',
+            '**When you join**, we only ask for a login ID, password, nickname, country, team, age and stick side (jersey number is optional). We never ask for an email address, phone number or real name. A parent’s email is only kept if you link it yourself later in My info (optional, for password recovery).',
             '**The camera video** is only used on your device to find the puck. It is never saved or uploaded, with one exception: clips a member sends from the result screen after turning on **Send recognition error clips**.',
             'There are no ads, and we never sell or hand over personal data.',
           ]]],
@@ -694,8 +694,8 @@ export const PAGES = [
           ['table', {
             head: ['Area', 'What we collect', 'Why', 'How long we keep it'],
             rows: [
-              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'], ['Email updates (optional, only if you agree)', 'Email, country, screen language, topics, consent wording version and time', 'Emailing monthly challenges, new guides, new services and local hockey news (including offers)', 'Until you unsubscribe (link in every email or /unsubscribe/); we re-confirm every 2 years'], ['Hockey near you (optional)', 'The area you pick. If you use browser location, only the nearest city name (the exact position is used once and discarded)', 'Showing rink clinics and offers (ads) for your area', 'Stored only on this device (never sent to our server)'],
-              ['Leaderboards and community (public)', 'Nickname, team, country, age group, jersey number, best score and play count per mode, posts, challenge records and cheers', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
+              ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'], ['Password recovery email (optional, only if linked)', 'The email address a parent enters (used as the login address)', 'Sending the link confirmation and password reset emails, and logging in with that email. Never shown on leaderboards or posts', 'Until you delete your account (changing it replaces the old one)'], ['Email updates (optional, only if you agree)', 'Email, country, screen language, topics, consent wording version and time', 'Emailing monthly challenges, new guides, new services and local hockey news (including offers)', 'Until you unsubscribe (link in every email or /unsubscribe/); we re-confirm every 2 years'], ['Hockey near you (optional)', 'The area you pick. If you use browser location, only the nearest city name (the exact position is used once and discarded)', 'Showing rink clinics and offers (ads) for your area', 'Stored only on this device (never sent to our server)'],
+              ['Leaderboards and community (public)', 'Nickname, country, age group, team (for under-14s only if a parent turns it on), best score and play count per mode, posts, challenge records and cheers. Jersey numbers only show on your own card and are never public', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
               ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
               ['Recognition error clips (optional, members who opt in)', 'A few seconds of low-quality video cropped to the play area, the recognition result for each frame, nickname, member number, time sent', 'Improving puck recognition', 'Deleted after review (clips older than 30 days are deleted). Deleted at once when you turn the option off'],
@@ -703,7 +703,7 @@ export const PAGES = [
               ['Visit statistics (Google Analytics)', 'Pages viewed, games played with time and score, recognition quality numbers, device and browser type, approximate location (country and city), a cookie ID', 'Visit and play statistics, improving the service', '14 months (counted again from your latest visit)'],
             ],
           }],
-          'Passwords are stored encrypted by Google Firebase Authentication; even the operator cannot see them. Logging in uses a made-up address built from your login ID, so we never receive a real email address.',
+          'Passwords are stored encrypted by Google Firebase Authentication; even the operator cannot see them. Logging in uses a made-up address built from your login ID, so we never receive a real email address. Only members who link a password recovery email use that email as their login address; it is kept in Firebase Authentication only, not in our member database.',
           'Phone camera video goes directly between the two devices and is never stored on a server. While connecting, the devices look up their network addresses with Google STUN servers.',
           'Settings (puck and stick colors, area), best scores, recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. Clearing the site data in your browser removes them.'],
         ['Children under 14',
@@ -747,7 +747,7 @@ export const PAGES = [
           ['ul', [
             'All traffic is encrypted with HTTPS.',
             'Passwords are stored encrypted by Firebase Authentication; even the operator cannot see them.',
-            'Database security rules let only you and the operator read your profile (which holds your age and invite code). Public leaderboards and posts only show nickname, team, country, age group and jersey number.',
+            'Database security rules let only you and the operator read your profile (which holds your age and invite code). Public leaderboards and posts only show nickname, country, age group and, if turned on, team. Jersey numbers and exact ages are never written to public records.',
             'Only operator accounts can open the operator screen.',
           ]]],
         ['Privacy officer and contact',
@@ -765,7 +765,7 @@ export const PAGES = [
             'Korean National Police Agency: 182 in Korea, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['Changes',
-          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 30 November 2026.'],
+          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 20 December 2026.'],
       ],
     },
   },

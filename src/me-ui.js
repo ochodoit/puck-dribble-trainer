@@ -91,8 +91,49 @@ export function initMe(deps) {
     } finally { btn.disabled = false; }
   });
   $('#me-edit-cancel').addEventListener('click', () => $('#me-edit').classList.add('hidden'));
+  // 비밀번호 찾기 메일 (선택): 보호자 메일을 로그인 주소로 연결 (확인 링크를 눌러야 바뀜). 온라인 계정만
+  const mailForm = $('#me-mail');
+  const maskMail = (e) => { const [a, d] = String(e).split('@'); return `${a.slice(0, 2)}${'*'.repeat(Math.max(1, Math.min(6, a.length - 2)))}@${d}`; };
+  const paintMail = async (refresh = false) => {
+    const acc = app.account, sec = $('#me-mail-sec');
+    const can = !!acc?.current() && typeof acc.linkEmail === 'function';
+    sec.classList.toggle('hidden', !can);
+    if (!can) return;
+    const e = refresh ? await acc.refreshEmail() : acc.linkedEmail();
+    $('#me-mail-state').textContent = e
+      ? `연결됨: ${maskMail(e)}. 비밀번호를 잊으면 이 메일로 다시 정해요`
+      : '연결 안 함. 비밀번호를 잊으면 공식 인스타그램 DM으로 찾아요';
+    $('#me-mail-toggle').textContent = e ? '다른 메일로 바꾸기' : '보호자 메일 연결하기';
+  };
+  const clearMail = () => { $('#me-mail-addr').value = ''; $('#me-mail-pw').value = ''; $('#me-mail-msg').classList.add('hidden'); };
+  $('#me-mail-toggle').addEventListener('click', () => {
+    const show = mailForm.classList.contains('hidden');
+    clearMail();
+    mailForm.classList.toggle('hidden', !show);
+    if (show) $('#me-mail-addr').focus();
+  });
+  $('#me-mail-cancel').addEventListener('click', () => { clearMail(); mailForm.classList.add('hidden'); });
+  mailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#me-mail-msg'), btn = $('#me-mail-save');
+    msg.classList.add('hidden');
+    btn.disabled = true;
+    try {
+      const sent = await app.account.linkEmail($('#me-mail-addr').value, $('#me-mail-pw').value);
+      clearMail();
+      mailForm.classList.add('hidden');
+      $('#me-mail-state').textContent = `${maskMail(sent)} 주소로 확인 메일을 보냈어요. 메일의 링크를 누르면 연결돼요`;
+      toast('확인 메일을 보냈어요. 메일의 링크를 눌러 주세요', 5000);
+    } catch (err) {
+      msg.textContent = err.message || String(err); msg.classList.remove('hidden');
+    } finally { btn.disabled = false; }
+  });
   // 만 14세 미만 보호자 동의 칸: 적힌 나이가 13 이하이고 아직 동의가 없을 때만 (나이를 13 이하로 바꾸려면 꼭 체크 — account.js guardianEdit)
-  const guardianRow = (age) => { const u = app.account?.current(); $('#me-guardian-row')?.classList.toggle('hidden', !(u && String(age).trim() && needsGuardian(age) && u.guardianOk !== true)); };
+  const guardianRow = (age) => {
+    const u = app.account?.current();
+    $('#me-guardian-row')?.classList.toggle('hidden', !(u && String(age).trim() && needsGuardian(age) && u.guardianOk !== true));
+    $('#me-teamshow-row')?.classList.toggle('hidden', !(u && String(age).trim() && needsGuardian(age)));
+  };
   $('#me-age').addEventListener('input', (e) => guardianRow(e.target.value));
   $('#me-edit').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -100,8 +141,11 @@ export function initMe(deps) {
     msg.classList.add('hidden');
     btn.disabled = true;
     try {
+      const under14 = needsGuardian($('#me-age').value);
       await app.account.updateProfile({ country: sel.value, team: $('#me-team').value, age: $('#me-age').value, number: $('#me-number').value, stick: view.editStick || undefined,
-        guardian: !!$('#me-guardian')?.checked });
+        guardian: !!$('#me-guardian')?.checked, ...(under14 ? { teamShow: !!$('#me-teamshow')?.checked } : {}) });
+      // 팀을 비공개로 바꿨으면 예전에 쓴 내 랭킹 문서에서도 지운다 (내가 기록한 게임만)
+      app.account.tidyPublic?.(Object.keys(view.act?.totals || {})).catch(() => {});
       $('#me-edit').classList.add('hidden');
       deps.refreshAuthUI();
       renderProfile();
@@ -157,6 +201,7 @@ export function initMe(deps) {
     sel.value = u.country || ''; $('#me-team').value = u.team || ''; $('#me-age').value = u.age ?? ''; $('#me-number').value = u.number ?? '';
     setStick(u.stick || null);
     if ($('#me-guardian')) $('#me-guardian').checked = false;
+    if ($('#me-teamshow')) $('#me-teamshow').checked = u.teamShow === true;
     guardianRow(u.age ?? '');
     $('#me-edit-msg').classList.add('hidden');
   }
@@ -174,6 +219,7 @@ export function initMe(deps) {
     $('#me-card').innerHTML = `<div class="me-id"><b data-ugc>${esc(u.nick)}</b>${jersey} <span class="member-badge">${esc(deps.memberBadge(u))}</span></div>
       <p class="me-facts">${u.team ? `<span data-ugc>${esc(u.team)}</span>, ` : ''}${facts}</p>
       <p class="me-facts muted">${[joined, esc(state)].filter(Boolean).join(', ')}</p>
+      <p class="me-facts muted">${needsGuardian(u.age) && u.teamShow !== true ? '등번호와 팀 이름은 나만 보여요 (랭킹에 안 나와요)' : '등번호는 나만 보여요 (랭킹에 안 나와요)'}</p>
       ${u.loginId ? `<p class="me-facts muted">로그인 아이디 <b data-ugc>${esc(u.loginId)}</b> (나만 보여요)</p>` : ''}
       ${needsGuardian(u.age) && u.guardianOk !== true ? '<p class="me-facts me-guardian-note">만 14세 미만은 보호자 동의가 필요해요. 프로필 수정에서 보호자와 함께 체크해 주세요</p>' : ''}`;
   }
@@ -320,7 +366,7 @@ export function initMe(deps) {
   return {
     /** focus: 'clip' = 장면 보내기 칸으로 (결과 화면의 안내 한 줄에서) */
     open({ focus } = {}) {
-      const t = new Date(); view.y = t.getFullYear(); view.m = t.getMonth() + 1; open(panel); render();
+      const t = new Date(); view.y = t.getFullYear(); view.m = t.getMonth() + 1; open(panel); render(); paintMail(true).catch(() => {}); $('#me-mail')?.classList.add('hidden');
       if (focus === 'clip') requestAnimationFrame(() => $('#me-clip-sec')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     },
     render,

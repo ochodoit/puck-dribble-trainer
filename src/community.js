@@ -7,6 +7,7 @@
 //             다른 사람이 '나도 연습하기'로 같은 모드·난이도를 플레이하면, 글쓴이와 나이가 같거나 어린 선수의 점수만 도전 기록에 오른다.
 //  - beat   : 다른 사람의 코스 기록을 갈아치웠다는 글 (원본 코스로 이어진다).
 import { modeLevel, rankKey, V1_MODES } from './game.js';
+import { publicAuthor } from './account.js';
 
 export const TITLE_MAX = 30;
 export const BODY_MAX = 200;
@@ -96,8 +97,8 @@ export function buildPost(user, data) {
   if (body.length > BODY_MAX) return { error: `내용은 ${BODY_MAX}자까지` };
   const post = {
     type, title, body, at: Date.now(),
-    uid: user.id, nick: user.nick, number: Number.isInteger(user.number) ? user.number : null, team: user.team, country: user.country, ageGroup: user.ageGroup,
-    age: Number.isInteger(user.age) ? user.age : null,
+    ...publicAuthor(user), ageGroup: user.ageGroup,
+    age: Number.isInteger(user.age) ? user.age : null, // 나이 제한 계산용 (온라인 저장 때는 빼고 씀, community-firebase.js)
     records: [], cheers: [],
   };
   if (type === 'record') {
@@ -172,8 +173,7 @@ export function scoreRejected(post, user, reason) {
 }
 
 export const scoreRow = (user, score) => ({
-  uid: user.id, nick: user.nick, number: Number.isInteger(user.number) ? user.number : null, team: user.team, country: user.country,
-  age: Number.isInteger(user.age) ? user.age : null, score: Math.round(score), at: Date.now(),
+  ...publicAuthor(user), age: Number.isInteger(user.age) ? user.age : null, score: Math.round(score), at: Date.now(),
 });
 
 /** 처음부터 들어 있는 예시 코스 (누구나 바로 연습해 볼 수 있게). 기록은 비어 있어 첫 완주자가 기록 보유자가 된다 */

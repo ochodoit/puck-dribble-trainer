@@ -76,6 +76,7 @@ service cloud.firestore {
         && (!('stick' in d) || d.stick in ['L', 'R'])
         && (!('clipOk' in d) || d.clipOk is bool)
         && (!('guardianOk' in d) || d.guardianOk is bool)
+        && (!('teamShow' in d) || d.teamShow is bool)
         && validNumber(d);
     }
     // 만 14세 미만(13세 이하)이면 보호자 동의가 있어야 한다 (15번)
@@ -108,12 +109,24 @@ service cloud.firestore {
     function notFuture(ms) {
       return ms is int && ms <= request.time.toMillis() + 120000;
     }
-    // 화면에 보이는 글쓴이 칸이 내 프로필과 같은가 (사칭 금지)
+    // 팀 이름을 공개 문서에 써도 되는가 (2026-12-20): 만 14세 이상, 또는 보호자가 팀 공개(teamShow)를 켠 만 14세 미만
+    function teamShown(u) {
+      return u.get('age', 0) > 13 || u.get('teamShow', false) == true;
+    }
+    // 화면에 보이는 글쓴이 칸이 내 프로필과 같은가 (사칭 금지).
+    // 2026-12-20 부터 등번호는 공개 문서에 쓰지 않고(내 카드에만), 팀은 공개할 때만 쓴다 (없으면 팀 순위에서도 빠짐)
     function sameAuthor(d, u) {
       return d.nick == u.nick
-        && d.get('team', null) == u.get('team', null)
+        && (!('team' in d) || (d.team == u.get('team', null) && teamShown(u)))
         && d.get('country', null) == u.get('country', null)
-        && (!('number' in d) || d.number == u.get('number', null));
+        && d.get('number', null) == null;
+    }
+    // 내 공개 문서에서 등번호, 팀(과 팀 순위 색인), 정확한 나이를 지우기만 하는 수정 (예전에 쓴 문서 정리)
+    function privacyStripOnly(d, old) {
+      let diff = d.diff(old.data);
+      return diff.affectedKeys().hasOnly(['number', 'team', 'tms', 'age'])
+        && diff.addedKeys().size() == 0 && diff.changedKeys().size() == 0
+        && ('team' in d || !('tms' in d));
     }
     // 가입 코드를 지금 쓸 수 있는가: 꺼지지 않았고, 마감 전이고(서버 시간), 사용 횟수가 남았다 (maxUses 0 = 제한 없음)
     function codeOpen(c) {
@@ -240,14 +253,14 @@ service cloud.firestore {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk'])
+        && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk', 'teamShow'])
         && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
         && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
         && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
       // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
       // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
       allow update: if request.auth != null && request.auth.uid == uid && validProfile(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick', 'clipOk', 'guardianOk'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number', 'country', 'team', 'age', 'ageGroup', 'stick', 'clipOk', 'guardianOk', 'teamShow'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['age', 'ageGroup'])
           || (request.resource.data.ageGroup == ageGroupFor(request.resource.data.age) && guardianOk(request.resource.data)));
       // 본인(예전 계정): 아이디를 처음 한 번 만든다 (새로 만드는 ids/{아이디} 문서와 같은 묶음, 바꾸거나 더 만들 수 없음)
@@ -470,11 +483,13 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if true;
       allow create: if request.auth != null && newPostOk(request.resource.data);
-      allow update: if request.auth != null && postUpdateOk(request.resource.data, resource.data);
+      allow update: if request.auth != null && (postUpdateOk(request.resource.data, resource.data)
+        || (resource.data.uid == request.auth.uid && privacyStripOnly(request.resource.data, resource)));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
       match /records/{uid} {
         allow read: if true;
         allow create, update: if request.auth != null && request.auth.uid == uid && recordOk(id, uid, request.resource.data);
+        allow update: if request.auth != null && request.auth.uid == uid && privacyStripOnly(request.resource.data, resource);
         allow delete: if isAdmin();
       }
       // 응원: 한 사람당 하나 (누르면 생기고 다시 누르면 지워짐)
@@ -561,7 +576,8 @@ service cloud.firestore {
       allow read: if col.matches('scores_[A-Za-z0-9@_-]{1,40}');
       allow create, update: if scoreCol(col) && request.auth != null && request.auth.uid == uid
         && (scoreOk(col, uid, request.resource.data, resource)
-          || (resource != null && rankIdxOnly(request.resource.data, resource)));
+          || (resource != null && rankIdxOnly(request.resource.data, resource))
+          || (resource != null && privacyStripOnly(request.resource.data, resource)));
       allow delete: if col.matches('scores_[A-Za-z0-9@_-]{1,40}') && request.auth != null && (request.auth.uid == uid || isAdmin());
     }
   }

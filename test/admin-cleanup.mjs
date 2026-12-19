@@ -2,7 +2,7 @@
 // 사용: node test/admin-cleanup.mjs  (run.mjs 에서도 호출)
 import { normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findAgeDocs, stripAge, legacyAccounts } from '../tools/admin/cleanup.mjs';
+import { findAgeDocs, stripAge, legacyAccounts, findPublicDocs, stripPublic } from '../tools/admin/cleanup.mjs';
 
 function fakeDb(docs) {
   const DEL = Symbol('del'), commits = [];
@@ -54,6 +54,25 @@ export async function checkAdminCleanup() {
   const legacy = await legacyAccounts({ db, auth });
   check('AC3 legacy list: accounts without a login ID (old nickname + 6-digit password), with last sign-in; accounts with an ID are left out',
     legacy.length === 2 && legacy.every((a) => a.uid !== 'u1') && legacy.find((a) => a.uid === 'u2').lastSignIn === '2026-11-18' && legacy.find((a) => a.uid === 'u2').joined === '2026-10-01' && legacy.find((a) => a.uid === 'u3').noLogin, legacy);
+  // AC4 (2026-12-20): 등번호는 모두, 팀은 만 14세 미만이면서 팀 공개를 켜지 않은 선수만 지운다
+  const docs2 = new Map([
+    ['users/k1', { nick: '어린이', age: 11, team: '서울', guardianOk: true }],
+    ['users/k2', { nick: '공개', age: 12, team: '부산', teamShow: true, guardianOk: true }],
+    ['users/a1', { nick: '어른', age: 30, team: '대구' }],
+    ['scores_v2_quick@60/k1', { uid: 'k1', nick: '어린이', number: 7, team: '서울', tms: '서울|1', ageGroup: 'U12', score: 1 }],
+    ['scores_v2_quick@60/k2', { uid: 'k2', nick: '공개', number: 9, team: '부산', tms: '부산|1', ageGroup: 'U14', score: 2 }],
+    ['scores_v2_quick@60/a1', { uid: 'a1', nick: '어른', team: '대구', tms: '대구|1', ageGroup: '성인', score: 3 }],
+    ['posts/q1', { uid: 'k1', nick: '어린이', number: 7, team: '서울', ageGroup: 'U12', title: 't' }],
+    ['posts/q1/records/a1', { uid: 'a1', nick: '어른', number: 3, team: '대구', score: 4 }],
+  ]);
+  const db2 = fakeDb(docs2);
+  const found = await findPublicDocs(db2);
+  const n2 = await stripPublic(db2, found.items, db2.DEL);
+  const k1 = docs2.get('scores_v2_quick@60/k1'), k2 = docs2.get('scores_v2_quick@60/k2'), a1 = docs2.get('scores_v2_quick@60/a1');
+  check('AC4 public: jersey numbers removed from every public doc; team and team index removed only for under-14 players without team display; adults and opted-in kids keep their team; profiles untouched',
+    n2 === 4 && !('number' in k1) && !('team' in k1) && !('tms' in k1) && k1.score === 1 && !('number' in k2) && k2.team === '부산' && k2.tms === '부산|1'
+      && a1.team === '대구' && !('team' in docs2.get('posts/q1')) && !('number' in docs2.get('posts/q1/records/a1')) && docs2.get('posts/q1/records/a1').team === '대구'
+      && docs2.get('users/k1').team === '서울', { n2, found: found.fields, k1, k2 });
   return { ok, logs };
 }
 

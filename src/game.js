@@ -1152,7 +1152,7 @@ export class Game {
       r.items = [['점수', r.score], ...v.items.filter(([k]) => k && k !== '점수')];
       r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점' };
       r.shown = r.score;
-      if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }
+      if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.moved = this.tracker.distance; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }
       return r;
     }
     switch (this.kind) {
@@ -1204,6 +1204,7 @@ export class Game {
     for (const it of r.items) if (it[0] === '점수') it[1] = r.shown;
     if (this.tracker?.frames) {
       r.trackRate = this.tracker.trackRate;
+      r.moved = this.tracker.distance; // 퍽이 움직인 거리 (바닥 폭 단위, 0점 이유에 씀)
       r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]);
     }
     return r;

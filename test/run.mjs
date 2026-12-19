@@ -1209,17 +1209,17 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.goto(`${base}/play/index.html`);
   await tick();
   const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
-  ok(root.lang === 'ko' && root.cam === '카메라 켜고 시작하기' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
+  ok(root.lang === 'ko' && root.cam === '1분 준비 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
   await page.goto(`${base}/en/play/`);
   await tick();
   const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-id').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(first.lang === 'en' && /practice area/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
+  ok(first.lang === 'en' && /1 minute to set up/.test(first.lead) && first.cam === 'Start 1-minute setup' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
   const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(ko.lang === 'ko' && ko.lead.includes('카메라가 연습할 바닥을') && ko.cam === '카메라 켜고 시작하기' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
+  ok(ko.lang === 'ko' && ko.lead.includes('먼저 1분만 준비해') && ko.cam === '1분 준비 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/play/'), page.click('.lang-row [data-lang="en"]')]); await tick();
   await page.reload(); await tick();
-  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Turn on camera and start'), 'English address stays English after reload');
+  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Start 1-minute setup'), 'English address stays English after reload');
   await page.goto(`${base}/play/index.html?c=ace1-2345`);
   await page.waitForURL((u) => new URL(u).pathname === '/en/play/'); await tick();
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');
@@ -1743,7 +1743,9 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const held = await page.evaluate(() => window.__puckTrainer.app.test.hold);
   await forceUV(0.16, 0.85); await tick(900);
   const dropped = await page.evaluate(() => window.__puckTrainer.app.test.hold);
-  await page.tap('#test-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
+  // 처음 준비를 다 돌면 '준비 끝, 아이에게 넘겨 주세요' 한 장 (2026-12-20 부모 준비 모드). [게임 고르기]로 게임 고르기 창
+  await page.tap('#test-go'); await page.waitForSelector('#panel-handoff:not(.hidden)', { timeout: 3000 });
+  await page.tap('#btn-handoff-go'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
   await page.evaluate(() => { window.__puckTrainer.vision.process = window.__origProcess; });
   const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden'), check: window.__puckTrainer.app.sepCheck?.first }));
   ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then Start opens the mode window', JSON.stringify({ lostHint, counts, done }));

@@ -71,7 +71,7 @@ export async function checkRanks() {
   put('c', 400, 'U14', 'US', 'Hawks');       // b 와 같은 점수
   put('d', 300, 'U12', 'US', 'Hawks', true);  // 예전 문서: 색인 칸 없음
   const storeFor = (u) => Object.assign(new FirebaseAccountStore({}), { F, db: {}, site: {}, user: u });
-  const me = { id: 'me', nick: 'me', number: 7, country: 'KR', team: 'Seoul Youth', age: 11, ageGroup: 'U12' };
+  const me = { id: 'me', nick: 'me', number: 7, country: 'KR', team: 'Seoul Youth', age: 11, ageGroup: 'U12', teamShow: true }; // 보호자가 팀 공개를 켠 어린이
   const st = storeFor(me);
 
   check('R1 rank index sorts inside its group: "U12|1000000450", team in lower case, no country = no field',
@@ -88,6 +88,19 @@ export async function checkRanks() {
   check('R2 member game end: score saved with rank index, overall and age-group rank by counting (ties share a rank, old docs without the index are left out of group ranks)',
     sub.improved && saved.ags === 'U12|1000000450' && saved.cts === 'KR|1000000450' && saved.tms === 'seoul youth|1000000450'
     && all.rank === 3 && all.total === 6 && age.rank === 2 && age.total === 3, { all, age });
+  check('R2b public record has no jersey number or exact age (2026-12-20: number only on my own card)', !('number' in saved) && !('age' in saved) && saved.team === 'Seoul Youth', saved);
+  // 팀 공개를 켜지 않은 만 14세 미만: 공개 기록에 팀과 팀 색인이 없다. 예전 기록(등번호, 팀, 나이)은 tidyPublic 이 지운다
+  const kidSt = storeFor({ id: 'kid', nick: 'kid', number: 9, country: 'KR', team: 'Seoul Youth', age: 10, ageGroup: 'U10' });
+  await kidSt.submitScore('wide@60', 77);
+  const kidDoc = F.docs.get('scores_wide@60/kid');
+  F.docs.set('scores_figure8/kid', { uid: 'kid', nick: 'kid', number: 9, team: 'Seoul Youth', tms: 'seoul youth|1000000005', age: 10, ageGroup: 'U10', country: 'KR', mode: 'figure8', score: 5, at: 1, plays: 1, t: 'x' });
+  kidSt._mine = null;
+  const fixedN = await kidSt.tidyPublic(['figure8', 'wide@60', 'nothing']);
+  const old = F.docs.get('scores_figure8/kid');
+  check('R2c under-14 without team display: no team or team index in new public records; old records lose number, team, team index and age (score kept)',
+    !('team' in kidDoc) && !('tms' in kidDoc) && kidDoc.ags === 'U10|1000000077' && fixedN === 1 && !('number' in old) && !('team' in old) && !('tms' in old) && !('age' in old) && old.score === 5 && old.ags === undefined,
+    { kidDoc, old, fixedN });
+  F.docs.delete('scores_wide@60/kid'); F.docs.delete('scores_figure8/kid');
   check('R3 member game end reads about 5 documents (was up to ~600: the top 300 twice)', gameReads <= 5, { gameReads });
 
   F.reads = 0;
@@ -256,6 +269,45 @@ export async function checkRanks() {
       && t.wrongCur === '지금 비밀번호가 맞지 않습니다' && t.sameCur === '새 비밀번호가 지금 비밀번호와 같습니다' && t.change === 'ok' && t.changed === 'fresh2027'
       && t.nickTemp === L.USE_ID_MSG && t.idTemp
       && t.old2 === 'ok' && t.old2up?.kind === 'id' && t.old2same === L.SAME_PW_MSG && t.old2ok === 'ok' && t.old2doc.loginId === 'oldtwo' && !('tempPw' in t.old2doc), t);
+
+    // R13 보호자 메일 연결 (2026-12-20): 확인 링크를 눌러야 로그인 주소가 바뀌고, 그 뒤로 메일, 이 기기의 아이디로 로그인. 다시 정하기 메일은 누구에게나 같은 답
+    {
+      const store = new Map();
+      globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+      const pending = new Map(); const sentReset = [];
+      A.verifyBeforeUpdateEmail = async (cu, e) => { if ([...accounts.keys()].includes(e)) throw Object.assign(new Error('x'), { code: 'auth/email-already-in-use' }); pending.set(cu.uid, { from: cu.email, to: e }); };
+      A.sendPasswordResetEmail = async (_a, e) => { sentReset.push(e); };
+      const click = (uid) => { const p = pending.get(uid); accounts.set(p.to, accounts.get(p.from)); accounts.delete(p.from); if (auth.currentUser?.uid === uid) auth.currentUser = { uid, email: p.to }; pending.delete(uid); };
+      const m = {};
+      sa.logout();
+      m.in = await msg(() => sa.login('newbie', 'fresh2027'));
+      m.none = sa.linkedEmail();
+      m.badMail = await msg(() => sa.linkEmail('not-an-email', 'fresh2027'));
+      m.badPw = await msg(() => sa.linkEmail('mom@example.com', 'nope1234'));
+      accounts.set('dad@example.com', { uid: 'other', password: 'x' }); m.taken = await msg(() => sa.linkEmail('dad@example.com', 'fresh2027'));
+      m.link = await msg(() => sa.linkEmail('Mom@Example.com', 'fresh2027'));
+      m.beforeClick = sa.linkedEmail();
+      click('new1');
+      m.afterClick = sa.linkedEmail();
+      m.noFirestore = !JSON.stringify([...FA.docs.values()]).includes('mom@example.com');
+      sa.logout();
+      m.byId = await msg(() => sa.login('newbie', 'fresh2027')) === 'ok' && sa.current()?.nick === '뉴비'; // 이 기기는 기억한 메일로
+      sa.logout();
+      store.clear(); // 다른 기기
+      m.otherById = await msg(() => sa.login('newbie', 'fresh2027'));
+      m.otherByMail = await msg(() => sa.login('MOM@example.com', 'fresh2027')) === 'ok' && sa.current()?.nick === '뉴비';
+      m.remembered = JSON.parse(store.get('puck-trainer.login-mail.v1') || '{}').newbie;
+      sa.logout();
+      m.reset = await msg(() => sa.sendReset('mom@example.com'));
+      m.resetUnknown = await msg(() => sa.sendReset('nobody@example.com'));
+      m.resetBad = await msg(() => sa.sendReset('nope'));
+      delete globalThis.localStorage;
+      check('R13 parent email: link needs the current password and the confirm click; then email login works anywhere and ID login on this device; never written to Firestore; reset mail gives the same answer for any address',
+        m.in === 'ok' && m.none === null && m.badMail === '메일 주소를 다시 확인해 주세요' && m.badPw === '지금 비밀번호가 맞지 않습니다'
+        && m.taken === '이미 다른 계정에 연결된 메일이에요' && m.link === 'ok' && m.beforeClick === null && m.afterClick === 'mom@example.com'
+        && m.noFirestore && m.byId && m.otherById === L.BAD_LOGIN_MSG && m.otherByMail && m.remembered === 'mom@example.com'
+        && m.reset === 'ok' && m.resetUnknown === 'ok' && m.resetBad === '메일 주소를 다시 확인해 주세요' && sentReset.join() === 'mom@example.com,nobody@example.com', m);
+    }
 
     // 오래된 로그인 (저장돼 있던 로그인으로 아이디 만들기 칸이 뜬 경우): Firebase 가 비밀번호 바꾸기를 막는다(requires-recent-login)
     // -> 내보내고 다시 로그인하라고 알린다. 아무것도 바뀌지 않고, 다시 로그인하면 바로 이어서 된다

@@ -798,11 +798,12 @@ async function renderRank() {
 /** 게임 종료 시 기록 등록 + 결과 패널에 순위 표시 */
 async function submitResult(result) {
   els.resultRank.classList.add('hidden');
+  if (els.resultRank.previousElementSibling !== els.resultBody) els.resultBody.after(els.resultRank); // 체험 때 위로 옮긴 것을 제자리로
   $('#result-guest').classList.add('hidden');
   const u = app.account?.current();
   if (result.mode.id === 'free' || result.reason === 'manual' || app.versus) return;
+  if (app.mouseMode) { renderTrialNotice(); return; } // 체험: 어느 게임이든 카메라로 넘어가는 다리 (코스 전용 게임도)
   if (result.mode.course) return; // 코스 전용 게임은 따로 해도 랭킹 없음 (시안, 내 최고 기록만)
-  if (app.mouseMode) { renderTrialNotice(); return; }
   if (!u) { (ITCH ? renderItchNotice : renderGuestNotice)(result); return; }
   if (lapsedNow()) { renderGuestNotice(result, true); return; }
   try {
@@ -1901,6 +1902,7 @@ function startMouse() {
 function renderTrialNotice() {
   els.resultRank.innerHTML = '체험 기록은 저장되지 않아요. 카메라로 진짜 퍽을 움직여 보세요! <button type="button" class="btn btn-primary" id="btn-trial-camera">카메라로 하기</button>';
   els.resultRank.classList.remove('hidden');
+  els.resultBody.before(els.resultRank); // 결과 숫자보다 위에: 휴대폰에서 아래 '한 번 더' 줄에 가려 카메라 단추를 못 누르던 것 (2026-12-20 점검)
   $('#btn-trial-camera').addEventListener('click', () => { track('trial_to_camera'); location.reload(); });
 }
 
@@ -2700,7 +2702,7 @@ function loop(raw) {
   game.arcade.idleHold = app.idleHold;
   applyWash(); // 게임마다 다른 배경·퍽 투명도 규칙 (모드가 바뀌어도 바로)
   updatePuckCover(result, now);
-  renderer.draw({ vision: result, puck: puckView, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
+  if (!v1Owns()) renderer.draw({ vision: result, puck: puckView, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
   drawTransparencyPreview(result);
   if (settings.debug && vision.debugImage) els.debug.getContext('2d').putImageData(vision.debugImage, 0, 0);
 
@@ -3495,7 +3497,8 @@ game.onEnd = (result) => {
   result.versus = !!app.versus;
   app.lastResult = result;
   // 0점은 최고 기록으로 치지 않는다 (처음 한 판을 바로 멈췄을 때 '최고 기록! 0' 방지)
-  const isBest = result.mode.id !== 'free' && result.reason !== 'manual' && Number(result.score) > 0 ? saveBest(result.rankKey || result.mode.id, result.score) : false;
+  // 체험(마우스) 판은 최고 기록에 넣지 않는다 (2026-12-20 점검: 쉬운 마우스 점수가 '최고 기록!'으로 남아 진짜 퍽 기록을 가렸다)
+  const isBest = !app.mouseMode && result.mode.id !== 'free' && result.reason !== 'manual' && Number(result.score) > 0 ? saveBest(result.rankKey || result.mode.id, result.score) : false;
   app.idleBlocked = result.reason === 'manual';
   try { trackVisionQuality(result); } catch (e) { app.lastQuality = null; console.warn('vision log', e); } // 결과 화면의 '인식이 이상했어요'가 쓸 요약을 먼저 (실패해도 결과는 그대로)
   showResult(result, isBest);
@@ -3837,7 +3840,9 @@ function paintStarGoal(tg) {
 function starRowHtml(si, modeId, k = 1) {
   const n = si.stars, t = si.targets, sv = si.save || {};
   const stars = ''; // 그림 별은 결과가 열린 뒤 prepareResultStars 로 채우고, 별 소리와 같은 순간에 하나씩 켠다 (playStarSounds)
-  const next = n < 3 ? `<span class="star-next">${nextFromText(starText(n + 1), Math.ceil(t[n] * k), k === 1 ? modeUnit(modeId) : '점')}</span>` : '';
+  // 별 3개 뒤에도 다음 목표 하나 (2026-12-20 점검: '완벽한 도전!'에서 목표가 사라져 다음 판을 할 이유가 없었다)
+  const top = settings.difficulty === 'hard' ? '다음 목표: 내 최고 기록 넘기' : '다음 목표: 어려움에서 별 3개';
+  const next = `<span class="star-next">${n < 3 ? nextFromText(starText(n + 1), Math.ceil(t[n] * k), k === 1 ? modeUnit(modeId) : '점') : tr(top)}</span>`;
   const gain = sv.gained > 0 ? `<em class="star-gain">새 별 +${sv.gained}</em>` : '';
   return `<div class="stat full star-result" data-stars="${n}" ><div class="stars">${stars}</div><small>${STAR_WORDS[n]}</small>${gain}${next}</div>`;
 }
@@ -4348,7 +4353,7 @@ function renderModeList() {
     const minis = games.map((m) => {
       const bs = bestStars(m.id, settings.difficulty, starAll); // 이 난이도에서 모은 별
       const key = rankKey(m.id, game.playSeconds, settings.invisible, settings.difficulty);
-      const time = m.timed ? timeLabel(m, settings.playMinutes * 60) : m.duration ? `${m.duration}초` : '자유';
+      const time = m.timed ? timeLabel(m, settings.playMinutes * 60) : V1_MODES.has(m.id) ? '1분' : m.duration ? `${m.duration}초` : '자유'; // 새 화면의 반응 타겟, 8자는 늘 1분 판 (카드가 30초, 45초라 적혀 어긋났다)
       const best = scores[key] !== undefined ? `<span class="best">최고 ${shownScore(key, scores[key])}</span>` : '';
       return `<button type="button" class="mode-card deck-game" data-mode="${m.id}"${tab}>${drillSvg(m.id)}<b>${m.name}</b><span class="dk-meta"><span class="card-stars" data-n="${bs}">${starText(bs)}</span><span class="time">${time}</span></span>${best}</button>`;
     }).join('');

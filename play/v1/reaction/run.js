@@ -142,8 +142,8 @@ function hud() {
   if (end && !shownEnd) {
     shownEnd = true;
     const avg = (v) => v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
-    $('es').textContent = game.score; $('ec').textContent = game.touches; $('et').textContent = game.bestCombo; $('eh').textContent = avg(game.times).toFixed(2) + '초';
-    $('s0').textContent = game.times.length ? Math.min(...game.times).toFixed(2) + '초' : '-'; $('s1').textContent = game.sets[1]; $('s2').textContent = avg(game.travel).toFixed(2) + '초'; $('s3').textContent = game.bestPts + '점';
+    $('es').textContent = game.score; $('ec').textContent = game.touches; $('et').textContent = game.bestCombo; $('eh').textContent = (game.times.length ? avg(game.times).toFixed(2) + '초' : '-');
+    $('s0').textContent = game.times.length ? Math.min(...game.times).toFixed(2) + '초' : '-'; $('s1').textContent = game.sets[1]; $('s2').textContent = (game.travel.length ? avg(game.travel).toFixed(2) + '초' : '-'); $('s3').textContent = game.bestPts + '점';
     // 결과 카드 (12/19 회의): 내 최고와 비교, 별 하나 더까지 남은 양
     const prev = best;
     $('best').textContent = game.score > prev || !prev ? (prev ? `내 최고 기록 경신 +${game.score - prev}` : '첫 기록') : game.score === prev ? '내 최고와 같아요' : `내 최고 ${prev}점까지 ${prev - game.score}점`;
@@ -203,8 +203,16 @@ window.v1 = {
     game.round = 0; game.reset(); shownEnd = false; delete $('stage').dataset.stage; tagText = '';
     $('hud').querySelectorAll('.pop').forEach((e) => e.remove());
     // 안내 카드의 시간 (시안 글은 45초, 60초): 이번 판 길이로
-    const d = Math.round(game.dur), txt = d >= 60 && d % 60 === 0 ? (d / 60) + '분' : d + '초';
-    const ig = document.querySelector('.ig'); if (ig) ig.textContent = ig.textContent.replace(/[0-9]+(초|분)/, txt);
+    // 2026-12-20 점검: 첫 숫자를 바꾸던 탓에 '15초마다 넓어져요'가 '1분마다'가 되었다. 끝의 시간은 판 전체, 단계가 있는 화면(퀵 핸즈, 와이드, 네 가지 폭)은 앞의 시간을 한 단계 길이로
+    const fmt = (s) => (s >= 60 && s % 60 === 0 ? (s / 60) + '분' : s + '초');
+    const ig = document.querySelector('.ig');
+    if (ig) {
+      let t = ig.textContent;
+      const n = (t.match(/[0-9]+(초|분)/g) || []).length, tail = /[0-9]+(초|분)$/.test(t), u = Math.round(G.__unit.get());
+      if (tail) t = t.replace(/[0-9]+(초|분)$/, fmt(Math.round(game.dur)));
+      if (u && (n > 1 || !tail)) t = t.replace(/[0-9]+(초|분)/, fmt(u));
+      ig.textContent = t;
+    }
   },
   /** 체험(마우스) 모드: 화면 좌표를 판 좌표로 바로 */
   point(cx, cy) { const p = view.pointer(cx, cy); if (p) { game.aim(p.x, p.z, true); game.idle = 0; } },

@@ -204,8 +204,16 @@ window.v1 = {
     game.round = 0; game.reset(); shownEnd = false; delete $('stage').dataset.stage; tagText = '';
     $('hud').querySelectorAll('.pop').forEach((e) => e.remove());
     // 안내 카드의 시간 (시안 글은 45초, 60초): 이번 판 길이로
-    const d = Math.round(game.dur), txt = d >= 60 && d % 60 === 0 ? (d / 60) + '분' : d + '초';
-    const ig = document.querySelector('.ig'); if (ig) ig.textContent = ig.textContent.replace(/[0-9]+(초|분)/, txt);
+    // 2026-12-20 점검: 첫 숫자를 바꾸던 탓에 '15초마다 넓어져요'가 '1분마다'가 되었다. 끝의 시간은 판 전체, 단계가 있는 화면(퀵 핸즈, 와이드, 네 가지 폭)은 앞의 시간을 한 단계 길이로
+    const fmt = (s) => (s >= 60 && s % 60 === 0 ? (s / 60) + '분' : s + '초');
+    const ig = document.querySelector('.ig');
+    if (ig) {
+      let t = ig.textContent;
+      const n = (t.match(/[0-9]+(초|분)/g) || []).length, tail = /[0-9]+(초|분)$/.test(t), u = 0;
+      if (tail) t = t.replace(/[0-9]+(초|분)$/, fmt(Math.round(game.dur)));
+      if (u && (n > 1 || !tail)) t = t.replace(/[0-9]+(초|분)/, fmt(u));
+      ig.textContent = t;
+    }
   },
   /** 체험(마우스) 모드: 화면 좌표를 판 좌표로 바로 */
   point(cx, cy) { const p = view.pointer(cx, cy); if (p) { game.aim(p.x, p.z, true); game.idle = 0; } },

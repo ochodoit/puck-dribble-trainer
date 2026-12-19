@@ -430,7 +430,7 @@ export const EN = {
   '투명 모드': 'Invisible mode',
   '투명': 'Invisible',
   '예전 규칙': 'old rules',
-  '투명 모드: 플레이 중 내 퍽이 화면에 보이지 않아 손의 감각으로만 피합니다': 'Invisible mode: your puck is hidden while you play, so you dodge by feel alone',
+  '투명 모드: 플레이 중 내 퍽이 화면에 안 보여요. 손 감각으로 해요': 'Invisible mode: your puck is hidden while you play. Go by feel',
   '투명 모드: 플레이 중 내 퍽이 보이지 않습니다. 손의 감각으로만 피하세요': 'Invisible mode: your puck is hidden while you play. Dodge by feel alone',
   '투명 모드: 화면에 내 퍽이 보이지 않습니다. 손의 감각으로!': 'Invisible mode: your puck is not shown. Play by feel!',
   '투명 모드 끔': 'Invisible mode off',
@@ -2002,4 +2002,6 @@ export const EN = {
   "계속하기": "Resume",
   "다시 시작": "Restart",
   "게임과 시간이 멈춰 있어요.": "The game and the clock are paused.",
+  "다음 목표: 내 최고 기록 넘기": "Next goal: beat your best",
+  "다음 목표: 어려움에서 별 3개": "Next goal: 3 stars on Hard",
 };

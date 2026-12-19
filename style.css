@@ -327,7 +327,7 @@ html[lang="en"] .lockup-ko { display: none; }
 .install-help { max-width: 460px; margin: 8px auto 0; padding: 10px 12px; text-align: left; border: 1px solid var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.55; }
 .install-help ol { margin: 0; padding-left: 20px; }
 .howto { text-align: left; margin: 18px auto 0; max-width: 620px; border-top: 1px solid var(--ink); }
-.copyright { margin: 14px auto 0; font-size: 11px; color: var(--ink-soft); letter-spacing: .02em; }
+.copyright { margin: 14px auto 0; font-size: 12.5px; color: var(--ink-soft); letter-spacing: .02em; }
 /* 공식 주소가 아닐 때 (src/guard.js) */
 .guard-stop { max-width: 520px; margin: 20vh auto 0; padding: 0 16px; text-align: center; font-size: 16px; line-height: 1.6; }
 .guard-stop a { word-break: break-all; }
@@ -587,7 +587,7 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .clip-explain { margin: 6px 0 0; padding-left: 20px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
 .clip-explain li { margin: 2px 0; }
 .clip-guardian { flex-wrap: wrap; margin-top: 8px; font-weight: 600; }
-.clip-guardian small { flex-basis: 100%; padding-left: 30px; font-size: 11.5px; font-weight: 500; color: var(--red); }
+.clip-guardian small { flex-basis: 100%; padding-left: 30px; font-size: 12.5px; font-weight: 500; color: var(--ink-soft); } /* 안내라서 회색 (빨강은 오류에만, 2026-12-20) */
 #me-clip-msg { margin: 8px 0 0; font-size: 12.5px; }
 
 /* 게임 종료 후 선택: 왼쪽 = 한 번 더, 오른쪽 = 모드 선택 (퍽을 2초 두면 채워지며 실행) */
@@ -1160,7 +1160,7 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .adm-line { margin: 6px 0; font-size: 13px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .adm-line-h { font-size: 11.5px; letter-spacing: 0.04em; color: var(--ink-soft); min-width: 74px; }
 .adm-chip { border: 1px solid rgba(11, 27, 51, 0.25); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-.analytics-note { font-size: 11px; color: var(--mute); margin: 18px auto 0; max-width: 520px; text-align: center; }
+.analytics-note { font-size: 12.5px; color: var(--mute); margin: 18px auto 0; max-width: 520px; text-align: center; }
 
 /* ---------- 첫 화면: 소개 한 줄 · 안내 페이지 링크 · 다른 언어 안내 ---------- */
 .about { font-size: 13.5px; color: var(--ink-soft); max-width: 600px; margin: 18px auto 0; text-wrap: balance; word-break: keep-all; }
@@ -8421,3 +8421,7 @@ input[type="checkbox"] {
 /* 게임 고르기 그림: 코인의 C, 아케이드 구역 선 */
 .drill .cc { fill: #0B1B33; font-family: Poppins, sans-serif; font-weight: 800; text-anchor: middle; }
 .drill .zl { fill: none; stroke: var(--blue); stroke-width: 1.6; opacity: 0.7; }
+/* 새 게임 화면이 맡는 동안 예전 그림(얼음 띠, '몸쪽으로 당기기' 글)이 아래 단추 줄 뒤로 비치지 않게 (2026-12-20 점검) */
+#stage.v1-on #overlay, #stage.v1-on #video, #stage.v1-on #debug { visibility: hidden; }
+/* 휴대폰 아래 줄 도구 단추가 28px 폭이라 누르기 어려웠다: 최소 44px (2026-12-20 점검) */
+#controls .tools-row .btn.tool { min-width: 44px; }

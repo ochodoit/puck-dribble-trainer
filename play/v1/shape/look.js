@@ -432,6 +432,8 @@ export class View {
     // 8자: 게이트(파란 원, 테두리 없음), 콘(남색 원뿔에 흰 띠), 길 점(작은 파란 점)
     { const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
       this.gates = GATES.map(() => { const m = new THREE.Mesh(new THREE.CircleGeometry(GATE_R, 40).rotateX(-Math.PI / 2), mat(COL.blue, 0)); m.renderOrder = 1; s.add(m); return m; });
+      // 방향 세모 (2026-12-19 운영자: 점선 대신 작은 세모로 갈 방향을). 뾰족한 쪽이 +x, 눕힌 뒤 y 축으로 돌려 방향을 맞춘다
+      this.tris = Array.from({ length: 120 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0078, 3).rotateX(-Math.PI / 2), mat(COL.blue, 0)); m.renderOrder = 1; m.visible = false; s.add(m); return m; });
       this.dots = Array.from({ length: 400 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 12).rotateX(-Math.PI / 2), mat(COL.blue, 0)); m.renderOrder = 1; m.visible = false; s.add(m); return m; });
       this.cones = CONES.map(() => {
         // 위에서 본 콘(작전판 그림처럼 납작하게): 닿는 범위 옅은 원, 남색 몸, 흰 띠, 남색 꼭지
@@ -596,8 +598,25 @@ export class View {
         else legs.push(...edges(sh, g.wp));
         op = 0.9; gap = 0.009; rad = 1.25;
       }
-      let n = 0;
-      for (const [p, q] of legs) {
+      let n = 0, tn = 0;
+      // S2: 모든 변에 갈 방향 세모. 지금 가는 변은 진하게, 나머지는 옅게. 같은 변을 되돌아오는 모양(V자, L자)은 지금 방향만 그린다
+      const tri = mode === 's2' && !end && this.tris;
+      const curA = at(nx - 1), curB = at(nx), sameLeg = (p, q, a, b) => Math.hypot(p.x - a.x, p.z - a.z) < 1e-6 && Math.hypot(q.x - b.x, q.z - b.z) < 1e-6;
+      const tlegs = [];
+      if (tri) {
+        const all = []; for (let k = 0; k < n0; k++) all.push([at(k - 1), at(k), k === nx]);
+        const cur = all.find((x) => x[2]);
+        for (const x of all) { if (!x[2] && cur && sameLeg(x[0], x[1], cur[1], cur[0])) continue; if (Math.hypot(x[1].x - x[0].x, x[1].z - x[0].z) > 1e-6) tlegs.push(x); }
+      }
+      for (const [p, q, now_] of tlegs) {
+        const L = Math.hypot(q.x - p.x, q.z - p.z), cnt = Math.max(2, Math.round(L / 0.034)), ang = Math.atan2(-(q.z - p.z), q.x - p.x);
+        for (let k = 1; k < cnt && tn < this.tris.length; k++) {
+          const u = k / cnt, m = this.tris[tn++]; m.visible = true; this.put(m, p.x + (q.x - p.x) * u, p.z + (q.z - p.z) * u, 1); m.position.y = 0.0013;
+          m.rotation.y = ang; m.material.opacity = now_ ? 0.7 : 0.26; m.material.color.setHex(COL.blue);
+        }
+      }
+      if (this.tris) for (; tn < this.tris.length; tn++) this.tris[tn].visible = false;
+      for (const [p, q] of tri ? [] : legs) {
         const L = Math.hypot(q.x - p.x, q.z - p.z), cnt = Math.max(2, Math.floor(L / gap));
         for (let k = 1; k < cnt && n < this.dots.length; k++) {
           const u = k / cnt, m = this.dots[n++]; m.visible = true; this.put(m, p.x + (q.x - p.x) * u, p.z + (q.z - p.z) * u, rad); m.position.y = 0.0013;

@@ -8377,3 +8377,47 @@ input[type="checkbox"] {
 }
 @keyframes login-sheet-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #panel-login .modal-card.login-card { animation: none; } }
+
+/* 게임 고르기 큰 화면 (2026-12-19 운영자 지적: 전체 화면에서 테두리 없이 흰 바다에 떠 있어 어색, 양옆 카드가 칼로 자른 듯 잘림)
+   넓고 높은 화면에서는 판에 테두리를 두르고 바깥은 게임 화면과 같은 어두운 경기장. 양옆 카드는 가장자리에서 흐려지게 */
+@media (min-width: 900px) {
+  #panel-mode .mode-list.deck-view { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 96px, #000 calc(100% - 96px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 96px, #000 calc(100% - 96px), transparent 100%); }
+}
+@media (min-width: 1400px) and (min-height: 1000px) {
+  #panel-mode.panel.modal { padding: 26px 32px; background: radial-gradient(120% 80% at 50% 0%, #17375F 0%, #0B1B33 52%, #06101F 100%); }
+  #panel-mode > .modal-card { width: min(100%, 1380px); height: 100%; border: 2px solid #2A4468; border-radius: 28px; padding: 20px 44px 20px; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.04), 0 40px 90px -40px rgba(0, 0, 0, 0.8); }
+}
+
+/* ===== 2026-12-19 운영자 점검: 게임 화면 아래 단추 줄, 판 자리, 일시 정지 창 ===== */
+/* 새 게임 화면은 아래 단추 줄 위에 (판이 가리지 않게). 불러오는 동안은 안 보이게 두었다가 준비되면 앞 화면과 바꾼다 */
+.v1-frame { height: calc(100% - var(--v1-bar, 0px)); transition: opacity 0.12s; }
+.v1-frame.loading { opacity: 0; }
+#stage.v1-on { background: #040A17; }
+/* 아래 단추 줄 크기 (회의): 게임 고르기와 시작은 50px(큰 화면 56px), 도구 단추는 그림과 이름 그대로 조금 낮게. 줄 전체가 70~76px */
+.controls { padding-top: 10px; padding-bottom: calc(var(--safe-bottom) + 10px); }
+#app:not(.playing) #btn-mode { min-height: 50px; font-size: 16.5px; padding: 0 26px; }
+#app:not(.playing) #btn-start { min-height: 50px; font-size: 17.5px; padding: 0 46px; }
+#controls .tools-row .btn.tool { min-height: 50px; }
+#app.playing #btn-start, #app.playing #btn-settings { min-height: 44px; padding: 6px 22px; font-size: 15px; }
+@media (min-width: 1600px) and (min-height: 850px) {
+  #app:not(.playing) #btn-mode, #app:not(.playing) #btn-start { min-height: 56px; font-size: 20px; }
+  #app:not(.playing) #btn-mode { padding: 0 32px; }
+  #app:not(.playing) #btn-start { padding: 0 54px; }
+  #controls .tools-row .btn.tool { min-height: 56px; }
+  #app.playing #btn-start, #app.playing #btn-settings { min-height: 48px; padding: 6px 26px; font-size: 17px; }
+}
+@media (max-width: 900px) { #app:not(.playing) #btn-mode, #app:not(.playing) #btn-start { min-height: 46px; } #controls .tools-row .btn.tool { min-height: 46px; } }
+/* 일시 정지 창: 계속하기가 이 창의 하나뿐인 노란 단추 */
+.pause-card { max-width: 480px; text-align: center; }
+.pause-card header { justify-content: center; }
+.pause-text { margin: 4px 0 20px; font-size: 16px; color: var(--ink-soft); }
+.pause-btns { display: grid; gap: 10px; }
+.pause-btns .btn { min-height: 56px; font-size: 18px; font-weight: 700; justify-content: center; }
+.pause-btns .hidden { display: none; }
+#btn-pause-resume { background: #FFC72C; border-color: #FFC72C; color: #0B1B33; font-size: 20px; min-height: 64px; }
+#btn-pause-resume:hover { background: #FFD65C; border-color: #0B1B33; }
+#btn-pause-modes { border-color: var(--blue); color: var(--blue); }
+#btn-pause-modes:hover { background: var(--blue); color: #fff; }
+/* 게임 고르기 그림: 코인의 C, 아케이드 구역 선 */
+.drill .cc { fill: #0B1B33; font-family: Poppins, sans-serif; font-weight: 800; text-anchor: middle; }
+.drill .zl { fill: none; stroke: var(--blue); stroke-width: 1.6; opacity: 0.7; }

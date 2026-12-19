@@ -31,7 +31,7 @@ $('keep').innerHTML = KEEP.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`)
 let ac = null, soundOn = false, playing = 0;
 const lastAt = {}, wav = {};
 const FILES = { coin: './assets/coin.wav', hit: './assets/collision.wav', tick: './assets/edge.wav' };
-const NOTES = { beat: [[1180, 0, 0.035]], bounce: [[520, 0, 0.035]], clack: [[760, 0, 0.03]], ting: [[1320, 0, 0.04]], split: [[440, 0, 0.05], [660, 0.05, 0.06]], up: [[784, 0, 0.09], [988, 0.08, 0.09], [1319, 0.16, 0.18]], combo: [[1320, 0, 0.06], [1760, 0.05, 0.08]], beep: [[660, 0, 0.1]], go: [[990, 0, 0.16]], end: [[660, 0, 0.14], [880, 0.16, 0.14], [1320, 0.32, 0.3]] };
+const NOTES = { zone: [[880, 0, 0.05], [1319, 0.045, 0.1]], beat: [[1180, 0, 0.035]], bounce: [[520, 0, 0.035]], clack: [[760, 0, 0.03]], ting: [[1320, 0, 0.04]], split: [[440, 0, 0.05], [660, 0.05, 0.06]], up: [[784, 0, 0.09], [988, 0.08, 0.09], [1319, 0.16, 0.18]], combo: [[1320, 0, 0.06], [1760, 0.05, 0.08]], beep: [[660, 0, 0.1]], go: [[990, 0, 0.16]], end: [[660, 0, 0.14], [880, 0.16, 0.14], [1320, 0.32, 0.3]] };
 async function loadWav() {
   for (const [k, f] of Object.entries(FILES)) {
     try { wav[k] = await ac.decodeAudioData(await (await fetch(f)).arrayBuffer()); } catch { /* 없으면 소리 없이 */ }

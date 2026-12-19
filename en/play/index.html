@@ -298,17 +298,6 @@
 
       <span id="remote-badge" class="remote-badge hidden" title="Phone camera delay (estimate)"></span>
       <button id="btn-flip" class="btn-flip" aria-label="Switch front/rear camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.5-3.5M20 4v4h-4M20 15a8 8 0 0 1-14.5 3.5M4 20v-4h4"/></svg></button>
-      <!-- 8자 드리블 방향: 게임 화면에서 바로 (게임 중에도 바꿀 수 있음) -->
-      <div id="f8-dir" class="f8-dir hidden" role="group" aria-label="Figure 8 direction">
-        <div id="f8-side" class="seg" role="radiogroup" aria-label="Figure 8: cone to go to first">
-          <button type="button" role="radio" data-side="L">Left first</button>
-          <button type="button" role="radio" data-side="R">Right first</button>
-        </div>
-        <div id="f8-rot" class="seg" role="radiogroup" aria-label="Figure 8: direction">
-          <button type="button" role="radio" data-rot="cw">↻ Clockwise</button>
-          <button type="button" role="radio" data-rot="ccw">↺ Counterclockwise</button>
-        </div>
-      </div>
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">Use this object as the puck (3 s)</button>
 
       <!-- 영역 편집 바 -->
@@ -629,6 +618,14 @@
         <p class="break-clock"><b id="break-sec">60</b><small>s</small></p>
         <p id="break-plan" class="break-plan muted"></p>
         <div class="break-btns"><button type="button" id="btn-break-done" class="btn btn-primary">Done</button><button type="button" id="btn-break-skip" class="btn btn-ghost">Skip just this once</button><button type="button" id="btn-break-stop" class="btn btn-ghost">Stop practice</button></div>
+      </div>
+    </div>
+    <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
+    <div id="panel-pause" class="panel modal hidden">
+      <div class="modal-card pause-card">
+        <header><h2>Paused</h2></header>
+        <p class="pause-text">The game and the clock are paused.</p>
+        <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">Resume</button><button type="button" id="btn-pause-restart" class="btn">Restart</button><button type="button" id="btn-pause-modes" class="btn">Pick a game</button></div>
       </div>
     </div>
     <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->

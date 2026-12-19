@@ -298,17 +298,6 @@
 
       <span id="remote-badge" class="remote-badge hidden" title="휴대폰 카메라 지연 (추정)"></span>
       <button id="btn-flip" class="btn-flip" aria-label="전면/후면 카메라 전환" title="카메라 전환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.5-3.5M20 4v4h-4M20 15a8 8 0 0 1-14.5 3.5M4 20v-4h4"/></svg></button>
-      <!-- 8자 드리블 방향: 게임 화면에서 바로 (게임 중에도 바꿀 수 있음) -->
-      <div id="f8-dir" class="f8-dir hidden" role="group" aria-label="8자 드리블 방향">
-        <div id="f8-side" class="seg" role="radiogroup" aria-label="8자 드리블: 먼저 갈 콘">
-          <button type="button" role="radio" data-side="L">왼쪽 먼저</button>
-          <button type="button" role="radio" data-side="R">오른쪽 먼저</button>
-        </div>
-        <div id="f8-rot" class="seg" role="radiogroup" aria-label="8자 드리블: 도는 방향">
-          <button type="button" role="radio" data-rot="cw">↻ 시계방향</button>
-          <button type="button" role="radio" data-rot="ccw">↺ 반시계방향</button>
-        </div>
-      </div>
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">이 물체로 퍽 교체 (3초)</button>
 
       <!-- 영역 편집 바 -->
@@ -629,6 +618,14 @@
         <p class="break-clock"><b id="break-sec">60</b><small>초</small></p>
         <p id="break-plan" class="break-plan muted"></p>
         <div class="break-btns"><button type="button" id="btn-break-done" class="btn btn-primary">다 했어요</button><button type="button" id="btn-break-skip" class="btn btn-ghost">이번만 건너뛰기</button><button type="button" id="btn-break-stop" class="btn btn-ghost">연습 그만</button></div>
+      </div>
+    </div>
+    <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
+    <div id="panel-pause" class="panel modal hidden">
+      <div class="modal-card pause-card">
+        <header><h2>잠깐 멈춤</h2></header>
+        <p class="pause-text">게임과 시간이 멈춰 있어요.</p>
+        <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">계속하기</button><button type="button" id="btn-pause-restart" class="btn">다시 시작</button><button type="button" id="btn-pause-modes" class="btn">게임 고르기</button></div>
       </div>
     </div>
     <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->

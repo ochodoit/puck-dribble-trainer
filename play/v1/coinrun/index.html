@@ -340,14 +340,25 @@ footer{padding:40px 0 60px;color:var(--soft);font-size:13px}
 @media(prefers-reduced-motion:reduce){#stage .intro{transition:none}#stage .intro .is i{animation:none}}
 /* INTRO end */
 
-/* 안내 카드는 늘 위쪽 (아래 단추 줄에 가리지 않게, 2026-12-19 운영자 요청) */
-html #stage .intro{top:14%;bottom:auto}
-@container (max-width:640px){html #stage .intro{top:20%}}
+/* 안내 카드는 늘 위쪽, 얼음판 안에 (2026-12-19 운영자: 판 테두리에 걸쳐 있어 자리가 애매했다) */
+html #stage .intro,html #stage .intro.top{top:19.5%;bottom:auto}
+@container (max-width:640px){html #stage .intro,html #stage .intro.top{top:21%}}
+/* 카드가 가운데 원을 덮지 않게: 글자를 조금 줄이고 글 칸을 넓혀 줄 수를 줄인다 (노트북 크기에서 카드 아래가 원에 닿았다) */
+@container (min-width:641px){html #stage .intro{font-size:clamp(9.5px,1.14cqw,15px)}html #stage .intro .ix{flex-basis:39em}}
+/* 불꽃 때 연속 칸의 x2 는 숫자 옆에 나란히 (칸 오른쪽에 떠 있어 숫자와 겹치던 것, 2026-12-19) */
+#stage .sb.cast .combo .x2{position:static;transform:none;flex:none}
 /* 점수, 시간 칸: 글자만큼 늘어난다 (4:49, 1230 이 칸 밖으로 넘치지 않게) */
 #stage .sb.cast>.sc,#stage .sb.cast>.tm{width:auto!important;min-width:6.8em;white-space:nowrap}
 #stage .sb.cast>.combo,#stage .sb.cast>.lap{width:auto!important;min-width:4.4em;white-space:nowrap} /* 연속 100 넘어도 칸 안에 */
 /* /play/ 안에 들어갈 때 (make-v1.mjs): 화면 가득, 시안 설명과 시안 결과 카드는 숨김 (결과는 실제 게임 결과 창) */
-html,body{height:100%;margin:0;overflow:hidden;background:#06101f}
+/* 경기장 조명과 가장자리 어둠은 화면 전체에 (2026-12-19): 판(16:9) 안에만 깔려 있어 더 넓은 화면에서 양옆에 이음매가 보였다 */
+html,body{height:100%;margin:0;overflow:hidden;background:#040a17}
+body{background:radial-gradient(ellipse 70% 75% at 50% 52%,#1a3358 0%,#0e2140 42%,#07122a 75%,#040a17 100%) #040a17}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 85% at 50% 55%,rgba(4,10,23,0) 60%,rgba(4,10,23,.45) 100%)}
+html #stage{background:none;overflow:visible}
+html #stage .fog{left:-50vw;right:-50vw} /* 위쪽 어둠도 화면 끝까지 */
+html #stage .vig{display:none}
+.wrap{position:relative}
 .wrap{max-width:none;padding:0;height:100%;display:flex;align-items:center;justify-content:center}
 .stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
 html:not(.demo) #end{display:none!important}

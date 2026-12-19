@@ -24,6 +24,7 @@ function hGates(dir) {
   return side === 'R' ? [...r, ...l] : [...l, ...r];
 }
 export const GATES = hGates('L-up');
+const TURN_LAPS = 3; // 2026-12-19 운영자: 한 바퀴마다 바꾸지 말고 3바퀴씩 돌고 방향을 바꾼다
 const WAYS = [GATES, hGates('R-down')]; // 바퀴마다 번갈아 (R-down 은 L-up 을 거꾸로 도는 길)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -40,8 +41,8 @@ export class Game {
   get feverOn() { return 0; }
   get pts() { return 1; }
   get level() { return this.phase === 'play' ? (this.wp - 1 + GATES.length) % GATES.length : 0; } // 이번 바퀴에 지난 게이트 수(점수판 점 8개)
-  get G() { return this.phase === 'play' ? WAYS[this.laps % 2] : GATES; }
-  get ccw() { return this.phase === 'play' && this.laps % 2 === 1; }
+  get G() { return this.phase === 'play' ? WAYS[Math.floor(this.laps / TURN_LAPS) % 2] : GATES; }
+  get ccw() { return this.phase === 'play' && Math.floor(this.laps / TURN_LAPS) % 2 === 1; }
   gate(i) { const G = this.G, g = G[(i + G.length) % G.length]; return { x: g.x, z: g.zk * LEN }; }
   cone(i) { const c = CONES[i]; return { x: c.x, z: c.zk * LEN, r: CONE_R }; }
 
@@ -117,7 +118,7 @@ export class Game {
     this.emit('gate', gt.x, gt.z, '');
     this.wp = (this.wp + 1) % GATES.length;
     if (this.wp === 1) { // 가운데 게이트를 두 번째로 지나 한 바퀴 (처음 가운데에서 출발)
-      this.dirN = this.dirN || [0, 0]; this.dirN[this.laps % 2]++;
+      this.dirN = this.dirN || [0, 0]; this.dirN[Math.floor(this.laps / TURN_LAPS) % 2]++;
       this.laps++; this.score += 4; this.lapAt = this.t; this.lastRt = this.t - this.lapStart; this.lapTimes.push(this.lastRt); this.lapStart = this.t;
       this.emit('lap', 0, 0, '');
     }

@@ -269,15 +269,15 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('#btn-start');
   await page.waitForTimeout(600);
   const running = await page.textContent('#btn-start');
-  console.log(`${running.trim() === '중지' ? 'PASS' : 'FAIL'} game starts in manual floor mode`);
-  if (running.trim() !== '중지') failed = true;
-  await page.click('#btn-start');
+  console.log(`${running.trim() === '일시 정지' ? 'PASS' : 'FAIL'} game starts in manual floor mode`);
+  if (running.trim() !== '일시 정지') failed = true;
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다)
   await page.waitForSelector('#panel-result:not(.hidden)');
   console.log('PASS result panel shown after stop');
   // 보정 흐름: 퍽 터치 지정
   await page.click('#btn-result-again'); // 다시 시작
   await page.waitForTimeout(200);
-  await page.click('#btn-start'); // 중지
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다) // 중지
   await page.click('[data-close="panel-result"]');
   // 8자 드리블처럼 배경이 흰 화면(투명도 0 고정)인 게임이어도, 지정하는 동안은 흰 칠 없이 카메라 영상이 보여야 퍽을 누를 수 있다
   const overlayAlpha = () => page.evaluate(() => { const c = document.querySelector('#overlay'); return c.getContext('2d').getImageData(Math.round(c.width * 0.31), Math.round(c.height * 0.57), 1, 1).data[3]; });
@@ -388,7 +388,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   console.log(`${hudOk ? 'PASS' : 'FAIL'} course HUD shows cycle progress, average and fastest (${JSON.stringify(hudPlay)})`);
   if (!hudOk) failed = true;
   await page.screenshot({ path: join(ROOT, 'test', 'screenshot-course.png') });
-  await page.click('#btn-start');
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다)
   await page.waitForSelector('#panel-result:not(.hidden)');
   const resCourse = await page.textContent('#result-body');
   const resOk = resCourse.includes('완료 사이클') && resCourse.includes('1 / 10') && resCourse.includes('평균 사이클') && resCourse.includes('가장 빠른 사이클');
@@ -538,10 +538,10 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('[data-close="panel-settings"]');
   await page.click('#btn-start');
   await page.waitForTimeout(500);
-  const fullRun = (await page.textContent('#btn-start')).trim() === '중지';
+  const fullRun = (await page.textContent('#btn-start')).trim() === '일시 정지';
   console.log(`${fullRun ? 'PASS' : 'FAIL'} game runs at 320px`);
   if (!fullRun) failed = true;
-  await page.click('#btn-start');
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다)
   await page.click('[data-close="panel-result"]');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('puck-trainer.settings.v1')));
   const camOk = rateDefault === 'auto' && saved.camRate === '30' && fps30 === 30;
@@ -917,12 +917,13 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   // 8자 드리블 방향: 게임 화면에서 고르면(오른쪽 먼저 · 반시계 = 오른쪽 콘을 아래로) 저장되고, 고른 방향의 코스가 미리 보인다
   await page.click('#btn-mode');
   await page.click(await deckTo(page, 'figure8')); // 8자 드리블
-  await page.waitForSelector('#f8-dir:not(.hidden)');
-  await page.click('#f8-side [data-side="R"]'); await page.click('#f8-rot [data-rot="ccw"]');
-  const f8 = await page.evaluate(() => { const g = window.__puckTrainer.game; return { saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).figure8Dir, mode: g.mode.id, first: g.waypoints[1], dir: g.figure8Dir, A: g.plane.A }; });
+  // 방향 단추는 없앴다 (2026-12-19 운영자: 고를 것이 너무 많다. 새 화면은 3바퀴마다 저절로 방향이 바뀐다). 방향 계산은 그대로라 직접 정해 본다
+  const f8Gone = await page.evaluate(() => !document.querySelector('#f8-dir'));
+  await page.evaluate(() => window.__puckTrainer.game.setFigure8Dir('R-down'));
+  const f8 = await page.evaluate(() => { const g = window.__puckTrainer.game; return { saved: g.figure8Dir, mode: g.mode.id, first: g.waypoints[1], dir: g.figure8Dir, A: g.plane.A }; });
   // 게이트는 평면 경기장 좌표 (세로 = 경기장 비율 A배): 오른쪽 콘(0.7)의 아래쪽(경기장 높이의 78%)
-  const f8Ok = f8.saved === 'R-down' && f8.dir === 'R-down' && f8.mode === 'figure8' && f8.first?.x === 0.7 && Math.abs(f8.first?.y / f8.A - 0.78) < 1e-9;
-  console.log(`${f8Ok ? 'PASS' : 'FAIL'} figure 8 direction picked on the game screen (right first, counterclockwise) and previewed (${JSON.stringify(f8)})`);
+  const f8Ok = f8Gone && f8.saved === 'R-down' && f8.dir === 'R-down' && f8.mode === 'figure8' && f8.first?.x === 0.7 && Math.abs(f8.first?.y / f8.A - 0.78) < 1e-9;
+  console.log(`${f8Ok ? 'PASS' : 'FAIL'} figure 8 direction buttons are gone from the game screen; a direction set in code (right first, counterclockwise) is previewed (${JSON.stringify(f8)})`);
   if (!f8Ok) failed = true;
 
   // 아케이드 모드: 시작 -> 카운트다운 화면
@@ -932,7 +933,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('#btn-start');
   await page.waitForTimeout(700);
   const btnTxt = (await page.textContent('#btn-start')).trim(), instrTxt = (await page.textContent('#hud-instruction')).trim();
-  const arcadeRunning = btnTxt === '중지' && (instrTxt.includes('원') || instrTxt.includes('시선'));
+  const arcadeRunning = btnTxt === '일시 정지' && (instrTxt.includes('원') || instrTxt.includes('시선'));
   console.log(`${arcadeRunning ? 'PASS' : 'FAIL'} arcade mode starts with head-up countdown (${btnTxt} / ${instrTxt})`);
   if (!arcadeRunning) failed = true;
   await page.screenshot({ path: join(ROOT, 'test', 'screenshot.png') });
@@ -949,7 +950,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   });
   console.log(`${contrast.bad.length === 0 ? 'PASS' : 'FAIL'} dropdown text/background contrast (${contrast.n} selects, scheme=${contrast.scheme}) ${contrast.bad.join('; ')}`);
   if (contrast.bad.length) failed = true;
-  await page.click('#btn-start');
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다)
   await page.waitForSelector('#panel-result:not(.hidden)');
   const resultText = await page.textContent('#result-body');
   const reportOk = resultText.includes('터치') && resultText.includes('코인') && resultText.includes('충돌') && !resultText.includes('Quick hands');
@@ -983,19 +984,19 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   const toIdle = (await page.isHidden('#panel-result')) && (await btnText()) === '시작';
   await forceU(0.5);
   await page.waitForTimeout(3700);
-  const again = (await btnText()) === '중지';
+  const again = (await btnText()) === '일시 정지';
   const choiceOk = blockedStay && centerNoop && fillPct > 5 && fillPct < 100 && Math.abs(dotLeft - 15) < 2 && toIdle && again;
   console.log(`${choiceOk ? 'PASS' : 'FAIL'} result choice: side under the puck at open is ignored; puck left 5s -> back to the circle, 3s in the circle -> play again (${JSON.stringify({ blockedStay, centerNoop, fill: Math.round(fillPct), dotLeft, toIdle, again })})`);
   if (!choiceOk) failed = true;
   // 중지한 뒤 퍽이 원 안에 그대로 있으면 다시 시작하지 않고, 원 밖으로 뺐다가 넣으면 시작
-  await page.click('#btn-start'); // 중지 (퍽은 원 안)
+  await page.evaluate(() => window.__puckTrainer.game.stop('manual')); // 그만두기 (중지 단추는 2026-12-19 부터 일시 정지 창을 연다) // 중지 (퍽은 원 안)
   await page.waitForSelector('#panel-result:not(.hidden)');
   await page.click('[data-close="panel-result"]');
   await page.waitForTimeout(3600);
   const held = await page.evaluate(() => ({ status: window.__puckTrainer.app.calib.status, running: window.__puckTrainer.game.running }));
   await forceU(0.85); await page.waitForTimeout(400);
   await forceU(0.5); await page.waitForTimeout(3700);
-  const rearm = (await btnText()) === '중지';
+  const rearm = (await btnText()) === '일시 정지';
   console.log(`${held.status === 'blocked' && !held.running && rearm ? 'PASS' : 'FAIL'} after the stop button the puck left in the circle does not restart until taken out and put back (${JSON.stringify({ ...held, rearm })})`);
   if (!(held.status === 'blocked' && !held.running && rearm)) failed = true;
   // 시간이 끝난 결과에서 오른쪽에 2초 -> 모드 선택
@@ -1085,7 +1086,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (!(noHScroll && controlsVisible && rotateHint)) failed = true;
   await page.tap('#btn-start');
   await page.waitForTimeout(600);
-  const running = (await page.textContent('#btn-start')).trim() === '중지';
+  const running = (await page.textContent('#btn-start')).trim() === '일시 정지';
   const aspect = await page.evaluate(() => { const c = document.querySelector('#overlay'); return c.height / c.width; });
   console.log(`${running && aspect > 0.5 ? 'PASS' : 'FAIL'} arcade runs on phone (canvas aspect ${aspect.toFixed(2)})`);
   if (!running) failed = true;
@@ -2198,6 +2199,29 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.waitForFunction(() => window.__v1?.el?.contentWindow?.v1?.name === 'arcade', null, { timeout: 60000 });
   const before = await page.evaluate(() => ({ on: document.querySelector('#stage').classList.contains('v1-on'), src: window.__v1.el.getAttribute('src'), ph: window.__v1.el.contentWindow.v1.game.phase,
     dur: window.__v1.el.contentWindow.v1.game.dur, ctl: [...document.querySelectorAll('#controls .btn')].filter((b) => b.offsetParent).length }));
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__puckTrainer.game.running && window.__v1.el.contentWindow.v1.game.phase === 'play', null, { timeout: 60000 });
+  // 일시 정지 (2026-12-19): 게임 중 단추는 '일시 정지'. 누르면 끝나지 않고 멈춘 창 (계속하기, 다시 시작, 게임 고르기). 계속하기는 하던 판을 이어서, 다시 시작은 결과 창 없이 처음부터
+  const pz = await page.evaluate(async () => {
+    const w = (t) => new Promise((r) => setTimeout(r, t)), g = window.__puckTrainer.game, vg = () => window.__v1.el.contentWindow.v1.game, vis = (q) => !document.querySelector(q).classList.contains('hidden');
+    const label = document.querySelector('#btn-start').textContent.trim();
+    vg().score = 7; document.querySelector('#btn-start').click(); await w(200);
+    const t1 = vg().t, e1 = g.elapsed; await w(700);
+    const paused = { open: vis('#panel-pause'), running: g.running, frozen: vg().t === t1 && g.elapsed === e1, btns: [...document.querySelectorAll('.pause-btns .btn')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join(',') };
+    document.querySelector('#btn-pause-resume').click(); await w(1000);
+    const resumed = { closed: !vis('#panel-pause'), running: g.running, moved: vg().t > t1, score: vg().score, result: vis('#panel-result') };
+    document.querySelector('#btn-start').click(); await w(200); document.querySelector('#btn-pause-restart').click(); await w(1200);
+    const restarted = { running: g.running, phase: vg().phase, score: vg().score, result: vis('#panel-result'), pause: vis('#panel-pause') };
+    document.querySelector('#btn-start').click(); await w(200); document.querySelector('#btn-pause-modes').click(); await w(400);
+    const quit = { running: g.running, modes: vis('#panel-mode'), result: vis('#panel-result'), pause: vis('#panel-pause') };
+    document.querySelector('[data-close="panel-mode"]').click(); await w(300);
+    return { label, paused, resumed, restarted, quit };
+  });
+  ok(pz.label === '일시 정지' && pz.paused.open && pz.paused.running && pz.paused.frozen && pz.paused.btns === '계속하기,다시 시작,게임 고르기'
+    && pz.resumed.closed && pz.resumed.running && pz.resumed.moved && pz.resumed.score === 7 && !pz.resumed.result
+    && pz.restarted.running && pz.restarted.phase === 'count' && pz.restarted.score === 0 && !pz.restarted.result && !pz.restarted.pause
+    && !pz.quit.running && pz.quit.modes && !pz.quit.result && !pz.quit.pause,
+    'pause: the button pauses instead of ending (game and clock frozen); resume continues the same game, restart starts over without a result panel, pick a game opens the chooser', JSON.stringify(pz));
   await page.click('#btn-start');
   await page.waitForFunction(() => window.__puckTrainer.game.running && window.__v1.el.contentWindow.v1.game.phase === 'play', null, { timeout: 60000 });
   await page.evaluate(() => { const g = window.__v1.el.contentWindow.v1.game; g.t = g.dur - 0.2; });

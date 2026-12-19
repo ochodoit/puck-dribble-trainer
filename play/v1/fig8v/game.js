@@ -27,6 +27,7 @@ const DIRS = ['L-up', 'R-down', 'L-down', 'R-up'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
+const TURN_LAPS = 3; // 2026-12-19 운영자: 3바퀴씩 돌고 방향을 바꾼다
 export class Game {
   constructor() { this.size = 1.3; this.round = 0; this.far = 0; this.mode = 'k1'; this.idea = {}; this.reset(); }
   get rMe() { return R_ME * this.size; }
@@ -40,7 +41,7 @@ export class Game {
   get pts() { return 1; }
   get level() { return this.phase === 'play' ? (this.wp - 1 + GATES.length) % GATES.length : 0; } // 이번 바퀴에 지난 게이트 수(점수판 점 8개)
   get gk() { return this.mode === 'k2' ? 0.8 : 0.55; }
-  course() { this.G = vGates(this.mode === 'k3' ? DIRS[this.laps % DIRS.length] : this.laps % 2 ? 'R-down' : 'L-up', this.gk); }
+  course() { this.G = vGates(this.mode === 'k3' ? DIRS[this.laps % DIRS.length] : Math.floor(this.laps / TURN_LAPS) % 2 ? 'R-down' : 'L-up', this.gk); }
   gate(i) { const G = this.G || vGates('L-up', this.gk), g = G[(i + G.length) % G.length]; return { x: g.x, z: g.zk * LEN }; }
   cone(i) { const c = CONES[i]; return { x: c.x, z: c.zk * LEN, r: CONE_R }; }
 
@@ -116,7 +117,7 @@ export class Game {
     this.emit('gate', gt.x, gt.z, '');
     this.wp = (this.wp + 1) % GATES.length;
     if (this.wp === 1) { // 가운데 게이트를 두 번째로 지나 한 바퀴 (처음 가운데에서 출발)
-      this.dirN = this.dirN || [0, 0]; this.dirN[this.laps % 2]++;
+      this.dirN = this.dirN || [0, 0]; this.dirN[Math.floor(this.laps / TURN_LAPS) % 2]++;
       this.laps++; this.score += 4; this.lapAt = this.t; this.lastRt = this.t - this.lapStart; this.lapTimes.push(this.lastRt); this.lapStart = this.t;
       this.emit('lap', 0, 0, '');
       this.course(); // 다음 바퀴는 거꾸로

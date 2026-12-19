@@ -491,6 +491,8 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 .drill .rd { fill: var(--blue); }
 .drill .co { fill: #FFC72C; stroke: #C98A00; stroke-width: 1.4; }
 .drill .ci { fill: none; stroke: #C98A00; stroke-width: 1; }
+.drill .cc { fill: #0B1B33; font-family: Poppins, sans-serif; font-weight: 800; text-anchor: middle; }
+.drill .zl { fill: none; stroke: #1666C5; stroke-width: 1.6; opacity: 0.7; }
 .drill .pt { fill: none; stroke: var(--blue); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .drill .pt.dash { stroke-dasharray: 1 5; }
 .drill .ar { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

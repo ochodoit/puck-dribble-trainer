@@ -41,7 +41,7 @@ export class Game {
   get feverOn() { return 0; }
   get pts() { return 1; }
   get level() { return this.phase === 'play' ? this.rep : 0; } // 이번 모양을 돈 횟수(점수판 점 3개)
-  get shape() { const i = this.shapeI % SHAPES.length; return this.laps % 2 ? REV[i] : SHAPES[i]; } // 바퀴마다 방향을 번갈아
+  get shape() { const i = this.shapeI % SHAPES.length; return Math.floor(this.laps / REPS) % 2 ? REV[i] : SHAPES[i]; } // 같은 모양 3번은 같은 방향, 다음 모양은 반대 방향 (2026-12-19 운영자)
   get count() { return this.shape.pts.length; }
   gate(i, s = this.shape) { const p = s.pts[(i + s.pts.length) % s.pts.length]; return { x: p.x, z: p.zk * LEN }; }
   cone() { return null; }

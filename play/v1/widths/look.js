@@ -625,7 +625,7 @@ export class View {
 
     for (const e of g.events) {
       if (e.type === 'coin') { this.ringAt(e.x, e.z, COL.yellow, 300, now); this.label(e.x, e.z - 0.03, e.text, 'gold', 600); this.burst(e.x, e.z, 5); this.sound?.('coin'); }
-      if (e.type === 'touch') { this.ringAt(e.x, e.z, 0xffffff, 200, now, 0.6); this.sound?.('tick'); }
+      if (e.type === 'touch') { this.ringAt(e.x, e.z, 0xffffff, 200, now, 0.6); this.sound?.('zone'); } // 2026-12-19 운영자: 파란 구역에 들어가면 또렷한 두 음
       if (e.type === 'move') this.sound?.('up');
       if (e.type === 'touch' && g.mode === 'w3') this.label(e.x, e.z - 0.035, e.text, 'gold', 500);
       if (e.type === 'move') this.sound?.('up'); // 글자 없이 소리만 (12/18)

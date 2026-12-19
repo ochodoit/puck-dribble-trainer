@@ -1661,6 +1661,7 @@ function bindUI() {
   $('#btn-fullscreen')?.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', () => $('#btn-fullscreen')?.classList.toggle('active', !!document.fullscreenElement));
   els.btnMode.addEventListener('click', () => { renderModeList(); open(els.panelMode); });
+  setupPause();
   els.btnSettings.addEventListener('click', () => { refreshAuthUI(); refreshVisualLocks(); open(els.panelSettings); requestAnimationFrame(() => drawTransparencyPreview(app.lastVision)); }); // 계정 줄·운영자 버튼은 열 때 새로. 카메라 전에도 미리보기
   // 더 보기: 아래 단추 줄의 나머지(바닥 맞추기, 등록, 랭킹, 내 정보, 설정). 하나를 고르면 닫히고, 바깥을 누르거나 Esc 로도 닫힌다
   const btnMore = $('#btn-more');
@@ -1709,18 +1710,8 @@ function bindUI() {
     renderModeList(); updateHud(); syncScoreChallenge();
     if (game.mode.id === 'free' && app.challenge && settings.difficulty !== 'normal') toast('코스 기록은 보통 난이도로 완주한 기록만 남아요', 3500);
   }));
-  // 8자 드리블 방향: 게임 화면에서 먼저 갈 콘(왼쪽·오른쪽) × 도는 방향(시계·반시계). 게임 중에도 멈추지 않고 바뀐다
-  const setFigure8 = (dir) => {
-    if (dir === settings.figure8Dir) return;
-    settings.figure8Dir = dir; persist();
-    game.setFigure8Dir(dir);
-    toast(`${dir[0] === 'L' ? '왼쪽 먼저' : '오른쪽 먼저'}, ${f8Rot(dir) === 'cw' ? '↻ 시계방향' : '↺ 반시계방향'}`);
-    updateHud();
-  };
   $('#btn-mode-community').hidden = !!ITCH; // itch.io 판에는 커뮤니티가 없다
   $('#btn-mode-community').addEventListener('click', () => { close(els.panelMode); community?.open(); });
-  $$('#f8-side button').forEach((b) => b.addEventListener('click', () => setFigure8(f8Dir(b.dataset.side, f8Rot(settings.figure8Dir)))));
-  $$('#f8-rot button').forEach((b) => b.addEventListener('click', () => setFigure8(f8Dir(settings.figure8Dir[0], b.dataset.rot))));
   els.invisibleToggle.addEventListener('change', () => {
     if (game.running) game.stop('manual');
     settings.invisible = els.invisibleToggle.checked; persist();
@@ -1847,11 +1838,9 @@ function bindUI() {
  * 8자 방향 'L-up' 등 <-> 화면에서 고르는 (먼저 갈 콘, 시계·반시계).
  * 첫 콘을 도는 방향 기준: 왼쪽 콘을 위로 돌면 반시계, 아래로 돌면 시계 / 오른쪽 콘은 위로 돌면 시계.
  */
-function f8Rot(dir) { return dir === 'L-down' || dir === 'R-up' ? 'cw' : 'ccw'; }
-function f8Dir(side, rot) { return `${side}-${(side === 'L') === (rot === 'ccw') ? 'up' : 'down'}`; }
 
 // 이 창들이 떠 있으면 뒤의 모든 것(게임 시계·퍽 추적·핸즈프리 시작)이 멈춘다
-const OPTION_PANELS = ['panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck'];
+const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck'];
 function optionPanelOpen() { return OPTION_PANELS.some((id) => !document.getElementById(id).classList.contains('hidden')); }
 
 function closeAllPanels() { $$('.modal').forEach(close); }
@@ -2740,22 +2729,30 @@ function v1Frame() {
   const show = v1Shown();
   if (!show) {
     if (v1.el) { v1.el.hidden = true; const w = v1Api(); if (w) w.paused = true; }
+    if (v1.old) { v1.old.remove(); v1.old = null; }
     els.view.parentElement.classList.remove('v1-on'); if (!game.running) game.v1 = false;
     return;
   }
   const name = V1_NAME[game.mode.id];
-  if (!v1.el) {
+  const lv = modeLevel(game.mode.id, settings.difficulty), src = `/play/v1/${name}/${lv === 'normal' ? '' : `?lv=${lv}`}`;
+  if (v1.src !== src) { // 시안 화면 불러오기 (게임이나 난이도가 바뀔 때만)
+    // 2026-12-19: 게임을 바꿀 때 화면이 잠깐 꺼졌다 켜지던 것. 새 화면은 안 보이게 불러오고, 그릴 준비가 되면 앞 화면과 바꾼다
+    if (v1.old) { v1.el?.remove(); } // 불러오던 중에 또 바꿈: 불러오던 것을 버리고 보이던 화면은 그대로
+    else if (v1.el) { v1.old = v1.el; try { const ow = v1.old.contentWindow?.v1; if (ow) ow.paused = true; } catch { /* 무시 */ } }
     v1.el = document.createElement('iframe');
-    v1.el.className = 'v1-frame'; v1.el.title = tr('게임 화면'); v1.el.setAttribute('aria-hidden', 'true'); v1.el.tabIndex = -1;
+    v1.el.className = 'v1-frame loading'; v1.el.title = tr('게임 화면'); v1.el.setAttribute('aria-hidden', 'true'); v1.el.tabIndex = -1;
     v1.el.addEventListener('load', () => { v1.sig = ''; }); // 새로 불러온 화면에는 시간을 다시 알려 준다
     els.view.appendChild(v1.el);
+    v1.src = src; v1.name = name; v1.sig = ''; v1.el.src = src; game.v1 = false; v1.seen = 0;
   }
-  const lv = modeLevel(game.mode.id, settings.difficulty), src = `/play/v1/${name}/${lv === 'normal' ? '' : `?lv=${lv}`}`;
-  if (v1.src !== src) { v1.src = src; v1.name = name; v1.sig = ''; v1.el.src = src; game.v1 = false; } // 시안 화면 불러오기 (게임이나 난이도가 바뀔 때만)
-  v1.el.hidden = false;
+  v1.el.hidden = false; if (v1.old) v1.old.hidden = false;
   els.view.parentElement.classList.add('v1-on');
+  // 게임판은 아래 단추 줄 위에 (2026-12-19: 단추 줄이 판 아래쪽을 가렸다). 게임 중에도 같은 높이라 판 크기가 바뀌지 않는다. 낮은 가로 화면(휴대폰)은 판을 키우려고 전처럼 겹친다
+  const bar = innerWidth > innerHeight && innerHeight < 600 ? 0 : game.running ? v1.bar || 0 : (v1.ctl ||= $('#controls')).offsetHeight;
+  if (bar !== v1.bar) { v1.bar = bar; els.view.style.setProperty('--v1-bar', `${bar}px`); }
   const w = v1Api();
   if (!w) return;
+  if (v1.el.classList.contains('loading') && ++v1.seen > 3) { v1.el.classList.remove('loading'); if (v1.old) { v1.old.remove(); v1.old = null; } } // 몇 장 그린 뒤에 보이기
   if (!game.running) game.v1 = true; // 판 도중에는 바꾸지 않는다
   if (!v1.soundSet || v1.soundSet !== `${name}:${settings.sound}`) { v1.soundSet = `${name}:${settings.sound}`; w.sound(!!settings.sound); }
   const sec = v1Seconds(), sig = `${name}:${sec}`;
@@ -3352,13 +3349,6 @@ function updateHud(force) {
   paintRules();
   $('#app').classList.toggle('playing', game.running);
   $('#app').classList.toggle('hide-cursor', !!app.mouseMode && game.running && renderer.puckAlpha < 1);
-  const f8 = game.mode.id === 'figure8' && app.started && !app.areaEditing && !app.setup;
-  $('#f8-dir').classList.toggle('hidden', !f8);
-  if (f8) {
-    const side = settings.figure8Dir[0], rot = f8Rot(settings.figure8Dir);
-    $$('#f8-side button').forEach((b) => { const on = b.dataset.side === side; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
-    $$('#f8-rot button').forEach((b) => { const on = b.dataset.rot === rot; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
-  }
   if (game.limit > 0) {
     // 여러 훈련을 잇는 모드(와이드)는 지금 훈련의 남은 시간
     const t = Math.ceil(game.mode.stages ? (game.running ? game.stageLeft : game.playSeconds) : game.running ? game.timeLeft : game.limit);
@@ -3396,7 +3386,7 @@ function updateHud(force) {
   const tg = game.running && !app.versus ? starTargets(game.mode.id, game.limit, game.difficulty) : null;
   paintStarGoal(tg);
   stepGhost();
-  els.btnStart.textContent = game.running ? '중지' : '시작';
+  els.btnStart.textContent = game.running ? '일시 정지' : '시작';
   els.btnStart.classList.toggle('stop', game.running);
   if (force) els.btnFloorLock.classList.toggle('active', vision.floorLocked);
 }
@@ -3428,8 +3418,47 @@ function setChip(el, state, label) {
 function toggleRun() {
   setMoreOpen(false);
   sfx.unlock();
-  if (game.running) { game.stop('manual'); return; }
+  if (game.running) { openPause(); return; } // 2026-12-19: 누르면 바로 끝나지 않고 멈춘다 (계속하기, 다시 시작, 게임 고르기)
   startRun();
+}
+
+// 일시 정지 창: 떠 있는 동안 게임 시계와 판이 모두 멈춘다 (OPTION_PANELS). 계속하기는 카메라로 할 때 3, 2, 1 을 세고 이어 간다 (단추를 누르고 자리로 돌아갈 시간)
+const pause = { timer: 0 };
+function openPause() {
+  const p = $('#panel-pause');
+  clearInterval(pause.timer); pause.timer = 0;
+  $('#btn-pause-resume').textContent = tr('계속하기');
+  $('#btn-pause-restart').classList.toggle('hidden', !!(app.course || app.practice || app.versus)); // 코스, 오늘의 연습, 대결은 한 판만 다시 할 수 없다
+  open(p);
+}
+function resumePause() {
+  const p = $('#panel-pause'), b = $('#btn-pause-resume');
+  if (pause.timer) return;
+  if (app.mouseMode || !game.running) { close(p); return; }
+  let n = 3; b.textContent = String(n);
+  pause.timer = setInterval(() => {
+    if (p.classList.contains('hidden')) { clearInterval(pause.timer); pause.timer = 0; return; }
+    if (--n > 0) { b.textContent = String(n); return; }
+    clearInterval(pause.timer); pause.timer = 0; close(p);
+  }, 1000);
+}
+/** 일시 정지 창에서 그만두기: 결과 창 없이 조용히 끝낸다 */
+function quitFromPause() {
+  clearInterval(pause.timer); pause.timer = 0;
+  close($('#panel-pause'));
+  if (!game.running) return;
+  app.quietStop = true;
+  try { game.stop('manual'); } finally { app.quietStop = false; }
+}
+function setupPause() {
+  $('#btn-pause-resume').addEventListener('click', resumePause);
+  $('#btn-pause-restart').addEventListener('click', () => {
+    quitFromPause();
+    app.idleBlocked = false;
+    const w = v1Api(); if (w && v1Shown()) { w.ready(v1Seconds()); v1.sig = `${v1.name}:${v1Seconds()}`; } // 새 화면 게임: 판을 처음으로 돌려 놓고 바로 3, 2, 1
+    startRun();
+  });
+  $('#btn-pause-modes').addEventListener('click', () => { quitFromPause(); renderModeList(); open(els.panelMode); });
 }
 
 function startRun(opts = {}) {
@@ -3462,6 +3491,7 @@ game.onEnd = (result) => {
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
+  if (app.quietStop) { app.idleBlocked = true; updateHud(); return; } // 일시 정지 창에서 다시 시작, 게임 고르기: 결과 창 없이
   result.versus = !!app.versus;
   app.lastResult = result;
   // 0점은 최고 기록으로 치지 않는다 (처음 한 판을 바로 멈췄을 때 '최고 기록! 0' 방지)

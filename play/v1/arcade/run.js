@@ -33,7 +33,7 @@ $('keep').innerHTML = KEEP.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`)
 let ac = null, soundOn = false, playing = 0;
 const lastAt = {}, wav = {};
 const FILES = { coin: './assets/coin.wav', hit: './assets/collision.wav', tick: './assets/edge.wav' };
-const NOTES = { up: [[784, 0, 0.09], [988, 0.08, 0.09], [1319, 0.16, 0.18]], combo: [[1320, 0, 0.06], [1760, 0.05, 0.08]], beep: [[660, 0, 0.1]], go: [[990, 0, 0.16]], end: [[660, 0, 0.14], [880, 0.16, 0.14], [1320, 0.32, 0.3]] };
+const NOTES = { zone: [[880, 0, 0.05], [1319, 0.045, 0.1]], up: [[784, 0, 0.09], [988, 0.08, 0.09], [1319, 0.16, 0.18]], combo: [[1320, 0, 0.06], [1760, 0.05, 0.08]], beep: [[660, 0, 0.1]], go: [[990, 0, 0.16]], end: [[660, 0, 0.14], [880, 0.16, 0.14], [1320, 0.32, 0.3]] };
 async function loadWav() {
   for (const [k, f] of Object.entries(FILES)) {
     try { wav[k] = await ac.decodeAudioData(await (await fetch(f)).arrayBuffer()); } catch { /* 없으면 소리 없이 */ }
@@ -117,7 +117,7 @@ new ResizeObserver(() => view.resize()).observe($('cv'));
 cards();
 pick(key);
 
-const introTick = mountIntro($('stage'), 'arcade', {"top": true, "goal": "날아오는 코인은 줍고, 빨간 퍽은 피해요. 45초", "tips": [["coin", "+10", "코인 줍기"], ["red", "-3", "빨간 퍽에 닿으면"], ["me", "+1", "좌우로 크게 움직이기"]], "start": "퍽을 아래쪽 파란 원에 두면 시작"});
+const introTick = mountIntro($('stage'), 'arcade', {"top": true, "goal": "좌우로 드리블하며 코인은 줍고, 빨간 퍽은 피해요. 45초", "tips": [["coin", "+10", "코인 줍기"], ["red", "-3", "빨간 퍽에 닿으면"], ["me", "+1", "좌우로 한 번 칠 때마다"]], "start": "퍽을 아래쪽 파란 원에 두면 시작"});
 function hud() {
   introTick(game.phase); game.readyWait = introTick.wait();
   const tm = game.phase === 'play' ? Math.ceil(game.dur - game.t) : game.phase === 'end' ? 0 : game.dur;

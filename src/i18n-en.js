@@ -1997,4 +1997,9 @@ export const EN = {
   "기록 남기고 랭킹에 올리기": "Save my score to the ranking",
   "휴대폰 카메라 연결은 로그인한 뒤에 쓸 수 있습니다": "Log in to connect a phone camera",
   "가입 단계": "Sign-up steps",
+  "일시 정지": "Pause",
+  "잠깐 멈춤": "Paused",
+  "계속하기": "Resume",
+  "다시 시작": "Restart",
+  "게임과 시간이 멈춰 있어요.": "The game and the clock are paused.",
 };

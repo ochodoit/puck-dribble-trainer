@@ -5,7 +5,7 @@
 const puck = (x, y, r = 6) => `<circle class="pk" cx="${x}" cy="${y}" r="${r}"/>`;
 const zone = (x, y, w, h) => `<rect class="zn" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>`;
 const cone = (x, y, s = 1) => `<path class="cn" d="M${x} ${y - 8 * s}L${x + 6 * s} ${y + 5 * s}H${x - 6 * s}Z"/><rect class="cb" x="${x - 7.5 * s}" y="${y + 4 * s}" width="${15 * s}" height="${3 * s}" rx="1.5"/>`;
-const coin = (x, y, r = 5.5) => `<circle class="co" cx="${x}" cy="${y}" r="${r}"/><circle class="ci" cx="${x}" cy="${y}" r="${r * 0.45}"/>`;
+const coin = (x, y, r = 6) => `<circle class="co" cx="${x}" cy="${y}" r="${r}"/><text class="cc" x="${x}" y="${(y + r * 0.42).toFixed(1)}" font-size="${(r * 1.25).toFixed(1)}">C</text>`; // 게임 속 코인과 같게 C
 const enemy = (x, y, r = 5.5) => { const k = +(r * 0.36).toFixed(2); return `<circle class="en" cx="${x}" cy="${y}" r="${r}"/><path class="ex" d="M${x - k} ${y - k}L${x + k} ${y + k}M${x + k} ${y - k}L${x - k} ${y + k}"/>`; };
 const path = (d, dash = true) => `<path class="pt${dash ? ' dash' : ''}" d="${d}"/>`;
 const arrow = (x1, y1, x2, y2, both = false, red = false) => {
@@ -31,7 +31,8 @@ const ART = {
   n2w: () => arrow(66, 30, 94, 30, true) + arrow(66, 44, 94, 44, true) + arrow(66, 58, 94, 58, true) + arrow(14, 76, 146, 76, true, true),
   obstacle: () => enemy(80, 14) + arrow(80, 22, 80, 40) + enemy(16, 50) + arrow(24, 50, 50, 50) + enemy(144, 36) + arrow(136, 38, 112, 46) + puck(80, 62, 6.5),
   gauntlet: () => `<path class="ar gate" d="M56 10H104M56 90H104"/>` + [[46, 34], [78, 40], [112, 30], [60, 62], [100, 64], [128, 52], [34, 58]].map(([x, y]) => cone(x, y, 0.75)).join('') + path('M80 84Q96 66 88 52Q74 40 86 18') + puck(80, 84, 5),
-  arcade: () => coin(36, 30) + coin(118, 22) + coin(98, 54) + enemy(64, 18) + arrow(64, 26, 64, 42) + enemy(134, 46) + arrow(134, 54, 134, 66) + arrow(50, 80, 110, 80, true) + puck(80, 80, 6.5),
+  // 아케이드 (2026-12-19 실제 화면대로): 코인과 빨간 퍽이 위에서 내려오고, 파란 선 아래 구역에서 퍽을 좌우로
+  arcade: () => `<path class="zl" d="M3 68H157"/>` + coin(34, 20) + arrow(34, 30, 34, 44) + enemy(70, 30, 6) + arrow(70, 40, 70, 54) + coin(104, 16) + arrow(104, 26, 104, 40) + enemy(132, 38, 6) + arrow(132, 48, 132, 60) + arrow(52, 84, 108, 84, true, true) + puck(80, 84, 6.5),
   collect: () => coin(30, 26) + coin(62, 44) + coin(104, 22) + coin(128, 62) + coin(48, 74) + enemy(110, 84, 5) + path('M84 70Q70 58 64 48') + puck(84, 72, 5.5),
 };
 

@@ -29,6 +29,8 @@ const PREROLL_S = 2.6;
 // 새 게임 화면 (play/v1, 2026-12-19): 자유 연습을 뺀 게임은 체험 상자도 게임과 같은 화면을 띄운다 (?demo=1: 저절로 움직이고 마우스로 해 봄)
 const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 
+// 칼럼 안 맛보기 (root.dataset.taste, 2026-12-17): 게임 하나(data-mode), 짧게(data-sec), 1위 줄과 게임 고르기 없이.
+// 글 읽기를 방해하지 않게 자동 움직임은 data-calm 초 뒤에 멈춘다. 끝난 화면의 단추는 tools/build-hub.mjs tasteBox
 /** 돌려주는 show(게임 id): 그 게임을 자동으로 보여 준다 (홈의 게임 카드가 쓴다, src/home-tv.js) */
 export function initDemo(root, { topFor, onEnd } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
@@ -52,7 +54,8 @@ export function initDemo(root, { topFor, onEnd } = {}) {
   // 앞뒤 방향은 게임 화면의 기본값과 같게 (와이드만 그대로, 나머지는 위아래 반대) — 마우스 좌표는 pointerToUV 가 되돌려 맞춘다
   game.onModeChange = () => { game.arcade.flipY = true; game.plane.flip = game.mode.id !== 'wide'; };
 
-  let modeId = modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode || 'arcade';
+  let modeId = modeBtns.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode || root.dataset.mode || 'arcade';
+  const tasteSec = Number(root.dataset.sec) || 0, calm = Number(root.dataset.calm) || 0;
   let state = 'attract';       // attract(자동) | play(내가) | end(점수 화면)
   let switching = false;       // 게임을 바꾸며 멈출 때는 끝난 화면을 띄우지 않는다
   let client = null;           // 마지막 포인터 자리 (화면 px)
@@ -143,7 +146,7 @@ export function initDemo(root, { topFor, onEnd } = {}) {
   // 새 화면 체험: 캔버스 위에 같은 크기로 겹친다. 화면에 보일 때만 불러온다 (홈 첫 화면이 무거워지지 않게)
   let v1f = null, v1want = '';
   function v1Show(id) {
-    const name = window.__puckNoV1 ? '' : V1_NAME[id]; // 시험: 예전 판 화면으로 (test/run.mjs)
+    const name = window.__puckNoV1 || tasteSec ? '' : V1_NAME[id]; // 시험(test/run.mjs)과 칼럼 맛보기(가벼운 예전 판)는 예전 판 화면으로
     root.classList.toggle('is-v1', !!name);
     if (!name) { if (v1f) v1f.hidden = true; v1want = ''; return false; }
     if (!v1f) {
@@ -171,9 +174,9 @@ export function initDemo(root, { topFor, onEnd } = {}) {
     switching = false;
     modeId = id;
     showTop(id);
-    game.playSeconds = DEMO_SEC[id] || 60;
+    game.playSeconds = tasteSec || DEMO_SEC[id] || 60;
     game.setMode(id);
-    if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: DEMO_DURATION[id] }; game.resetState(); }
+    if (DEMO_DURATION[id]) { game.mode = { ...game.mode, duration: tasteSec || DEMO_DURATION[id] }; game.resetState(); }
     layout();
     state = as;
     root.classList.toggle('is-playing', as === 'play');
@@ -310,6 +313,7 @@ export function initDemo(root, { topFor, onEnd } = {}) {
     if (state === 'attract' && !game.running && now > restartAt) begin(modeId, 'attract');
     if (state === 'end' && !game.effects.length) return; // 점수 화면: 남은 효과가 끝나면 멈춘다
     if (reduce && state === 'attract') return;           // 동작 줄이기: 자동 움직임 없이 한 장면
+    if (calm && state === 'attract' && t > calm) return; // 칼럼 안: 잠깐만 움직이고 멈춘다
     wake();
   }
   function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }

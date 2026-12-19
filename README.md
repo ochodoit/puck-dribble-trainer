@@ -7,6 +7,7 @@
 - **14 games, 5 courses:** 6 main games (Arcade, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice) and 8 course games. Dodge (퍽 피하기), Gauntlet (장애물 숲) and Tempo Dribble (박자 드리블, 2026-12-19) were taken out on 2026-12-19 with the Vision course; their engine stays in `src/game.js` (`RETIRED_MODES`), so notes below that mention them describe the old games.
 - **No invite code:** play all games without an account; a free sign-up (open to everyone since December 2026, no invite code) only adds leaderboards and community posts
 - **Free and private:** the camera video is processed on your device (see the [privacy policy](https://puck-trainer.com/en/privacy/))
+- **Not open source:** the game is free to play, but all rights are reserved. Viewing the code here does not give permission to copy, change or host it (see [LICENSE](LICENSE))
 - Any puck, ball or bottle cap that stands out from the floor works. A white pad or a plain mat works best.
 
 퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다. [puck-trainer.com](https://puck-trainer.com/)
@@ -133,7 +134,9 @@
 
 - **검색·AI 노출 점검 (운영자 화면 › 노출 정보 탭, `src/visibility.js`)**: 구글·Bing·네이버·다음 검색 순위, 콘솔 숫자(구글 서치 콘솔 색인·클릭·노출·검색어, Bing 색인), Google 애널리틱스 방문자, AI(ChatGPT·Gemini·Perplexity·Copilot·구글 AI 모드)가 같은 질문에 이 사이트를 추천하는지를 **날짜별 기록**으로 쌓고, 지난 점검과의 변화(▲▼, 새로·빠짐)를 보여 줍니다. 기록은 Firestore `visibility/{YYYY-MM-DD}` (운영자만 읽고 씀).
   - **대시보드 모양**: 위에서부터 지표 칸 6개(구글 클릭, 구글 노출, 구글 색인, 첫 쪽에 나온 검색어, AI 추천, 방문자 7일. 지난 점검과의 차이, 채움 막대, 점검마다의 작은 추이선), 할 일, 구글 검색 추이 그래프(클릭은 막대, 노출은 선. 점에 올리면 그날 값, 아래 '표로 보기'), 검색 순위 격자(나라별 묶음, 1~3위 진하게, 4~10위 옅게), AI 답변 격자(●추천, ◐이름으로 물으면 앎, ○안 나옴), 검색엔진별 칸(구글, Bing, 네이버, 다음), 서치 콘솔 표 순서입니다. 추이 그래프는 점검 결과의 `consoles.google.daily`(날짜별 클릭과 노출)로 그리고, 없으면 점검한 날마다의 숫자로 그립니다.
-  - **매일 자동 점검**: 운영자 PC 의 Claude 앱 예약 작업 `puck-trainer-daily-visibility`(매일 오전 9시, `C:\Users\power\.claude\scheduled-tasks\`)가 아래 점검을 하고 결과를 노출 정보 탭에 저장합니다(`at` 점검 시각, `auto: true`). PC 나 Claude 앱이 꺼져 있었으면 켤 때 돌고, ego 브라우저에 운영자로 로그인돼 있어야 저장됩니다. 탭 맨 위에 '매일 오전 9시 자동 점검'과 오늘 상태(들어옴, 아직 시각 전, 아직 없음)가 보이고, 탭을 열어 둔 채 오늘 것이 아직 없으면 5분마다 다시 읽습니다. 시각을 바꾸려면 `src/visibility.js` 의 `VIS_AUTO_HOUR` 와 예약 작업 시각을 같이 바꿉니다.
+  - **기준 날짜**: 숫자마다 언제 것인지 적습니다. 순위와 AI 답변은 점검한 날(채운 점 '12/17 확인'), 늦게 들어오는 구글 클릭과 노출은 '12/14까지', 색인 수는 '12/11 기준'(빈 점). 구글의 가장 새 숫자는 '구글 최근 24시간' 칸에 임시 숫자로 따로 보입니다(`consoles.google.fresh`, 서치 콘솔 실적의 '24시간' 보기).
+  - **구글 AI 답변에 나온 횟수**: 구글 검색의 생성형 AI 기능에 이 사이트가 나온 노출과 클릭, 많이 나온 쪽과 나라를 보여 줍니다(`consoles.google.ai`, 서치 콘솔 실적의 '생성형 AI 기능' 보고서). 어떤 질문이었는지는 구글이 주지 않습니다.
+  - **매일 자동 점검**: 운영자 PC 의 Claude 앱 예약 작업 `puck-trainer-daily-visibility`(매일 오전 7시, `C:\Users\power\.claude\scheduled-tasks\`)가 아래 점검을 하고 결과를 노출 정보 탭에 저장합니다(`at` 점검 시각, `auto: true`). PC 나 Claude 앱이 꺼져 있었으면 켤 때 돌고, ego 브라우저에 운영자로 로그인돼 있어야 저장됩니다. 탭 맨 위에 '매일 오전 7시 자동 점검'과 오늘 상태(들어옴, 아직 시각 전, 아직 없음)가 보이고, 탭을 열어 둔 채 오늘 것이 아직 없으면 5분마다 다시 읽습니다. 시각을 바꾸려면 `src/visibility.js` 의 `VIS_AUTO_HOUR` 와 예약 작업 시각을 같이 바꿉니다.
   - **바로 열기**: `https://puck-trainer.com/play/?ops=seo` 로 들어오면 운영자로 로그인돼 있을 때 카메라 없이 운영자 화면의 노출 정보 탭이 열립니다(`?ops=ads`, `?ops=ops` 도 됨).
   - **점검하는 법**: 운영자 PC 에서 Claude 에게 "노출 점검해줘"라고 하면 ego-browser 로 검색 결과·콘솔·AI 답변(임시 채팅)을 확인해 JSON 을 만듭니다 → 운영자 화면 › 노출 정보 › **점검 결과 넣기**에 붙여 넣고 저장. 같은 날짜는 새것으로 바뀌고, 여러 날짜는 `[ ]` 로 묶어 한 번에 넣습니다. 형식은 `src/visibility.js` 맨 위 주석.
   - **규칙**: 확인한 것만 적습니다. 순위 칸은 숫자 = 몇 번째, `null` = 안 나옴, 칸 없음 = 확인 안 함. AI 답은 할 때마다 바뀌므로 한 번의 결과로 판단하지 말고 여러 번의 흐름을 봅니다. 점검 기록(JSON)은 저장소에 넣지 않습니다(공개 저장소).

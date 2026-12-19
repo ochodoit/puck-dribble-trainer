@@ -328,7 +328,7 @@ export class FirebaseAccountStore {
     if (stick !== undefined) patch.stick = stick;
     if (number !== undefined) patch.number = jerseyOf(number);
     if (country) patch.country = country;
-    if (team) patch.team = String(team).trim();
+    if (team !== undefined) patch.team = String(team).trim();
     if (age !== undefined) { patch.age = Number(age); patch.ageGroup = ageGroupOf(age); }
     await this.F.updateDoc(this._doc('users', this.user.id), patch);
     Object.assign(this.user, patch);

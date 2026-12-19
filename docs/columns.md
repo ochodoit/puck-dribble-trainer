@@ -28,6 +28,7 @@ export const COLUMNS = [
     faq: [['question?', 'answer'], ...],      // 3-5 real questions people search (People Also Ask / autocomplete)
     sources: [['Source name', 'https://…'], ...],  // 2-6 reputable sources you actually read; every number/fact must be backed
     game: 'quick',     // related game id for the CTA box: arcade | obstacle | wide | figure8 | quick | reaction | free | null
+    taste: 'reaction',  // home-practice articles only: 15-second no-camera preview under the first answer: reaction | obstacle | figure8 (omit otherwise)
     cta: '…',          // CTA button text in this language, e.g. '퀵 핸즈로 손목 속도 재 보기'
   },
 ];

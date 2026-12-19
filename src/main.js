@@ -3,6 +3,8 @@ import { isDevHost } from './guard.js'; // 맨 먼저: 공식 주소·내 컴퓨
 import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
 import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
 import { Tracker } from './tracker.js';
+import { SecondEye } from './second-eye.js';
+import { tapeReadable } from './blade.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
@@ -25,7 +27,7 @@ import { Sfx } from './audio.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, clearScores } from './storage.js';
 import { createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
-import { shownNick } from './nick-guard.js';
+import { badNick, shownNick } from './nick-guard.js';
 import { findTeam } from './team-rank.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
@@ -37,7 +39,8 @@ import { initI18n, bindLangButtons, onLangChange, beforeLangChange, tr, setLang,
 import { createCommunityStore, courseSig, betterRecord, boardOf, bragKey, postAge, postLevel, canRecordOn, TITLE_MAX } from './community.js';
 import { initCommunity } from './community-ui.js';
 import { memberStats, joinVia } from './stats.js';
-import { initAnalytics, track } from './analytics.js';
+import { initAnalytics, track, skipMyStats } from './analytics.js';
+import { initLater, sendLink } from './later.js';
 import { makeCard, shareCard, shareLink, CARD_SIZES } from './share-card.js';
 import { initOps } from './ops-ui.js';
 import { initInstall } from './install.js';
@@ -78,6 +81,10 @@ const camera = new Camera(els.video);
 const camRateAuto = new CameraRateAuto(); // '카메라 프레임: 자동' — 이 기기가 60을 다 인식하지 못하면 30으로
 const vision = new Vision(settings.procWidth);
 const tracker = new Tracker();
+const secondEye = new SecondEye(); // 학습망으로 퍽을 한 번 더 찾아 tracker 를 확인한다 (퍽으로 조작할 때만)
+let puckView = tracker;            // 게임 판정과 화면에 주는 퍽: tracker 에 두 번째 눈의 확인을 입힌 것 (못 쓰면 tracker 그대로)
+/** 추적을 처음부터 (퍽을 다시 등록함, 화면이 돌아감). at: 퍽이 있는 자리를 알면 {x, y} (처리 px) */
+function resetTracking(at = null) { tracker.reset(); puckView = tracker; if (at) secondEye.seed(at.x, at.y); else secondEye.reset(); }
 const stickBridge = new StickBridge(); // 스틱이 퍽을 가린 동안 블레이드로 퍽 자리를 잇는다 (스틱 지정 시)
 const visionLog = new VisionLog();     // 인식 품질 기록 (한 판마다 숫자만 — vision-log.js)
 const rec = new VisionRecorder();      // 운영자용 인식 녹화 (이상한 순간의 앞뒤 장면 — vision-rec.js)
@@ -113,6 +120,8 @@ const app = {
   scoreChallenge: null, // 기록 자랑 글의 '나도 연습하기' 중: { id, title, key, score, nick, author, limit }
   communityStore: null, // Promise<커뮤니티 저장소>
   invite: null,         // 초대 링크(?c=코드)로 받은 가입 코드
+  teamLink: '',         // 팀 링크(?team=이름)로 받은 팀 이름
+  guestResult: null,    // 가입을 권한 손님 결과: 가입하면 이 점수부터 랭킹에 올린다
   pclip: newPlayerRecState(), // 플레이어 녹화의 이번 판 상태 (이상한 순간 수 등 — vision-rec.js)
   pclipSent: new Set(), // 이번 판에 보낸 플레이어 장면
   pclipHinted: false,   // 장면 보내기 안내 한 줄을 이번 방문에 보였는가 (한 번만)
@@ -125,6 +134,7 @@ let community = null;   // 커뮤니티 화면 (initCommunity 반환값)
 const autoCal = new AutoCalibrator(3);
 // init() 안에서 바로 쓰므로 init() 호출보다 위에 둔다 (const는 선언 전에 못 씀)
 const INVITE_KEY = 'puck-trainer.invite.v1';
+const TEAM_KEY = 'puck-trainer.team-link.v1';
 // 게임 고르기 안내 (renderModeList -> paintPickHint 가 init() 안에서 쓴다)
 const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
 const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
@@ -133,13 +143,13 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
 
 function init() {
-  if (ITCH) setupItch(); // itch.io 판: 가입, 로그인, 랭킹, 커뮤니티를 숨기고 공식 사이트로 안내 (edition.js)
+  if (ITCH) setupItch(); else setupLater(); // itch.io 판: 가입, 로그인, 랭킹, 커뮤니티를 숨기고 공식 사이트로 안내 (edition.js)
   initAnalytics(); // 방문·플레이 통계 (공식 주소에서만, 개인정보 없이)
   initInstall(); // 바로가기 만들기 버튼 + 오프라인 실행 (서비스 워커, 공식 주소에서만)
   initI18n();
@@ -153,6 +163,7 @@ function init() {
   bindUI();
   watchBarHeights();
   app.invite = readInvite();
+  app.teamLink = readTeamLink();
   const accountReady = setupAuth();
   const rankLink = readRankLink(); // ?rank=teams (팀 순위), ?rank=players (선수 순위, itch.io 판의 랭킹 단추)
   if (rankLink) accountReady.then(() => openRank(null, rankLink)).catch(() => {});
@@ -180,10 +191,20 @@ function init() {
 }
 
 // =============== 계정 / 랭킹 ===============
+/** 가입 칸의 나라: 브라우저 언어의 지역(en-CA 면 캐나다), 없으면 화면 언어로 짐작한다. 사람이 바꿀 수 있다 */
+function guessCountry() {
+  const has = (c) => COUNTRIES.some(([code]) => code === c);
+  for (const l of navigator.languages || [navigator.language]) {
+    const c = /-([A-Z]{2})\b/.exec(l || '')?.[1];
+    if (c && has(c)) return c;
+  }
+  return { ko: 'KR', ja: 'JP' }[getLang()] || 'US';
+}
+
 async function setupAuth() {
   const sel = $('#auth-country');
   COUNTRIES.forEach(([code, label]) => { const o = document.createElement('option'); o.value = code; o.textContent = label; sel.appendChild(o); });
-  sel.value = 'KR';
+  sel.value = guessCountry();
   els.authCard.classList.remove('hidden');
   els.authNote.textContent = '계정 불러오는 중…';
   $$('.auth-tabs .tab').forEach((t) => t.addEventListener('click', () => setAuthTab(t.dataset.tab)));
@@ -205,6 +226,7 @@ async function setupAuth() {
   $('#btn-settings-logout').addEventListener('click', doLogout);
   // 랭킹 기록: 최고 기록을 못 넘은 판의 판수는 모아 두었다가, 화면을 떠날 때(탭 전환·앱 닫기) 한 번에 쓴다
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.account?.flushPlays?.().catch(() => {}); });
+  $('#team-call').addEventListener('submit', sendTeamLink);
   $('#btn-settings-login').addEventListener('click', openLogin);
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
@@ -252,6 +274,45 @@ function readInvite() {
     } else code = localStorage.getItem(INVITE_KEY);
   } catch { /* 저장 불가 */ }
   return code || null;
+}
+
+/** 팀 링크 ?team=이름 을 읽어 기억하고 주소에서는 지운다 (방문 통계에 팀 이름이 가지 않게). 욕설 같은 이름은 버린다 */
+function readTeamLink() {
+  const clean = (v) => { const t = String(v || '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20); return t && !badNick(t) ? t : ''; };
+  let team = '';
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('team')) {
+      team = clean(u.searchParams.get('team'));
+      u.searchParams.delete('team');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+      if (team) { localStorage.setItem(TEAM_KEY, team); track('team_open'); }
+    } else team = clean(localStorage.getItem(TEAM_KEY));
+  } catch { /* 저장 불가 */ }
+  return ITCH ? '' : team;
+}
+
+/** 팀 링크로 왔으면 첫 화면에 알리고 가입 칸의 팀 이름을 채운다 */
+function showTeamLink() {
+  const on = !!app.teamLink && !app.account?.current() && !app.account?.needsUpgrade?.();
+  $('#team-card').classList.toggle('hidden', !on);
+  if (!on) return;
+  $('#team-card-title').textContent = tr(`팀 링크: ${app.teamLink}`);
+  if (!$('#auth-team').value) $('#auth-team').value = app.teamLink;
+  setAuthTab('register');
+}
+
+/** 랭킹 > 이번 달 팀 순위의 [팀 링크 보내기] */
+async function sendTeamLink(e) {
+  e.preventDefault();
+  const team = $('#team-call-name').value.trim(), note = $('#team-call-note');
+  if (!team) return;
+  if (badNick(team)) { note.textContent = '쓸 수 없는 팀 이름이에요'; return; }
+  const url = `${siteUrl(getLang(), 'play/')}?team=${encodeURIComponent(team)}&utm_source=team&utm_medium=share&utm_campaign=team2612`;
+  const how = await sendLink(url, tr('퍽 드리블, 우리 팀 같이 해요'));
+  if (how === 'closed') return;
+  if (how !== 'fail') track('team_share', { method: how });
+  note.textContent = how === 'share' ? '보냈어요. 같은 팀 이름으로 2명이 챌린지 게임을 하면 순위에 올라가요.' : how === 'copy' ? '링크를 복사했어요. 팀 단톡방에 붙여 넣으세요.' : url;
 }
 
 /**
@@ -384,6 +445,7 @@ function setAuthTab(tab) {
   const reg = tab === 'register', up = tab === 'upgrade';
   const pend = up ? app.account?.needsUpgrade?.() : null, temp = pend?.kind === 'password';
   $$('.auth-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tab));
+  $('#panel-login h2').textContent = reg ? '회원가입' : '로그인';
   $$('.reg-only').forEach((e) => e.classList.toggle('hidden', !reg));
   $$('.login-only').forEach((e) => e.classList.toggle('hidden', tab !== 'login'));
   $$('.upgrade-only').forEach((e) => e.classList.toggle('hidden', !up));
@@ -440,6 +502,8 @@ async function onAuthSubmit(e) {
       await app.account.register({ loginId, password, nick: $('#auth-nick').value, country: $('#auth-country').value, team: $('#auth-team').value, age: $('#auth-age').value, number: $('#auth-number').value, code: $('#auth-code').value, stick: app.authStick,
         guardian: !!$('#auth-guardian')?.checked, clipOk: clipWant, clipGuardian: !!$('#auth-clip-guardian')?.checked });
       forgetInvite();
+      app.teamLink = '';
+      try { localStorage.removeItem(TEAM_KEY); } catch { /* ignore */ }
       $('#auth-code').value = '';
       const clipDropped = clipWant && !app.account.current().clipOk;
       ['#auth-clip', '#auth-clip-guardian', '#auth-guardian'].forEach((s) => { if ($(s)) $(s).checked = false; });
@@ -464,12 +528,23 @@ async function onAuthSubmit(e) {
     $('#auth-pin').value = ''; $('#auth-pin2').value = '';
     els.authError.classList.add('hidden');
     refreshAuthUI();
+    claimGuestResult();
     if (app.authTab === 'upgrade') (app.account.needsUpgrade?.()?.kind === 'password' ? $('#auth-pin') : $('#auth-id')).focus();
   } catch (err) {
     // 로그인이 오래돼 내보내졌으면(다시 로그인해야 함) 로그인 칸으로 돌아가 안내한다
     if (tab === 'upgrade' && !app.account.needsUpgrade?.()) refreshAuthUI();
     fail(err.message || String(err));
   } finally { els.authSubmit.disabled = false; }
+}
+
+/** 손님으로 낸 방금 점수를, 가입하거나 로그인한 바로 뒤에 그 사람의 기록으로 올린다 (결과 화면의 약속: '이 기록부터 랭킹에 올라가요') */
+function claimGuestResult() {
+  const r = app.guestResult;
+  if (!r || !app.account?.current()) return;
+  app.guestResult = null;
+  if (app.lastResult !== r || game.running) return; // 그새 다음 게임
+  open(els.panelResult);
+  submitResult(r);
 }
 
 function doLogout() {
@@ -498,10 +573,11 @@ function restoreAuthCard() {
 
 function refreshAuthUI() {
   const u = app.account?.current();
+  if (isAdmin(u)) skipMyStats(); // 운영자가 해 본 판이 방문 통계에 섞이지 않게 (이 브라우저에서만)
   els.authLogged.classList.toggle('hidden', !u);
   els.authForm.classList.toggle('hidden', !!u);
-  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${esc(u.team)}, ${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
-  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${u.team}, ${u.ageGroup})${u.stick ? ', ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
+  if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span>${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${u.team ? `${esc(u.team)}, ` : ''}${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)` + betaChipHtml();
+  $('#settings-account').textContent = u ? `로그인: ${[u.nick, jerseyLabel(u.number)].filter(Boolean).join(' ')} (${[u.team, u.ageGroup].filter(Boolean).join(', ')})${u.stick ? ', ' + stickLabel(u.stick) : ''}` : '로그인하지 않음 (랭킹 미등록)';
   $('#btn-settings-logout').classList.toggle('hidden', !u);
   $('#btn-settings-login').classList.toggle('hidden', !!u || !app.account); // 게스트로 플레이 중에도 설정에서 로그인
   if (u && !$('#panel-login').classList.contains('hidden')) close($('#panel-login'));
@@ -516,6 +592,7 @@ function refreshAuthUI() {
     els.authForm.classList.remove('hidden');
   }
   else $('#invite-card').classList.add('hidden');
+  showTeamLink();
 }
 
 /**
@@ -543,7 +620,7 @@ function rankFilters() {
   const f = {};
   if (els.rankAge.value) f.ageGroup = els.rankAge.value;
   if (els.rankScope.value === 'country' && u) f.country = u.country;
-  if (els.rankScope.value === 'team' && u) f.team = u.team;
+  if (els.rankScope.value === 'team' && u?.team) f.team = u.team;
   return f;
 }
 
@@ -624,6 +701,7 @@ async function renderTeamRank() {
   body.innerHTML = '<tr><td colspan="4" class="muted">불러오는 중…</td></tr>';
   meLine.textContent = '';
   const u = app.account.current();
+  if (!$('#team-call-name').value) $('#team-call-name').value = u?.team || app.teamLink || '';
   try {
     const rows = await app.account.teamBoard();
     const mine = u?.team ? findTeam(rows, u.team) : null;
@@ -715,7 +793,8 @@ async function renderGuestNotice(result, lapsed = false) {
     html.push('<p>이번 기록은 랭킹에 올라가지 않아요.</p>');
   } else {
     // 2026-12-05: 가입 코드 없이 누구나 무료 — 결과 화면에서 바로 가입 (인스타 DM 으로 코드를 받는 단계 없음)
-    if (r) html.push(`<p class="guest-rank"><b>정회원이었다면 지금 전체 ${r.rank}위 / ${r.total}명</b></p>`);
+    app.guestResult = result;
+    if (r) html.push(`<p class="guest-rank"><b>이 점수면 지금 전체 ${r.rank}위예요</b></p>`);
     html.push('<p>무료로 가입하면 이 기록부터 랭킹에 올라가요. 가입 코드는 필요 없어요.</p>');
     html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">무료로 가입하기</button></div>');
     html.push('<p class="muted">어린이는 보호자와 함께 가입해 주세요</p>');
@@ -738,7 +817,15 @@ function openJoin() {
  * itch.io 판 준비: <html class="itch"> 로 가입, 로그인, 랭킹, 커뮤니티, 휴대폰 카메라 연결, 바로가기 칸을 숨기고 (style.css),
  * 첫 화면의 '로그인 없이 = 게스트' 줄을 공식 사이트 안내로 바꾼다. 기록은 기기 내 저장소(firebase-config.js 가 null)에만
  */
+/** 시작 화면의 '나중에 할 링크': 지금 퍽이 없는 사람이 게임 링크를 남겨 둔다 (later.js). itch.io 판에서는 숨긴다 */
+function setupLater() {
+  $('#btn-later').dataset.url = `${siteUrl(getLang(), 'play/')}?utm_source=later&utm_medium=share&utm_campaign=net2612`;
+  $('#btn-later').dataset.title = tr('집에서 퍽 드리블 연습하기: 퍽 드리블 트레이너');
+  initLater();
+}
+
 function setupItch() {
+  $('#later-start').remove();
   document.documentElement.classList.add('itch');
   const note = $('.start-note');
   if (note) note.replaceChildren(document.createTextNode('랭킹과 무료 가입은 공식 사이트에서: '), siteLink('puck-trainer.com', ''));
@@ -1633,7 +1720,7 @@ function bindUI() {
     if (app.started && !app.mouseMode) beginPuckSetup();
   });
   $('#set-controller').addEventListener('change', (e) => {
-    settings.controller = e.target.value; persist(); tracker.reset();
+    settings.controller = e.target.value; persist(); resetTracking();
     if (settings.controller === 'stick' && !settings.stickModel) toast('퍽과 스틱 등록에서 스틱을 먼저 등록하세요', 4000);
   });
   els.selCamera.addEventListener('change', async () => {
@@ -1924,7 +2011,7 @@ function onOrientationFlip(oldAr, newAr) {
   const k2 = (widthPerShort(oldAr) / widthPerShort(newAr)) ** 2;
   if (settings.puckModel.area > 0) settings.puckModel.area = Math.max(4, Math.round(settings.puckModel.area * k2));
   if (settings.stickModel?.area > 0) settings.stickModel.area = Math.max(4, Math.round(settings.stickModel.area * k2));
-  vision.lastPuck = null; vision.lastStick = null; tracker.reset(); stickBridge.reset();
+  vision.lastPuck = null; vision.lastStick = null; resetTracking(); stickBridge.reset();
   persist();
   if (app.mouseMode || !app.started) return;
   if (game.running) game.stop('manual');
@@ -2511,6 +2598,7 @@ function loop(raw) {
     autoCameraRate(performance.now());
 
     // 조작 대상(퍽 또는 스틱 블레이드) 측정값 -> 정규화 바닥 좌표
+    result.blade = secondEye.look(vision, result, settings, now); // 새로 읽은 스틱 날 (blade.js). 못 쓰는 테이프 색이면 null 이고 result.stick 을 쓴다
     const m = result.floor.mapping;
     const toUV = (obj) => {
       if (!m || !obj) return null;
@@ -2518,7 +2606,7 @@ function loop(raw) {
       return u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05 ? { u: clamp(u, 0, 1), v: clamp(v, 0, 1) } : null;
     };
     let meas;
-    if (settings.controller === 'stick') meas = toUV(result.stick);
+    if (settings.controller === 'stick') meas = toUV(result.blade || result.stick);
     else if (settings.stickModel) {
       // 스틱이 지정돼 있으면: 블레이드 바로 옆에서 퍽이 사라졌을 때(스틱에 가림) 잠시 블레이드 자리로 퍽을 잇는다.
       // 애매한 조각(가늘고 긴 샤프트 토막 등)이 블레이드 + 간격 자리에서 멀면 퍽으로 보지 않는다 (occlusion.js BRIDGE_TRUST)
@@ -2532,6 +2620,9 @@ function loop(raw) {
     }
     if (meas && !meas.bridged && result.puck?.switched) meas.switched = true; // 갈아탄 프레임: 확실한 자리는 잠깐 미룬다 (tracker.js)
     tracker.update(meas, now);
+    const te = performance.now();
+    puckView = settings.controller === 'stick' ? tracker : secondEye.step(vision, result, settings, tracker, now);
+    app.procMs += (performance.now() - te + (secondEye.shot?.ms || 0)) * 0.1; // 화면 칩의 '프레임당 ms' 에 함께 (processFrame 과 같은 평균)
     // 인식 기록(숫자)·운영자 녹화 — 카메라 프레임마다, 게임 중에만. 기록이 실패해도 게임은 그대로 (한 번만 알림)
     if (game.running) { try { recordFrame(now, video, result, meas); } catch (e) { if (!app.recErr) { app.recErr = true; console.warn('vision log', e); } } }
 
@@ -2548,7 +2639,7 @@ function loop(raw) {
 
   const dt = app.lastLoop ? Math.min(0.1, (now - app.lastLoop) / 1000) : 1 / 60;
   app.lastLoop = now;
-  game.update(dt, tracker, now);
+  game.update(dt, puckView, now);
   updateCourseUI();
   const modeOpen = !els.panelMode.classList.contains('hidden');
   if (!modeOpen && app.modePick) { app.modePick = null; $('#mode-cursor').classList.add('hidden'); }
@@ -2567,7 +2658,7 @@ function loop(raw) {
   game.arcade.idleHold = app.idleHold;
   applyWash(); // 게임마다 다른 배경·퍽 투명도 규칙 (모드가 바뀌어도 바로)
   updatePuckCover(result, now);
-  renderer.draw({ vision: result, puck: tracker, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
+  renderer.draw({ vision: result, puck: puckView, game, procSize: { PW: vision.PW, PH: vision.PH }, now, showCandidates: settings.debug && !game.running, idleHold: app.idleHold, calib: app.calib, areaEditing: app.areaEditing, areaDragging: app.cornerDrag, cover: app.cover, setupTest: app.setup === 'test' ? app.test : null, pick: app.calibTarget, areaTint: !app.mouseMode && SETUP_STEPS.has(app.setup) });
   drawTransparencyPreview(result);
   if (settings.debug && vision.debugImage) els.debug.getContext('2d').putImageData(vision.debugImage, 0, 0);
 
@@ -2673,7 +2764,7 @@ function stepMouse(now) {
     tracker.vel = { x: dx / dt, y: dy / dt };
     tracker.pos = { x: meas.u - tracker.vel.x * dt, y: meas.v - tracker.vel.y * dt };
   }
-  tracker.update(meas, now);
+  tracker.update(meas, now); puckView = tracker;
 }
 
 /**
@@ -3057,7 +3148,7 @@ function applyProcWidth(pw) {
   $('#set-procWidth').value = String(pw);
   const k = vision.PW / before;
   for (const m of [settings.puckModel, settings.stickModel]) if (m?.area > 0) m.area = Math.max(3, Math.round(m.area * k * k));
-  stickBridge.reset();
+  stickBridge.reset(); secondEye.reset();
   return true;
 }
 
@@ -3129,9 +3220,15 @@ function paintTuneStatus() {
     + (hand ? `. 손으로 바꾼 값 쓰는 중: 퍽 ${settings.puckTol}${stick != null ? `, 스틱 ${settings.stickTol}` : ''}` : '');
 }
 
-function warnColorClash() {
+function warnColorClash(target = '') {
   const pm = settings.puckModel;
-  if (!(pm?.area > 0) || !colorsTooClose(pm, settings.stickModel)) return false;
+  if (!(pm?.area > 0)) return false;
+  if (!colorsTooClose(pm, settings.stickModel)) {
+    // 검정, 흰색, 회색 테이프: 퍽은 그대로 따라가지만 날은 자주 놓친다 (blade.js). 방금 스틱을 등록했을 때만 알린다
+    if (target !== 'stick' || !settings.stickModel || tapeReadable(settings.stickModel, secondEye.map.mid)) return false;
+    toast('검정이나 흰색 테이프는 빨리 움직이면 날을 자주 놓쳐요. 파랑이나 주황 테이프를 감으면 훨씬 잘 읽어요', 7000);
+    return true;
+  }
   toast('퍽과 스틱 색이 거의 같아 서로 헷갈릴 수 있어요. 스틱 날에 주황이나 노랑처럼 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 7000);
   return true;
 }
@@ -3147,7 +3244,7 @@ function commitLearnedModel(target, done, refresh = false) {
     const k = boostForSmallPuck(model.area);
     if (k !== 1) { boosted = true; model.area = Math.round(model.area * k * k); }
     settings.puckModel = model; settings.puckTol = done.tol;
-    vision.seedPuck(done.cx * k, done.cy * k, model.area); tracker.reset(); stickBridge.reset();
+    vision.seedPuck(done.cx * k, done.cy * k, model.area); resetTracking({ x: done.cx * k, y: done.cy * k }); stickBridge.reset();
     zone = objectZone(done.cx * k, done.cy * k, model.area);
   } else {
     settings.stickModel = model; settings.stickTol = done.tol;
@@ -3159,9 +3256,9 @@ function commitLearnedModel(target, done, refresh = false) {
   persist(); refreshCalibUI();
   sfx.target();
   if (app.setup === 'puck' && target === 'puck') { beginStickSetup(); warnTune(tuned, target); return; } // 2/3 퍽 -> 스틱
-  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 2/3 스틱 -> 3/3
-  if (app.calibFromMode) { backToModeAfterCalib(); if (!warnColorClash() && !warnTune(tuned, target)) toast(target === 'puck' ? '퍽 등록 완료' : '스틱 등록 완료', 3000); return; }
-  if (warnColorClash() || warnTune(tuned, target)) return;
+  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 2/3 스틱 -> 3/3
+  if (app.calibFromMode) { backToModeAfterCalib(); if (!warnColorClash(target) && !warnTune(tuned, target)) toast(target === 'puck' ? '퍽 등록 완료' : '스틱 등록 완료', 3000); return; }
+  if (warnColorClash(target) || warnTune(tuned, target)) return;
   if (refresh) toast('등록된 퍽을 다시 인식했어요. 원에 3초 더 두면 시작', 3500);
   else if (boosted) toast('퍽 등록 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요', 4000);
   else toast(target === 'puck' ? '퍽 등록 완료. 원에 3초 더 두면 시작' : '스틱 등록 완료', 3500);
@@ -3262,7 +3359,7 @@ function updateChips(result) {
     return;
   }
   setChip(els.chipPuck, result.puck ? 'ok' : (!stickCtl && (tracker.state === 'predicted' || stickBridge.active)) ? 'warn' : 'bad', stickCtl ? '퍽' : '퍽으로 해요');
-  if (settings.stickModel) setChip(els.chipStick, result.stick ? 'ok' : 'bad', stickCtl ? '스틱으로 해요' : '스틱');
+  if (settings.stickModel) setChip(els.chipStick, result.blade || result.stick ? 'ok' : 'bad', stickCtl ? '스틱으로 해요' : '스틱');
   else setChip(els.chipStick, '', '스틱 등록 안 함');
   els.chipFps.textContent = fpsChipText();
   els.chipFps.title = fpsChipTitle();
@@ -3292,7 +3389,7 @@ function startRun(opts = {}) {
   if (settings.controller === 'stick' && !settings.stickModel) { toast('조작 대상이 스틱입니다. 퍽과 스틱 등록에서 스틱을 먼저 등록하세요.'); return; }
   if (game.mode.id !== 'free' && tracker.state === 'lost') { toast(settings.controller === 'stick' ? '스틱 블레이드가 인식(마름모 표시)된 뒤 시작하세요.' : '퍽이 인식(파란 점 표시)된 뒤 시작하세요.'); }
   tracker.resetStats();
-  game.start(tracker, opts);
+  game.start(puckView, opts);
   startGhost();
   startVisionLog();
   if (!app.mouseMode) track('game_start', { mode: game.mode.name, member: app.account?.current() ? 'member' : 'guest' });
@@ -4381,7 +4478,7 @@ function onViewTap(e) {
   if (target === 'puck') {
     const k = boostForSmallPuck(model.area);
     if (k !== 1) { boosted = true; model.area = Math.round(model.area * k * k); sx *= k; sy *= k; }
-    settings.puckModel = model; vision.seedPuck(sx, sy, model.area); tracker.reset(); stickBridge.reset();
+    settings.puckModel = model; vision.seedPuck(sx, sy, model.area); resetTracking({ x: sx, y: sy }); stickBridge.reset();
   } else settings.stickModel = model;
   // 허용 오차: 물체 자신의 색 퍼짐(need)과 이 집 영상의 바닥·그림자·얼룩을 보고 자동으로 (원 안에 3초 자동 지정과 같은 기준).
   // 물체에 붙지 못하고 누른 자리 색만 잰 경우(snapped 아님)는 need 를 모르므로 지금 값을 기준으로
@@ -4389,8 +4486,8 @@ function onViewTap(e) {
   const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
   persist(); refreshCalibUI();
   if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
-  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash() || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
-  if (warnColorClash() || warnTune(tuned, target)) return;
+  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
+  if (warnColorClash(target) || warnTune(tuned, target)) return;
   toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
 }
 
@@ -4472,7 +4569,7 @@ function drawTransparencyPreview(result) {
   ctx.beginPath(); ctx.arc(w * 0.72, h * 0.4, w * 0.045, 0, Math.PI * 2); ctx.fillStyle = C.blue; ctx.fill(); // 목표 하나
   // 내 퍽: 지금 보이는 자리 — 평면 판 게임은 판에서와 같은 자리, 바닥 위 게임은 영역 안 자리
   // (와이드는 영상 속 진짜 퍽 자리, 퀵 핸즈는 위아래 반대). 못 찾으면 왼쪽 아래
-  const obj = settings.controller === 'stick' ? result?.stick : p, m = result?.floor?.mapping;
+  const obj = settings.controller === 'stick' ? result?.blade || result?.stick : p, m = result?.floor?.mapping;
   let uv = null, pos = { x: 0.3, y: 0.62 };
   if (obj && m) { const [u, v] = m.toUV(obj.x, obj.y); if (u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05) uv = { x: u, y: v }; }
   else if (tracker.pos && tracker.state !== 'lost') uv = tracker.pos;
@@ -4537,7 +4634,7 @@ function setTpPeek(on, label = null) {
 function drawPeek(now) {
   const result = app.lastVision;
   if (!result) return;
-  const m = result.floor?.mapping, obj = settings.controller === 'stick' ? result.stick : result.puck;
+  const m = result.floor?.mapping, obj = settings.controller === 'stick' ? result.blade || result.stick : result.puck;
   let pos = null;
   if (m && obj) { const [u, v] = m.toUV(obj.x, obj.y); if (u > -0.05 && u < 1.05 && v > -0.05 && v < 1.05) pos = { x: clamp(u, 0, 1), y: clamp(v, 0, 1) }; }
   // 검출이 잠깐 끊겨도(스틱에 가림·흔들림) 0.6초 동안은 마지막 자리 (게임 중 퍽 가리기와 같은 기준)

@@ -359,7 +359,7 @@ export function validateProfile({ loginId, password, nick, country, team, age, n
   const pwErr = validatePassword(password, { id: loginId, nick });
   if (pwErr) return pwErr;
   if (!country) return '국가를 선택하세요';
-  if (!String(team || '').trim() || String(team).trim().length > 20) return '팀 이름은 1~20자';
+  if (String(team || '').trim().length > 20) return '팀 이름은 20자까지'; // 팀은 선택 (2026-12-17): 팀이 없는 아이도 가입할 수 있게
   const a = Number(age);
   if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자';
   if (Number.isNaN(jerseyOf(number))) return '등번호는 0~99 사이 숫자';
@@ -819,7 +819,7 @@ export class LocalAccountStore {
     if (stick !== undefined) u.stick = stick;
     if (number !== undefined) u.number = jerseyOf(number);
     if (country) u.country = country;
-    if (team) u.team = String(team).trim();
+    if (team !== undefined) u.team = String(team).trim();
     if (age !== undefined) { u.age = Number(age); u.ageGroup = ageGroupOf(age); }
     this._set(this.USERS, users);
     this.user = this._public(u);
@@ -904,7 +904,7 @@ export class LocalAccountStore {
 
 /** 프로필 수정 값 확인 (넘긴 칸만) */
 export function validateEdit({ team, age, number, stick } = {}) {
-  if (team !== undefined && (!String(team).trim() || String(team).trim().length > 20)) return '팀 이름은 1~20자';
+  if (team !== undefined && String(team).trim().length > 20) return '팀 이름은 20자까지';
   if (age !== undefined) { const a = Number(age); if (!Number.isInteger(a) || a < 3 || a > 99) return '나이는 3~99 사이 숫자'; }
   if (number !== undefined && Number.isNaN(jerseyOf(number))) return '등번호는 0~99 사이 숫자';
   if (stick !== undefined && !STICKS.includes(stick)) return '스틱(레프트나 라이트)을 선택하세요';

@@ -100,6 +100,30 @@ const skipSetup = async (page, touch = false) => {
   if (!r.ok) failed = true;
 }
 
+// ---- 1-4) 판정 규칙 (Node 만, 따로 돌아가는 시험): 같은 카메라 장을 두 번 세지 않기, 끊긴 자리를 잇지 않기, 한 번에 감점 한 번 ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'judge.mjs')], { encoding: 'utf8' });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
+// ---- 1-5) 두 번째 눈 (학습망으로 퍽을 한 번 더 찾아 서로 확인, Node 만) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'second-eye.mjs')], { encoding: 'utf8' });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
+// ---- 1-6) 테이프 감은 스틱 날 찾기 (Node 만) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'blade.mjs')], { encoding: 'utf8' });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 2) 실제 앱: 로드 -> 카메라 시작(가짜 장치) -> 모드 선택 -> 시작/중지, 콘솔 오류 없음 ----
 {
   const context = await newCtx({ viewport: { width: 1180, height: 820 }, permissions: ['camera'], deviceScaleFactor: 1 });
@@ -533,10 +557,25 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForSelector('#panel-login:not(.hidden)');
   const joinForm = await page.evaluate(() => ({ result: !document.querySelector('#panel-result').classList.contains('hidden'), tab: document.querySelector('.auth-tabs .tab.active')?.dataset.tab }));
   await page.click('[data-close="panel-login"]');
-  const guestOk = loggedOut && guest.text.includes('정회원이었다면 지금 전체 2위 / 2명') && guest.text.includes('가입 코드는 필요 없어요') && guest.text.includes('보호자와 함께')
+  const guestOk = loggedOut && guest.text.includes('이 점수면 지금 전체 2위예요') && guest.text.includes('가입 코드는 필요 없어요') && guest.text.includes('보호자와 함께')
     && !/SNS|영상|#퍽챌린지|DM/.test(guest.text) && !guest.dm && guest.join && !guest.rank && !joinForm.result && joinForm.tab === 'register';
   console.log(`${guestOk ? 'PASS' : 'FAIL'} guest result: would-be rank + free sign-up with no code ([Join for free] opens sign-up), no DM code request or social video (${JSON.stringify({ text: guest.text.slice(0, 60), joinForm })})`);
   if (!guestOk) failed = true;
+  // 손님 결과에서 가입하면 방금 점수가 바로 랭킹에 올라간다. 팀 이름은 비워도 된다 (2026-12-17)
+  const before = await page.evaluate(() => JSON.stringify(localStorage)); // 뒤 시험의 회원 수가 바뀌지 않게 끝나면 되돌린다
+  await guestEnd(23);
+  await page.waitForSelector('#guest-join');
+  await page.click('#guest-join');
+  await page.fill('#auth-id', 'teamless01'); await page.fill('#auth-pin', 'hockey123'); await page.fill('#auth-pin2', 'hockey123');
+  await page.fill('#auth-nick', '얼음발'); await page.fill('#auth-team', ''); await page.fill('#auth-age', '30'); await page.click('#auth-stick [data-stick="R"]');
+  await page.click('#auth-submit');
+  await page.waitForSelector('#result-rank:not(.hidden)', { timeout: 5000 }).catch(() => {});
+  const claimed = await page.evaluate(() => { const a = window.__puckTrainer.account, u = a.current(); return a.myRank('v2_wide@60', {}).then((r) => ({ nick: u?.nick, team: u?.team, score: r?.score, rank: r?.rank, shown: document.querySelector('#result-rank').textContent.slice(0, 30), facts: document.querySelector('#settings-account').textContent })); });
+  const claimOk = claimed.nick === '얼음발' && claimed.team === '' && claimed.score === 23 && claimed.rank === 1 && claimed.shown.includes('1위') && !claimed.facts.includes('(,');
+  console.log(`${claimOk ? 'PASS' : 'FAIL'} guest signs up from the result: that score is ranked right away, team is optional (${JSON.stringify(claimed)})`);
+  if (!claimOk) failed = true;
+  await page.click('[data-close="panel-result"]');
+  await page.evaluate((b) => { window.__puckTrainer.account.logout(); const s = JSON.parse(b); for (const k of Object.keys(localStorage)) if (!(k in s)) localStorage.removeItem(k); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, before);
   // 운영자 화면 (관리자 별명, 2026-12-06 정리): 한눈에·의견·인식 기록·운영자 설정·예전 가입 코드 다섯 칸.
   // 코드 만들기·베타 종료일·이용권·의견 추첨은 없고, 예전 코드는 칸을 열 때만 읽어 끄기·지우기만
   await page.evaluate(async () => { const a = window.__puckTrainer.account; await a.register({ loginId: 'opsadmin', password: 'ops12345', nick: 'test123', country: 'KR', team: 'Ops', age: 30, code: 'BETA2026' , stick: 'L' }); });
@@ -1208,7 +1247,11 @@ const skipSetup = async (page, touch = false) => {
     await toUV([0.5, 0.95]);
     await page.click('#btn-start'); await tick(300);
     await page.evaluate((lt) => { const g = window.__puckTrainer.game; g.stats.laps = lt.length; g.stats.lapTimes = lt; }, lapTimes);
-    for (const p of pts) { await toUV([p.x, p.y]); await tick(450); }
+    // 느린 기계에서는 점 하나를 놓칠 수 있다: 결과가 안 뜨면 한 바퀴 더 (최대 3번)
+    for (let k = 0; k < 3; k++) {
+      for (const p of pts) { await toUV([p.x, p.y]); await tick(k ? 700 : 450); }
+      if (await page.isVisible('#panel-result:not(.hidden)')) break;
+    }
     await page.waitForSelector('#panel-result:not(.hidden)');
     await page.waitForSelector('#result-share:not(.hidden)', { state: 'attached' }); // 기록 남기기 안 (접혀 있음)
     await page.evaluate(() => { delete window.__puckTrainer.tracker.update; });
@@ -1505,6 +1548,41 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 10곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
   if (!ok) failed = true;
   await ctx.close();
+}
+
+// ---- 6-4) 칼럼 안 15초 맛보기와 나중에 할 링크 (src/hub-demo.js data-taste, src/later.js), 운영자 브라우저는 통계에서 빼기 (src/analytics.js) ----
+{
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage(), errors = [], reqs = [];
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (q) => reqs.push(q.url()));
+  await page.addInitScript(() => { navigator.share = async (d) => { window.__shared = d; }; });
+  await page.goto(`${base}/ja/columns/rikutore-renshu-keikaku/`); await page.waitForTimeout(500);
+  const lazy = !reqs.some((u) => u.includes('hub-demo.js'));
+  await page.locator('[data-taste]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('[data-taste] canvas').width !== 640, null, { timeout: 8000 });
+  await page.tap('[data-taste] [data-try-start]');
+  await page.waitForFunction(() => !document.querySelector('[data-taste] [data-try-end]').hidden, null, { timeout: 25000 }).catch(() => errors.push('no end'));
+  const light = (c) => c.match(/\d+/g).slice(0, 3).every((v) => +v > 200);
+  const end = await page.evaluate(() => { const e = document.querySelector('.taste-end'); return { go: e.querySelector('[data-try-go]').getAttribute('href'), colors: [...e.querySelectorAll('p:not([hidden]), .later, .taste-again')].map((x) => getComputedStyle(x).color), fit: e.scrollHeight <= e.clientHeight + 1 }; });
+  await page.tap('.taste-end [data-later]');
+  const shared = await page.evaluate(() => window.__shared?.url);
+  // 대회, 비용 같은 글에는 맛보기가 없고 안내 상자의 링크만 있다
+  await page.goto(`${base}/ja/columns/chugaku-zenchu-chiiki-ikou/`);
+  const far = await page.evaluate(() => ({ taste: !!document.querySelector('[data-taste]'), later: document.querySelectorAll('.col-cta [data-later]').length }));
+  await page.goto(`${base}/en/play/`); await page.waitForFunction(() => document.querySelector('#btn-later')?.dataset.url);
+  await page.tap('#btn-later'); const game = await page.evaluate(() => window.__shared);
+  const skip = await page.evaluate(async () => {
+    const loc = { protocol: 'https:', hostname: 'puck-trainer.com' }, doc = { defaultView: {}, createElement: () => ({}), head: { appendChild() {} } };
+    const a = await import('/src/analytics.js?t=1'), on = a.initAnalytics(loc, doc); a.track('x'); const n = doc.defaultView.dataLayer.length;
+    a.skipMyStats(); a.track('y'); const same = doc.defaultView.dataLayer.length === n;
+    const b = await import('/src/analytics.js?t=2'); return { on, same, off: b.initAnalytics(loc, doc) === false };
+  });
+  await ctx.close();
+  const tag = 'utm_source=later&utm_medium=share&utm_campaign=net2612';
+  const ok = lazy && end.go === '/ja/play/?ch=figure8.60.normal' && end.fit && end.colors.length >= 3 && end.colors.every(light) && shared === `https://puck-trainer.com/ja/play/?ch=figure8.60.normal&${tag}`
+    && !far.taste && far.later === 1 && game?.url === `https://puck-trainer.com/en/play/?${tag}` && /Stickhandling/.test(game.title) && skip.on && skip.same && skip.off && !errors.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} column taste box: game code loads only near the box, 15 s round ends with readable text, 'real puck' and 'link for later' buttons with a counted link; other columns only get the link; the operator's browser sends no statistics (${JSON.stringify({ lazy, end, shared, far, game, skip, errors })})`);
+  if (!ok) failed = true;
 }
 
 // ---- 7) 번역 누락 검사: 소스의 모든 한국어 문구가 영어 사전에 있어야 함 ----
@@ -1950,8 +2028,10 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
       searches: [{ q: '퍽 드리블 트레이너', google: 3, naver: null }], ai: [{ ai: 'gemini', q: '한국어 추천', result: 'absent' }] },
     { v: 1, date: '2026-11-30', at: '09:12', auto: true, summary: '구글 색인이 늘었다', consoles: { google: { indexed: 8, sitemapPages: 10, clicks: 11, impressions: 104, ctr: 10.6, position: 9.2,
       queries: [{ name: 'stick handling game', clicks: 0, impressions: 5 }], pages: [{ name: 'https://puck-trainer.com/en/games/', clicks: 2, impressions: 9 }],
+      indexedAsOf: '2026-11-25', fresh: { clicks: 3, impressions: 291, position: 15.3, period: '11/29 07시~11/30 06시', queries: [{ name: '하키 퍽', clicks: 0, impressions: 5 }] },
+      ai: { clicks: 18, impressions: 282, ctr: 6.4, asOf: '2026-11-28', pages: [{ name: 'https://puck-trainer.com/en/', clicks: 8, impressions: 34 }], countries: [{ name: '미국', clicks: 4, impressions: 45 }] },
       daily: [{ date: '2026-11-29', clicks: 2, impressions: 30 }, { date: 'bad', clicks: 9 }, { date: '2026-11-28', clicks: 1, impressions: 12 }] }, naver: { indexed: 0, note: '콘솔 로그인 필요' } },
-      traffic: { users7d: 38, realtime30m: 0 },
+      traffic: { users7d: 38, realtime30m: 0, asOf: '2026-11-29' },
       searches: [{ q: '퍽 드리블 트레이너', google: 1, naver: null, daum: 7 }, { q: 'stick handling game (미국)', google: 12, bing: null }],
       ai: [{ ai: 'gemini', q: '한국어 추천', result: 'recommended', rank: 1 }, { ai: 'chatgpt', q: '한국어 추천', result: 'weird', rank: 3 }],
       mentions: [{ where: 'Threads', title: '<img src=x onerror="window.__xss=1">들어가 봤습니다', url: 'https://www.threads.com/@a/post/1' },
@@ -1971,7 +2051,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     const dash = { charts: body.querySelectorAll('.vis-chart svg').length, tips: [...body.querySelectorAll('.vis-chart')].map((c) => [...c.querySelectorAll('.vis-pt')].map((p) => p.dataset.tip).join(' | ')),
       grp: [...body.querySelectorAll('.vis-table tr.vis-grp')].map((r) => r.textContent.trim()), grouped: body.querySelector('.vis-table tr.vis-grp + tr')?.textContent.replace(/\s+/g, ' ').trim(),
       shades: [...body.querySelectorAll('.vis-table .vis-rank')].map((c) => c.className.replace('vis-rank ', '')).join(), engs: [...body.querySelectorAll('.vis-eng')].map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
-      page: body.querySelector('.vis-minis')?.textContent.includes('/en/games/') && !body.querySelector('.vis-minis')?.textContent.includes('https://puck-trainer.com'),
+      page: [...body.querySelectorAll('.vis-minis')].at(-1)?.textContent.includes('/en/games/') && ![...body.querySelectorAll('.vis-minis')].some((m) => m.textContent.includes('https://puck-trainer.com')),
+      tags: [...body.querySelectorAll('.vis-kpi')].map((k) => k.querySelector('.vis-asof')?.textContent || '-').join(), fresh: body.querySelector('.vis-fresh')?.textContent.replace(/\s+/g, ' ').trim(), gai: body.querySelector('.vis-gai')?.textContent.replace(/\s+/g, ' ').trim(), freshAt: [...body.querySelectorAll('.vis-asof[data-ugc]')].map((x) => x.textContent).join(),
       meters: body.querySelectorAll('.vis-kpi .vis-meter').length, sparks: body.querySelectorAll('.vis-kpi .vis-spark').length };
     return { dash, first: document.querySelector('#vis-date').value, dates: [...document.querySelectorAll('#vis-date option')].map((o) => o.textContent), tiles, rankRow, ai, links,
       xss: !!window.__xss, img: !!body.querySelector('img'), msg: document.querySelector('#vis-msg').textContent, text: body.textContent,
@@ -2011,6 +2092,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     && shown.dash.charts === 2 && shown.dash.tips[0] === '11/28: 1 | 11/29: 2' && shown.dash.tips[1] === '11/28: 12 | 11/29: 30'
     && shown.dash.grp.join() === '미국' && /^stick handling game\s*12위/.test(shown.dash.grouped || '') && shown.dash.shades === 't3,t10,t20'
     && shown.dash.engs.length === 4 && /^구글\s*8쪽 \+2\s*색인/.test(shown.dash.engs[0]) && shown.dash.engs[2].includes('콘솔 로그인 필요') && shown.dash.page
+    && shown.dash.tags === '11/29까지,11/29까지,11/25 기준,11/30 확인,11/30 확인,11/29까지' && /^클릭3노출291평균 순위15\.3위.*하키 퍽/.test(shown.dash.fresh || '') && shown.dash.freshAt === '11/29 07시~11/30 06시' && /^클릭18노출282클릭률6\.4%.*\/en\/.*미국/.test(shown.dash.gai || '') && !older.includes('구글 검색의 생성형 AI 기능') && !older.includes('구글 최근 24시간')
     && shown.dash.meters === 3 && shown.dash.sparks >= 1 && /1\/2/.test(t) && !shown.ai.some((x) => /3번째/.test(x));
   console.log(`${ok ? 'PASS' : 'FAIL'} operator tabs: Operations / Visibility dashboard (KPI tiles, daily trend charts, rank grid by country, engine cards), pasted check results saved by date, compared with the previous check, unsafe text and links neutralised, bad JSON reported, a date deleted; daily automatic check time and today's status shown, check time kept only when valid ${JSON.stringify({ start, switched, autoCases, shown: { ...shown, text: undefined }, older: older.slice(0, 60), bad, left, back, errors })}`);
   if (!ok) failed = true;

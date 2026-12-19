@@ -8,7 +8,10 @@ const REACQUIRE_DIST = 0.3;   // 그 '가까운 곳'의 범위 (바닥 폭 기�
 const STALE_MS = 60;
 const DIR_THRESHOLD = 0.35;   // 방향 전환 인정 최소 속도 (바닥폭/초)
 const DEADBAND = 0.004;       // 정지 시 이 이하 움직임은 무시 (미세 떨림 억제)
-const OUTLIER_FRAMES = 3;     // 튀는 측정값을 몇 프레임 연속이면 진짜 이동으로 받아들일지
+const OUTLIER_FRAMES = 3;     // 튀는 측정값을 몇 프레임 연속이면 진짜 이동으로 받아들일지 (서로 이어지는 측정만 센다)
+// 튀는 측정끼리 이 거리(OUTLIER_STEP + OUTLIER_SPEED × 시간) 안으로 이어져야 같은 물체로 본다. 이쪽저쪽으로 튀는 값 네 개로 옮겨 가지 않게 (2026-12-17)
+const OUTLIER_STEP = 0.05;    // 바닥폭
+const OUTLIER_SPEED = 5;      // 바닥폭/초
 // 짐작한 자리(블레이드로 이은 자리·애매한 조각·안 보여 예측한 자리)에 있다가 퍽이 다시 직접 보이면, 이만큼 안이면 바로 그 자리로.
 // 짐작이 조금 틀렸던 것이라 세 프레임씩 버리고 '튐'으로 옮기지 않는다 (2026-11-29 녹화: 다시 보인 퍽이 짐작에서 0.08~0.18 떨어져 있었다)
 export const RESIGHT_DIST = 0.25;
@@ -38,7 +41,9 @@ export class Tracker {
     this.distance = 0;        // 누적 이동 거리 (바닥폭 단위)
     this.frames = 0;          // 추적률 계산용
     this.trackedFrames = 0;
-    this.outliers = 0;        // 연속 이상치 수
+    this.outliers = 0;        // 연속 이상치 수 (서로 이어지는 것만)
+    this.outlierAt = null;    // 마지막 이상치 자리 { u, v, t }: 다음 이상치가 여기서 이어지는지 본다
+    this.seq = 0;             // 받은 카메라 프레임 번호. 게임은 화면을 그릴 때마다 불리므로 이것으로 새 영상인지 가린다
     this.rejected = 0;        // 통계: 무시한 측정값 수
     this.lastInside = false;  // 마지막으로 본 자리가 영역 안쪽인지
     this.seen = false;        // 이번 자리가 영상에서 퍽 자체를 직접 본 것인지 (블레이드로 이은 자리·애매한 조각·예측·튄 값 무시 중이면 false)
@@ -78,7 +83,7 @@ export class Tracker {
    */
   update(meas, now) {
     const dt = this.lastTime ? Math.min(0.1, (now - this.lastTime) / 1000) : 1 / 30;
-    this.lastTime = now;
+    this.lastTime = now; this.seq++;
     let used = false, jumped = false; // 이번 측정을 자리로 썼는지, 튀어서 자리를 옮겼는지
     let keepChain = false;            // 직접 본 측정이 끊기지 않은 것으로 볼지 (빠른 이동의 첫 측정을 잠깐 버린 프레임)
     const direct = !!meas && !meas.bridged && !meas.doubtful; // 영상에서 퍽 자체를 직접 본 측정
@@ -96,6 +101,12 @@ export class Tracker {
       const ix = meas.u - pred.x, iy = meas.v - pred.y;
       const innovation = Math.hypot(ix, iy);
       const out = innovation > this.gate(dt);
+      if (out) {
+        // 앞 이상치에서 이어지지 않으면 처음부터 다시 센다
+        const q = this.outlierAt;
+        if (q && Math.hypot(meas.u - q.u, meas.v - q.v) > OUTLIER_STEP + OUTLIER_SPEED * ((now - q.t) / 1000)) this.outliers = 0;
+        this.outlierAt = { u: meas.u, v: meas.v, t: now };
+      } else this.outlierAt = null;
       if (now - this.lastSeen > REACQUIRE_MS && innovation < REACQUIRE_DIST) {
         // 가려졌던 퍽이 다시 보임: 그사이 움직였어도 바로 그 자리로 (몇 프레임씩 이상치로 버리면 화면의 퍽이 늦게 따라온다)
         this.pos = { x: meas.u, y: meas.v };

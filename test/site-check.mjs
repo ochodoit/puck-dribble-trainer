@@ -62,7 +62,7 @@ export async function checkSite() {
   const home = await readFile(join(ROOT, 'index.html'), 'utf8');
   const faq = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(await readFile(join(ROOT, 'faq/index.html'), 'utf8'))[1]);
   const faqPage = faq['@graph'].find((x) => x['@type'] === 'FAQPage');
-  const app = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1])['@graph'].find((x) => x['@type'] === 'WebApplication');
+  const app = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1])['@graph'].find((x) => [].concat(x['@type']).includes('WebApplication'));
   check('SEO3 structured data: free web app (price 0) with 14 games, FAQ page answers every question', app?.offers?.price === '0' && app?.featureList?.length === 14 && app?.isAccessibleForFree === true
     && faqPage?.mainEntity?.length === PAGES.find((p) => p.slug === 'faq').ko.faq.length && faqPage.mainEntity.every((q) => q.acceptedAnswer.text.length > 20), { app: app?.name, faq: faqPage?.mainEntity?.length });
   check('SEO4 search engine ownership tags on the home page and the Google file', home.includes(`name="google-site-verification" content="${VERIFY.google}"`) && home.includes(`name="msvalidate.01" content="${VERIFY.bing}"`) && home.includes(`name="naver-site-verification" content="${VERIFY.naver}"`)

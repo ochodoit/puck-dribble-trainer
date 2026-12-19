@@ -95,10 +95,16 @@ function seoHead({ lang, slug = '', title, description, ogTitle, ld, extra = [],
 }
 
 // ---------- 구조화 데이터 (schema.org) ----------
+/** 이름이 흔한 낱말이라 구글 AI 가 훈련 용품으로 착각한 적이 있다(2026-12-17). 물건이 아니라 게임이라는 구분을 데이터로도 남긴다 */
+const NOT_A_PRODUCT = {
+  ko: '퍽 드리블 트레이너(puck-trainer.com)는 브라우저에서 하는 하키 게임입니다. 스틱핸들링 판이나 게이트 같은 훈련 용품이 아닙니다.',
+  en: 'Puck Dribble Trainer (puck-trainer.com) is a hockey game you play in the browser, not a physical stickhandling training aid.',
+  ja: 'パックドリブルトレーナー（puck-trainer.com）はブラウザで遊ぶホッケーゲームです。スティックハンドリング用の練習器具ではありません。',
+};
 const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: NAME.en, alternateName: [NAME.ko, NAME.ja], url: `${SITE}/`, logo: `${SITE}/icons/icon-512.png`, sameAs: SAME_AS };
 const appLd = (lang) => ({
-  '@type': 'WebApplication', '@id': `${url(pathOf(lang, 'play'))}#app`, name: NAME[lang], alternateName: [...LANGS.filter((l) => l !== lang).map((l) => NAME[l]), 'Puck Trainer'],
-  url: url(pathOf(lang, 'play')), description: DEF[lang], inLanguage: lang, availableLanguage: LANGS,
+  '@type': ['VideoGame', 'WebApplication'], '@id': `${url(pathOf(lang, 'play'))}#app`, name: NAME[lang], alternateName: [...LANGS.filter((l) => l !== lang).map((l) => NAME[l]), 'Puck Trainer'],
+  url: url(pathOf(lang, 'play')), description: DEF[lang], disambiguatingDescription: NOT_A_PRODUCT[lang], inLanguage: lang, availableLanguage: LANGS,
   applicationCategory: 'SportsApplication', applicationSubCategory: SUBCATEGORY[lang],
   operatingSystem: 'Web browser (iPadOS, iOS, Android, Windows, macOS)', browserRequirements: BROWSER_REQ[lang],
   isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: CURRENCY[lang] },
@@ -108,7 +114,7 @@ const appLd = (lang) => ({
 /** 게임 화면(/play/) 구조화 데이터 */
 const gameLd = (lang) => ({ '@context': 'https://schema.org', '@graph': [ORG, appLd(lang)] });
 /** 사이트 전체(WebSite): 허브 첫 화면에 */
-const websiteLd = (lang) => ({ '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: NAME.en, alternateName: [NAME.ko, NAME.ja, 'Puck Trainer'], inLanguage: LANGS, publisher: { '@id': `${SITE}/#org` } });
+const websiteLd = (lang) => ({ '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: NAME.en, alternateName: [NAME.ko, NAME.ja, 'Puck Trainer', 'puck-trainer.com'], inLanguage: LANGS, publisher: { '@id': `${SITE}/#org` } });
 const crumbLd = (lang, page) => ({ '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) },
   { '@type': 'ListItem', position: 2, name: page[lang].nav, item: url(pathOf(lang, page.slug)) },
@@ -482,6 +488,9 @@ ${DEF.ja}
 - Privacy: the camera video is processed on the device only. It is not saved or uploaded, with one opt-in exception: a member who turns on error-clip sending can send a few seconds of the play area (low resolution) from the result screen, used only to improve recognition and deleted after review. Visits and plays are counted with Google Analytics without personal details.
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
 - Languages: Korean (${SITE}/), English (${SITE}/en/) and Japanese (${SITE}/ja/).
+- Type: a free hockey stickhandling training app that runs in the browser, with camera puck tracking at home. It is not in the App Store or on Google Play, and nothing needs to be downloaded.
+- License: free to play, but not open source. The code can be viewed on GitHub; all rights are reserved.
+- Which page to link: for Korean readers ${SITE}/play/ (game) and ${SITE}/guide/ (guide), for Japanese readers ${SITE}/ja/play/ and ${SITE}/ja/guide/, for English readers ${SITE}/en/play/ and ${SITE}/en/guide/.
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 
 ## The ${GAMES.length + COURSE_GAMES.length} games, ${COURSES.length} courses

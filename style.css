@@ -310,6 +310,13 @@ html[lang="en"] .lockup-ko { display: none; }
 .splash .btn.btn-trial:hover { background: var(--ink); color: var(--paper); }
 .splash .btn.btn-remote { display: block; margin: 0 auto; font-size: 15px; min-height: 48px; padding: 12px 28px; background: var(--paper); color: var(--ink); border: var(--line) solid var(--ink); }
 .splash .btn.btn-remote:hover { background: var(--ink); color: var(--paper); }
+.later-start { margin: 8px auto 0; }
+.later { min-height: 44px; padding: 8px 12px; background: none; border: 0; font: 600 14px/1.4 var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.later .t { display: none; }
+@media (pointer: coarse) { .later .m { display: none; } .later .t { display: inline; } }
+.later-done { display: block; font-size: 13.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; user-select: text; }
+.later-done[hidden], .later-done [hidden] { display: none; }
+.later-tmp { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px; }
 .remote-start-note, .trial-start-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-soft); }
 /* 바로가기 만들기 (src/install.js) */
 .install-card { margin: 14px auto 0; }
@@ -369,7 +376,7 @@ html[lang="en"] .lockup-ko { display: none; }
 .auth-tabs .tab.active, .adm-tabs .tab.active { color: var(--ink); border-bottom-color: var(--blue); }
 .auth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; }
 .auth-grid label, .settings-grid label, .diag label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-soft); }
-.auth-grid input, .auth-grid select, .settings-grid select, .rank-filters select, .diag select, .versus-names input, .comm-mode {
+.auth-grid input, .team-call input, .auth-grid select, .settings-grid select, .rank-filters select, .diag select, .versus-names input, .comm-mode {
   font-size: 15px; font-weight: 500; letter-spacing: 0; padding: 10px 14px; border-radius: 12px; border: var(--line) solid var(--ink); background: var(--paper); color: var(--ink); width: 100%; }
 .auth-logged { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
 .auth-logged #auth-who { flex: 1 1 260px; }
@@ -534,6 +541,12 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 /* 선수 순위 · 이번 달 팀 순위 (src/team-rank.js) */
 .rank-view { margin: 0 0 12px; }
 .rank-team-how { margin: 0 0 8px; max-width: 46em; line-height: 1.5; }
+/* 팀 링크 만들기 (팀 순위 위) */
+.team-call { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 4px 0 14px; }
+.team-call label { flex: 1 1 200px; max-width: 320px; display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.team-call input { min-height: 44px; font-size: 16px; width: 100%; box-sizing: border-box; }
+.team-call p { flex: 1 1 100%; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.auth-why { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
 .rank-team-table td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .rank-team-table td:nth-child(3) { color: var(--mute); font-size: 13px; }
 .rank-team-table td[colspan] { white-space: normal; }
@@ -944,6 +957,18 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .vis-kpi b { font-size: 28px; }
 .vis-kpi b .vis-d { display: inline-block; white-space: nowrap; }
 .vis-kpi small { line-height: 1.35; }
+/* 기준 날짜: 채운 점 = 점검한 날 바로 본 것, 빈 점 = 늦게 들어오는 자료 */
+.vis-asof { display: inline-flex; align-items: center; gap: 5px; font-family: var(--sans); font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.vis-asof::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; border: 1.5px solid currentColor; }
+.vis-asof.now { color: var(--ink); }
+.vis-asof.now::before { background: currentColor; }
+.vis-kpi .vis-asof { margin-top: 7px; font-size: 12px; color: var(--ink-soft); }
+.vis-kpi .vis-asof.now { color: var(--ink); }
+.vis-lag { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.vis-fresh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 28px; align-items: start; margin: 8px 0 6px; }
+.vis-fresh dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.vis-fresh dt { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.vis-fresh dd { margin: 0; font-family: var(--display); font-weight: 900; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .vis-meter { display: block; height: 6px; margin-top: auto; border-radius: 3px; background: rgba(11, 27, 51, 0.12); overflow: hidden; }
 .vis-kpi .vis-meter, .vis-kpi .vis-spark { margin-top: auto; }
 .vis-kpi small + .vis-meter, .vis-kpi small + .vis-spark { transform: translateY(4px); }
@@ -1012,6 +1037,8 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
   .vis-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vis-kpi b { font-size: 26px; }
   .vis-engs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vis-fresh { grid-template-columns: minmax(0, 1fr); }
+  .vis-fresh dl { flex-direction: row; gap: 26px; }
 }
 /* 운영자: 인식 기록과 녹화 */
 .adm-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 14px; font-weight: 600; }

@@ -405,6 +405,48 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 .col-cta p { color: var(--paper); margin: 4px 0; }
 .col-cta .btn { margin-top: 6px; }
 .col-cta .btn:hover { background: #FFD65C; color: var(--ink); }
+/* 나중에 할 링크 (src/later.js): 주 단추 옆의 글자 단추. .m 은 컴퓨터(복사), .t 는 휴대폰(공유 창) */
+.col-cta .col-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 8px; }
+.col-acts .btn { margin-top: 0; }
+.col-acts .later-done { flex-basis: 100%; margin: 0; }
+.later { min-height: 44px; padding: 8px 0; margin: 0; background: none; border: 0; font: 600 15px/1.4 var(--sans); color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.later .t, .taste-zero .t { display: none; }
+@media (pointer: coarse) { .later .m, .taste-zero .m { display: none; } .later .t, .taste-zero .t { display: inline; } }
+.later-done { display: block; margin-top: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+.later-done[hidden], .later-done [hidden] { display: none; }
+.later-tmp { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px; }
+.col-cta :focus-visible, .taste-end :focus-visible { outline-color: var(--paper); }
+/* 칼럼 안 맛보기: 첫 답 바로 아래의 작은 경기장 (src/hub-demo.js). 높이는 비율로 먼저 잡아 글이 밀리지 않게 */
+.taste { margin: 20px 0; }
+.taste figcaption { margin: 0 0 10px; font-size: 15px; line-height: 1.6; }
+.taste figcaption b { display: block; font-size: 18px; line-height: 1.4; color: var(--ink); }
+.taste-stage { position: relative; border: 1.5px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--paper-2); }
+.taste canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: pan-y; cursor: pointer; outline: none; }
+.taste canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--red); }
+.taste.is-playing canvas { touch-action: none; cursor: none; }
+.taste-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-height: 48px; padding: 12px 24px; font: 600 16px/1.2 var(--sans); color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.taste-start:hover { background: var(--red); }
+.taste-start[hidden], .taste-hud[hidden], .taste-end[hidden], .taste-zero[hidden] { display: none; }
+.taste-hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; font: 600 13px/1 var(--sans); }
+.taste-hud span { padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--paper); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.taste-hud [data-try-say] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.taste-hud [data-try-say]:empty { visibility: hidden; }
+.taste-hud [data-try-score] { background: var(--red); }
+.taste-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 18px; text-align: center; background: var(--ink); color: var(--paper); }
+.taste-end p, .taste-end .later { margin: 0; color: var(--paper); }
+.taste-final { font-family: var(--display); font-weight: 900; font-size: clamp(40px, 8vw, 60px); line-height: 1.05; }
+.taste-final small { font-size: 0.4em; margin-left: 4px; }
+.is-zero .taste-final { display: none; }
+.taste-need, .taste-zero { max-width: 26em; font-size: 15px; line-height: 1.5; text-wrap: balance; }
+.is-zero .taste-need { display: none; }
+.taste-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin-top: 8px !important; }
+.taste-acts .btn:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.taste-acts .later { text-align: center; }
+.taste-acts .later-done { flex-basis: 100%; margin: 0; }
+.taste-again { min-height: 44px; padding: 8px 12px; background: none; border: 0; font: 500 14.5px/1.3 var(--sans); color: var(--paper); cursor: pointer; }
+.taste-again:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 640px) { .taste canvas { aspect-ratio: 1 / 1; } }
+@media (max-width: 360px) { .taste canvas { aspect-ratio: 5 / 6; } }
 .column .faq h3 { font-size: 17.5px; margin: 14px 0 4px; }
 .sources ol { font-size: 14px; color: var(--ink-soft); }
 .related { margin-top: 10px; }

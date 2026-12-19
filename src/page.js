@@ -15,7 +15,7 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   location.replace(location.pathname.replace(/index\.html$/, '') + 'play/' + location.search + location.hash);
 } else {
   initAnalytics();
-  // 게임으로 가는 링크를 누르면: 어느 단추였는지 (data-cta: hero, week, close, trytop, 위 메뉴 '게임 하기'는 nav, 나머지 글 속 링크는 link)
+  // 게임으로 가는 링크를 누르면: 어느 단추였는지 (data-cta: hero, try, trytop, week, close, dock, 칼럼 맛보기의 끝 taste, 칼럼 안내 상자 colcta, 위 메뉴 '게임 하기'는 nav, 나머지 글 속 링크는 link)
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]');
     const info = a && playLinkInfo(a.href, a.dataset.cta || (a.classList.contains('play') ? 'nav' : 'link'), location.origin);
@@ -27,6 +27,14 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   // 1위 기록(src/week-top.js readGameTop)은 고른 게임마다 읽는다 (Firebase 는 처음 읽을 때 받는다)
   const topFor = (id) => import('./week-top.js').then((w) => w.readGameTop(id, demo.querySelector('[data-try-top]')?.dataset.anon || ''));
   if (demo) import('./hub-demo.js').then((m) => m.initDemo(demo, { topFor }));
+  // 칼럼 안 맛보기: 게임 코드는 그 자리에 가까워질 때만 받는다 (글이 뜨는 속도를 지키려고). 반쯤 보이면 demo_view 한 번
+  const taste = document.querySelector('[data-taste]');
+  if (taste) {
+    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); import('./hub-demo.js').then((m) => m.initDemo(taste)); } }, { rootMargin: '200px 0px' });
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); track('demo_view', { mode: taste.dataset.mode }); } }, { threshold: 0.5 });
+    near.observe(taste); seen.observe(taste);
+  }
+  if (document.querySelector('[data-later]')) import('./later.js').then((m) => m.initLater());
 }
 
 // 사용 가이드의 목차: 지금 읽는 절을 표시한다. 넓은 화면은 왼쪽에 따라다니는 목차, 휴대폰·태블릿은 위에 붙는 가로 띠 —

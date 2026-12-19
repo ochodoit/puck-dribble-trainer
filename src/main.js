@@ -1715,6 +1715,7 @@ function bindUI() {
     renderModeList(); updateHud(); syncScoreChallenge();
     if (game.mode.id === 'free' && app.challenge && settings.difficulty !== 'normal') toast('코스 기록은 보통 난이도로 완주한 기록만 남아요', 3500);
   }));
+  $('#btn-mode-opts')?.addEventListener('click', () => { els.panelMode.classList.toggle('opts-open'); paintOptsChip(); });
   $('#btn-mode-community').hidden = !!ITCH; // itch.io 판에는 커뮤니티가 없다
   $('#btn-mode-community').addEventListener('click', () => { close(els.panelMode); community?.open(); });
   els.invisibleToggle.addEventListener('change', () => {
@@ -1730,7 +1731,7 @@ function bindUI() {
 
   // 모드/대결
   els.versusToggle.addEventListener('change', () => {
-    els.versusNames.classList.toggle('hidden', !els.versusToggle.checked);
+    els.versusNames.classList.toggle('hidden', !els.versusToggle.checked); paintOptsChip();
   });
   els.p1.addEventListener('change', () => { settings.p1 = els.p1.value.trim() || '플레이어 1'; saveSettings(settings); });
   els.p2.addEventListener('change', () => { settings.p2 = els.p2.value.trim() || '플레이어 2'; saveSettings(settings); });
@@ -2912,7 +2913,7 @@ function updateModeChoice(dt) {
   // 휴대폰(좁거나 낮은 화면): 퍽 커서가 게임 고르기 창 전체를 오가고, 보기 전환과 시간, 난이도, 커뮤니티 단추도 퍽으로 고른다 (2026-12-14 운영자 요청).
   // 큰 화면은 예전처럼 카드 칸 안에서만 (카드를 크게 고르기 쉽게)
   const whole = matchMedia('(max-width: 600px), (max-height: 520px)').matches;
-  const extra = whole ? $$('#btn-mode-community, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
+  const extra = whole ? $$('#btn-mode-community, #btn-mode-opts, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
   // 넘기기 칸(화살표, 옆 카드, 아래 능력 줄)이 앞쪽: 넘긴 뒤에도 같은 번호라 퍽을 화살표에 두고 있으면 계속 넘어간다
   const nav = $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
   const cards = [...nav, ...$$('#mode-list .deck-card.cur .deck-game, #mode-list .deck-card.cur .course-go'), ...extra];
@@ -3592,15 +3593,45 @@ function announceMissions(list, delay = 500) {
   if (!list || !list.length) return;
   setTimeout(() => softToast(`오늘의 미션 완료! ${list.join(', ')}`, 3600, () => sfx.missionDone?.()), delay);
 }
-/** 게임 고르기 위 한 줄: 오늘의 미션 3칸과 이번 주 훈련한 날 */
+/**
+ * 게임 고르기 위 한 줄 (2026-12-20 첨삭 뒤 운영자가 고른 시안 B): 작은 단추 넷만. 오늘의 연습(추천 길이), 오늘의 미션 n/3, 이번 주 n/2, 내 선수 카드.
+ * 미션과 이번 주는 누르면 아래로 펼쳐진다 (미션 3개 / 도장 7칸, 다른 연습 길이, 보호자 주간 보기). 예전에는 이 모두가 두 줄로 늘 보였다
+ */
+/** 펼침 화살표 그림 */
+function chevSvg() { return '<svg class="dc-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 function renderDailyStrip() {
   const el = $('#daily-strip'); if (!el) return;
-  const d = loadDaily(), n = d.done.filter(Boolean).length; // 이번 주 훈련한 날은 오늘의 연습 줄의 도장판으로 (2026-12-19)
-  el.innerHTML = `<b class="ds-title">오늘의 미션 ${n}/3</b>` + d.list.map((id, i) => `<span class="ds-item${d.done[i] ? ' done' : ''}">${esc(MISSIONS[id]?.text || '')}</span>`).join('') + `<button type="button" class="ds-card" data-open-card>내 선수 카드 <b>${esc(levelOf(curXp()).lv.name)}</b></button>`;
-  el.classList.add('has-practice');
-  el.insertAdjacentHTML('afterbegin', '<div id="practice-row" class="practice-row" aria-label="오늘의 연습"></div>');
-  renderPracticeRow();
+  const d = loadDaily(), n = d.done.filter(Boolean).length;
+  const rec = defaultMinutes(myAgeGroup()), weak = planWeakest();
+  const log = loadWeekLog(), st = weekStamps(log), s = weekSummary(log);
+  const open = el.dataset.open || '';
+  const dots = st.map((x) => `<i class="pr-dot${x.stamp ? ' on' : ''}${x.today ? ' today' : ''}">${esc(dowLetter(x.day, getLang()))}</i>`).join('');
+  const lens = PLAN_LENGTHS.map((m) => {
+    const plan = planFor(m, weak, courseEst);
+    return `<button type="button" class="dc-len${m === rec ? ' rec' : ''}" data-min="${m}"><b>${m}분</b><small>코스 ${planCourses(plan)}개, 약 ${planMinutes(plan, courseEst)}분</small></button>`;
+  }).join('');
+  el.className = 'daily-strip dc';
+  el.innerHTML = `<button type="button" class="dc-chip go" data-min="${rec}">오늘의 연습 ${rec}분</button>`
+    + `<button type="button" class="dc-chip" data-pop="mission" aria-expanded="${open === 'mission'}">오늘의 미션 <b>${n}/3</b>${chevSvg()}</button>`
+    + `<button type="button" class="dc-chip" data-pop="week" aria-expanded="${open === 'week'}">이번 주 <b>${Math.min(s.stamps, WEEK_GOAL)}/${WEEK_GOAL}</b><span class="dc-dots" aria-hidden="true">${st.map((x) => `<i class="dc-dot${x.stamp ? ' on' : ''}"></i>`).join('')}</span>${chevSvg()}</button>`
+    + `<button type="button" class="dc-chip ink" data-open-card>내 선수 카드 <b>${esc(levelOf(curXp()).lv.name)}</b></button>`
+    + (open === 'mission' ? `<div class="dc-pop">${d.list.map((id, i) => `<span class="ds-item${d.done[i] ? ' done' : ''}">${esc(MISSIONS[id]?.text || '')}</span>`).join('')}</div>` : '')
+    + (open === 'week' ? `<div class="dc-pop week"><span class="pr-dots" aria-label="이번 주 도장">${dots}</span>${s.bonus ? `<em class="pr-bonus">+${s.bonus}</em>` : ''}<span class="dc-lens">${lens}</span><button type="button" class="dc-chip pr-parent">보호자 주간 보기</button></div>` : '');
+  el.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => { el.dataset.open = open === b.dataset.pop ? '' : b.dataset.pop; renderDailyStrip(); }));
+  el.querySelectorAll('.dc-chip.go, .dc-len').forEach((b) => b.addEventListener('click', () => startPractice(Number(b.dataset.min))));
+  el.querySelector('.pr-parent')?.addEventListener('click', () => { close(els.panelMode); openWeek(false); });
   el.querySelectorAll('.ds-item').forEach((it, i) => setMissionDone(it, d.done[i])); // 그림 체크 (완료하면 채워짐)
+}
+/** 아래 줄 '1분, 보통' 단추: 누르면 시간, 난이도, 투명 모드, 2인 대결이 펼쳐진다 (시안 B). 글은 이미 번역된 단추 글을 모아 쓴다 */
+function paintOptsChip() {
+  const b = $('#btn-mode-opts'); if (!b) return;
+  const parts = [];
+  if (!els.panelMode.classList.contains('course-view')) { const t = $('#time-seg button.active'); if (t) parts.push(t.textContent.trim()); }
+  const l = $('#level-seg button.active'); if (l) parts.push(l.textContent.trim());
+  if (els.invisibleToggle.checked) parts.push(tr('투명 모드'));
+  if (els.versusToggle.checked) parts.push(tr('2인 대결'));
+  b.querySelector('span').textContent = parts.join(', ');
+  b.setAttribute('aria-expanded', String(els.panelMode.classList.contains('opts-open')));
 }
 // =============== 오늘의 연습, 도장판, 쉬는 화면, 보호자 주간 한 장 (src/practice.js, src/week-ui.js, 2026-12-19) ===============
 /** 코스 하나 어림 시간(초): 게임 시간(훈련 수만큼) + 게임마다 시작과 안내 */
@@ -4340,6 +4371,7 @@ function renderModeList() {
   $$('#time-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.min) === settings.playMinutes));
   $$('#level-seg button').forEach((b) => b.classList.toggle('active', b.dataset.level === settings.difficulty));
   els.invisibleToggle.checked = settings.invisible;
+  paintOptsChip();
   const res = app.abilityRes, played = !!res?.list?.some((x) => x.value != null);
   const weak = played ? res.weakest?.id : null; // 기록이 하나도 없으면 약한 능력을 표시하지 않는다
   const weakLabel = played && res.weakest?.value == null ? '아직 안 해 본 능력' : '가장 약한 능력';

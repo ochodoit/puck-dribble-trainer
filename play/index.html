@@ -388,6 +388,8 @@
         <div id="mode-list" class="mode-list"></div>
         <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
         <div class="mode-foot">
+          <!-- 시안 B (2026-12-20): 시간, 난이도, 투명 모드, 2인 대결은 이 단추 하나 안에 접어 둔다 (main.js paintOptsChip) -->
+          <button type="button" id="btn-mode-opts" class="opts-chip" aria-expanded="false" aria-controls="panel-mode"><span data-ugc>1분, 보통</span><svg class="dc-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="mode-opts">
             <div id="time-seg" class="seg" role="group" aria-label="게임 시간">
               <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->

@@ -253,7 +253,13 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (!chipOk) failed = true;
   await page.click('#btn-mode');
   // 게임 시간 3분 선택 -> 타이머 3:00, 다시 1분
+  // 시안 B (2026-12-20): 시간과 난이도는 '1분, 보통' 단추 안에 접혀 있다. 누르면 펼쳐지고 단추 글이 바뀐다
+  const optChip0 = await page.evaluate(() => ({ hidden: !document.querySelector('#time-seg').offsetParent, text: document.querySelector('#btn-mode-opts').textContent.trim() }));
+  await page.click('#btn-mode-opts');
   await page.click('#time-seg button[data-min="3"]');
+  const optChip3 = (await page.textContent('#btn-mode-opts')).trim();
+  console.log(`${optChip0.hidden && optChip0.text.startsWith('1분') && optChip3.startsWith('3분') ? 'PASS' : 'FAIL'} game picker: time and level fold into one chip that opens them and shows the choice (${JSON.stringify({ optChip0, optChip3 })})`);
+  if (!(optChip0.hidden && optChip0.text.startsWith('1분') && optChip3.startsWith('3분'))) failed = true;
   const t3 = (await page.textContent('#hud-timer')).trim();
   await page.click('#time-seg button[data-min="1"]');
   const t1 = (await page.textContent('#hud-timer')).trim();
@@ -1038,7 +1044,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
     if (await page.isVisible('#panel-mode')) await page.click('[data-close="panel-mode"]');
     const cdp = await page.context().newCDPSession(page); // 이 창은 viewport 가 없어 CDP 로 크기를 흉내 낸다
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false }); await page.waitForTimeout(300);
-    await forceUV(0.5, 0.5); await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)'); await page.waitForTimeout(900);
+    await forceUV(0.5, 0.5); await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)'); await page.evaluate(() => document.querySelector('#panel-mode').classList.add('opts-open')); await page.waitForTimeout(900);
     const at = (v) => page.evaluate(() => { const c = document.querySelector('#mode-cursor').getBoundingClientRect(), L = document.querySelector('#mode-list').getBoundingClientRect(); return { cy: c.top + c.height / 2, lTop: L.top, lBot: L.bottom }; });
     await forceUV(0.5, 0.995); await page.waitForTimeout(500); const top = await at();
     await forceUV(0.5, 0.005); await page.waitForTimeout(500); const bot = await at();
@@ -1755,6 +1761,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const armed = await page.evaluate(() => ({ flag: window.__puckTrainer.app.modeNeedCenter, need: document.querySelector('#mode-list .mode-wait').classList.contains('need') }));
   ok(need0.need && need0.flag && stay.open && !stay.running && stay.hold === 0 && !armed.flag && !armed.need, 'after setup the mode window waits: the puck picks no card until it visits the middle (puck) square', JSON.stringify({ need0, stay, armed }));
   // 난이도: 모드 창 제목 줄에서 고르면 HUD·결과·랭킹 키가 난이도별로 나뉜다 (와이드·퀵 핸즈 빼고)
+  await page.evaluate(() => document.querySelector('#panel-mode').classList.add('opts-open')); 
   await page.tap('#level-seg [data-level="hard"]');
   const lv = await page.evaluate(() => ({ set: window.__puckTrainer.settings.difficulty, game: window.__puckTrainer.game.difficulty, active: document.querySelector('#level-seg .active')?.dataset.level, saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).difficulty }));
   await page.tap(await deckTo(page, 'arcade')); await page.waitForSelector('#panel-mode', { state: 'hidden' });

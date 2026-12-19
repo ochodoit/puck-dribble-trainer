@@ -2013,4 +2013,7 @@ export const EN = {
   "능력치 = 내 최고 기록 ÷ 시작 목표선 × 100": "Stat = your best ÷ starting goal line × 100",
   "코스 판도 들어가고, 떨어지지 않아요 (보통 난이도, 일반 모드)": "Course games count too, and it never goes down (Normal, regular mode)",
   "{0} 능력치에도 들어가요": "Also counts toward {0}",
+  "2인 대결": "2 players",
+  "오늘의 연습 {0#}분": "Today's practice {0} min",
+  "이번 주": "This week",
 };

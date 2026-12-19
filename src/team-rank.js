@@ -2,7 +2,7 @@
 // /play/ 랭킹 창의 '이번 달 팀 순위'(main.js, account.js·account-firebase.js teamBoard)가 같이 쓴다.
 //  - 기간: 이번 달 1일 0시(기기 시각)부터. 기록 문서의 마지막 쓰기 시각 t 가 그 뒤면 '이번 달에 뛴 선수'
 //    (t 는 서버 시각. 최고 기록을 못 넘은 판도 판수를 쓸 때 바뀐다 — 10판마다·화면을 떠날 때, account.js PLAYS_FLUSH)
-//  - 게임: 이번 달 챌린지 6개 게임의 1분·보통 랭킹 (CHALLENGE_MODES = tools/hub-content.mjs MONTHLY_MODES, 같은 순서)
+//  - 게임: 이번 달 챌린지 5개 게임의 1분·보통 랭킹 (CHALLENGE_MODES = tools/hub-content.mjs MONTHLY_MODES, 같은 순서)
 //  - 선수 점수: 이번 달에 뛴 챌린지 게임 중 가장 좋은 '보이는 점수' 하나 (game.js shownScore: 게임끼리 같은 기준으로 맞춘 점수).
 //    랭킹 문서는 게임마다 최고 기록 하나뿐이라, 예전에 세운 최고 기록도 이번 달에 다시 뛰면 들어간다
 //  - 팀 점수: 잘한 5명(TEAM_TOP) 점수의 합. 5명이 안 되면 빈자리는 0점. 2명(TEAM_MIN) 이상 뛴 팀만 오른다
@@ -15,7 +15,7 @@ import { badNick } from './nick-guard.js';
 import { rankKey, shownScore } from './game.js';
 
 /** 이번 달 챌린지 게임 (매달 1일에 이 순서로 다음 게임, src/hub.js challengeMonth) */
-export const CHALLENGE_MODES = ['arcade', 'quick', 'obstacle', 'wide', 'reaction', 'figure8'];
+export const CHALLENGE_MODES = ['arcade', 'quick', 'wide', 'reaction', 'figure8']; // 퍽 피하기는 2026-12-19 뺌
 /** 팀 점수에 들어가는 사람 수 (잘한 순) */
 export const TEAM_TOP = 5;
 /** 순위에 오르는 최소 인원 (이번 달에 뛴 팀원) */

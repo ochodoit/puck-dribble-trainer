@@ -46,13 +46,13 @@ export const NAME = { ko: '퍽 드리블 트레이너', en: 'Puck Dribble Traine
 export const HOME = {
   ko: {
     title: '퍽 드리블 트레이너: 카메라로 하는 하키 스틱핸들링 훈련 게임',
-    description: '카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 17가지 게임으로 집에서 연습하세요.',
+    description: '카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 14가지 게임으로 집에서 연습하세요.',
     ogTitle: '퍽 드리블 트레이너: 집에서 하는 하키 스틱핸들링 게임',
   },
   // 미국·캐나다 검색어는 'stick handling'(띄어 씀)이 많다 (서치 콘솔: stick handling trainer game, stick handling game …) — 두 표기를 함께
   en: {
     title: 'Puck Dribble Trainer: Free Hockey Stick Handling Game at Home',
-    description: 'Free stick handling trainer game: your phone, iPad or laptop camera tracks a real puck or ball. No app or special gear. 7 hockey stickhandling games at home.',
+    description: 'Free stick handling trainer game: your phone, iPad or laptop camera tracks a real puck or ball. No app or special gear. 14 hockey stickhandling games at home.',
     ogTitle: 'Puck Dribble Trainer: free stickhandling games at home',
   },
 };
@@ -62,9 +62,6 @@ export const GAMES = [
   { id: 'arcade',
     ko: { name: '아케이드', what: '내려오는 빨간 퍽을 좌우로 피하며 코인을 모읍니다. 방향을 바꿀 때마다(터치) 점수가 올라요. 1분, 3분, 5분.', skills: '좌우 스틱핸들링, 퍽을 다루면서 주변 보기, 순간 판단' },
     en: { name: 'Arcade', what: 'Move your puck left and right to dodge the red pucks and collect coins. Every change of direction (a touch) scores. 1, 3 or 5 minutes.', skills: 'Side-to-side stickhandling, seeing the play while handling the puck, quick decisions' } },
-  { id: 'obstacle',
-    ko: { name: '퍽 피하기', what: '네 변에서 날아오는 빨간 퍽을 피합니다. 시간이 갈수록 퍽이 늘어나요.', skills: '360° 퍽 컨트롤, 급정지와 방향 전환, 위험 읽기' },
-    en: { name: 'Dodge', what: 'Avoid red pucks flying in from all four sides. More come as time goes on.', skills: '360° puck control, stops and changes of direction, reading danger' } },
   { id: 'wide',
     ko: { name: '와이드 드리블', what: '좌우 끝까지 넓게 움직이는 훈련 3가지를 이어서 합니다. 바닥에 그려진 파란 구역에 퍽이 들어가면 인정돼요.', skills: '넓은 스틱핸들링(와이드 핸들링), 팔 뻗기, 리듬' },
     en: { name: 'Wide Dribble', what: 'Three drills in a row that take the puck all the way to each side. A touch counts when the puck enters a blue zone drawn on your floor.', skills: 'Wide stickhandling, reach, rhythm' } },
@@ -85,14 +82,12 @@ export const GAMES = [
 /** 게임 목록 2 (src/game.js COURSE_MODES 와 같은 이름과 설명. 능력별 코스로 이어서 하거나 하나씩. 랭킹에는 넣지 않는다) */
 export const COURSE_GAMES = [
   { id: 'shuttle', ability: 'speed', ko: { name: '좁은 왕복', what: '가운데 가까운 두 구역을 최대한 빠르게 오가요.' }, en: { name: 'Quick Shuttle', what: 'Go back and forth between two zones near the center as fast as you can.' }, ja: { name: '狭い往復', what: '真ん中に近い2つのゾーンをできるだけ速く往復します。' } },
-  { id: 'tempo', ability: 'speed', ko: { name: '박자 드리블', what: '똑딱 소리에 맞춰 좌우 구역을 번갈아 찍어요. 점점 빨라져요.' }, en: { name: 'Tempo Dribble', what: 'Hit the left and right zones in turn on each tick. It keeps getting faster.' }, ja: { name: 'テンポドリブル', what: 'カチッという音に合わせて左右のゾーンを交互にタッチ。だんだん速くなります。' } },
   { id: 'signal', ability: 'react', ko: { name: '신호 출발', what: '가운데 원에서 기다리다 파란 신호가 뜨면 바로 출발.' }, en: { name: 'Go Signal', what: 'Wait in the center circle and go as soon as the blue signal appears.' }, ja: { name: 'シグナルスタート', what: '真ん中の円で待ち、青い合図が出たらすぐ出発。' } },
-  { id: 'choice', ability: 'react', ko: { name: '진짜 타겟', what: '가운데 흰 점이 있는 파란 타겟만 찍어요. 닮은 가짜는 건드리지 마세요.' }, en: { name: 'Pick the Target', what: 'Hit only the blue targets with a white center dot. Leave the look-alikes alone.' }, ja: { name: '本物のターゲット', what: '中心に白い点がある青いターゲットだけタッチ。似たニセモノには触れないで。' } },
+  { id: 'choice', ability: 'react', ko: { name: '진짜 타겟', what: '가운데 흰 점이 있는 파란 타겟만 찍어요. 닮은 가짜는 건드리지 마세요.' }, en: { name: 'Pick the Target', what: 'Hit only the blue targets with a white center dot. Leave the look-alikes alone.' }, ja: { name: '本物だけタッチ', what: '中心に白い点がある青いターゲットだけタッチ。似たニセモノには触れないで。' } },
   { id: 'figure8v', ability: 'control', ko: { name: '세로 8자', what: '앞뒤로 놓인 두 콘을 8자로 돌아요.' }, en: { name: 'Vertical 8', what: 'Take the puck in a figure 8 around two cones set front and back.' }, ja: { name: '縦の8の字', what: '前後に置いた2つのコーンを8の字に回ります。' } },
   { id: 'shape', ability: 'control', ko: { name: '모양 따라가기', what: '삼각형, V자, L자, 네모 순서로 점을 이어요.' }, en: { name: 'Shape Trace', what: 'Connect the dots: triangle, V, L, then square.' }, ja: { name: '形なぞり', what: '三角、V字、L字、四角の順に点をつなぎます。' } },
   { id: 'widths', ability: 'wide', ko: { name: '네 가지 폭', what: '좌우 폭을 네 단계로 넓혀 가요.' }, en: { name: 'Four Widths', what: 'Widen your side-to-side reach in four steps.' }, ja: { name: '4つの幅', what: '左右の幅を4段階で広げます。' } },
-  { id: 'n2w', ability: 'wide', ko: { name: '좁게 넓게', what: '똑딱 박자에 맞춰 가운데에서 좁게 세 번, 끝까지 넓게 한 번.' }, en: { name: 'Narrow to Wide', what: 'On the tick: three narrow touches in the center, then one all the way wide.' }, ja: { name: '狭く広く', what: 'カチカチのテンポに合わせて、真ん中で狭く3回、端まで広く1回。' } },
-  { id: 'gauntlet', ability: 'vision', ko: { name: '장애물 숲', what: '흩어진 콘을 건드리지 않고 위아래 문을 오가요.' }, en: { name: 'Gauntlet', what: 'Move between the top and bottom gates without touching the scattered cones.' }, ja: { name: '障害物の森', what: '散らばったコーンに触れずに上下のゲートを行き来します。' } },
+  { id: 'n2w', ability: 'wide', ko: { name: '좁게 넓게', what: '똑딱 박자에 맞춰 가운데에서 좁게 세 번, 끝까지 넓게 한 번.' }, en: { name: 'Narrow to Wide', what: 'On the tick: three narrow touches in the center, then one all the way wide.' }, ja: { name: '小さく大きく', what: 'カチカチのテンポに合わせて、真ん中で狭く3回、端まで広く1回。' } },
   { id: 'collect', ability: 'sense', ko: { name: '코인 모으기', what: '천천히 오는 빨간 퍽을 피하며 노란 코인을 모아요.' }, en: { name: 'Coin Run', what: 'Collect yellow coins while dodging slow red pucks.' }, ja: { name: 'コイン集め', what: 'ゆっくり来る赤いパックをよけながら黄色いコインを集めます。' } },
 ];
 
@@ -180,7 +175,7 @@ export const PAGES = [
             '**게임 시작**: 게임, 시간, 난이도를 고르고 퍽을 원에 3초 두면 손대지 않고 시작합니다.',
           ] },
         routine: { id: 'routine', toc: '15분 루틴', title: '15분 훈련 루틴', lead: '주 3~4회, 짧게 자주 하는 것이 좋습니다.', unit: '분',
-          items: [['와이드 드리블', 3, '좌우 끝까지 넓게 몸 풀기'], ['8자 드리블', 3, '방향을 바꿔 가며'], ['퀵 핸즈', 2, '박스 안에서 짧고 빠르게'], ['반응 타겟', 2, '보이는 순간 출발'], ['아케이드나 퍽 피하기', 5, '퍽을 다루며 화면 전체 보기']] },
+          items: [['와이드 드리블', 3, '좌우 끝까지 넓게 몸 풀기'], ['8자 드리블', 3, '방향을 바꿔 가며'], ['퀵 핸즈', 2, '박스 안에서 짧고 빠르게'], ['반응 타겟', 2, '보이는 순간 출발'], ['아케이드', 5, '퍽을 다루며 화면 전체 보기']] },
         headsup: { id: 'headsup', toc: '헤드업', title: '고개 들고 하기 (헤드업)',
           text: '설정의 **‘내 퍽 투명도’**를 조금씩 올리면 화면 속 내 퍽이 흐려지고, 100%에서는 손의 감각만으로 목표에 들어가야 합니다. 모드 화면의 **‘투명 모드’**는 기록이 따로 집계되는 도전입니다.' },
         cautions: { id: 'cautions', toc: '주의사항', title: '주의사항',
@@ -282,7 +277,7 @@ export const PAGES = [
             '**Start a game**: pick a game, time and difficulty, then hold the puck in the circle for 3 seconds to start hands-free.',
           ] },
         routine: { id: 'routine', toc: '15-min routine', title: 'A 15-minute routine', lead: '3–4 short sessions a week work better than one long one.', unit: 'min',
-          items: [['Wide Dribble', 3, 'Warm up by reaching edge to edge'], ['Figure 8', 3, 'Switch directions'], ['Quick Hands', 2, 'Short, fast touches in the box'], ['Reaction Target', 2, 'Go the moment it appears'], ['Arcade or Dodge', 5, 'Handle the puck, watch the whole screen']] },
+          items: [['Wide Dribble', 3, 'Warm up by reaching edge to edge'], ['Figure 8', 3, 'Switch directions'], ['Quick Hands', 2, 'Short, fast touches in the box'], ['Reaction Target', 2, 'Go the moment it appears'], ['Arcade', 5, 'Handle the puck, watch the whole screen']] },
         headsup: { id: 'headsup', toc: 'Heads up', title: 'Keep your head up',
           text: 'Raise **“My puck transparency”** in Settings step by step: your puck fades on screen, and at 100% you reach the targets by feel alone. **Invisible mode** on the mode screen is a separate challenge with its own leaderboard.' },
         cautions: { id: 'cautions', toc: 'Things to know', title: 'Things to know',
@@ -311,9 +306,9 @@ export const PAGES = [
     slug: 'games',
     ko: {
       nav: '게임 소개',
-      title: '17가지 하키 스틱핸들링 게임, 무엇을 훈련하나 | 퍽 드리블 트레이너',
-      description: '아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟까지. 게임 17가지와 코스 6개가 키우는 스틱핸들링 기술을 소개합니다.',
-      h1: '스틱핸들링 게임 17가지, 코스 6개',
+      title: '14가지 하키 스틱핸들링 게임, 무엇을 훈련하나 | 퍽 드리블 트레이너',
+      description: '아케이드, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟까지. 게임 14가지와 코스 5개가 키우는 스틱핸들링 기술을 소개합니다.',
+      h1: '스틱핸들링 게임 14가지, 코스 5개',
       lead: '무엇부터 할지 모르겠다면 아래 ‘목표별로 고르기’를 보세요. 게임마다 키우는 기술이 달라요.',
       pickTitle: '목표별로 고르기',
       pickGo: '게임 시작하기', // 줄 끝 네 번째 값(도전 링크 ?ch=)이 있으면 그 게임으로 바로
@@ -321,34 +316,34 @@ export const PAGES = [
         ['처음이라면', ['arcade'], '쉬움, 1분부터', 'arcade.60.easy'],
         ['손을 더 빠르게', ['quick', 'wide']],
         ['방향 전환과 퍽 보호', ['figure8', 'reaction']],
-        ['고개 들고 주변 보기', ['obstacle'], '익숙해지면 투명 모드'],
+        ['고개 들고 주변 보기', ['arcade'], '투명 모드를 켜고 (내 퍽이 안 보여요)'],
         ['코치가 준 드릴 그대로', ['free']],
       ],
       gamesTitle: '게임별 훈련 효과',
       skillsLabel: '키우는 기술',
       sections: [
-        ['기록과 랭킹', '아케이드, 퍽 피하기, 와이드 드리블, 퀵 핸즈는 1분, 3분, 5분 중에 골라요(와이드 드리블과 퀵 핸즈는 세 번 이어서). 정회원이 끝까지 한 판의 최고 기록은 전체, 국가, 팀, 연령대 랭킹에 올라요(자유 연습 제외).'],
+        ['기록과 랭킹', '아케이드, 와이드 드리블, 퀵 핸즈는 1분, 3분, 5분 중에 골라요(와이드 드리블과 퀵 핸즈는 세 번 이어서). 정회원이 끝까지 한 판의 최고 기록은 전체, 국가, 팀, 연령대 랭킹에 올라요(자유 연습 제외).'],
       ],
     },
     en: {
       nav: 'Games',
-      title: 'Stick Handling Game: 17 Free Hockey Games with a Real Puck',
-      description: 'A free hockey stick handling game you play online with a real stick and puck. Your camera tracks the puck. 17 games for kids and adults, no app, no sensor board.',
-      h1: 'Stick handling game: 17 free ways to practice with a real puck',
-      lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. The games are grouped into 6 courses, and each one trains a different skill. New here? Start with Arcade.',
+      title: 'Stick Handling Game: 15 Free Hockey Games with a Real Puck',
+      description: 'A free hockey stick handling game you play online with a real stick and puck. Your camera tracks the puck. 14 games for kids and adults, no app, no sensor board.',
+      h1: 'Stick handling game: 15 free ways to practice with a real puck',
+      lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. The games are grouped into 5 courses, and each one trains a different skill. New here? Start with Arcade.',
       pickTitle: 'Pick by goal',
       pickGo: 'Start playing',
       pick: [
         ['New to it', ['arcade'], 'Easy, start with 1 minute', 'arcade.60.easy'],
         ['Faster hands', ['quick', 'wide']],
         ['Turns and protecting the puck', ['figure8', 'reaction']],
-        ['Head up, seeing the play', ['obstacle'], 'then try Invisible mode'],
+        ['Head up, seeing the play', ['arcade'], 'with Invisible mode on (your puck is hidden)'],
         ['A coach’s drill, exactly', ['free']],
       ],
       gamesTitle: 'What each game trains',
       skillsLabel: 'Skills',
       sections: [
-        ['Scores and leaderboards', 'Arcade, Dodge, Wide Dribble and Quick Hands: pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run it three times). A member’s best finished score goes on the world, country, team and age-group boards (not Free Practice).'],
+        ['Scores and leaderboards', 'Arcade, Wide Dribble and Quick Hands: pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run it three times). A member’s best finished score goes on the world, country, team and age-group boards (not Free Practice).'],
         ['How does a stick handling game with a camera work?',
           ['ol', [
             '**Stand the camera up.** Put a phone, iPad or laptop 1–1.5 m (3–5 ft) high, looking down at the floor.',
@@ -393,7 +388,7 @@ export const PAGES = [
       quick: [['무료인가요?', '네. 모든 게임이 무료예요.', 2], ['가입해야 하나요?', '게임은 가입 없이 바로 할 수 있어요. 랭킹 등록과 커뮤니티 글쓰기는 무료 회원 기능이에요.', 3], ['카메라 영상이 저장되나요?', '아니요. 기본적으로 이 기기 안에서만 처리하고 저장하거나 보내지 않아요.', 5]],
       faq: [
         ['퍽 드리블 트레이너는 무엇인가요?', '@DEF'],
-        ['무료인가요?', '네. 17가지 게임 모두 누구나 무료로 플레이하고, 회원가입도 무료예요.'],
+        ['무료인가요?', '네. 14가지 게임 모두 누구나 무료로 플레이하고, 회원가입도 무료예요.'],
         ['가입해야 하나요?', '아니요. 가입 없이 바로 모든 게임을 할 수 있어요. 기록을 랭킹에 올리거나 커뮤니티에 글을 쓸 때만 무료로 가입하면 됩니다. 가입 코드도, 이메일 주소도 필요 없어요.'],
         ['앱을 설치해야 하나요?', '아니요. Safari나 Chrome에서 puck-trainer.com을 열면 바로 됩니다. [게임 화면](/play/)의 **바로가기 만들기**를 누르면 바탕화면이나 홈 화면에 아이콘이 생겨 앱처럼 열리고, 한 번 연 뒤에는 인터넷이 끊겨도 게임이 열려요(로그인과 랭킹은 인터넷이 필요해요).'],
         ['카메라 영상이 저장되거나 어딘가로 보내지나요?', '기본은 아니요. 영상은 기기 안에서 퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않습니다. 남는 건 점수, 기록, 설정뿐이에요. 예외는 하나: 회원이 **인식 오류 장면 보내기**를 켜고 결과 화면에서 직접 보낼 때만, 문제가 생긴 순간 앞뒤 몇 초를 게임 판 부분만 낮은 화질로 개발자에게 보냅니다. 인식을 고치는 데만 쓰고 확인한 뒤 지우며, 끄면 보낸 장면도 지워져요.'],
@@ -427,7 +422,7 @@ export const PAGES = [
       quick: [['Is it free?', 'Yes. Every game is free.', 2], ['Do I have to sign up?', 'You can play right away without an account. Leaderboards and community posts are free member features.', 3], ['Is the camera video saved?', 'No. By default it is processed only on this device, never saved or sent.', 5]],
       faq: [
         ['What is Puck Dribble Trainer?', '@DEF'],
-        ['Is it free?', 'Yes. Anyone can play all 17 games for free, and signing up is free too.'],
+        ['Is it free?', 'Yes. Anyone can play all 14 games for free, and signing up is free too.'],
         ['Do I have to sign up?', 'No. You can play every game right away without an account. Sign up (free) only to put your scores on the leaderboards or post in the community. No invite code or email address is needed.'],
         ['Do I need to install an app?', 'No. Open puck-trainer.com in Safari or Chrome and play. Press **Add a shortcut** on the [game screen](/en/play/) to put an icon on your desktop or home screen: it opens like an app, and once opened it works offline too (logging in and leaderboards need the internet).'],
         ['Is the camera video saved or sent anywhere?', 'By default, no. The video is only used on your device to find the puck. It is never saved or uploaded; only scores, records and settings are kept. The one exception is opt-in: a member who turns on **Send recognition error clips** can send a few seconds around a problem, cropped to the play area at low quality, by pressing send on the result screen. Clips are used only to improve recognition, deleted after review, and deleted when the member turns the option off.'],
@@ -478,7 +473,7 @@ export const PAGES = [
           ['table', {
             head: ['서비스', '어디서 실행', '카메라와 추적', '가격 (무료 범위)', '한국어'],
             rows: [
-              ['**퍽 드리블 트레이너**', '웹 브라우저 (휴대폰, 아이패드, 노트북), 설치 없음', '기기 카메라. 바닥과 색이 다른 퍽, 공, 병뚜껑', '무료 (17가지 게임 모두). 랭킹과 커뮤니티는 정회원', '예 (한국어, 영어, 일본어)'],
+              ['**퍽 드리블 트레이너**', '웹 브라우저 (휴대폰, 아이패드, 노트북), 설치 없음', '기기 카메라. 바닥과 색이 다른 퍽, 공, 병뚜껑', '무료 (14가지 게임 모두). 랭킹과 커뮤니티는 정회원', '예 (한국어, 영어, 일본어)'],
               ['[Stick Control](https://stickcontrol.app)', 'iPhone과 Android 앱 설치', '휴대폰 카메라. 퍽이나 공에 단색 테이프나 칠 필요', 'Zone Game 하루 5회 무료, 전체 잠금 해제 $19.99 (1회)', '아니요'],
               ['[Hockey Home](https://apps.apple.com/us/app/hockey-home/id6754666482)', 'iPhone과 iPad 앱 설치', 'iPhone 카메라 + AI 추적, 퍽 또는 공', '무료 다운로드, 앱스토어에 구독 표시 (월 $8.99부터)', '아니요'],
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone, iPad, Android 앱 설치', '휴대폰 카메라 색 추적, 거치대 필요', '무료 (터치 플레이와 카메라 체험), Pro $9.99~$99.99', '아니요 (영어)'],
@@ -496,7 +491,7 @@ export const PAGES = [
           ['ul', [
             '**설치가 없습니다.** Safari나 Chrome에서 puck-trainer.com을 열면 휴대폰, 아이패드, 노트북 어디서나 바로 시작합니다.',
             '**한국어로 쓸 수 있습니다.** 화면, 안내, 도움말이 모두 한국어, 영어, 일본어로 되어 있어요.',
-            '**모든 게임이 무료입니다.** 아케이드, 퍽 피하기, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟, 자유 연습 등이 있습니다. 랭킹 등록과 커뮤니티 글쓰기만 정회원이 합니다.',
+            '**모든 게임이 무료입니다.** 아케이드, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟, 자유 연습 등이 있습니다. 랭킹 등록과 커뮤니티 글쓰기만 정회원이 합니다.',
             '**진짜 퍽이 아니어도 됩니다.** 바닥과 색이 다른 공이나 병뚜껑을 가운데 원에 3초 두면 퍽으로 익힙니다. 테이프를 붙일 필요도 없어요.',
             '**영상은 기기 안에서만 처리합니다.** 카메라 영상은 퍽 위치를 찾는 데만 쓰고 저장하거나 보내지 않습니다. 회원이 직접 켜고 결과 화면에서 보낸 인식 오류 장면(판 부분 몇 초)만 예외예요.',
             '**큰 화면으로 볼 수 있습니다.** 휴대폰을 카메라로 쓰고(QR 연결) 노트북이나 TV로 보거나, 노트북 + 웹캠을 TV에 연결해 고개를 들고 연습합니다.',
@@ -538,7 +533,7 @@ export const PAGES = [
           ['table', {
             head: ['Product', 'Runs on', 'Camera and tracking', 'Price (what is free)', 'Japanese / Korean'],
             rows: [
-              ['**Puck Dribble Trainer**', 'Web browser (phone, iPad, laptop), nothing to install', 'Device camera; any puck, ball or bottle cap that stands out from the floor', 'Free (all 17 games). Leaderboards and community for members', 'Yes (English, Japanese, Korean)'],
+              ['**Puck Dribble Trainer**', 'Web browser (phone, iPad, laptop), nothing to install', 'Device camera; any puck, ball or bottle cap that stands out from the floor', 'Free (all 14 games). Leaderboards and community for members', 'Yes (English, Japanese, Korean)'],
               ['[Stick Control](https://stickcontrol.app)', 'iPhone and Android app', 'Phone camera; puck or ball needs a solid color dot or paint', 'Zone Game free 5 times a day; Full Unlock $19.99 one-time', 'No'],
               ['[Hockey Home](https://apps.apple.com/us/app/hockey-home/id6754666482)', 'iPhone and iPad app', 'iPhone camera with AI tracking; puck or ball', 'Free download; App Store lists subscriptions from $8.99 a month', 'No'],
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone, iPad and Android app', 'Phone camera color tracking; needs a phone stand', 'Free (touch play and camera demo); Pro $9.99 to $99.99', 'No (English)'],
@@ -556,7 +551,7 @@ export const PAGES = [
           ['ul', [
             '**Nothing to install.** Open puck-trainer.com in Safari or Chrome and start on a phone, iPad or laptop.',
             '**English, Japanese and Korean.** Screens, guides and help are in all three languages.',
-            '**Every game is free.** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice and more. Only leaderboards and community posts are for members.',
+            '**Every game is free.** Arcade, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice and more. Only leaderboards and community posts are for members.',
             '**No real puck needed.** Hold a ball or bottle cap that stands out from the floor in the center circle for 3 seconds and it becomes your puck. No tape needed.',
             '**Video is processed on your device.** The camera is only used to find the puck; nothing is saved or uploaded, except error clips (a few seconds of the play area) that a member turns on and sends from the result screen.',
             '**Big screens.** Use a phone as the camera (QR connect) and watch on a laptop or TV, or plug a laptop + webcam into a TV and keep your head up.',

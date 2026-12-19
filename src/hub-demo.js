@@ -8,7 +8,7 @@
 //  - 휴대폰: 기다릴 때는 화면 위로 쓸어도 페이지가 내려가고(손가락은 가만히 톡 눌러야 시작), 하는 동안만 화면이 손가락을 잡는다 (touch-action)
 //  - 소리 없음 · 화면 밖이거나 탭이 숨으면 멈춤 · 동작 줄이기 설정이면 자동 움직임 없이 한 장면만 (직접 하기는 그대로)
 //  - 통계 (공식 주소에서만, 개인정보 없이 · src/analytics.js): 내가 하는 판만 센다 — demo_play(시작) · demo_end(점수) · demo_pick(게임 고르기: tabs 단추 | card 게임 카드 | next 끝난 화면의 다음 게임)
-import { Game } from './game.js';
+import { Game, modeKind } from './game.js';
 import { FIELD_MARGIN } from './arcade.js';
 import { Renderer, dodgeField, FLOOR_FLIP_MODES } from './render.js';
 import { Tracker } from './tracker.js';
@@ -18,7 +18,7 @@ import { tr } from './i18n.js';
 import { track } from './analytics.js';
 
 const PW = 320;                                               // 가짜 영상 처리 크기 (가로). 세로는 화면 비율대로
-const DEMO_SEC = { arcade: 30, obstacle: 30, wide: 15, quick: 15 }; // 시간제 게임의 미리 해 보기 시간 (와이드·퀵 핸즈 = 3훈련 × 15초)
+const DEMO_SEC = { arcade: 30, obstacle: 30, wide: 15, quick: 15, shuttle: 20, tempo: 20, signal: 25, choice: 20, figure8v: 30, shape: 30, widths: 8, n2w: 20, gauntlet: 30, collect: 30 }; // 시간제 게임의 미리 해 보기 시간 (와이드·퀵 핸즈 = 3훈련 × 15초)
 const DEMO_DURATION = { figure8: 30, reaction: 20 };          // 정해진 시간 게임은 짧게
 const COURSE = [{ n: 1, x: 0.22, y: 0.3 }, { n: 2, x: 0.78, y: 0.3 }, { n: 3, x: 0.78, y: 0.72 }, { n: 4, x: 0.22, y: 0.72 }]; // 자유 연습 코스 (경기장 비율)
 const FREE_CYCLES = 3;
@@ -26,8 +26,11 @@ const KEY_STEP = 0.035;                                       // 화살표 키 �
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 const PREROLL_S = 2.6;
+// 새 게임 화면 (play/v1, 2026-12-19): 자유 연습을 뺀 게임은 체험 상자도 게임과 같은 화면을 띄운다 (?demo=1: 저절로 움직이고 마우스로 해 봄)
+const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 
-export function initDemo(root, { topFor } = {}) {
+/** 돌려주는 show(게임 id): 그 게임을 자동으로 보여 준다 (홈의 게임 카드가 쓴다, src/home-tv.js) */
+export function initDemo(root, { topFor, onEnd } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
   const $ = (s) => root.querySelector(s);
@@ -43,8 +46,8 @@ export function initDemo(root, { topFor } = {}) {
   const game = new Game(null);
   const tracker = new Tracker();
   const renderer = new Renderer(canvas);
-  renderer.topInset = 0; renderer.wash = 1; renderer.puckAlpha = 1; renderer.drillLabel = false; // 위 칩(시간, 안내, 점수)이 대신 알린다
-  Object.assign(game.arcade, { wash: 1, puckAlpha: 1, idleAutoStart: false, flipY: true });
+  renderer.topInset = 0; renderer.wash = 1; renderer.puckAlpha = 1; renderer.drillLabel = false; renderer.noHints = true; // 위 칩(시간, 안내, 점수)이 대신 알린다
+  Object.assign(game.arcade, { noHints: true, wash: 1, puckAlpha: 1, idleAutoStart: false, flipY: true });
   game.course = { points: COURSE.map((p) => ({ ...p })), reach: 0.04, cycles: FREE_CYCLES };
   // 앞뒤 방향은 게임 화면의 기본값과 같게 (와이드만 그대로, 나머지는 위아래 반대) — 마우스 좌표는 pointerToUV 가 되돌려 맞춘다
   game.onModeChange = () => { game.arcade.flipY = true; game.plane.flip = game.mode.id !== 'wide'; };
@@ -137,7 +140,32 @@ export function initDemo(root, { topFor } = {}) {
   });
 
   /** 게임 시작 (as: 'attract' 자동 | 'play' 내가) */
+  // 새 화면 체험: 캔버스 위에 같은 크기로 겹친다. 화면에 보일 때만 불러온다 (홈 첫 화면이 무거워지지 않게)
+  let v1f = null, v1want = '';
+  function v1Show(id) {
+    const name = window.__puckNoV1 ? '' : V1_NAME[id]; // 시험: 예전 판 화면으로 (test/run.mjs)
+    root.classList.toggle('is-v1', !!name);
+    if (!name) { if (v1f) v1f.hidden = true; v1want = ''; return false; }
+    if (!v1f) {
+      v1f = document.createElement('iframe');
+      v1f.className = 'try-v1'; v1f.title = nameOf(id) || 'game'; v1f.loading = 'lazy';
+      canvas.parentElement.appendChild(v1f);
+    }
+    v1f.hidden = false; v1want = `/play/v1/${name}/?demo=1`;
+    v1Load();
+    return true;
+  }
+  function v1Load() { if (v1f && v1want && onScreen && v1f.getAttribute('src') !== v1want) v1f.setAttribute('src', v1want); }
+
   function begin(id, as) {
+    if (v1Show(id)) { // 새 화면: 시작, 점수, 끝난 화면은 그 화면 안에서
+      if (game.running) { switching = true; game.stop('manual'); switching = false; }
+      modeId = id; showTop(id); state = 'v1';
+      root.classList.remove('is-playing', 'is-ended');
+      end.hidden = true; startBtn.hidden = true; hud.hidden = true;
+      if (as === 'play') track('demo_play', { mode: id, input });
+      return;
+    }
     switching = true;
     if (game.running) game.stop('manual');
     switching = false;
@@ -192,6 +220,7 @@ export function initDemo(root, { topFor } = {}) {
     }
     if (nextBtn) { nextBtn.hidden = order.length < 2; nextBtn.textContent = `${bar?.dataset.next || ''}: ${nameOf(nextOf(game.mode.id))} →`; }
     end.hidden = false;
+    onEnd?.(game.mode.id, n);
     root.classList.add('is-ended'); // 아래 ‘1위 탈환하러 가기’ 단추가 한 번 빛난다 (try.css)
   };
 
@@ -201,7 +230,7 @@ export function initDemo(root, { topFor } = {}) {
    *  - 반응 타겟: 타겟이 나오고 0.25초 뒤에 출발 · 퀵 핸즈: 박스 가운데에서 빠르게 좌우로
    */
   function steer(dt) {
-    const g = game, A = g.plane.A, id = g.mode.id;
+    const g = game, A = g.plane.A, id = modeKind(g.mode.id);
     const uv = (x, y) => ({ u: x, v: g.plane.flip ? 1 - y / A : y / A });
     let tg = null, k = 22, max = 1.2, wiggle = 0, hz = 0;
     if (id === 'arcade') {
@@ -221,12 +250,17 @@ export function initDemo(root, { topFor } = {}) {
       arcPick = Math.abs(best - arcPick) > 0.05 || t > arcHold ? (arcHold = t + 0.45, best) : arcPick;
       tg = { u: toU(arcPick), v: 0.5 + 0.08 * Math.sin(t * 0.5) };
       k = 30; max = 1.5; wiggle = 0.045; hz = 2.2;
+    } else if (g.mode.id === 'collect') {
+      const c = g.targets.slice().sort((p, q) => Math.hypot(p.x - spring.u, uv(p.x, p.y).v - spring.v) - Math.hypot(q.x - spring.u, uv(q.x, q.y).v - spring.v))[0];
+      if (c) tg = uv(c.x, c.y); k = 12; max = 0.7;
     } else if (id === 'obstacle') {
       tg = { u: 0.5 + 0.28 * Math.cos(t * 0.7), v: 0.5 + 0.24 * Math.sin(t * 1.05) }; k = 10;
     } else if (id === 'figure8') {
       const w = g.waypoints[g.wpIndex]; if (w) tg = uv(w.x, w.y); k = 16; max = 0.8;
+      // 장애물 숲: 가는 길의 콘을 옆으로 비켜 간다
+      if (tg && g.mode.id === 'gauntlet') for (const c of g.cones) { const q = uv(c.x, c.y), dx = spring.u - q.u, d = Math.hypot(dx, spring.v - q.v); if (d < 0.2) tg = { u: clamp01(tg.u + (dx < 0 ? -1 : 1) * (0.2 - d) * 2.4), v: tg.v }; }
     } else if (id === 'reaction') {
-      const w = g.targets[0];
+      const w = g.targets.find((q) => !q.decoy);
       if (w && w !== reactFor) { reactFor = w; reactAt = t + 0.25; }
       if (w && t >= reactAt) tg = uv(w.x, w.y);
       k = 34; max = 1.5;
@@ -266,6 +300,7 @@ export function initDemo(root, { topFor } = {}) {
     if (!onScreen || document.hidden) return;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now; t += dt;
+    if (state === 'v1') return; // 새 화면이 맡음
     if (state === 'attract') cur = steer(dt);
     else if (state === 'play' && client) cur = pointerToUV(client.x, client.y, pointerCtx());
     if (state !== 'end') feed(cur, now);
@@ -322,7 +357,7 @@ export function initDemo(root, { topFor } = {}) {
   // 게임 고르기: 하는 중이면 바로 그 게임으로 한 판, 아니면 자동으로 보여 주기
   function pick(b, as) {
     modeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    $('[data-try-what]').textContent = b.dataset.what;
+    const what = $('[data-try-what]'); if (what) what.textContent = b.dataset.what;
     track('demo_pick', { mode: b.dataset.mode, from: pickFrom });
     begin(b.dataset.mode, as);
   }
@@ -351,8 +386,9 @@ export function initDemo(root, { topFor } = {}) {
   // 화면 크기가 바뀌면 경기장 비율도 (휴대폰 회전 등)
   new ResizeObserver(() => { layout(); wake(); }).observe(canvas);
   // 첫 화면이 안 보이면 멈춤
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }).observe(canvas);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) { v1Load(); wake(); } }).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
   begin(modeId, 'attract');
+  return { show: (id) => { if (id !== modeId || state !== 'attract') begin(id, 'attract'); } };
 }

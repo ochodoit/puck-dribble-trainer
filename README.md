@@ -4,7 +4,7 @@
 
 - **Play now:** [puck-trainer.com/en/play](https://puck-trainer.com/en/play/) (English), [puck-trainer.com/play](https://puck-trainer.com/play/) (한국어), [puck-trainer.com/ja/play](https://puck-trainer.com/ja/play/) (日本語)
 - **Website:** [puck-trainer.com](https://puck-trainer.com/) with stickhandling guides and hockey training articles
-- **7 games:** Arcade, Dodge, Wide Dribble, Figure 8, Quick Hands, Reaction Target and Free Practice
+- **14 games, 5 courses:** 6 main games (Arcade, Wide Dribble, Figure 8, Quick Hands, Reaction Target, Free Practice) and 8 course games. Dodge (퍽 피하기), Gauntlet (장애물 숲) and Tempo Dribble (박자 드리블, 2026-12-19) were taken out on 2026-12-19 with the Vision course; their engine stays in `src/game.js` (`RETIRED_MODES`), so notes below that mention them describe the old games.
 - **No invite code:** play all games without an account; a free sign-up (open to everyone since December 2026, no invite code) only adds leaderboards and community posts
 - **Free and private:** the camera video is processed on your device (see the [privacy policy](https://puck-trainer.com/en/privacy/))
 - Any puck, ball or bottle cap that stands out from the floor works. A white pad or a plain mat works best.

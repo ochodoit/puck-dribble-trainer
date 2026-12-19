@@ -130,7 +130,7 @@ export async function watchWeekTop(root, modeId) {
 }
 
 /**
- * 첫 화면 '이번 달 팀 순위' (src/team-rank.js): 챌린지 6개 게임에서 이번 달에 뛴 팀원 중 잘한 5명 점수의 합, 2명 이상 뛴 팀만. 위 TEAMS_SHOWN 팀.
+ * 첫 화면 '이번 달 팀 순위' (src/team-rank.js): 챌린지 5개 게임에서 이번 달에 뛴 팀원 중 잘한 5명 점수의 합, 2명 이상 뛴 팀만. 위 TEAMS_SHOWN 팀.
  *  - 실시간 구독이 아니라 한 번 읽고 10분 동안 기기에 기억해 둔다 (읽기: 게임마다 이번 달에 뛴 선수 수만큼, 기억이 있으면 0건)
  *  - 보이는 것: 순위·팀 이름·뛴 인원·점수뿐 (별명 없음). 욕설 같은 팀 이름은 team-rank.js 가 순위에서 뺀다
  *  - 비면 data-teams-empty, 못 읽으면 data-teams-fail (나이대별 1위·도전하기는 그대로)

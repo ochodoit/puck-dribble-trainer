@@ -22,7 +22,7 @@ export function gameKeyTools(deps) {
   }
   const keyLabel = (key) => {
     const k = keyInfo(key), m = deps.MODES.find((x) => x.id === k.modeId);
-    return [m ? m.name : k.modeId, m?.timed ? deps.timeLabel(m, k.seconds) : '', k.level !== 'normal' ? deps.levelLabel(k.level) : '', k.invisible ? '투명' : ''].filter(Boolean).join(', ');
+    return [m ? m.name : k.modeId, m?.timed ? deps.timeLabel(m, k.seconds) : '', k.level !== 'normal' ? deps.levelLabel(k.level) : '', k.invisible ? '투명' : '', !k.v2 && deps.rankKey(k.modeId, 60).startsWith('v2_') ? '예전 규칙' : ''].filter(Boolean).join(', ');
   };
   const LV_ORDER = { easy: 0, normal: 1, hard: 2 };
   const keyOrder = (key) => { const k = keyInfo(key); return deps.MODES.findIndex((x) => x.id === k.modeId) * 100000 + k.seconds * 10 + (k.invisible ? 5 : 0) + LV_ORDER[k.level]; };
@@ -233,7 +233,7 @@ export function initMe(deps) {
     // 쉬움·어려움 기록은 해 본 게임만 읽는다 (최근 기록에 있는 키). 모든 난이도를 늘 읽으면 읽기 수가 두 배가 된다
     const extra = Object.keys(recent).filter((k) => !KEYS.includes(k) && keyInfo(k).level !== 'normal' && deps.MODES.some((m) => m.id === keyInfo(k).modeId && m.levels));
     try { best = await app.account.myScores([...KEYS, ...extra]); } catch { best = []; }
-    // 능력치 육각형 (이번 달·지난달·나이대 상위 10%)
+    // 능력치 오각형 (이번 달·지난달·나이대 상위 10%)
     renderAbility($('#me-ability'), { store: app.account, act: view.act, best, ageGroup: app.account.current()?.ageGroup, esc, tr, gameName });
     const keys = [...new Set([...best.map((b) => b.mode), ...Object.keys(recent)])].filter((k) => keyInfo(k).modeId !== 'free').sort((a, b) => keyOrder(a) - keyOrder(b));
     if (!keys.length) { body.innerHTML = '<tr><td colspan="5" class="muted">아직 기록이 없습니다. 게임을 끝까지 하면 여기에 쌓입니다</td></tr>'; return; }

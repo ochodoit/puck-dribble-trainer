@@ -411,7 +411,7 @@ service cloud.firestore {
     // level: 기록 자랑의 난이도 (쉬움·보통·어려움). 예전 글에는 없다 (= 보통)
     function postKeys() {
       return ['type', 'title', 'body', 'at', 'uid', 'nick', 'number', 'team', 'country', 'ageGroup', 'age',
-        'modeId', 'seconds', 'score', 'invisible', 'level', 'course', 'cycles', 'record', 'ref'];
+        'modeId', 'seconds', 'score', 'invisible', 'level', 'course', 'cycles', 'record', 'ref', 'ver'];
     }
     // 글 내용: 종류별로 칸과 값의 범위를 확인
     function validPost(d) {
@@ -420,6 +420,7 @@ service cloud.firestore {
         && d.body is string && d.body.size() <= 200
         && notFuture(d.at)
         && d.get('level', 'normal') in ['easy', 'normal', 'hard']
+        && d.get('ver', 1) in [1, 2]
         && (d.type == 'record'
           ? (d.modeId is string && d.modeId.size() <= 40 && d.seconds is number && d.seconds >= 0 && d.seconds <= 3600
             && d.score is int && d.score >= 0 && d.score <= 1000000 && d.invisible is bool)
@@ -552,8 +553,9 @@ service cloud.firestore {
     // 쓸 수 있는 랭킹 컬렉션 = 게임에 있는 모드 키만 (game.js rankKey): 시간제 모드(아케이드·퍽 피하기·와이드·퀵 핸즈)는 @60·@180·@300,
     // 투명 모드 -inv, 난이도(아케이드·퍽 피하기·8자·반응 타겟, 와이드·퀵 핸즈는 없음) -easy·-hard. 퀵 핸즈는 예전(20초, 시간 없는) 키 scores_quick 도 그대로 받는다.
     // 읽기·지우기는 예전 키도 되게 넓은 모양 그대로
+    // 2026-12-19 새 게임 화면(시안 규칙)으로 랭킹 새로 시작: v2_아케이드, 퀵 핸즈, 와이드는 @60, @180, @300, 8자, 반응 타겟은 @60 (투명 -inv, 난이도 -easy, -hard)
     function scoreCol(col) {
-      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?(-(easy|hard))?)');
+      return col.matches('scores_((arcade|obstacle)(@(60|180|300))?(-inv)?(-(easy|hard))?|(wide|quick)(@(60|180|300))?(-inv)?|(figure8|reaction)(-inv)?(-(easy|hard))?|v2_(arcade|wide|quick)@(60|180|300)(-inv)?(-(easy|hard))?|v2_(figure8|reaction)@60(-inv)?(-(easy|hard))?)');
     }
     match /{col}/{uid} {
       allow read: if col.matches('scores_[A-Za-z0-9@_-]{1,40}');

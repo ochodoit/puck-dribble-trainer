@@ -15,7 +15,7 @@
   import { placementCheck } from '../src/placement.js';
   import { Game, reactPoints, DECOY_LOOKS, DECOY_COUNT } from '../src/game.js';
   import { COURSE_MODES, findMode, modeKind, tempoPeriod, gauntletCones, gauntletGate, figure8VWaypoints, SHAPES, MODES as MODES_LIST, FLY_SPEED } from '../src/game.js';
-  import { COURSES, COURSE_CELLS, courseSeconds, hexMini, courseSteps, courseSummary, GOLD_RUSH } from '../src/course.js';
+  import { COURSES, COURSE_CELLS, courseSeconds, courseStepSec, hexMini, courseSteps, courseSummary, GOLD_RUSH } from '../src/course.js';
   import { starTargets, starsFor, nextStar, starHint, saveStars, totalStars, loadStars, resultStars, STAR_RULES } from '../src/stars.js';
   import { LOST_PAUSE_S, READY_S, COMBO_GAP_S, FEVER_EVERY } from '../src/game.js';
   import { LEVELS, levelOf, xpOf, BADGES, LOCKER, lockerOpen, applyProgress, loadProgress, loadLocker, saveLocker, ovrIfEnough } from '../src/progress.js';
@@ -508,12 +508,14 @@
       let guard = 0;
       while (!ended && guard++ < 3000) { g.update(0.033, tp, tg); tg += 33; }
       check('G1 arcade ends on time (not on hits) at ~60s', ended && ended.reason === 'time' && Math.abs(ended.elapsed - 60) < 0.2, ended && { reason: ended.reason, elapsed: ended.elapsed, hits: g.hits });
-      check('G1 rank key separates durations', ended.rankKey === 'arcade@60' && rankKey('arcade', 300) === 'arcade@300' && rankKey('wide', 300) === 'wide@300' && rankKey('quick', 300) === 'quick@300' && rankKey('reaction', 300) === 'reaction', ended.rankKey);
+      check('G1 rank key separates durations', ended.rankKey === 'v2_arcade@60' && rankKey('arcade', 300) === 'v2_arcade@300' && rankKey('wide', 300) === 'v2_wide@300' && rankKey('quick', 300) === 'v2_quick@300' && rankKey('reaction', 300) === 'v2_reaction@60' && rankKey('obstacle', 300) === 'obstacle@300', ended.rankKey);
       // 난이도별 랭킹: 아케이드·퍽 피하기·8자·반응 타겟 (보통은 예전 키 그대로), 와이드·퀵 핸즈는 난이도를 무시
-      check('G1b rank key separates difficulty for arcade, dodge, figure 8 and reaction (not wide / quick hands)', rankKey('arcade', 60, false, 'hard') === 'arcade@60-hard' && rankKey('arcade', 60, true, 'easy') === 'arcade@60-inv-easy'
-        && rankKey('arcade', 60, false, 'normal') === 'arcade@60' && rankKey('wide', 60, false, 'hard') === 'wide@60' && rankKey('quick', 60, false, 'easy') === 'quick@60'
-        && rankKey('figure8', 45, false, 'hard') === 'figure8-hard' && rankKey('figure8', 45, false, 'normal') === 'figure8' && rankKey('reaction', 30, true, 'easy') === 'reaction-inv-easy'
-        && rankKey('arcade', 60, false, 'bogus') === 'arcade@60' && /^scores_[A-Za-z0-9@_-]{1,40}$/.test('scores_' + rankKey('obstacle', 300, true, 'hard')));
+      // 2026-12-19 새 게임 화면(시안 규칙)은 랭킹을 새로: v2_게임@시간(-inv), 난이도 칸 없음. 예전 규칙이 남은 퍽 피하기(뺀 게임)는 예전 키 그대로
+      // 2026-12-19 밤: 새 화면 13개 모두 난이도가 생겨 쉬움, 어려움은 꼬리로 따로 (보통은 꼬리 없음)
+      check('G1b new screens rank per time and difficulty (v2_, -easy/-hard, normal has no tail); the retired dodge keeps its old per-difficulty key', rankKey('arcade', 60, false, 'hard') === 'v2_arcade@60-hard' && rankKey('arcade', 60, true, 'easy') === 'v2_arcade@60-inv-easy' && rankKey('arcade', 60, false, 'normal') === 'v2_arcade@60'
+        && rankKey('wide', 60, false, 'hard') === 'v2_wide@60-hard' && rankKey('quick', 180, false, 'easy') === 'v2_quick@180-easy'
+        && rankKey('figure8', 45, false, 'hard') === 'v2_figure8@60-hard' && rankKey('reaction', 30, true, 'easy') === 'v2_reaction@60-inv-easy'
+        && rankKey('obstacle', 60, false, 'hard') === 'obstacle@60-hard' && rankKey('obstacle', 60, false, 'bogus') === 'obstacle@60' && /^scores_[A-Za-z0-9@_-]{1,40}$/.test('scores_' + rankKey('obstacle', 300, true, 'hard')));
       check('G1 result lists hits and game time', ended.items.some(([k]) => k === '충돌') && ended.items.some(([k, v]) => k === '게임 시간' && v === '1분'), ended.items.map(([k]) => k));
       // 와이드 드리블: 3가지 훈련을 고른 시간만큼 이어서. 판 왼쪽 끝 = 1번 칸, 오른쪽 끝 = 10번 칸
       {
@@ -526,7 +528,7 @@
         const toStage = (k) => { go(0.5, 0.5, 1); w.elapsed = 60 * k - 0.01; go(0.5, 0.5, 1); };
         w.start(fp);
         const z0 = w.zones;
-        check('W1 wide: 3 drills x chosen time, ranked per time', w.limit === 180 && w.mode.timed && rankKey('wide', 60) === 'wide@60' && WIDE_DRILLS.length === 3, w.limit);
+        check('W1 wide: 3 drills x chosen time, ranked per time', w.limit === 180 && w.mode.timed && rankKey('wide', 60) === 'v2_wide@60' && WIDE_DRILLS.length === 3, w.limit);
         // 시작 전 대기: 가운데 구역 + 첫 목표(옅게). 3초 계속 둬야 시작, 그동안 시계·점수 멈춤, 벗어나면 처음부터
         go(0.1, 0.5, 60);
         const waitOut = { elapsed: w.elapsed, hold: w.wide.hold, reps: w.stats.reps };
@@ -585,7 +587,7 @@
             && swept === 5 && rest === 5 && after === 6 && d.stats.sets[1] === 1, { lanes, r1, gap, r2, stay, swept, rest, after });
         }
         const rows = wEnd ? Object.fromEntries(wEnd.items) : {};
-        check('W5 ends after all 3 drills; result per drill', wEnd && wEnd.reason === 'time' && wEnd.score === 20 && wEnd.seconds === 60 && wEnd.rankKey === 'wide@60'
+        check('W5 ends after all 3 drills; result per drill', wEnd && wEnd.reason === 'time' && wEnd.score === 20 && wEnd.seconds === 60 && wEnd.rankKey === 'v2_wide@60'
           && rows['훈련 1: 좌우 끝'] === 3 && rows['훈련 2: 양 끝 짧은 터치'] === '6 (1세트)' && rows['훈련 3: 양 끝과 가운데'] === '11 (1세트)' && !WIDE_DRILLS.some((d) => /\d/.test(d.label)) && rows['게임 시간'] === '1분 × 3', wEnd && wEnd.items);
       }
       // 추적을 잃으면 시계도 멈춤
@@ -1214,6 +1216,10 @@
         && a.days['2026-11-15'].n === 0 && a.days['2026-11-16'].n === 2 && a.days['2026-11-16'].s === 91
         && a.totals.games === 3 && a.totals.sec === 151 && Math.abs(a.totals.dist - 25.3) < 1e-9 && a.totals.touches === 95
         && a.recent['arcade@60'].map((r) => r.s).join() === '120,150', a);
+      // 새 게임 화면의 새 랭킹 키(v2_, 2026-12-19): 읽기와 저장 정리에서 버려지지 않는다
+      const k2 = keyInfo('v2_arcade@180-inv'), kept = cleanActivity({ recent: { 'v2_arcade@60': [{ s: 9, at: 1 }] } }, 'z').recent;
+      check('AC v2 keys: keyInfo reads the new ranking key and cleanActivity keeps it', k2.modeId === 'arcade' && k2.seconds === 180 && k2.invisible && k2.v2 && !keyInfo('arcade@60').v2
+        && kept['v2_arcade@60']?.[0]?.s === 9, { k2, kept });
       let b = a; for (let i = 0; i < 15; i++) b = addActivity(b, { key: 'quick', score: i, sec: 20 }, day(2026, 11, 17));
       check('I1 recent list keeps the last 10 per game', b.recent.quick.length === RECENT_MAX && b.recent.quick[0].s === 5 && b.recent.quick.at(-1).s === 14);
       const sum = attendanceSummary(a.days, '2026-11-17'), sumNext = attendanceSummary(a.days, '2026-11-18'), sumGap = attendanceSummary(a.days, '2026-11-19');
@@ -1223,8 +1229,8 @@
       check('I2 month grid: Sunday first, 30 days, full weeks', g[0][0] === '2026-11-01' && g.flat().filter(Boolean).length === 30 && g.every((w) => w.length === 7) && monthGrid(2026, 2)[0].indexOf('2026-02-01') === 0 && dayKey(day(2026, 1, 5)) === '2026-01-05');
       const dirty = cleanActivity({ days: { bad: 1, '2026-01-02': { n: -3, s: 'x' } }, totals: { games: 'a' }, recent: { 'arcade@60': [{ s: 1, at: 2 }, { s: 'x' }], '<x>': [{ s: 1, at: 1 }] } }, 'u2');
       check('I3 stored activity is sanitized', Object.keys(dirty.days).join() === '2026-01-02' && dirty.days['2026-01-02'].n === 0 && dirty.totals.games === 0 && dirty.recent['arcade@60'].length === 1 && !dirty.recent['<x>'] && dirty.uid === 'u2');
-      check('I3 rank keys and sparkline', JSON.stringify(keyInfo('wide@180-inv')) === '{"modeId":"wide","seconds":180,"invisible":true,"level":"normal"}' && keyInfo('figure8').seconds === 0
-        && JSON.stringify(keyInfo('arcade@60-inv-hard')) === '{"modeId":"arcade","seconds":60,"invisible":true,"level":"hard"}' && keyInfo('obstacle@180-easy').level === 'easy'
+      check('I3 rank keys and sparkline', JSON.stringify(keyInfo('wide@180-inv')) === '{"modeId":"wide","seconds":180,"invisible":true,"level":"normal","v2":false}' && keyInfo('figure8').seconds === 0
+        && JSON.stringify(keyInfo('arcade@60-inv-hard')) === '{"modeId":"arcade","seconds":60,"invisible":true,"level":"hard","v2":false}' && keyInfo('obstacle@180-easy').level === 'easy'
         && sparkPoints([1, 2, 3]).length === 3 && sparkPoints([5])[0][0] === 117 && sparkPoints([]).length === 0);
       const rows = [{ uid: 'a', score: 9, country: 'KR', team: 'X' }, { uid: 'me', score: 7, country: 'KR', team: 'Y' }, { uid: 'c', score: 5, country: 'US', team: 'Y' }];
       const rs = rankSummaryOf(rows, { id: 'me', country: 'KR', team: 'Y' });
@@ -2046,12 +2052,17 @@
     {
       const stagesOf = (id) => findMode(id)?.stages || 1;
       const abil = new Set(ABILITIES.map((a) => a.id));
-      const okDefs = COURSES.length === 6 && COURSES.every((c) => abil.has(c.id) && c.steps.length >= 2 && c.steps.length <= 3 && c.steps.every((s) => !!findMode(s.mode) && s.sec > 0));
+      const okDefs = COURSES.length === 5 && COURSES.every((c) => abil.has(c.id) && c.steps.length >= 2 && c.steps.length <= 3 && c.steps.every((s) => !!findMode(s.mode) && s.sec > 0));
       const secs = COURSES.map((c) => courseSeconds(c, stagesOf));
       const distinct = COURSES.every((c) => new Set(c.steps.map((s) => s.mode)).size === c.steps.length);
-      check('CO1 코스 6개, 능력치마다 하나, 게임 2~3개(서로 다름), 한 코스 2.5~3.5분', okDefs && distinct && secs.every((s) => s >= 150 && s <= 210), JSON.stringify(secs));
+      check('CO1 코스 5개 (2026-12-19 시야 뺌), 능력치마다 하나, 게임 2~3개(서로 다름), 한 코스 2.5~3.5분', okDefs && distinct && secs.every((s) => s >= 150 && s <= 210), JSON.stringify(secs));
+      // CO1b 2026-12-19 운영자 결정: 코스는 게임마다 고른 시간 (5분 = 2게임 10분, 1분 = 2게임 2분). 보너스는 30초, 오늘의 연습은 계획 길이
+      const sense = COURSES.find((c) => c.id === 'sense'), react = COURSES.find((c) => c.id === 'react');
+      check('CO1b course length = games x chosen minutes; bonus stays 30 s; a planned practice keeps its own length',
+        courseSeconds(sense, stagesOf, 5) === 600 && courseSeconds(sense, stagesOf, 1) === 120 && courseSeconds(react, stagesOf, 3) === 540
+        && courseStepSec({ mode: 'quick', sec: 30 }, 5, 3) === 300 && courseStepSec(GOLD_RUSH, 5) === 30 && courseStepSec({ mode: 'quick', sec: 30 }, 0, 3) === 90);
       const cells = new Set(COURSE_CELLS);
-      check('CO2 게임 고르기 코스 칸: 코스 6개 + 가운데(퍽 대기) 7칸, 자유 연습과 커뮤니티는 칸에서 뺌', COURSE_CELLS.length === 7 && cells.has('wait') && COURSES.every((c) => cells.has(c.id)) && !cells.has('free') && !cells.has('community'));
+      check('CO2 게임 고르기 코스 칸: 코스 5개 + 가운데(퍽 대기) 6칸, 자유 연습과 커뮤니티는 칸에서 뺌', COURSE_CELLS.length === 6 && cells.has('wait') && COURSES.every((c) => cells.has(c.id)) && !cells.has('free') && !cells.has('community'));
       const kindsOk = COURSE_MODES.every((m) => ['wide', 'reaction', 'figure8', 'obstacle'].includes(modeKind(m.id)) && m.course) && modeKind('quick') === 'quick';
       check('CO3 코스 전용 게임은 기존 엔진의 변형 (일반 게임 목록에는 없음)', kindsOk && COURSE_MODES.every((m) => !MODES_LIST.some((x) => x.id === m.id)));
       check('CO4 박자 드리블: 1초에서 8박마다 빨라지고 0.5초 아래로는 안 감', tempoPeriod(0) === 1 && tempoPeriod(8) < tempoPeriod(7) && tempoPeriod(999) === 0.5);
@@ -2063,7 +2074,7 @@
       check('CO5 장애물 숲 콘: 6개, 서로 떨어짐, 문(위아래 끝)과 내 퍽 자리 피함', gc.length === 6 && gap && gc.every((c) => c.y >= 0.168 - 1e-9 && c.y <= 0.432 + 1e-9 && Math.hypot(c.x - 0.5, c.y - 0.3) >= 0.14), JSON.stringify(gc.map((c) => [c.x.toFixed(2), c.y.toFixed(2)])));
       const v = figure8VWaypoints(0.6);
       check('CO6 세로 8자: 점이 평면 안, 콘(가운데 세로줄)을 위아래로 감음', v.every((p) => p.x > 0.1 && p.x < 0.9 && p.y > 0 && p.y < 0.6) && v.some((p) => p.y < 0.15) && v.some((p) => p.y > 0.45));
-      check('CO7 육각형: 기록 없음 = 빈 육각형, 기록 있음 = 내 육각형과 약한 능력 파란 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
+      check('CO7 오각형: 기록 없음 = 빈 오각형, 기록 있음 = 내 오각형과 약한 능력 파란 점', !/hx-cur/.test(hexMini(null)) && /hx-cur/.test(hexMini({ list: ABILITIES.map((a, i) => ({ ...a, value: 30 + i * 10 })), weakest: { id: ABILITIES[0].id } })) && /hx-tip weak/.test(hexMini({ list: ABILITIES.map((a) => ({ ...a, value: 50 })), weakest: { id: ABILITIES[2].id } })));
       // 가짜 퍽으로 한 판씩: 점수가 오르고, 흔들리는 자리(confident=false)는 감점하지 않는다
       const sim = (id, jitter) => {
         const g = new Game(null); g.plane = { A: 0.6, flip: false }; g.setMode(id); g.playSeconds = 20;
@@ -2090,7 +2101,7 @@
       check('CO11 골드 러시: 코인 모으기가 없는 코스 끝에 30초 보너스, 합계에는 안 들어감', COURSES.every((c) => { const s = courseSteps(c); return c.steps.some((x) => x.mode === 'collect') ? s.length === c.steps.length : s[s.length - 1] === GOLD_RUSH && s.length === c.steps.length + 1; }) && courseSummary([{ score: 10 }, { score: 5 }, { score: 99, bonus: true }]).total === 15 && GOLD_RUSH.sec === 30);
       // RW) 게임 요소 (2026-12-14 회의 합의): 별 3개, 콤보와 보호막, 피버는 연출만, 퍽을 오래 놓치면 자동 멈춤
       const t60 = starTargets('shuttle', 60), t120 = starTargets('shuttle', 120), te = starTargets('reaction', 30, 'easy'), tn = starTargets('reaction', 30), tc = starTargets('shuttle', 60, 'easy');
-      check('RW1 별 기준: 판 길이에 비례, 쉬움은 낮게(난이도가 있는 게임만), 자유 연습은 별 없음', t60.join() === STAR_RULES.shuttle.t.join() && t120[0] === t60[0] * 2 && te[2] < tn[2] && tc.join() === t60.join() && starTargets('free', 60) === null, JSON.stringify({ t60, t120, te, tn, tc }));
+      check('RW1 별 기준: 판 길이에 비례, 쉬움은 낮게(새 화면 게임은 모두 난이도가 있음), 자유 연습은 별 없음', t60.join() === STAR_RULES.shuttle.t.join() && t120[0] === t60[0] * 2 && te[2] < tn[2] && tc[2] < t60[2] && starTargets('free', 60) === null, JSON.stringify({ t60, t120, te, tn, tc }));
       check('RW2 별 수와 다음 별 안내', starsFor(0, t60) === 0 && starsFor(t60[0], t60) === 1 && starsFor(t60[2] + 5, t60) === 3 && nextStar('shuttle', t60[0], t60).need === t60[1] - t60[0] && /^★☆☆ \d+번만 더!$/.test(starHint('shuttle', t60[0], t60)) && /완벽/.test(starHint('shuttle', 999, t60)), starHint('shuttle', t60[0], t60));
       const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
       const s1 = saveStars('tempo', 'normal', 2, mem), s2 = saveStars('tempo', 'normal', 1, mem), s3 = saveStars('tempo', 'normal', 3, mem); saveStars('signal', 'hard', 1, mem);
@@ -2622,8 +2633,11 @@
       check('SC1 old top records (beta leaderboard) all land in the 100s on the new scale', Object.values(beta).every((v) => v >= 100 && v < 200), beta);
       // SC2 같은 실력(분당 원점수가 같음)이면 시간·난이도에 따라 커지고, 5분·어려움도 500점대 (600 아래). 아케이드 원점수에는 난이도 배율이 들어 있다
       const perMin = { arcade: 200, obstacle: 1000, wide: 239, quick: 390 };
+      // 2026-12-19: 새 게임 화면(v2_ 키)은 시안 점수를 그대로 보인다 (배율 1, 시간만큼 커짐). 시간과 난이도 비율 규칙은 예전 키(퍽 피하기)에만
+      const v2ok = ['arcade', 'wide', 'quick'].every((id) => [60, 180, 300].every((s) => scoreScale(rankKey(id, s)) === 1));
       const rows = {}; let mono = true, top = 0;
       for (const [id, r] of Object.entries(perMin)) {
+        if (rankKey(id, 60).startsWith('v2_')) continue;
         const lvls = id === 'arcade' || id === 'obstacle' ? ['easy', 'normal', 'hard'] : ['normal'];
         let prevT = 0;
         for (const sec of [60, 180, 300]) {
@@ -2636,7 +2650,7 @@
           if (prevL <= prevT) mono = false; prevT = prevL;
         }
       }
-      check('SC2 same skill: score grows with time and difficulty, 1 min in the 100s and 5 min hard in the 500s', mono && top >= 500 && top < 600 && rows['arcade@60-easy'] >= 100 && rows['arcade@60-easy'] < 200 && rows['obstacle@60'] < 200, { top, rows });
+      check('SC2 same skill: score grows with time and difficulty, 1 min in the 100s and 5 min hard in the 500s', v2ok && mono && top >= 500 && top < 600 && rows['obstacle@60-easy'] >= 100 && rows['obstacle@60-easy'] < 200 && rows['obstacle@60'] < 200, { v2ok, top, rows });
       // SC3 게임이 끝나면 결과 '점수'와 화면 점수는 보이는 점수, 저장·비교하는 r.score 는 원점수 그대로. 자유 연습·모르는 키는 배율 1
       const gs = new Game(null); gs.setMode('obstacle'); gs.playSeconds = 60; gs.difficulty = 'normal';
       gs.start({ pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0, frames: 1, trackedFrames: 1, trackRate: 1 });
@@ -2654,7 +2668,7 @@
       const LV = ['easy', 'normal', 'hard'];
       const withLv = GAME_MODES.filter((m) => m.levels).map((m) => m.id).join(',');
       check('ZN1 target-size difficulty: easy 2x, normal 1.5x, hard 1x (diameter) for figure 8, reaction target and free practice only',
-        JSON.stringify(ZONE_SCALE) === JSON.stringify({ easy: 2, normal: 1.5, hard: 1 }) && withLv === 'arcade,obstacle,figure8,reaction,free'
+        JSON.stringify(ZONE_SCALE) === JSON.stringify({ easy: 2, normal: 1.5, hard: 1 }) && withLv === 'arcade,wide,figure8,quick,reaction,free'
         && LV.every((l) => ['figure8', 'reaction', 'free'].every((id) => zoneScale(id, l) === ZONE_SCALE[l]))
         && LV.every((l) => ['arcade', 'obstacle', 'wide', 'quick'].every((id) => zoneScale(id, l) === 1)) && zoneScale('figure8', 'bogus') === 1.5, withLv);
 
@@ -2704,13 +2718,14 @@
         LV.every((l, i) => near(fr[i].reach, 0.04 * ZONE_SCALE[l])) && fr.map((x) => `${x.at05}${x.at07}`).join() === '11,10,00', fr);
 
       // ZN5 랭킹 키·보이는 점수: 난이도마다 따로, 보통은 예전 키·예전 점수 그대로 (쉬움·보통·어려움 = 1 : 1.15 : 1.3 비율)
-      const sc = LV.map((l) => shownScore(rankKey('figure8', 45, false, l), 20));
+      // 2026-12-19: 8자, 반응 타겟은 새 게임 화면이라 난이도와 상관없이 한 랭킹 (v2_figure8@60). 예전 키의 배율 규칙은 예전 글을 위해 남는다
+      const sc = LV.map((l) => shownScore(rankKey('obstacle', 60, false, l), 2000));
       const ge = new Game(null); ge.difficulty = 'easy'; ge.setMode('figure8'); ge.start({ pos: { x: 0.5, y: 0.5 }, state: 'tracked', trail: [], touches: 0, speed: 0, distance: 0 }, { handsFree: true });
       const re = ge.stop('time');
       check('ZN5 figure 8 / reaction rank and show scores per difficulty; normal keeps the old key and shown score',
         sc[0] < sc[1] && sc[1] < sc[2] && near(scoreScale('figure8'), 6) && near(scoreScale('reaction'), 4) && shownScore('figure8', 28) === 168
         && near(scoreScale('figure8-hard') / scoreScale('figure8'), SCORE_LEVEL.hard / SCORE_LEVEL.normal) && near(scoreScale('reaction-inv-easy') / scoreScale('reaction'), SCORE_LEVEL.easy / SCORE_LEVEL.normal)
-        && re.rankKey === 'figure8-easy' && re.level === 'easy', { sc, key: re.rankKey });
+        && re.rankKey === 'v2_figure8@60-easy' && re.level === 'easy', { sc, key: re.rankKey });
     }
     // VL·VR) 데이터 쌓기: 인식 기록(1단계, 한 판마다 숫자만)과 운영자 인식 녹화(2단계, 이상한 순간의 앞뒤 장면)
     {
@@ -2951,8 +2966,8 @@
       const lvs = [postLevel(oldBrag), postLevel({ ...oldBrag, level: 'easy' }), buildPost(K, recData('quick', 60, 5, 'hard')).post.level,
         buildPost(K, recData('arcade', 60, 5, 'x')).post.level, buildPost(K, recData('arcade', 60, 5)).post.level, buildPost(K, recData('obstacle', 180, 5, 'easy')).post.level];
       check('C10 brag key = game ranking key for every mode, time, invisible and level (scores scale the same); old posts without a level keep their key',
-        mism.length === 0 && keys.join() === 'arcade@60,arcade@60-inv,figure8,arcade@60-hard,arcade@60-inv-easy,reaction-inv-easy,wide@60,arcade@60'
-        && lvs.join() === 'normal,easy,normal,normal,normal,easy', { mism, keys, lvs });
+        mism.length === 0 && keys.join() === 'arcade@60,arcade@60-inv,figure8,arcade@60-hard,arcade@60-inv-easy,reaction-inv-easy,wide@60-hard,arcade@60'
+        && lvs.join() === 'normal,easy,hard,normal,normal,easy', { mism, keys, lvs });
 
       // C11) 기록 자랑실 거르기: 난이도 = 그 난이도의 기록 자랑 글만(코스·기록 갱신 글은 빠짐) · 연령 = 글쓴이 나이대(코스 글 포함, 예시 코스는 빠짐)
       const feed = [
@@ -2960,7 +2975,7 @@
         { id: 'h1', type: 'record', modeId: 'arcade', seconds: 60, level: 'hard', ageGroup: 'U12', at: 80 },
         { id: 'n1', type: 'record', modeId: 'obstacle', seconds: 60, ageGroup: 'U12', at: 70 },                // 예전 글 (난이도 칸 없음 = 보통)
         { id: 'n2', type: 'record', modeId: 'figure8', seconds: 0, level: 'normal', ageGroup: '성인', at: 60 },
-        { id: 'w1', type: 'record', modeId: 'wide', seconds: 60, level: 'hard', ageGroup: 'U10', at: 50 },     // 난이도 없는 모드 = 보통
+        { id: 'w1', type: 'record', modeId: 'wide', seconds: 60, level: 'hard', ageGroup: 'U10', at: 50 },     // 와이드도 12/19 부터 난이도 있음
         { id: 'c1', type: 'course', ageGroup: 'U12', at: 40 },
         { id: 'b1', type: 'beat', ageGroup: 'U10', at: 30 },
         ...structuredClone(STARTER_POSTS),
@@ -2973,25 +2988,25 @@
         recU10: ids({ type: 'record', age: 'U10' }), arcadeHardU12: ids({ mode: 'arcade', level: 'hard', age: 'U12' }), none: ids({ level: '', age: '' }),
       };
       check('C11 brag room filters: difficulty keeps only record brags of that level (old = normal), age group keeps the author age group on every post kind',
-        seen.easy === 'e1' && seen.hard === 'h1' && seen.normal === 'n1,n2,w1' && seen.u12 === 'h1,n1,c1' && seen.u10 === 'e1,w1,b1' && seen.adult === 'n2' && seen.u18 === ''
+        seen.easy === 'e1' && seen.hard === 'h1,w1' && seen.normal === 'n1,n2' && seen.u12 === 'h1,n1,c1' && seen.u10 === 'e1,w1,b1' && seen.adult === 'n2' && seen.u18 === ''
         && seen.u10easy === 'e1' && seen.courseU12 === 'c1' && seen.courseNormal === '' && seen.recU10 === 'e1,w1,b1' && seen.arcadeHardU12 === 'h1'
         && seen.none === ids({}) && seen.none.split(',').length === 7 + STARTER_POSTS.length, seen);
 
       // C12) 한 사람이 모드·시간·투명·난이도마다 자랑 글 하나: 같은 난이도면 그 글만 바뀌고 다른 난이도 글은 그대로
       const csL = new LocalCommunityStore(memStore());
-      const bN = await csL.create(K, recData('arcade', 60, 300, 'normal'));
-      const bH = await csL.create(K, recData('arcade', 60, 200, 'hard'));
-      const bH2 = await csL.create(K, recData('arcade', 60, 250, 'hard'));
-      const bE = await csL.create(K, recData('arcade', 60, 400, 'easy'));
+      const bN = await csL.create(K, recData('obstacle', 60, 300, 'normal'));
+      const bH = await csL.create(K, recData('obstacle', 60, 200, 'hard'));
+      const bH2 = await csL.create(K, recData('obstacle', 60, 250, 'hard'));
+      const bE = await csL.create(K, recData('obstacle', 60, 400, 'easy'));
       const mineL = (await csL.list('record')).filter((p) => p.uid === K.id);
       const byLv = Object.fromEntries(mineL.map((p) => [postLevel(p), `${p.score}:${p.title}`]));
-      const found = [await csL.myBrag(K, 'arcade@60'), await csL.myBrag(K, 'arcade@60-hard'), await csL.myBrag(K, 'arcade@60-easy'), await csL.myBrag(K, 'arcade@60-inv-hard')].map((p) => p?.id || null);
+      const found = [await csL.myBrag(K, 'obstacle@60'), await csL.myBrag(K, 'obstacle@60-hard'), await csL.myBrag(K, 'obstacle@60-easy'), await csL.myBrag(K, 'obstacle@60-inv-hard')].map((p) => p?.id || null);
       // 예전 앱이 쓴 (난이도 칸이 없는) 보통 글은 새 보통 기록이 바꾸고(응원·도전 기록 유지), 어려움 기록은 새 글이 된다
       const memOld = memStore();
-      memOld.setItem('puck-trainer.community.v1', JSON.stringify([{ id: 'old1', type: 'record', uid: K.id, nick: 'Kim', title: '예전', body: '', modeId: 'arcade', seconds: 60, score: 100, invisible: false, at: 1, records: [{ uid: 'x', nick: 'X', score: 50, at: 1 }], cheers: ['x'] }]));
+      memOld.setItem('puck-trainer.community.v1', JSON.stringify([{ id: 'old1', type: 'record', uid: K.id, nick: 'Kim', title: '예전', body: '', modeId: 'obstacle', seconds: 60, score: 100, invisible: false, at: 1, records: [{ uid: 'x', nick: 'X', score: 50, at: 1 }], cheers: ['x'] }]));
       const csO = new LocalCommunityStore(memOld);
-      const rN = await csO.create(K, recData('arcade', 60, 500, 'normal'));
-      const rH = await csO.create(K, recData('arcade', 60, 450, 'hard'));
+      const rN = await csO.create(K, recData('obstacle', 60, 500, 'normal'));
+      const rH = await csO.create(K, recData('obstacle', 60, 450, 'hard'));
       const oldNow = await csO.get('old1');
       check('C12 one brag per mode, time, invisible and level: posting the same level replaces only that brag; an old level-less brag counts as normal',
         !bN.replaced && !bH.replaced && bH2.replaced && bH2.id === bH.id && !bE.replaced && mineL.length === 3
@@ -2999,6 +3014,14 @@
         && found.join() === [bN.id, bH.id, bE.id, null].join()
         && rN.replaced && rN.id === 'old1' && !rH.replaced && oldNow.score === 500 && oldNow.level === 'normal' && oldNow.cheers.join() === 'x' && oldNow.records.length === 1
         && (await csO.list('record')).length === 2, { byLv, found, rN: rN.id, oldNow });
+      // C12b) 새 게임 화면(2026-12-19)의 기록 자랑은 ver 2: 새 랭킹 키(v2_)로 묶여 예전 아케이드 자랑 글을 바꾸지 않는다
+      const memV = memStore();
+      memV.setItem('puck-trainer.community.v1', JSON.stringify([{ id: 'oldA', type: 'record', uid: K.id, nick: 'Kim', title: '예전', body: '', modeId: 'arcade', seconds: 60, score: 100, invisible: false, at: 1, records: [], cheers: [] }]));
+      const csV = new LocalCommunityStore(memV);
+      const vN = await csV.create(K, recData('arcade', 60, 300, 'hard'));
+      const vPost = await csV.get(vN.id);
+      check('C12b new-screen brags carry ver 2 and use the new ranking key, so they never replace an old arcade brag',
+        !vN.replaced && vPost.ver === 2 && bragKey(vPost) === 'v2_arcade@60-hard' && bragKey(await csV.get('oldA')) === 'arcade@60' && (await csV.list('record')).length === 2, { id: vN.id, ver: vPost?.ver });
 
       // C13) 규칙 파일(firestore.rules): 글에 난이도(level) 칸을 둘 수 있고 쉬움·보통·어려움만. 기록 자랑·코스 글이 저장하는 칸은 모두 허용 목록에 있다
       const rulesSrc = await (await fetch('../firestore.rules')).text();
@@ -3463,17 +3486,17 @@
       const since = monthStart(new Date(2026, 11, 15, 12)), inM = since + 5 * 864e5, before = since - 864e5;
       // TR1 게임 목록: 첫 화면 이번 달 챌린지(tools/hub-content.mjs MONTHLY_MODES)와 같은 순서, 랭킹 키는 1분·보통
       const { MONTHLY_MODES } = await import('../tools/hub-content.mjs');
-      check('TR1 team standings use the six monthly challenge games (same order as the home page) on their 1 min · Normal boards, this calendar month',
-        JSON.stringify(CHALLENGE_MODES) === JSON.stringify(MONTHLY_MODES) && CHALLENGE_MODES.map(challengeKey).join(' ') === 'arcade@60 quick@60 obstacle@60 wide@60 reaction figure8'
+      check('TR1 team standings use the five monthly challenge games (same order as the home page) on their 1 min · Normal boards, this calendar month',
+        JSON.stringify(CHALLENGE_MODES) === JSON.stringify(MONTHLY_MODES) && CHALLENGE_MODES.map(challengeKey).join(' ') === 'v2_arcade@60 v2_quick@60 v2_wide@60 v2_reaction@60 v2_figure8@60'
         && TEAM_TOP === 5 && TEAM_MIN === 2 && monthStart(new Date(2026, 11, 31, 23, 59)) === new Date(2026, 11, 1).getTime() && monthId(new Date(2026, 0, 9)) === '2026-01',
         { CHALLENGE_MODES, MONTHLY_MODES });
-      // CM1 이번 달 챌린지 (src/hub.js monthGame): 한 달 안에서는 같은 게임, 1일에 다음 게임. 2026년 12월 = 퀵 핸즈(주간 마지막 게임 이어 감), 2027년 1월 = 장애물, 6달마다 한 바퀴
+      // CM1 이번 달 챌린지 (src/hub.js monthGame): 한 달 안에서는 같은 게임, 1일에 다음 게임. 2026년 12월 = 퀵 핸즈(주간 마지막 게임 이어 감), 2027년 1월 = 와이드 (2026-12-19 퍽 피하기 뺌), 5달마다 한 바퀴
       const { monthGame } = await import('../src/hub.js');
       const mg = (y, m, d = 1, h = 0) => monthGame(MONTHLY_MODES, new Date(y, m, d, h));
       const year27 = [0, 1, 2, 3, 4, 5].map((i) => mg(2027, i));
-      check('CM1 monthly challenge: same game all month, next game on the 1st; Dec 2026 = Quick Hands, Jan 2027 = Obstacle, each game once every 6 months',
-        mg(2026, 11, 1) === 'quick' && mg(2026, 11, 31, 23) === 'quick' && mg(2027, 0, 1) === 'obstacle' && mg(2027, 4, 20) === 'arcade'
-        && mg(2027, 6) === mg(2027, 0) && new Set(year27).size === 6,
+      check('CM1 monthly challenge: same game all month, next game on the 1st; Dec 2026 = Quick Hands, Jan 2027 = Wide, each game once every 5 months',
+        mg(2026, 11, 1) === 'quick' && mg(2026, 11, 31, 23) === 'quick' && mg(2027, 0, 1) === 'wide' && mg(2027, 3, 20) === 'arcade'
+        && mg(2027, 5) === mg(2027, 0) && new Set(year27.slice(0, 5)).size === 5,
         { dec: mg(2026, 11, 6), year27 });
       // TR2 팀 묶기: 띄어쓰기·대소문자·전각·기호만 다르면 같은 팀, 글자가 다르면 다른 팀
       check('TR2 team grouping ignores spaces, capitals, full-width letters and punctuation only',

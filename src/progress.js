@@ -21,7 +21,7 @@ export function levelOf(xp) {
 }
 
 /** 일곱 가지 기본 게임 (배지 '7가지 게임 모두') */
-export const MAIN_GAMES = ['arcade', 'obstacle', 'wide', 'figure8', 'quick', 'reaction', 'free'];
+export const MAIN_GAMES = ['arcade', 'wide', 'figure8', 'quick', 'reaction', 'free']; // 퍽 피하기는 2026-12-19 뺌
 
 /** 배지 8개. test(c): c = { totalStars, any3, comboBest, courses(서로 다른 코스 완주 수), week, games(해 본 기본 게임 수), plays } */
 export const BADGES = [
@@ -30,9 +30,9 @@ export const BADGES = [
   { id: 'stars30', name: '별 30개', desc: '별을 30개 모으기', test: (c) => c.totalStars >= 30 },
   { id: 'perfect', name: '첫 별 3개', desc: '한 게임에서 별 3개', test: (c) => c.any3 },
   { id: 'combo20', name: '20콤보', desc: '한 판에 20콤보', test: (c) => c.comboBest >= 20 },
-  { id: 'course6', name: '코스 정복', desc: '코스 6개를 모두 완주', test: (c) => c.courses >= 6 },
+  { id: 'course6', name: '코스 정복', desc: '코스 5개를 모두 완주', test: (c) => c.courses >= 5 }, // id 는 저장된 배지 때문에 그대로
   { id: 'week3', name: '이번 주 3일', desc: '한 주에 3일 훈련', test: (c) => c.week >= 3 },
-  { id: 'all7', name: '올라운더', desc: '대표 게임 7가지를 모두 해 보기', test: (c) => c.games >= MAIN_GAMES.length },
+  { id: 'all7', name: '올라운더', desc: '대표 게임 6가지를 모두 해 보기', test: (c) => c.games >= MAIN_GAMES.length }, // id 는 그대로
 ];
 
 /** 라커 아이템: 레벨이나 배지로 열린다 (사서 열지 않음, 무작위 없음). kind: frame 카드 틀, tape 테이프 무늬, rim 퍽 테두리(카드 그림 속 퍽), patch 패치 */
@@ -54,8 +54,10 @@ export const LOCKER = [
   { id: 'patch-all', kind: 'patch', name: '올라운더 패치', unlock: { badge: 'all7' } },
 ];
 export const lockerOpen = (item, lvIdx, badges) => (item.unlock.badge ? !!badges[item.unlock.badge] : lvIdx >= (item.unlock.level || 0));
-export const unlockText = (item) => (item.unlock.badge ? `배지 '${BADGES.find((b) => b.id === item.unlock.badge)?.name}'` : `레벨 ${LEVELS[item.unlock.level]?.name}`);
-/** 잠긴 아이템 설명: "레벨 Elite에서 열려요" */
+export const unlockText = (item) => (item.unlock.badge ? `배지 '${BADGES.find((b) => b.id === item.unlock.badge)?.name}'` : `레벨 ${LEVELS[item.unlock.level]?.name}`);
+
+/** 잠긴 아이템 설명: "레벨 Elite에서 열려요" */
+
 export const lockTitle = (item) => `${unlockText(item)}에서 열려요`;
 
 // ---------- 보관 ----------
@@ -110,7 +112,7 @@ export function loadLocker(lvIdx, badges, store = globalThis.localStorage) {
 }
 export function saveLocker(choice, store = globalThis.localStorage) { try { store?.setItem(LKEY, JSON.stringify(choice)); } catch { /* */ } }
 
-/** OVR(종합)은 여섯 능력이 모두 실제 기록으로 잴 수 있을 때만 (아니면 null: 화면에 숫자를 보이지 않는다) */
+/** OVR(종합)은 다섯 능력이 모두 실제 기록으로 잴 수 있을 때만 (아니면 null: 화면에 숫자를 보이지 않는다) */
 export function ovrIfEnough(res) {
   const list = res?.list || [];
   return list.length === 6 && list.every((x) => x.value != null) ? Math.round(res.ovr) : null;

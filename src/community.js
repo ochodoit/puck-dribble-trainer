@@ -6,7 +6,7 @@
 //  - record : 게임(아케이드 등) 점수 자랑. 한 사람이 모드(모드·시간·투명·난이도)마다 하나만 — 다시 올리면 그 글이 새 기록으로 바뀐다.
 //             다른 사람이 '나도 연습하기'로 같은 모드·난이도를 플레이하면, 글쓴이와 나이가 같거나 어린 선수의 점수만 도전 기록에 오른다.
 //  - beat   : 다른 사람의 코스 기록을 갈아치웠다는 글 (원본 코스로 이어진다).
-import { modeLevel } from './game.js';
+import { modeLevel, rankKey, V1_MODES } from './game.js';
 
 export const TITLE_MAX = 30;
 export const BODY_MAX = 200;
@@ -21,6 +21,8 @@ export const postLevel = (p) => modeLevel(p?.modeId, p?.level);
  * (arcade@60, arcade@60-inv, arcade@60-hard, arcade@60-inv-easy, figure8-easy, wide@60). 보통은 꼬리가 없어 예전 글의 키가 그대로다
  */
 export const bragKey = (p) => {
+  // 새 게임 화면(2026-12-19)의 기록은 ver 2: 랭킹과 같이 새 키(v2_…). ver 가 없는 예전 글은 예전 키 그대로 (점수 규칙이 달라 섞지 않는다)
+  if (p.ver === 2) return rankKey(p.modeId, p.seconds, p.invisible, p.level);
   const lv = postLevel(p);
   return `${p.modeId}${p.seconds ? `@${p.seconds}` : ''}${p.invisible ? '-inv' : ''}${lv === 'normal' ? '' : `-${lv}`}`;
 };
@@ -103,6 +105,7 @@ export function buildPost(user, data) {
     post.modeId = String(data.modeId); post.seconds = Number(data.seconds) || 0; post.score = Math.round(data.score);
     post.invisible = data.invisible === true;
     post.level = modeLevel(post.modeId, data.level); // 쉬움·보통·어려움 (예전 글에는 이 칸이 없음 = 보통)
+    if (V1_MODES.has(post.modeId)) post.ver = 2; // 새 게임 화면의 기록 (bragKey 가 새 키를 쓴다)
     return { post };
   }
   const course = cleanPoints(data.course);

@@ -8,11 +8,11 @@ import { placementCheck } from './placement.js';
 import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
 import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD, liveSep, liveWindow, liveFlags } from './sep-check.js';
 import { regSizeWindow, regSizePush, REG_SIZE_NOTE, REG_SIZE_HINT } from './reg-size.js';
-import { Game, MODES, PLAY_MINUTES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore, findMode, modeKind, modeLevel, scoreScale, FEVER_S, COLLECT_COIN, COLLECT_HIT, DECOY_PENALTY } from './game.js';
+import { Game, MODES, PLAY_MINUTES, V1_MODES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore, findMode, modeKind, modeLevel, scoreScale, FEVER_S, COLLECT_COIN, COLLECT_HIT, DECOY_PENALTY } from './game.js';
 import { COIN_POINTS as ARCADE_COIN, HIT_PENALTY as ARCADE_HIT, TOUCH_POINTS as ARCADE_TOUCH, SCORE_MULT as ARCADE_MULT } from './arcade.js';
 import { GOLD_RUSH, courseSteps } from './course.js';
 import { playBadge, playLevelUp, mountPlayerArt, setLevelProgress, playTrainGain } from './art2.js';
-import { findCourse, courseSeconds, courseSummary, hexMini } from './course.js';
+import { findCourse, courseSeconds, courseStepSec, courseSummary, hexMini } from './course.js';
 import { loadAbilities } from './ability.js';
 import { prepareResultStars, revealResultStar, renderCardStars, renderCourseStars, renderStamp, renderCombo, updateFeverTime, renderGhost, setMissionDone, ART } from './art.js';
 import { LEVELS, levelOf, xpOf, BADGES, LOCKER, lockerOpen, unlockText, lockTitle, loadProgress, applyProgress, loadLocker, saveLocker, ovrIfEnough } from './progress.js';
@@ -49,6 +49,8 @@ import { packClip, clipQ, clipOffer, previewFrame, playerClipFileName, needsGuar
 import { ITCH, itchPage, siteUrl } from './edition.js';
 import { initLineBreaks, undoLineBreaks } from './linebreak.js';
 import { drillSvg, abilityEmblem } from './drill-art.js';
+import { PLAN_COURSES, PLAN_LENGTHS, WEEK_GOAL, REST_SEC, planFor, planMinutes, planCourses, courseEstSec, findDrill, defaultMinutes, newClock, needRest, touchClock, restDone, logActivity, loadLog as loadWeekLog, weekStamps, weekSummary } from './practice.js';
+import { weekData, weekHtml, drawWeekCard, dowLetter } from './week-ui.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -67,6 +69,7 @@ const els = {
   panelCalib: $('#panel-calib'), swatchPuck: $('#swatch-puck'), swatchStick: $('#swatch-stick'), calibPuckDesc: $('#calib-puck-desc'), calibStickDesc: $('#calib-stick-desc'),
   panelCommunity: $('#panel-community'),
   panelResult: $('#panel-result'), resultTitle: $('#result-title'), resultBody: $('#result-body'), btnAgain: $('#btn-result-again'), btnNext: $('#btn-result-next'),
+  panelBreak: $('#panel-break'), panelWeek: $('#panel-week'),
   toast: $('#toast'),
 };
 
@@ -166,6 +169,7 @@ function init() {
   renderModeList();
   initCourse();
   applyLinkChallenge(readLinkChallenge());
+  applyLinkCourse();
   updateHud(true);
   if (!Camera.isSupported()) {
     showSplashError('이 브라우저는 카메라(getUserMedia)를 지원하지 않습니다. Safari 또는 Chrome을 사용하세요.');
@@ -319,6 +323,21 @@ function applyLinkChallenge(ch) {
   $('#challenge-sub').textContent = `${label}. 카메라를 켜고 퍽을 가운데 원에 3초`;
   $('#challenge-card').classList.remove('hidden');
   track('challenge_open', { mode: m.id, has_score: ch.score > 0 ? 'yes' : 'no' });
+}
+
+/** 코스 링크: ?course=control (홈의 게임 카드 중 코스 전용 게임). 그 코스의 첫 게임으로 맞춰 둔다. 읽고 나면 주소에서 지운다 */
+function applyLinkCourse() {
+  let def = null;
+  try {
+    const u = new URL(location.href);
+    def = findCourse(u.searchParams.get('course'));
+    if (u.searchParams.has('course')) { u.searchParams.delete('course'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  } catch { return; }
+  if (!def) return;
+  startCourse(def, false, true);
+  $('#challenge-title').textContent = '이 게임으로 맞춰 두었어요';
+  $('#challenge-sub').textContent = `${def.name}. 카메라를 켜고 퍽을 가운데 원에 3초`;
+  $('#challenge-card').classList.remove('hidden');
 }
 
 function forgetInvite() {
@@ -595,7 +614,7 @@ function readRankLink() {
 }
 
 /**
- * 이번 달 팀 순위 (src/team-rank.js): 챌린지 6개 게임 · 팀원마다 가장 좋은 점수 · 잘한 5명 합 · 2명 이상 뛴 팀만.
+ * 이번 달 팀 순위 (src/team-rank.js): 챌린지 5개 게임 · 팀원마다 가장 좋은 점수 · 잘한 5명 합 · 2명 이상 뛴 팀만.
  * 보이는 건 팀 이름·뛴 인원·점수뿐 (별명 없음). 팀 이름은 사용자가 쓴 글이라 번역하지 않는다 (data-ugc).
  * 내 팀 줄은 강조하고 위에 한 줄로 '우리 팀 ○위'
  */
@@ -1492,11 +1511,14 @@ async function renderAdmin(force = false) {
 
 function bindUI() {
   els.btnCamera.addEventListener('click', startCamera);
-  $('#btn-mouse').addEventListener('click', startMouse);
+  // 2026-12-19: 게임에 집중하게 체험 시작과 시작 단추에서 전체 화면으로 (주소창, 탭, 즐겨찾기 줄이 사라진다. Esc 나 전체 화면 단추로 나옴)
+  $('#btn-mouse').addEventListener('click', () => { enterFullscreen(); startMouse(); });
   $('#btn-remote').addEventListener('click', openRemote);
   $('#btn-contact')?.addEventListener('click', openContact); // 첫 화면 '문의: 개발자에게 연락하기'
   $('[data-close="panel-remote"]').addEventListener('click', cancelRemote);
-  els.btnStart.addEventListener('click', toggleRun);
+  els.btnStart.addEventListener('click', () => { if (!game.running) enterFullscreen(); toggleRun(); });
+  $('#btn-fullscreen')?.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => $('#btn-fullscreen')?.classList.toggle('active', !!document.fullscreenElement));
   els.btnMode.addEventListener('click', () => { renderModeList(); open(els.panelMode); });
   els.btnSettings.addEventListener('click', () => { refreshAuthUI(); refreshVisualLocks(); open(els.panelSettings); requestAnimationFrame(() => drawTransparencyPreview(app.lastVision)); }); // 계정 줄·운영자 버튼은 열 때 새로. 카메라 전에도 미리보기
   // 더 보기: 아래 단추 줄의 나머지(바닥 맞추기, 등록, 랭킹, 내 정보, 설정). 하나를 고르면 닫히고, 바깥을 누르거나 Esc 로도 닫힌다
@@ -1646,7 +1668,13 @@ function bindUI() {
 
   // 결과
   els.btnAgain.addEventListener('click', () => { close(els.panelResult); if (app.courseAgain) { const d = app.courseAgain; app.courseAgain = null; startCourse(d, true); return; } if (els.btnAgain.dataset.rematch !== '1') app.versus = null; startRun(); });
-  els.btnNext.addEventListener('click', () => { close(els.panelResult); startRun(); });
+  els.btnNext.addEventListener('click', () => {
+    close(els.panelResult);
+    if (app.courseNext) { const n = app.courseNext; app.courseNext = null; app.courseAgain = null; if (n === 'practice') practiceNext(); else startCourse(findCourse(n), true); return; }
+    startRun();
+  });
+  $('#btn-course-again').addEventListener('click', () => { close(els.panelResult); const d = app.courseAgain; app.courseAgain = null; app.courseNext = null; if (d) startCourse(d, true, false, !!app.practice); });
+  initPractice();
   $('#btn-result-mode').addEventListener('click', () => { close(els.panelResult); renderModeList(); open(els.panelMode); });
 
   // 바닥 수동 핸들
@@ -1687,6 +1715,12 @@ function optionPanelOpen() { return OPTION_PANELS.some((id) => !document.getElem
 
 function closeAllPanels() { $$('.modal').forEach(close); }
 
+/** 전체 화면으로 (이미 전체 화면이거나 설치한 앱이면 그대로). 누른 순간에만 되므로 단추 눌림에서 부른다 */
+function enterFullscreen() {
+  const d = document.documentElement;
+  if (document.fullscreenElement || !d.requestFullscreen || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return;
+  d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
 function toggleFullscreen() {
   const doc = document;
   if (!doc.fullscreenElement && doc.documentElement.requestFullscreen) doc.documentElement.requestFullscreen().catch(() => {});
@@ -2447,6 +2481,7 @@ function loop(raw) {
   if (optionPanelOpen()) {
     if (clock.pausedAt == null) { clock.pausedAt = raw; app.paused = true; pauseIdle(); updateHud(); }
     previewWhilePaused(raw - clock.offset);
+    const w = v1Api(); if (w) w.paused = true; // 새 화면 게임도 같이 멈춤
     return;
   }
   if (clock.pausedAt != null) { clock.offset += raw - clock.pausedAt; clock.pausedAt = null; app.paused = false; }
@@ -2521,10 +2556,12 @@ function loop(raw) {
   if (app.calib.manual) updateAutoCalibration(dt);
   else if (app.setup === 'test') updateSetupTest(dt, now);
   else if (!els.panelCommunity.classList.contains('hidden')) pauseIdle(); // 글을 읽고 쓰는 동안은 핸즈프리 시작을 멈춘다
+  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장: 퍽으로 시작하지 않는다
   else if (!els.panelResult.classList.contains('hidden')) updateResultChoice(dt);
   else if (modeOpen) updateModeChoice(dt);
   else if (game.mode.id === 'free' && !game.running && app.started && !app.areaEditing && !app.calibTarget) updateCourseIdle(dt);
-  else updateIdleCircle(dt);
+  else if (!v1Owns()) updateIdleCircle(dt); // 새 화면 게임은 시작 원도 그 화면 안에
+  v1Frame();
 
   game.arcade.idleAutoStart = settings.autoStart;
   game.arcade.idleHold = app.idleHold;
@@ -2536,6 +2573,73 @@ function loop(raw) {
 
   if (now - app.hudAt > 100) { app.hudAt = now; updateHud(); updateChips(result); }
 }
+
+// =============== 새 게임 화면 (1차 완성 13개, play/v1/, 2026-12-19) ===============
+// 게임 화면은 iframe 안의 시안 그대로 (three.js, 시안 규칙). 이쪽은 퍽 자리를 넘겨주고, 시작과 끝, 결과 창, 별, 랭킹을 잇는다.
+// 시작: 화면 안의 파란 원에 퍽을 2초 -> 3, 2, 1 이 시작되면 startRun. 버튼으로 시작하면 바로 3, 2, 1.
+const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
+const v1 = { el: null, name: '', sig: '', ptr: null };
+addEventListener('pointermove', (e) => { v1.ptr = { x: e.clientX, y: e.clientY }; }, { passive: true });
+window.__v1 = v1; // 시험용
+function v1Api() { try { const w = v1.el?.contentWindow?.v1; return w?.game && w.name === v1.name ? w : null; } catch { return null; } } // 게임을 바꾼 직후 예전 화면이 대답하지 않게
+/** 이 판의 길이(초): 코스면 그 단계 길이, 시간이 정해진 게임이면 고른 시간, 아니면 0 (시안 길이) */
+// 고른 시간 = 게임 전체 길이 (2026-12-19). 세트나 훈련을 잇는 화면(퀵 핸즈 3세트, 와이드 3훈련, 네 가지 폭 4폭)은 한 칸 길이로 나눠 넘긴다
+const V1_STAGES = { quickhands: 3, wide: 3, widths: 4 };
+const v1Seconds = () => (app.course || game.mode.timed ? game.playSeconds / (V1_STAGES[V1_NAME[game.mode.id]] || 1) : 0);
+/** 새 화면이 지금 게임 화면을 맡는지 (퍽 등록 전, 바닥 맞추기, 등록 중에는 예전 화면) */
+function v1Shown() {
+  return !window.__puckNoV1 && !!V1_NAME[game.mode.id] && app.started && !app.areaEditing && !app.calibTarget && !app.calib.manual && !app.setup
+    && (app.mouseMode || settings.controller === 'stick' || settings.puckModel.area > 0);
+}
+const v1Owns = () => v1Shown() && !!v1Api();
+function v1Frame() {
+  const show = v1Shown();
+  if (!show) {
+    if (v1.el) { v1.el.hidden = true; const w = v1Api(); if (w) w.paused = true; }
+    els.view.parentElement.classList.remove('v1-on'); if (!game.running) game.v1 = false;
+    return;
+  }
+  const name = V1_NAME[game.mode.id];
+  if (!v1.el) {
+    v1.el = document.createElement('iframe');
+    v1.el.className = 'v1-frame'; v1.el.title = tr('게임 화면'); v1.el.setAttribute('aria-hidden', 'true'); v1.el.tabIndex = -1;
+    v1.el.addEventListener('load', () => { v1.sig = ''; }); // 새로 불러온 화면에는 시간을 다시 알려 준다
+    els.view.appendChild(v1.el);
+  }
+  const lv = modeLevel(game.mode.id, settings.difficulty), src = `/play/v1/${name}/${lv === 'normal' ? '' : `?lv=${lv}`}`;
+  if (v1.src !== src) { v1.src = src; v1.name = name; v1.sig = ''; v1.el.src = src; game.v1 = false; } // 시안 화면 불러오기 (게임이나 난이도가 바뀔 때만)
+  v1.el.hidden = false;
+  els.view.parentElement.classList.add('v1-on');
+  const w = v1Api();
+  if (!w) return;
+  if (!game.running) game.v1 = true; // 판 도중에는 바꾸지 않는다
+  if (!v1.soundSet || v1.soundSet !== `${name}:${settings.sound}`) { v1.soundSet = `${name}:${settings.sound}`; w.sound(!!settings.sound); }
+  const sec = v1Seconds(), sig = `${name}:${sec}`;
+  const ph = w.game.phase;
+  const resultOpen = !els.panelResult.classList.contains('hidden');
+  // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
+  if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
+  w.paused = !!(game.running && game.lostPaused);
+  // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
+  const p = tracker.pos;
+  if (app.mouseMode && v1.ptr) { const r = v1.el.getBoundingClientRect(); w.point(v1.ptr.x - r.left, v1.ptr.y - r.top); } // 체험: 마우스가 가리키는 판 자리
+  else if (p) {
+    const flip = game.mode.id === 'arcade' ? game.arcade.flipY : game.plane.flip;
+    w.aim(p.x, flip ? 1 - p.y : p.y);
+  } else w.game.idle = 0;
+  const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelCommunity].every((x) => x.classList.contains('hidden'));
+  if (!game.running) {
+    if (w.game.phase === 'count' && !panelsOpen) { // 화면 안 시작 원에서 2초: 실제 게임도 시작 (3, 2, 1 은 화면이 센다)
+      startRun({ handsFree: true });
+      if (!game.running) w.ready(sec);
+    } else if (w.game.phase === 'count') w.ready(sec);
+    return;
+  }
+  if (w.game.phase === 'ready') { w.game.phase = 'count'; w.game.t = 0; } // 시작 단추로 시작
+  if (w.game.phase === 'end') { game.v1Result = w.result(); game.stop('time'); }
+}
+/** 그만둘 때 (중지 단추): 지금까지의 점수 */
+function v1StopResult() { const w = v1Api(); if (game.v1 && w) game.v1Result = w.result(); }
 
 /**
  * 게임 종료 후 선택 (결과 화면이 떠 있는 동안): 퍽을 왼쪽 영역에 2초 두면 한 번 더, 오른쪽 영역에 두면 모드 선택.
@@ -2832,7 +2936,7 @@ function paintChoice(u) {
  */
 function updateIdleCircle(dt) {
   const c = app.calib;
-  const panelsOpen = ![els.panelSettings, els.panelCalib, els.panelMode, els.panelRank].every((p) => p.classList.contains('hidden'));
+  const panelsOpen = ![els.panelSettings, els.panelCalib, els.panelMode, els.panelRank, els.panelBreak, els.panelWeek].every((p) => p.classList.contains('hidden'));
   const idle = app.started && !game.running && settings.autoStart && !panelsOpen && !app.calibTarget && !app.areaEditing;
   if (!idle) { c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset(); $('#btn-replace-puck').classList.add('hidden'); return; }
   c.active = true; c.manual = false; c.target = 'puck';
@@ -3179,6 +3283,9 @@ function toggleRun() {
 }
 
 function startRun(opts = {}) {
+  // 15분 넘게 이어서 했으면 먼저 쉬는 화면 (2026-12-19). 쉬고 나면 퍽을 가운데 원에 두어 다시 시작
+  app.restClock = touchClock(app.restClock);
+  if (!app.versus?.current && needRest(app.restClock)) { showBreak({ kind: 'rest' }); return; }
   if (app.calib.manual) cancelAutoCalibration();
   app.calib.active = false;
   if (!app.lastVision?.floor?.mapping) { toast('게임 판이 없어요. 바닥 맞추기 버튼으로 네 모서리를 맞추세요'); return; }
@@ -3194,11 +3301,14 @@ function startRun(opts = {}) {
   updateHud();
 }
 
+game.beforeStop = () => { if (!game.v1Result) v1StopResult(); };
 game.onEnd = (result) => {
   // 별 (체험 모드와 대결은 보여 주기만 하고 보관하지 않음)
   result.starInfo = resultStars(result);
   if (result.starInfo) result.starInfo.save = app.mouseMode || app.versus ? { best: result.starInfo.stars, before: 0, gained: 0, demo: true } : saveStars(result.mode.id, result.level, result.starInfo.stars);
   endGhost(result);
+  if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0 }, app.course ? 7000 : 5200);
+  app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
@@ -3218,6 +3328,8 @@ game.onEnd = (result) => {
 
 function showResult(result, isBest) {
   $('#result-keep').classList.remove('hidden'); // 코스 결과에서 숨긴 것 되돌리기
+  $('#course-again-row').classList.add('hidden'); app.courseNext = null; app.courseAgain = null;
+  els.btnNext.querySelector('.choice-label').textContent = '다음 플레이어';
   // 결과 제목은 게임 이름만 (2026-12-14 운영자 요청: 난이도, '시간 종료' 같은 말은 빼기). 공유 카드에는 시간과 난이도를 그대로 넣는다
   let cardTitle = result.mode.timed ? `${result.mode.name}, ${timeLabel(result.mode, result.seconds || result.limit)}` : result.mode.name;
   if (result.level && result.level !== 'normal') cardTitle += `, ${levelLabel(result.level)}`;
@@ -3295,9 +3407,142 @@ function announceMissions(list, delay = 500) {
 /** 게임 고르기 위 한 줄: 오늘의 미션 3칸과 이번 주 훈련한 날 */
 function renderDailyStrip() {
   const el = $('#daily-strip'); if (!el) return;
-  const d = loadDaily(), n = d.done.filter(Boolean).length, wk = weekDays(d.days);
-  el.innerHTML = `<b class="ds-title">오늘의 미션 ${n}/3</b>` + d.list.map((id, i) => `<span class="ds-item${d.done[i] ? ' done' : ''}">${esc(MISSIONS[id]?.text || '')}</span>`).join('') + `<span class="ds-week">${ART.calendar}<span>이번 주 ${wk}일 훈련</span></span><button type="button" class="ds-card" data-open-card>내 선수 카드 <b>${esc(levelOf(curXp()).lv.name)}</b></button>`;
+  const d = loadDaily(), n = d.done.filter(Boolean).length; // 이번 주 훈련한 날은 오늘의 연습 줄의 도장판으로 (2026-12-19)
+  el.innerHTML = `<b class="ds-title">오늘의 미션 ${n}/3</b>` + d.list.map((id, i) => `<span class="ds-item${d.done[i] ? ' done' : ''}">${esc(MISSIONS[id]?.text || '')}</span>`).join('') + `<button type="button" class="ds-card" data-open-card>내 선수 카드 <b>${esc(levelOf(curXp()).lv.name)}</b></button>`;
+  el.classList.add('has-practice');
+  el.insertAdjacentHTML('afterbegin', '<div id="practice-row" class="practice-row" aria-label="오늘의 연습"></div>');
+  renderPracticeRow();
   el.querySelectorAll('.ds-item').forEach((it, i) => setMissionDone(it, d.done[i])); // 그림 체크 (완료하면 채워짐)
+}
+// =============== 오늘의 연습, 도장판, 쉬는 화면, 보호자 주간 한 장 (src/practice.js, src/week-ui.js, 2026-12-19) ===============
+/** 코스 하나 어림 시간(초): 게임 시간(훈련 수만큼) + 게임마다 시작과 안내 */
+function courseEst(id) {
+  const c = findCourse(id); if (!c) return 270;
+  const st = courseSteps(c);
+  return courseEstSec(st.reduce((a, x) => { const m = findMode(x.mode); return a + x.sec * (m?.timed ? m.stages || 1 : 1); }, 0), st.length);
+}
+/** 코스 결과의 '다음 코스' (시야 코스는 연습 순서에 없어서 스피드로) */
+function nextCourseId(id) { const i = PLAN_COURSES.indexOf(id); return PLAN_COURSES[(i + 1) % PLAN_COURSES.length]; }
+function myAgeGroup() { return app.account?.current?.()?.ageGroup || null; }
+/** 연습을 시작할 코스: 가장 약한 능력 (기록이 없으면 스피드부터) */
+function planWeakest() { const w = app.abilityRes?.weakest?.id; return w && PLAN_COURSES.includes(w) ? w : null; }
+/** 게임 고르기 위 한 줄: 오늘의 연습 20, 40, 60분 + 이번 주 2번 도장판 + 보호자 주간 보기 */
+function renderPracticeRow() {
+  const el = $('#practice-row'); if (!el) return;
+  const rec = defaultMinutes(myAgeGroup()), weak = planWeakest();
+  const log = loadWeekLog(), st = weekStamps(log), s = weekSummary(log);
+  const opts = PLAN_LENGTHS.map((m) => {
+    const plan = planFor(m, weak, courseEst);
+    const size = `코스 ${planCourses(plan)}개, 약 ${planMinutes(plan, courseEst)}분`;
+    return `<button type="button" class="pr-go${m === rec ? ' rec' : ''}" data-min="${m}" title="${esc(tr(size))}"><b>${m}분</b><small>${esc(size)}</small>${m === rec ? '<i>추천</i>' : ''}</button>`;
+  }).join('');
+  const dots = st.map((d) => `<i class="pr-dot${d.stamp ? ' on' : ''}${d.today ? ' today' : ''}">${esc(dowLetter(d.day, getLang()))}</i>`).join('');
+  el.innerHTML = `<div class="pr-plan"><b class="pr-title">오늘의 연습</b>${opts}</div>`
+    + `<div class="pr-week"><span class="pr-goal">이번 주 ${Math.min(s.stamps, WEEK_GOAL)}/${WEEK_GOAL}번</span>${s.bonus ? `<em class="pr-bonus">+${s.bonus}</em>` : ''}<span class="pr-dots" aria-label="이번 주 도장">${dots}</span><button type="button" class="pr-parent">보호자 주간 보기</button></div>`;
+  el.querySelectorAll('.pr-go').forEach((b) => b.addEventListener('click', () => startPractice(Number(b.dataset.min))));
+  el.querySelector('.pr-parent').addEventListener('click', () => { close(els.panelMode); openWeek(false); });
+}
+/** 오늘의 연습 시작: 몸풀기 드릴부터 계획대로 */
+function startPractice(min) {
+  if (game.running) game.stop('manual');
+  const steps = planFor(min, planWeakest(), courseEst);
+  app.practice = { min, steps, i: -1, at: Date.now() };
+  close(els.panelMode);
+  if (!app.mouseMode) track('practice_start', { minutes: min });
+  practiceNext();
+}
+/** 계획의 다음 단계: 드릴이면 화면 없는 1분, 코스면 그 코스를 고른 상태로 (퍽을 가운데 원에 3초) */
+function practiceNext() {
+  const p = app.practice; if (!p) return;
+  p.i++;
+  const st = p.steps[p.i];
+  if (!st) { finishPractice(); return; }
+  if (st.type === 'drill') { showBreak({ kind: 'drill', drill: findDrill(st.id) }); return; }
+  const def = findCourse(st.id);
+  startCourse(def, false, true, true);
+  const k = p.steps.slice(0, p.i + 1).filter((x) => x.type === 'course').length;
+  toast(`오늘의 연습 ${k}/${planCourses(p.steps)}: ${tr(def.name)}`, 5000); // 시작하는 법은 판 위 안내가 (퍽, 마우스 따라 다름)
+}
+function finishPractice() {
+  const p = app.practice; app.practice = null;
+  if (!p) return;
+  if (!app.mouseMode) { noteActivity({ plan: true }); track('practice_end', { minutes: p.min, used: Math.round((Date.now() - p.at) / 60000) }); }
+  openWeek(true);
+}
+/** 쉬는 화면(rest, 15분마다 1분) 또는 화면 없는 드릴(drill). 시간이 다 되면 저절로 닫힌다 */
+function showBreak({ kind, drill = null }) {
+  if (app.breakState) clearInterval(app.breakState.timer);
+  const b = app.breakState = { kind, drill, left: kind === 'drill' ? drill.sec : REST_SEC, timer: null };
+  const p = app.practice;
+  const nextC = p ? p.steps.slice(p.i + 1).find((x) => x.type === 'course') : null;
+  $('#break-title').textContent = kind === 'drill' ? drill.title : '잠깐 쉬어요';
+  $('#break-text').textContent = kind === 'drill' ? drill.text : '물 한 모금 마시고, 창밖 먼 곳을 20초 보세요';
+  $('#break-plan').textContent = kind === 'rest' ? '15분마다 1분 쉬어요. 손목과 눈을 쉬게 해요' : nextC ? `다음: ${tr(findCourse(nextC.id).name)}` : '이것으로 오늘의 연습 끝';
+  const skip = $('#btn-break-skip');
+  skip.textContent = kind === 'drill' ? '건너뛰기' : '이번만 건너뛰기';
+  skip.classList.toggle('hidden', kind === 'rest' && !((app.restClock?.skips ?? 1) > 0));
+  $('#btn-break-done').classList.toggle('hidden', kind === 'rest');
+  $('#btn-break-stop').classList.toggle('hidden', !p);
+  $('#break-sec').textContent = String(b.left);
+  open(els.panelBreak);
+  sfx.uiConfirm?.();
+  b.timer = setInterval(() => {
+    b.left--;
+    $('#break-sec').textContent = String(Math.max(0, b.left));
+    if (b.left > 0 && b.left <= 3) sfx.tick?.();
+    if (b.left <= 0) endBreak(false);
+  }, 1000);
+}
+function endBreak(skipped) {
+  const b = app.breakState; if (!b) return;
+  clearInterval(b.timer); app.breakState = null;
+  close(els.panelBreak);
+  if (b.kind === 'rest') {
+    app.restClock = restDone(app.restClock || newClock(), Date.now(), skipped);
+    toast(skipped ? '이번만 건너뛰었어요' : '잘 쉬었어요! 다시 시작해요', 3000);
+    return;
+  }
+  if (!skipped && !app.mouseMode) noteActivity({ sec: b.drill.sec - Math.max(0, b.left) }, 300);
+  practiceNext();
+}
+function stopPractice() {
+  const b = app.breakState; if (b) clearInterval(b.timer);
+  app.breakState = null; close(els.panelBreak);
+  app.practice = null; app.course = null; restorePlayTime(); updateHud();
+  toast('오늘의 연습을 멈췄어요');
+}
+/** 연습 기록 한 줄 (이 기기). 오늘 처음 도장을 받으면 앞의 알림이 끝난 뒤 알려 준다 */
+function noteActivity(a, delay = 0) {
+  try {
+    const r = logActivity(a);
+    if (r.stamped) setTimeout(() => { const s = weekSummary(loadWeekLog()); softToast(`오늘 도장 받았어요! 이번 주 ${Math.min(s.stamps, WEEK_GOAL)}/${WEEK_GOAL}번`, 3600, () => sfx.stamp?.()); }, delay);
+  } catch (e) { console.warn('week log', e); }
+}
+/** 보호자 주간 한 장. done: 오늘의 연습을 막 마쳤을 때 (도장) */
+function openWeek(done) {
+  const w = planWeakest();
+  const weakName = w ? ABILITIES.find((a) => a.id === w)?.name : null;
+  app.weekView = weekData(loadWeekLog(), { ageGroup: myAgeGroup(), abilities: ABILITIES.map((a) => ({ id: a.id, name: a.name })), weakName });
+  $('#week-done').classList.toggle('hidden', !done);
+  $('#week-body').innerHTML = weekHtml(app.weekView, { esc, lang: getLang() });
+  open(els.panelWeek);
+  if (done) setTimeout(() => { renderStamp($('#week-done .stamp')); sfx.stamp?.(); }, 300);
+}
+function saveWeekImage() {
+  const w = app.weekView; if (!w) return;
+  const cv = drawWeekCard(w, { tr, lang: getLang() });
+  cv.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'puck-trainer-week.png';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('그림을 저장했어요');
+  }, 'image/png');
+}
+function initPractice() {
+  $('#btn-break-done').addEventListener('click', () => endBreak(false));
+  $('#btn-break-skip').addEventListener('click', () => endBreak(true));
+  $('#btn-break-stop').addEventListener('click', stopPractice);
+  $('#btn-week-save').addEventListener('click', saveWeekImage);
 }
 // =============== 선수 성장: 레벨, 배지, 훈련 포인트, 라커 (src/progress.js) ===============
 function growthCtx() {
@@ -3331,7 +3576,7 @@ function openPlayerCard() {
     <div class="pc-top"><span class="pc-level" data-level="${L.lv.id}">${esc(L.lv.name)}</span>${ovr != null ? `<span class="pc-ovr"><small>OVR</small><b>${ovr}</b></span>` : ''}</div>
     <div class="pc-nick">${nick}</div>
     <div class="pc-hex">${hexMini(app.abilityRes)}</div>
-    ${ovr == null ? '<p class="pc-note">여섯 능력을 모두 기록하면 종합 점수(OVR)가 나와요</p>' : ''}
+    ${ovr == null ? '<p class="pc-note">다섯 능력을 모두 기록하면 종합 점수(OVR)가 나와요</p>' : ''}
     <div class="pc-xp"><span>${esc(L.lv.ko)}</span><span class="pc-xp-bar"><i style="--p:${Math.round(L.pct * 100)}%"></i></span><span>${esc(L.next ? xpLeftText(L.next.name, L.next.xp - xp) : '최고 레벨')}</span></div>
     <div class="pc-stats"><span><small>모은 별</small><b>★ ${c.totalStars}</b></span><span><small>훈련한 날</small><b>${c.days}일</b></span><span><small>최고 콤보</small><b>${p.comboBest}</b></span><span><small>코스 완주</small><b>${p.courseRuns}</b></span></div>
     <small class="pc-train-label">코스 훈련 포인트</small><div class="pc-train">${train}</div>
@@ -3581,7 +3826,7 @@ function shareDraft() {
   const ranked = r && r.mode.id !== 'free' && (r.reason === 'time' || r.reason === 'done') && !r.versus;
   return {
     course: settings.course.length >= 2 ? { points: settings.course.map((p) => ({ n: p.n, x: p.x, y: p.y })), cycles: settings.courseCycles, record: cr } : null,
-    result: ranked ? { modeId: r.mode.id, seconds: r.mode.timed ? r.seconds || r.limit : 0, score: r.score, invisible: !!r.invisible, level: r.level || 'normal' } : null,
+    result: ranked ? { modeId: r.mode.id, seconds: r.mode.timed ? r.seconds || r.limit : 0, score: r.score, invisible: !!r.invisible, level: r.level || 'normal', ...(V1_MODES.has(r.mode.id) ? { ver: 2 } : {}) } : null, // ver 2 = 새 랭킹 (랭킹 키와 같은 규칙: 게임으로 정함)
   };
 }
 
@@ -3760,7 +4005,7 @@ async function renderScoreChallenge(result, sc, show) {
 /** 시간제 모드의 시간 표시: '1분', 여러 훈련을 잇는 모드는 '1분 × 3' */
 function timeLabel(m, seconds) {
   const min = `${Math.round(seconds / 60)}분`;
-  return m?.stages > 1 ? `${min} × ${m.stages}` : min; // 훈련이 하나뿐이면 × 1 을 붙이지 않는다
+  return m?.stages > 1 && !V1_MODES.has(m.id) ? `${min} × ${m.stages}` : min; // 훈련이 하나뿐이면 × 1 을 붙이지 않는다. 새 게임 화면은 고른 시간이 전체 길이
 }
 
 // =============== 코스 (시안, src/course.js) ===============
@@ -3796,18 +4041,21 @@ async function loadMyHex(force = false) {
   } catch { /* 빈 육각형 */ } finally { app.hexLoading = false; }
 }
 /** 코스를 고르면: 첫 게임을 고른 상태로 (시작은 다른 게임처럼 퍽을 가운데 원에 3초, 또는 시작 단추). now: 바로 시작 */
-function startCourse(def, now) {
+function startCourse(def, now, quiet, fromPractice = false) {
   if (game.running) game.stop('manual');
-  app.versus = null; app.courseAgain = null;
+  app.versus = null; app.courseAgain = null; app.courseNext = null;
+  if (!fromPractice) app.practice = null; // 다른 코스를 고르면 오늘의 연습은 끝
   app.course = { def, i: 0, results: [], steps: courseSteps(def) };
   applyCourseStep();
   if (now) { startRun(); return; }
+  if (quiet) return;
   toast(`${def.name}: ${def.steps.length}게임을 이어서 해요${courseSteps(def).length > def.steps.length ? ', 마지막엔 골드 러시 보너스' : ''}. 첫 게임 ${game.mode.name}. 퍽을 가운데 원에 3초`, 5000);
 }
 function applyCourseStep() {
   const c = app.course, st = c.steps[c.i], m = findMode(st.mode);
   game.setMode(st.mode);
-  game.playSeconds = st.sec; game.overrideSec = m.timed ? 0 : st.sec; game.resetState();
+  const sec = courseStepSec(st, app.practice ? 0 : settings.playMinutes, m.stages || 1); // 게임마다 고른 시간 (오늘의 연습은 계획한 길이 그대로)
+  game.playSeconds = sec; game.overrideSec = m.timed ? 0 : sec; game.resetState();
   app.idleBlocked = false;
   updateHud();
 }
@@ -3819,7 +4067,7 @@ function restorePlayTime() { game.overrideSec = 0; game.playSeconds = settings.p
  */
 function courseStepEnd(result) {
   const c = app.course;
-  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast('코스를 그만뒀어요'); app.idleBlocked = true; return true; }
+  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; return true; }
   const bonus = !!c.steps[c.i]?.bonus;
   c.results.push({ mode: result.mode, score: result.score, items: result.items, trackRate: result.trackRate, stars: bonus ? null : result.starInfo?.stars ?? null, bonus });
   if (c.i + 1 < c.steps.length) {
@@ -3853,9 +4101,15 @@ function showCourseResult(c) {
   if (tr0.length) body.push(`<div class="stat"><small>퍽 추적률</small><b>${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</b></div>`);
   els.resultTitle.textContent = `${c.def.name} 완주`;
   els.resultBody.innerHTML = body.join('');
-  els.btnNext.classList.add('hidden'); els.btnAgain.classList.remove('hidden');
-  els.btnAgain.querySelector('.choice-label').textContent = '코스 다시'; els.btnAgain.dataset.rematch = '';
+  // 다음 코스를 퍽 왼쪽(주 단추)으로, 코스 다시는 작은 단추로 (2026-12-19). 오늘의 연습 중이면 계획의 다음 단계
+  const p = app.practice, nextStep = p ? p.steps.slice(p.i + 1).find((st) => st.type === 'course') : null;
+  const nextId = p ? null : nextCourseId(c.def.id);
+  els.btnNext.querySelector('.choice-label').textContent = p ? (nextStep ? `계속: ${tr(findCourse(nextStep.id).name)}` : '오늘의 연습 마치기') : `다음 코스: ${tr(findCourse(nextId).name)}`;
+  els.btnNext.classList.remove('hidden'); els.btnAgain.classList.add('hidden'); els.btnAgain.dataset.rematch = '';
+  app.courseNext = p ? 'practice' : nextId;
+  $('#course-again-row').classList.remove('hidden');
   app.courseAgain = c.def;
+  if (!app.mouseMode) noteActivity({ course: true, train: cg?.train }, 4200);
   $('#btn-result-report').classList.add('hidden'); $('#result-card').classList.add('hidden');
   $('#result-keep').classList.add('hidden'); $('#result-guest').classList.add('hidden'); // 코스 기록은 시안이라 공유와 랭킹 안내 없음
   app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: false };
@@ -3871,6 +4125,7 @@ function showCourseResult(c) {
 function pickSingleGame(m) {
   if (game.running) game.stop('manual');
   if (app.course) app.course = null;
+  app.practice = null; // 게임 하나를 고르면 오늘의 연습은 끝
   restorePlayTime(); // 코스에서 정한 길이 대신 고른 시간(1, 3, 5분)
   game.setMode(m.id);
   if (els.versusToggle.checked) app.versus = { names: [els.p1.value.trim() || '플레이어 1', els.p2.value.trim() || '플레이어 2'], scores: [], current: 0 };
@@ -3908,7 +4163,7 @@ function renderModeList() {
     const c = findCourse(ab.id);
     const games = c.steps.map((st) => findMode(st.mode)).filter(Boolean);
     const got = games.reduce((sum, m) => sum + bestStars(m.id, settings.difficulty, starAll), 0), max = games.length * 3; // 코스 게임들의 별 합
-    const min = Math.max(1, Math.round(courseSeconds(c, stagesOf) / 60));
+    const min = Math.max(1, Math.round(courseSeconds(c, stagesOf, settings.playMinutes) / 60)); // 게임마다 고른 시간: 5분이면 2게임 10분
     const tab = off ? ' tabindex="-1"' : '';
     const minis = games.map((m) => {
       const bs = bestStars(m.id, settings.difficulty, starAll); // 이 난이도에서 모은 별

@@ -1,13 +1,14 @@
-// 능력치 카드 그리기 (육각형 + 종합 + 능력별 표). 내 정보와 운영자 회원 기록 창이 같이 쓴다. 계산은 ability.js.
+// 능력치 카드 그리기 (오각형 + 종합 + 능력별 표). 내 정보와 운영자 회원 기록 창이 같이 쓴다. 계산은 ability.js.
 //  - 빨강 채움 = 이번 달, 잉크 점선 = 지난달, 종이색 면 = 같은 나이대 상위 10%
-import { loadAbilities } from './ability.js';
+import { loadAbilities, ABILITIES } from './ability.js';
 
 const CX = 170, CY = 150, R = 104;
-const ang = (i) => ((i * 60 - 90) * Math.PI) / 180;
+const N = ABILITIES.length; // 능력 5개 = 오각형
+const ang = (i) => ((i * (360 / N) - 90) * Math.PI) / 180;
 const at = (i, v) => { const r = (R * Math.max(0, Math.min(100, v || 0))) / 100; return [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))]; };
 const poly = (vals) => vals.map((v, i) => at(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
 
-/** 능력치 육각형 SVG. 게임 고르기 코스 칸 가운데에도 같은 그림을 쓴다 */
+/** 능력치 오각형 SVG. 게임 고르기 코스 칸 가운데에도 같은 그림을 쓴다 */
 export function hexSvg(res) {
   const L = res.list;
   const rings = [25, 50, 75, 100].map((v) => `<polygon class="ab-ring${v === 100 ? ' out' : ''}" points="${poly(L.map(() => v))}" />`).join('');
@@ -19,10 +20,10 @@ export function hexSvg(res) {
   const labels = L.map((x, i) => {
     const [lx, ly] = at(i, 122), c = Math.cos(ang(i));
     const anchor = c > 0.2 ? 'start' : c < -0.2 ? 'end' : 'middle';
-    const y = i === 0 ? ly - 4 : i === 3 ? ly + 12 : ly + 4;
+    const s = Math.sin(ang(i)), y = i === 0 ? ly - 4 : s > 0.5 ? ly + 12 : ly + 4;
     return `<text x="${lx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}"><tspan class="ab-n">${x.name}</tspan> <tspan class="ab-v${x.value == null ? ' none' : ''}">${x.value == null ? '-' : x.value}</tspan></text>`;
   }).join('');
-  return `<svg class="ab-hex" viewBox="0 0 340 300" role="img" aria-label="능력치 육각형">${rings}${axes}${top}${prev}${cur}${dots}${labels}</svg>`;
+  return `<svg class="ab-hex" viewBox="0 0 340 300" role="img" aria-label="능력치 오각형">${rings}${axes}${top}${prev}${cur}${dots}${labels}</svg>`;
 }
 
 /** 종합 변화: 처음이면 '이번 달 첫 능력치', 같으면 '지난달과 같아요' */
@@ -50,7 +51,7 @@ export function abilityHtml(res, { esc, gameName, ageGroup }) {
     ? `<div class="ab-ovr"><b>${res.ovr}</b><span>종합</span></div>`
       + deltaHtml(res.delta)
       + (res.top10Ovr != null ? `<p class="muted ab-sub">${esc(group)} 상위 10% 종합 ${res.top10Ovr}</p>` : '')
-    : '<p class="muted">게임을 끝까지 하면 능력치가 생겨요. 게임 6개가 능력 6개예요</p>';
+    : '<p class="muted">게임을 끝까지 하면 능력치가 생겨요. 게임 5개가 능력 5개예요</p>';
   const w = res.weakest;
   const hint = !w ? '' : w.value == null
     ? `<p class="ab-hint">아직 안 한 능력: ${w.name}. 추천 게임: ${esc(gameName(w.mode))}</p>`

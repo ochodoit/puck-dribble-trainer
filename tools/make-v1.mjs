@@ -1,0 +1,175 @@
+// 새 게임 화면(1차 완성 시안 13개)을 /play/ 안에서 쓰는 꼴로 옮긴다 (2026-12-19).
+// 원본: 본 폴더 docs/<이름>-v1-2026-12-18/ (index.html, app.js, game.js, look.js, intro.js, assets)
+// 결과: play/v1/<이름>/ — 게임 화면만 남긴 index.html, 실제 게임이 퍽 자리와 시작, 끝을 넘겨주는 run.js
+// three.js 는 CDN 대신 src/vendor/three (사이트 보안 규칙이 바깥 스크립트를 막아서)
+// 쓰는 법: node tools/make-v1.mjs ["H:/내 드라이브/퍽 드리블 게임/docs"]
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SRC = process.argv[2] || 'H:/내 드라이브/퍽 드리블 게임/docs';
+// 이름 -> 판 하나(또는 한 단계)의 시간을 담은 변수 (없으면 this.dur 를 바로 바꾼다)
+const GAMES = {
+  arcade: null, coinrun: null, quickhands: 'SET_SEC', shuttle: 'DUR', widths: 'STAGE', n2w: 'DUR', wide: 'STAGE',
+  reaction: 'DUR', signal: 'DUR', choice: 'DUR', fig8: 'DUR', fig8v: 'DUR', shape: 'DUR',
+};
+const THREE = "'../../../src/vendor/three/three.module.js'";
+const fixImports = (s) => s
+  .replace(/from 'three'/g, `from ${THREE}`)
+  .replace(/from 'three\/addons\/[a-z]+\/([A-Za-z]+\.js)'/g, "from '../../../src/vendor/three/addons/$1'");
+
+/** <div class="stage" ...> 부터 짝이 맞는 </div> 까지 */
+function stageHtml(html) {
+  const at = html.indexOf('<div class="stage"');
+  if (at < 0) throw new Error('stage 없음');
+  const re = /<\/?div\b[^>]*>/g; re.lastIndex = at;
+  let depth = 0, m;
+  while ((m = re.exec(html))) {
+    depth += m[0][1] === '/' ? -1 : 1;
+    if (!depth) return html.slice(at, m.index + m[0].length);
+  }
+  throw new Error('stage 끝 없음');
+}
+
+const EMBED_CSS = `
+/* 안내 카드는 늘 위쪽 (아래 단추 줄에 가리지 않게, 2026-12-19 운영자 요청) */
+html #stage .intro{top:14%;bottom:auto}
+@container (max-width:640px){html #stage .intro{top:20%}}
+/* 점수, 시간 칸: 글자만큼 늘어난다 (4:49, 1230 이 칸 밖으로 넘치지 않게) */
+#stage .sb.cast>.sc,#stage .sb.cast>.tm{width:auto!important;min-width:6.8em;white-space:nowrap}
+#stage .sb.cast>.combo,#stage .sb.cast>.lap{width:auto!important;min-width:4.4em;white-space:nowrap} /* 연속 100 넘어도 칸 안에 */
+/* /play/ 안에 들어갈 때 (make-v1.mjs): 화면 가득, 시안 설명과 시안 결과 카드는 숨김 (결과는 실제 게임 결과 창) */
+html,body{height:100%;margin:0;overflow:hidden;background:#06101f}
+.wrap{max-width:none;padding:0;height:100%;display:flex;align-items:center;justify-content:center}
+.stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
+html:not(.demo) #end{display:none!important}
+html.demo .stage{cursor:crosshair}
+`;
+
+const API = (unit, name) => `
+// ---------- /play/ 와 이어 주기 (make-v1.mjs 가 붙임) ----------
+import * as G from './game.js';
+if (!DEMO) game.autopilot = () => {}; // 실제 게임에서는 손을 떼도 저절로 움직이지 않는다
+${unit ? `const UNIT0 = G.__unit.get();` : ''}
+const D0 = game.dur;
+let want = 0;
+{
+  const reset0 = game.reset.bind(game);
+  game.reset = (again) => { reset0(again); ${unit ? '' : 'if (want) game.dur = want;'} };
+  // 별 기준은 시안 길이(D0) 기준: 길이가 다르면 점수와 횟수를 그 길이로 바꿔 본다
+  const stars0 = game.stars.bind(game);
+  game.stars = () => {
+    const k = D0 / game.dur;
+    if (Math.abs(k - 1) < 1e-6) return stars0();
+    const s = game.score, t = game.touches;
+    game.score = s * k; if (t != null) game.touches = t * k;
+    const n = stars0();
+    game.score = s; game.touches = t;
+    return n;
+  };
+}
+window.v1 = {
+  name: '${name}', game, view, paused: false,
+  /** 실제 게임의 바닥 좌표 (u 왼쪽 0 오른쪽 1, v 먼 쪽 0 내 쪽 1) -> 이 판의 좌표 */
+  map(u, v) { return [u - 0.5, G.ZONE_TOP + v * (G.HALF - G.ZONE_TOP)]; },
+  aim(u, v) { const [x, z] = this.map(u, v); game.aim(x, z, true); game.idle = 0; },
+  /** 새 판 준비. sec: ${unit ? '한 단계 길이(초)' : '판 길이(초)'}, 0 이면 시안 길이 */
+  ready(sec = 0) {
+    want = sec || 0;
+    ${unit ? 'G.__unit.set(sec || UNIT0);' : ''}
+    game.round = 0; game.reset(); shownEnd = false; delete $('stage').dataset.stage; tagText = '';
+    $('hud').querySelectorAll('.pop').forEach((e) => e.remove());
+    // 안내 카드의 시간 (시안 글은 45초, 60초): 이번 판 길이로
+    const d = Math.round(game.dur), txt = d >= 60 && d % 60 === 0 ? (d / 60) + '분' : d + '초';
+    const ig = document.querySelector('.ig'); if (ig) ig.textContent = ig.textContent.replace(/[0-9]+(초|분)/, txt);
+  },
+  /** 체험(마우스) 모드: 화면 좌표를 판 좌표로 바로 */
+  point(cx, cy) { const p = view.pointer(cx, cy); if (p) { game.aim(p.x, p.z, true); game.idle = 0; } },
+  /** 결과: 점수, 별, 결과 카드의 줄들 */
+  result() {
+    hud();
+    const items = [...document.querySelectorAll('#end li')].map((li) => [li.firstChild.textContent.trim(), (li.querySelector('b')?.textContent || '').trim()]);
+    // 별 기준: 점수(또는 터치 수)를 0부터 올려 보며 별이 바뀌는 곳 (실제 게임 결과 창의 '다음 별까지'에 씀)
+    let targets = null, unit = '점';
+    for (const f of ['score', 'touches']) {
+      if (typeof game[f] !== 'number') continue;
+      const keep = game[f], tg = [];
+      for (let lv = 1; lv <= 3; lv++) {
+        let found = 0;
+        for (let x = 0; x <= 30000; x += x < 300 ? 1 : x < 3000 ? 5 : 25) { game[f] = x; if (game.stars() >= lv) { found = x; break; } }
+        tg.push(found);
+      }
+      game[f] = keep;
+      if (tg.every((x) => x > 0)) { targets = tg; unit = f === 'touches' ? '번' : '점'; break; }
+    }
+    return { score: game.score, stars: game.stars(), items, dur: game.dur, targets, unit };
+  },
+  async sound(on) {
+    try { if (on && !ac) { ac = new AudioContext(); loadWav(); } if (ac) await ac.resume(); soundOn = !!on && !!ac; } catch { soundOn = false; }
+  },
+};
+window.parent?.postMessage?.({ v1: 'ready' }, location.origin);
+`;
+
+// 난이도: 쉬움은 목표(박스, 구역, 타겟)가 1.2배 크고 퍽이 0.85배 느리다. 어려움은 0.85배 작고 1.15배 빠르다. 점수 배율은 실제 게임(src/game.js SCORE_LEVEL)
+const LEVEL_HEAD = `const LV_NAME = (() => { try { return ['easy', 'normal', 'hard'].find((k) => k === new URLSearchParams(location.search).get('lv')) || 'normal'; } catch { return 'normal'; } })();
+export const LV_SIZE = { easy: 1.2, normal: 1, hard: 0.85 }[LV_NAME], LV_SPEED = { easy: 0.85, normal: 1, hard: 1.15 }[LV_NAME];
+`;
+const T = ['export const TARGET_R = 0.032', 'export const TARGET_R = 0.032 * LV_SIZE'];
+const TG = ['export const TARGET_R = 0.032, GATE_R = 0.028,', 'export const TARGET_R = 0.032 * LV_SIZE, GATE_R = 0.028 * LV_SIZE,'];
+const LEVEL_EDITS = {
+  arcade: [['this.v = 0.26; this.vWant = 0.26;', 'this.v = 0.26 * LV_SPEED; this.vWant = 0.26 * LV_SPEED;']],
+  coinrun: [['this.v = 1; this.vWant = 1;', 'this.v = LV_SPEED; this.vWant = LV_SPEED;']],
+  quickhands: [['export const BOX = { w: 0.272 * (2 / 3) * 1.3, h: 0.4 * (2 / 3) * 1.3 };', 'export const BOX = { w: 0.272 * (2 / 3) * 1.3 * LV_SIZE, h: 0.4 * (2 / 3) * 1.3 * LV_SIZE };']],
+  shuttle: [['export const ZONE = { x: 0.5 - 0.33, w: 0.065, h: 0.6 };', 'export const ZONE = { x: 0.5 - 0.33, w: 0.065 * LV_SIZE, h: 0.6 };']],
+  widths: [['export const ZONE = { x: 0.5 - ENDX[0], w: 0.065, h: 0.6 };', 'export const ZONE = { x: 0.5 - ENDX[0], w: 0.065 * LV_SIZE, h: 0.6 };']],
+  n2w: [['export const ZONE = { x: 0.2, w: 1 / LANES - GAP, h: BAND };', 'export const ZONE = { x: 0.2, w: (1 / LANES - GAP) * LV_SIZE, h: BAND };']],
+  wide: [['export const ZONE = { x: 0.2, w: 1 / LANES - GAP, h: BAND };', 'export const ZONE = { x: 0.2, w: (1 / LANES - GAP) * LV_SIZE, h: BAND };'], ['const END = { x: 0.5 - 0.1375, w: 0.065 };', 'const END = { x: 0.5 - 0.1375, w: 0.065 * LV_SIZE };']],
+  reaction: [T], signal: [T],
+  choice: [T, [': LOOKSET.normal; }', ': LOOKSET[LV_NAME] || LOOKSET.normal; }']],
+  fig8: [TG], fig8v: [TG], shape: [TG],
+};
+
+for (const [name, unit] of Object.entries(GAMES)) {
+  const from = join(SRC, `${name}-v1-2026-12-18`);
+  const to = join(ROOT, 'play', 'v1', name);
+  if (existsSync(to)) rmSync(to, { recursive: true });
+  mkdirSync(to, { recursive: true });
+  // assets: 한 단계 폴더 (구글 드라이브 경로에서 cpSync 가 node 를 죽여서 파일마다 복사)
+  if (existsSync(join(from, 'assets'))) { mkdirSync(join(to, 'assets')); for (const f of readdirSync(join(from, 'assets'))) copyFileSync(join(from, 'assets', f), join(to, 'assets', f)); }
+  // game.js: 시간 변수를 바꿀 수 있게
+  let game = fixImports(readFileSync(join(from, 'game.js'), 'utf8'));
+  // 난이도 (2026-12-19): 주소의 ?lv=easy|normal|hard 로 목표 크기와 퍽 속도를 정한다 (바꾸면 화면을 다시 불러온다)
+  game = LEVEL_HEAD + game;
+  for (const [from_, to_] of LEVEL_EDITS[name] || []) {
+    if (!game.includes(from_)) throw new Error(`${name}: 난이도 자리 없음: ${from_}`);
+    game = game.split(from_).join(to_);
+  }
+  if (unit) {
+    const re = new RegExp(`(^|\\n)const (${unit} = )`);
+    if (!re.test(game)) throw new Error(`${name}: ${unit} 없음`);
+    game = game.replace(re, '$1let $2') + `\nexport const __unit = { get: () => ${unit}, set: (s) => { ${unit} = s; } };\n`;
+  }
+  writeFileSync(join(to, 'game.js'), game);
+  writeFileSync(join(to, 'look.js'), fixImports(readFileSync(join(from, 'look.js'), 'utf8')));
+  writeFileSync(join(to, 'intro.js'), fixImports(readFileSync(join(from, 'intro.js'), 'utf8')));
+  // run.js: 시안 app.js 에서 마우스 조종을 빼고, 빠진 단추는 빈 요소로, 멈춤 지원, 이어 주는 API
+  let run = readFileSync(join(from, 'app.js'), 'utf8')
+    .replace("const $ = (id) => document.getElementById(id);", "const $ = (id) => document.getElementById(id) || document.createElement('div'); // 시안 페이지의 단추, 설명 칸은 없음")
+    .replace(/^st\.addEventListener\(/gm, 'if (DEMO) st.addEventListener(') // 마우스 조종은 홈 체험(?demo=1)에서만. 게임에서는 실제 퍽 자리로
+    .replace(/function loop\(now\) \{\n  const dt = Math\.min\(0\.05, \(now - last\) \/ 1000\); last = now;\n  game\.step\(dt\);/,
+      'function loop(now) {\n  const dt = Math.min(0.05, (now - last) / 1000); last = now;\n  if (!window.v1?.paused) game.step(dt);');
+  if (!run.includes('window.v1?.paused')) throw new Error(`${name}: loop 못 바꿈`);
+  run = "// 홈 체험 상자(?demo=1): 손을 떼면 저절로 움직이고 마우스, 손가락으로 해 본다. 결과 카드도 이 화면에\nconst DEMO = new URLSearchParams(location.search).has('demo');\nif (DEMO) document.documentElement.classList.add('demo');\n"
+    + run.replace(/^\s*\$\('(fps|ms|dc)'\)\.textContent = [^;]*;/gm, '')
+      // 남은 시간: 늘 분:초 (289 -> 4:49, 50 -> 0:50. 칸이 넘치지 않고 표기가 하나로)
+      .replace("$('tm').textContent = tm;", "$('tm').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');")
+    + API(unit, name);
+  writeFileSync(join(to, 'run.js'), run);
+  // index.html: 게임 화면만
+  const html = readFileSync(join(from, 'index.html'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>')).replace('</style>', EMBED_CSS + '</style>').replace(/<title>[^<]*<\/title>/, `<title>${name}</title>`);
+  writeFileSync(join(to, 'index.html'), `${head}<meta name="robots" content="noindex">\n</head>\n<body>\n<div class="wrap">\n${stageHtml(html)}\n</div>\n<script type="module" src="./run.js"></script>\n</body>\n</html>\n`);
+  console.log('ok', name);
+}

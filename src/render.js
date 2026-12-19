@@ -171,7 +171,7 @@ export class Renderer {
     if (label) text(ctx, label, f.x + W * 0.012, f.y + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     const flip = game.plane.flip;
     // 앞뒤 방향 글자는 _fieldEffects 에서 맨 위에 그린다 (2026-12-14: 가운데에 두면 문, 목표 원에 묻혔다)
-    const hints = { up: topHint ? (flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기') : '', down: flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기' };
+    const hints = this.noHints ? { up: '', down: '' } : { up: topHint ? (flip ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기') : '', down: flip ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기' };
     return { f, S, A, P, hair, fs, dpr, hints, board };
   }
 

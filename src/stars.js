@@ -101,6 +101,7 @@ export const totalStars = (all = loadStars()) => Object.values(all).reduce((s, v
 export function resultStars(result) {
   const id = result?.mode?.id;
   if (!id || id === 'free' || result.reason === 'manual' || !findMode(id)) return null;
+  if (result.v1) return result.v1.targets ? { stars: result.v1.stars, targets: result.v1.targets } : null; // 새 화면 게임: 화면의 별 기준
   const targets = starTargets(id, result.limit || result.elapsed, result.level);
   if (!targets) return null;
   return { stars: starsFor(result.score, targets), targets };

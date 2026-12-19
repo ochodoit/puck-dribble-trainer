@@ -112,8 +112,8 @@ const areas = async () => (areasCache ||= fetch('/areas.json').then((r) => r.jso
 
 // ---------- 이번 달 챌린지 ----------
 /**
- * 이번 달 챌린지 순번: 달이 바뀔 때마다 1 씩 (기기 시각으로 매달 1일 0시). 게임 = MONTHLY_MODES[순번 % 6].
- * 2026년 12월 = 1 (퀵 핸즈): 매주 바꾸던 때 마지막으로 보이던 게임을 12월 끝까지 이어 가고, 2027년 1월 장애물부터 차례로
+ * 이번 달 챌린지 순번: 달이 바뀔 때마다 1 씩 (기기 시각으로 매달 1일 0시). 게임 = MONTHLY_MODES[순번 % 5].
+ * 2026년 12월 = 1 (퀵 핸즈): 매주 바꾸던 때 마지막으로 보이던 게임을 12월 끝까지 이어 가고, 2027년 1월 와이드부터 차례로 (퍽 피하기는 2026-12-19 뺌)
  */
 export function challengeMonth(d = new Date()) {
   return (d.getFullYear() - 2026) * 12 + d.getMonth() - 10;
@@ -126,6 +126,9 @@ function initWeek(root) {
   // 게임 이름·시간·도전 링크를 한꺼번에 (정적 HTML 에는 제목만 — 처음에 다른 게임이 잠깐 보이지 않게)
   root.querySelector('[data-week-name]').textContent = names[id] || id;
   root.querySelector('[data-week-link]').href = `${root.dataset.play}?ch=${id}.60.normal`;
+  const art = root.querySelector('[data-week-art]'), what = root.querySelector('[data-week-what]'), whats = JSON.parse(root.dataset.whats || '{}');
+  if (art) { art.src = `/img/home/g-${id}-500.webp`; art.hidden = false; }
+  if (what && whats[id]) { what.textContent = whats[id]; what.hidden = false; }
   const time = root.querySelector('[data-week-time]'), times = JSON.parse(root.dataset.times || '{}');
   if (time && times[id]) { time.textContent = times[id]; time.hidden = false; }
   const go = root.querySelector('[data-week-go]');

@@ -1,18 +1,18 @@
-// 능력치 (육각형): 게임 6개 = 능력 6개. 화면 없는 순수 계산만 (그리기는 ability-ui.js).
+// 능력치 (오각형, 2026-12-19 시야를 빼서 육각형에서 바뀜): 게임 5개 = 능력 5개. 화면 없는 순수 계산만 (그리기는 ability-ui.js).
 //  - 능력치 = 이 달 내 최고 기록 ÷ 같은 나이대 1등 기록 × 100 (0~100). 나이대 기록이 ABILITY_MIN_GROUP 개보다 적으면 전체 1등 기준
 //  - 기준 기록 = 보통 난이도·일반(투명 아님) 랭킹 키. 시간제 게임(1·3·5분)은 그 나이대 기록이 가장 많은 시간을 쓴다
 //  - 이 달 기록이 없는 게임은 그 전 가장 가까운 달 기록을 이어서 보여 준다 (carried)
 //  - 비교선 = 같은 기준의 상위 10% 기록 (기록 수 × 0.1 번째, 올림)
 import { dayKey, keyInfo } from './activity.js';
 
-/** 육각형 꼭짓점 순서 (위에서부터 시계 방향). key = 기록이 없을 때 기준을 볼 기본 랭킹 키 */
+/** 오각형 꼭짓점 순서 (위에서부터 시계 방향). key = 기록이 없을 때 기준을 볼 기본 랭킹 키 */
 export const ABILITIES = [
-  { id: 'speed', name: '스피드', mode: 'quick', key: 'quick@60' },
-  { id: 'react', name: '반응', mode: 'reaction', key: 'reaction' },
-  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'figure8' },
-  { id: 'wide', name: '와이드', mode: 'wide', key: 'wide@60' },
-  { id: 'vision', name: '시야', mode: 'obstacle', key: 'obstacle@60' },
-  { id: 'sense', name: '센스', mode: 'arcade', key: 'arcade@60' },
+  // 2026-12-19: 다섯 게임 모두 새 게임 화면이라 새 랭킹(v2_) 기록만 쓴다 (예전 규칙 점수와 섞지 않음)
+  { id: 'speed', name: '스피드', mode: 'quick', key: 'v2_quick@60' },
+  { id: 'react', name: '반응', mode: 'reaction', key: 'v2_reaction@60' },
+  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'v2_figure8@60' },
+  { id: 'wide', name: '와이드', mode: 'wide', key: 'v2_wide@60' },
+  { id: 'sense', name: '센스', mode: 'arcade', key: 'v2_arcade@60' },
 ];
 export const ABILITY_MIN_GROUP = 5;
 export const TOP_SHARE = 0.1;
@@ -26,7 +26,7 @@ export function prevMonthKey(mk) {
 /** 능력치에 쓰는 기록인지: 그 게임의 보통 난이도·일반 모드 */
 export function isStatKey(key, modeId) {
   const k = keyInfo(key);
-  return k.modeId === modeId && k.level === 'normal' && !k.invisible;
+  return k.modeId === modeId && k.level === 'normal' && !k.invisible && k.v2;
 }
 
 /**

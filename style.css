@@ -8150,3 +8150,123 @@ input[type="checkbox"] {
   .toast, .tap-hint { font-size: 22px; }
   .chip { font-size: 18px; }
 }
+
+/* ===== 오늘의 연습, 이번 주 도장판, 쉬는 화면, 보호자 주간 한 장 (2026-12-19, src/practice.js, src/week-ui.js) ===== */
+.practice-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 14px; margin: 0 0 10px; }
+.practice-row:empty { display: none; }
+.practice-row .pr-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.practice-row .pr-title { font-weight: 800; font-size: 14px; margin-right: 2px; }
+.practice-row .pr-go { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 44px; padding: 5px 14px; border: var(--line) solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); cursor: pointer; line-height: 1.2; }
+.practice-row .pr-go b { font-family: var(--display); font-size: 17px; }
+.practice-row .pr-go small { font-size: 11.5px; color: var(--mute); font-weight: 600; }
+.practice-row .pr-go.rec { border-color: var(--blue); box-shadow: 0 0 0 1.5px var(--blue) inset; }
+.practice-row .pr-go.rec b { color: var(--blue); }
+.practice-row .pr-go i { position: absolute; top: -9px; right: 8px; padding: 0 6px; border-radius: 999px; background: var(--blue); color: var(--paper); font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 17px; }
+.practice-row .pr-go:hover, .practice-row .pr-go:focus-visible { border-color: var(--blue); outline: none; box-shadow: 0 0 0 2px var(--blue) inset; }
+.practice-row .pr-week { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.practice-row .pr-goal { font-weight: 800; font-size: 14px; white-space: nowrap; }
+.practice-row .pr-goal em { font-style: normal; color: var(--blue); margin-left: 3px; }
+.practice-row .pr-dots { display: inline-flex; gap: 4px; }
+.practice-row .pr-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #B8C6D8; background: var(--paper); font-size: 10px; font-weight: 800; color: var(--mute); font-style: normal; }
+.practice-row .pr-dot.on { background: var(--blue); border-color: var(--blue); color: var(--paper); }
+.practice-row .pr-dot.today { border-color: var(--ink); }
+.practice-row .pr-parent { border: var(--line) solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); padding: 3px 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) {
+  .practice-row .pr-week { margin-left: 0; flex-wrap: wrap; }
+  .practice-row .pr-go { padding: 4px 10px; }
+}
+
+.course-again-row { margin: 6px 0 0; text-align: center; }
+.course-again-row.hidden { display: none; }
+
+.break-card { max-width: 520px; text-align: center; }
+.break-card header { justify-content: center; }
+.break-text { font-size: 18px; font-weight: 600; margin: 6px 0 4px; }
+.break-clock { margin: 6px 0; font-family: var(--display); }
+.break-clock b { font-size: 76px; line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+.break-clock small { font-size: 20px; margin-left: 4px; color: var(--mute); }
+.break-plan { margin: 0 0 12px; font-size: 13px; }
+.break-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.break-btns .hidden { display: none; }
+
+.week-card { max-width: 640px; }
+.week-done { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0 10px; font-size: 20px; }
+.week-done.hidden { display: none; }
+.week-body .wk-goal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.week-body .wk-goal b { font-family: var(--display); font-size: 26px; }
+.week-body .wk-goal small { width: 100%; color: var(--mute); font-size: 12.5px; }
+.week-body .wk-bonus { font-weight: 800; color: var(--blue); }
+.week-body .wk-met { padding: 1px 10px; border-radius: 999px; background: var(--blue); color: var(--paper); font-weight: 800; font-size: 13px; }
+.week-body .wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; list-style: none; padding: 0; margin: 10px 0 12px; }
+.week-body .wk-day { display: grid; justify-items: center; gap: 2px; }
+.week-body .wk-stamp { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #B8C6D8; background: var(--paper); }
+.week-body .wk-day.on .wk-stamp { background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat; border-color: var(--blue); }
+.week-body .wk-day.today .wk-stamp { box-shadow: 0 0 0 2px var(--ink); }
+.week-body .wk-day b { font-size: 13px; }
+.week-body .wk-day small { font-size: 11px; color: var(--mute); }
+.week-body .wk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.week-body .wk-stats div { padding: 8px 10px; border-radius: 12px; background: var(--paper-2); }
+.week-body .wk-stats small { display: block; font-size: 12px; color: var(--mute); }
+.week-body .wk-stats b { font-family: var(--display); font-size: 22px; }
+@media (max-width: 600px) { .week-body .wk-stats { grid-template-columns: repeat(2, 1fr); } }
+.week-body .wk-train { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 10px 0 0; }
+.week-body .wk-train small { color: var(--mute); font-size: 12px; }
+.week-body .wk-train b { color: var(--blue); }
+.week-body .wk-cmp, .week-body .wk-today { margin: 8px 0 0; font-size: 14px; }
+.week-body .wk-today.over { font-weight: 800; }
+.week-body .wk-tip { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; border: var(--line) solid var(--ink); }
+.week-body .wk-tip small { display: block; color: var(--mute); font-size: 12px; }
+.week-btns { margin: 12px 0 4px; }
+.week-note { font-size: 12px; margin: 4px 0 0; }
+/* 게임 고르기 창: 연습 줄은 미션 줄(#daily-strip) 첫 줄로 들어간다 (창의 칸 나눔은 그대로) */
+#panel-mode #daily-strip.daily-strip.has-practice { flex-wrap: wrap; row-gap: 8px; }
+#panel-mode #daily-strip .practice-row { flex: 0 0 100%; margin: 0; padding: 0 0 8px; border-bottom: 1px solid #D5DFEB; }
+/* 미션 줄이 칸(grid)으로 바뀌는 좁은 화면: 연습 줄은 미션 아래 한 줄 전체, 설명은 줄이고 한 줄씩 */
+#panel-mode #daily-strip.has-practice .practice-row { grid-column: 1 / -1; grid-row: 3; }
+@media (max-width: 699px) {
+  #panel-mode #daily-strip .practice-row { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 0 0; border-bottom: 0; border-top: 1px solid #D5DFEB; }
+  #panel-mode #daily-strip .practice-row .pr-plan { flex-wrap: nowrap; gap: 6px; }
+  #panel-mode #daily-strip .practice-row .pr-title { flex: 0 0 auto; font-size: 13px; white-space: nowrap; }
+  #panel-mode #daily-strip .practice-row .pr-go { flex: 1 1 0; min-height: 36px; padding: 4px 6px; align-items: center; }
+  #panel-mode #daily-strip .practice-row .pr-go b { font-size: 15px; }
+  #panel-mode #daily-strip .practice-row .pr-go small { display: none; }
+  #panel-mode #daily-strip .practice-row .pr-go i { top: -8px; right: 4px; font-size: 9.5px; line-height: 15px; }
+  #panel-mode #daily-strip .practice-row .pr-week { flex-wrap: nowrap; gap: 6px; margin-left: 0; }
+  #panel-mode #daily-strip .practice-row .pr-goal { font-size: 12.5px; }
+  #panel-mode #daily-strip .practice-row .pr-dots { gap: 2px; }
+  #panel-mode #daily-strip .practice-row .pr-dot { width: 18px; height: 18px; font-size: 9px; }
+  #panel-mode #daily-strip .practice-row .pr-parent { margin-left: auto; padding: 2px 8px; font-size: 12px; }
+}
+
+/* 새 게임 화면 (play/v1, 2026-12-19): 카메라 화면 위를 덮는 iframe. 판 위 점수판이 따로 있어 위 HUD 는 숨김 */
+.v1-frame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3;background:#06101f;pointer-events:none}
+.v1-frame[hidden]{display:none}
+#stage.v1-on #hud{visibility:hidden}
+#stage.v1-on .controls{z-index:5}
+
+/* 게임 고르기 = 메인 화면 (2026-12-19 운영자 요청): 게임 화면 위에 뜬 창이 아니라 화면 전체. 게임을 누르면 게임 화면으로 */
+#panel-mode.modal{padding:0;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+#panel-mode > .modal-card{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;padding:18px max(24px,calc((100% - 1260px) / 2)) 22px}
+#panel-mode .btn-to-game{border-width:2px}
+/* 아래 단추 줄 다시 (2026-12-19 운영자 요청: 한눈에 보고 누르게, 마우스를 대면 띠와 같은 색이 되던 것 고침, 더 보기 없앰)
+   게임 고르기 = 파란 테두리(어디로 갈지), 시작 = 노랑(이 화면의 단 하나), 나머지 다섯 = 그림과 이름을 늘 보이게 */
+#controls .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app:not(.playing) #btn-mode{display:inline-flex;align-items:center;gap:10px;background:#fff;border:2px solid #fff;color:#1666C5}
+#app:not(.playing) #btn-mode:hover,#app:not(.playing) #btn-mode:focus-visible{background:#1666C5;border-color:#1666C5;color:#fff}
+#app:not(.playing) #btn-start:hover{background:#FFD65C;border-color:#fff;box-shadow:0 0 0 3px rgba(255,199,44,.35)}
+#controls #btn-more{display:none}
+#controls .more-wrap{position:static;display:inline-flex}
+#controls .more-menu.tools-row{position:static;display:flex;flex-direction:row;align-items:stretch;gap:2px;min-width:0;padding:0 0 0 14px;margin-left:6px;background:none;border:0;border-left:1px solid rgba(255,255,255,.18);border-radius:0;box-shadow:none}
+#controls .tools-row .btn.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;min-width:78px;padding:4px 10px;border:0;border-radius:12px;background:transparent;color:#DCE6F2;font-size:13px;font-weight:600;line-height:1.15;text-align:center;box-shadow:none}
+#controls .tools-row .btn.tool::after{content:none}
+#controls .tools-row .btn.tool:hover,#controls .tools-row .btn.tool:focus-visible{background:rgba(255,255,255,.12);color:#fff}
+#controls .tools-row .btn.tool:hover .ic{stroke:#8FC1FF}
+#controls .tools-row .btn.tool.active{background:rgba(22,102,197,.35);color:#fff}
+#controls .tools-row .btn.tool span{white-space:nowrap}
+@media (max-width:900px){
+  #controls{flex-wrap:wrap;row-gap:6px}
+  #controls .more-wrap{flex-basis:100%;justify-content:center}
+  #controls .more-menu.tools-row{border-left:0;padding:0;margin:0}
+  #controls .tools-row .btn.tool{min-width:0;min-height:48px;padding:2px 8px;font-size:12px}
+}
+@media (max-width:420px){ #controls .tools-row .btn.tool{padding:2px 4px;font-size:11px} #controls .tools-row .btn.tool .ic{width:20px;height:20px} }

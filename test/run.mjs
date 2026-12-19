@@ -30,6 +30,9 @@ const newCtx = async (opts) => {
   const c = await browser.newContext({ locale: 'ko-KR', ...opts });
   // 게임 고르기는 처음에 코스 보기지만, 예전 시험들은 게임 카드를 고르므로 '게임 따로 하기'로 시작 (코스 보기는 따로 시험)
   await c.addInitScript(() => { try { if (!localStorage.getItem('puck-trainer.pickAbility.v1')) localStorage.setItem('puck-trainer.pickAbility.v1', 'speed'); } catch { /* about:blank */ } });
+  // 새 게임 화면(play/v1, 2026-12-19)은 3D 라 그래픽 카드 없는 시험 브라우저에서 불러오는 데 수십 초가 걸린다: 예전 시험들은 끄고(예전 판 화면으로 게임 규칙을 본다),
+  // 새 화면은 끝의 'v1 screens' 시험이 따로 본다
+  if (!opts?.v1) await c.addInitScript(() => { window.__puckNoV1 = true; });
   if (!opts?.lineBreaks) await c.addInitScript(() => { window.__puckNoLineBreak = true; }); // 글자를 그대로 비교하는 시험들: 줄내림(src/linebreak.js)은 끄고, 줄내림 시험에서만 켠다
   await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" })); // App Check 사이트 키도 (앱이 같이 읽음 — 빠지면 모듈을 못 읽어 테스트가 시작도 못 한다)
@@ -51,8 +54,7 @@ let failed = false;
 const more = async (page, sel, tap = false) => {
   const press = (s) => (tap ? page.tap(s) : page.click(s));
   if (await page.isVisible(sel)) return press(sel);
-  if (!(await page.isVisible('#more-menu'))) await press('#btn-more');
-  return press(sel === '#btn-settings' ? '#btn-more-settings' : sel);
+  return press(sel === '#btn-settings' ? '#btn-more-settings' : sel); // 2026-12-19: 다섯 단추가 아래 줄에 늘 보인다 (더 보기 없음)
 };
 /** 결과 창의 '기록 남기기'(공유 카드, 기록판 올리기, 알림, 장면 보내기)를 펼친다. 사람처럼 제목을 눌러서, 이미 열려 있으면 그대로 */
 const openKeep = async (page) => { if (!(await page.evaluate(() => document.querySelector('#result-keep')?.open))) await page.click('#result-keep > summary'); };
@@ -212,11 +214,11 @@ const skipSetup = async (page, touch = false) => {
   const t1 = (await page.textContent('#hud-timer')).trim();
   console.log(`${t3 === '3:00' && t1 === '1:00' ? 'PASS' : 'FAIL'} play time selector 1/3/5 min (${t3} -> ${t1})`);
   if (!(t3 === '3:00' && t1 === '1:00')) failed = true;
-  await page.click(await deckTo(page, 'obstacle'));
+  await page.click(await deckTo(page, 'figure8'));
   await page.waitForFunction(() => document.querySelector('#panel-mode').classList.contains('hidden'));
   const modeText = await page.textContent('#hud-mode');
-  console.log(`${modeText.includes('퍽 피하기') ? 'PASS' : 'FAIL'} mode switch (${modeText.trim()})`);
-  if (!modeText.includes('퍽 피하기')) failed = true;
+  console.log(`${modeText.includes('8자 드리블') ? 'PASS' : 'FAIL'} mode switch (${modeText.trim()})`);
+  if (!modeText.includes('8자 드리블')) failed = true;
   // 게임 영역은 네 모서리로 맞춘 바닥 하나뿐: 가짜 카메라에서도 바로 시작 가능해야 함
   await page.waitForTimeout(300);
   await page.click('#btn-start');
@@ -232,7 +234,7 @@ const skipSetup = async (page, touch = false) => {
   await page.waitForTimeout(200);
   await page.click('#btn-start'); // 중지
   await page.click('[data-close="panel-result"]');
-  // 퍽 피하기처럼 배경이 흰 화면(투명도 0 고정)인 게임이어도, 지정하는 동안은 흰 칠 없이 카메라 영상이 보여야 퍽을 누를 수 있다
+  // 8자 드리블처럼 배경이 흰 화면(투명도 0 고정)인 게임이어도, 지정하는 동안은 흰 칠 없이 카메라 영상이 보여야 퍽을 누를 수 있다
   const overlayAlpha = () => page.evaluate(() => { const c = document.querySelector('#overlay'); return c.getContext('2d').getImageData(Math.round(c.width * 0.31), Math.round(c.height * 0.57), 1, 1).data[3]; });
   await page.evaluate(() => { window.__puckTrainer.settings.autoStart = false; }); // 대기 원 없이 게임 화면 그대로
   await page.waitForTimeout(150);
@@ -251,7 +253,7 @@ const skipSetup = async (page, touch = false) => {
   const pickClear = whiteBefore > 200 && whileAlpha < 40;
   console.log(`${pickClear ? 'PASS' : 'FAIL'} tap-to-pick shows the camera, not the white game screen (overlay alpha ${whiteBefore} -> ${whileAlpha})`);
   if (!pickClear) failed = true;
-  // 능력 카드 넘기기 (2026-12-14 운영자가 예시안 B로 정함): 능력 6장, 가운데 카드에 그 능력 게임(훈련 그림)과 코스 시작.
+  // 능력 카드 넘기기 (2026-12-14 운영자가 예시안 B로 정함, 2026-12-19 시야를 빼서 5장): 능력 5장, 가운데 카드에 그 능력 게임(훈련 그림)과 코스 시작.
   // 화살표로 양쪽 끝에서 돌아 넘어가고, 보기 전환 단추, 커뮤니티 칸, 자유 연습은 없다
   await page.click('#btn-mode');
   await page.click('#mode-list .deck-pager button[data-i="0"]');
@@ -259,8 +261,8 @@ const skipSetup = async (page, touch = false) => {
   const d0 = await deckInfo();
   await page.click('#mode-list .deck-arrow.next'); const d1 = await deckInfo();
   await page.click('#mode-list .deck-arrow.prev'); await page.click('#mode-list .deck-arrow.prev'); const d5 = await deckInfo();
-  const deckOk = d0.cards === 6 && d0.cur === 'speed' && d0.games === 'quick,shuttle,tempo' && d0.art === 3 && d0.go && d0.all === 'quick,shuttle,tempo,reaction,signal,choice,figure8,figure8v,shape,widths,n2w,wide,obstacle,gauntlet,arcade,collect' && !d0.toggle && d0.extra === 0 && d0.center && d0.onePage && d1.cur === 'react' && d5.cur === 'sense' && d5.games === 'arcade,collect';
-  console.log(`${deckOk ? 'PASS' : 'FAIL'} ability deck: six ability cards, the middle card shows its 2 to 3 games with drill pictures and Start course, arrows wrap both ways, no view toggle, community or free practice, fits without scrolling (${JSON.stringify({ d0, d1: d1.cur, d5: d5.cur })})`);
+  const deckOk = d0.cards === 5 && d0.cur === 'speed' && d0.games === 'quick,shuttle' && d0.art === 2 && d0.go && d0.all === 'quick,shuttle,reaction,signal,choice,figure8,figure8v,shape,widths,n2w,wide,arcade,collect' && !d0.toggle && d0.extra === 0 && d0.center && d0.onePage && d1.cur === 'react' && d5.cur === 'sense' && d5.games === 'arcade,collect';
+  console.log(`${deckOk ? 'PASS' : 'FAIL'} ability deck: five ability cards, the middle card shows its 2 to 3 games with drill pictures and Start course, arrows wrap both ways, no view toggle, community or free practice, fits without scrolling (${JSON.stringify({ d0, d1: d1.cur, d5: d5.cur })})`);
   if (!deckOk) failed = true;
   // 코스 시작: 그 능력 코스의 첫 게임이 골라진다 (센스 = 아케이드부터)
   const prevMode = await page.evaluate(() => window.__puckTrainer.game.mode.id);
@@ -274,21 +276,18 @@ const skipSetup = async (page, touch = false) => {
   await page.click('#btn-mode');
   if (await page.$('#mode-list .deck-game[data-mode="' + prevMode + '"]')) { await page.click(await deckTo(page, prevMode)); await page.click('#btn-mode'); }
   await page.click('#mode-list .deck-pager button[data-i="0"]');
-  // 게임 고르기 창: 제목 줄에는 커뮤니티와 닫기, 시간과 난이도는 카드 아래 줄. 아래 단추 줄의 더 보기: 처음엔 닫혀 있고, 열면 다섯 줄, 하나를 고르거나 Esc 로 닫힌다
-  const menuShown = () => page.evaluate(() => getComputedStyle(document.querySelector('#more-menu')).display !== 'none');
+  // 게임 고르기 창: 제목 줄에는 커뮤니티와 '게임 화면으로', 시간과 난이도는 카드 아래 줄. 아래 단추 줄 (2026-12-19): 게임 고르기, 시작, 그리고 다섯 단추가 그림과 이름으로 늘 보인다 (더 보기 없음)
   const modeHead = await page.evaluate(() => ({ head: [...document.querySelectorAll('#panel-mode header .btn')].map((b) => b.textContent.trim()).join(','), foot: !!document.querySelector('#mode-list + .mode-foot #time-seg') && !!document.querySelector('.mode-foot #level-seg') }));
   await page.click('[data-close="panel-mode"]');
-  const menu0 = { shown: await menuShown(), exp: await page.getAttribute('#btn-more', 'aria-expanded'), ctl: await page.evaluate(() => [...document.querySelectorAll('#controls > .btn, #controls .btn-more')].filter((b) => b.offsetParent).map((b) => b.id).join(',')) };
-  await page.click('#btn-more');
-  const menu1 = { shown: await menuShown(), exp: await page.getAttribute('#btn-more', 'aria-expanded'), items: await page.evaluate(() => [...document.querySelectorAll('#more-menu .btn')].map((b) => b.textContent.trim()).join(',')) };
+  const menu0 = await page.evaluate(() => ({ ctl: [...document.querySelectorAll('#controls .btn')].filter((b) => b.offsetParent).map((b) => b.id).join(','),
+    items: [...document.querySelectorAll('#more-menu .btn')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join(','),
+    icons: document.querySelectorAll('#more-menu .btn .ic').length }));
   await page.click('#btn-more-settings');
-  const menu2 = { settings: await page.isVisible('#panel-settings'), shown: await menuShown() };
+  const menu2 = { settings: await page.isVisible('#panel-settings') };
   await page.click('[data-close="panel-settings"]');
-  await page.click('#btn-more'); await page.keyboard.press('Escape');
-  const menu3 = { shown: await menuShown(), focus: await page.evaluate(() => document.activeElement?.id) };
-  const modeSetOk = modeHead.head === '커뮤니티,닫기' && modeHead.foot && !menu0.shown && menu0.exp === 'false' && menu0.ctl === 'btn-mode,btn-start,btn-more'
-    && menu1.shown && menu1.exp === 'true' && menu1.items === '바닥 맞추기,퍽과 스틱 등록,랭킹,내 정보,설정' && menu2.settings && !menu2.shown && !menu3.shown && menu3.focus === 'btn-more';
-  console.log(`${modeSetOk ? 'PASS' : 'FAIL'} game list has Community and Close in its title row, time and level under the cards; the bottom bar shows Pick a game, Start, More, and More opens five rows that close after a pick or Esc (${JSON.stringify({ modeHead, menu0, menu1, menu2, menu3 })})`);
+  const modeSetOk = modeHead.head === '커뮤니티,게임 화면으로' && modeHead.foot && menu0.ctl === 'btn-mode,btn-start,btn-floor-lock,btn-calib,btn-rank,btn-me,btn-more-settings,btn-fullscreen'
+    && menu0.items === '바닥 맞추기,퍽과 스틱 등록,랭킹,내 정보,설정,전체 화면' && menu0.icons === 6 && menu2.settings;
+  console.log(`${modeSetOk ? 'PASS' : 'FAIL'} game list has Community and To the game in its title row, time and level under the cards; the bottom bar shows Pick a game, Start and five labelled icon buttons, no More menu (${JSON.stringify({ modeHead, menu0, menu2 })})`);
   if (!modeSetOk) failed = true;
   await page.click('#btn-mode');
   // 자유 연습 (게임 고르기에는 상자가 없다, 2026-12-14. 커뮤니티 코스 도전 등에서 들어온다) -> 코스 편집: 번호 3, 1을 끌어다 놓기 -> 저장, 번호 순서 정렬
@@ -504,7 +503,7 @@ const skipSetup = async (page, touch = false) => {
   console.log(`${saved.floorMode === 'manual' && saved.procWidth === 320 && camOk ? 'PASS' : 'FAIL'} webcam settings persisted (camera frame ${rateDefault} -> ${saved.camRate}, camera fps ${fps30})`);
   if (!(saved.floorMode === 'manual' && saved.procWidth === 320 && camOk)) failed = true;
   // 기록 등록 + 랭킹 패널: 게임이 끝까지 진행된 결과를 흉내내어 onEnd 호출
-  await page.evaluate(() => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: 17, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', 17]] }); });
+  await page.evaluate(() => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: 17, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'v2_wide@60', items: [['점수', 17]] }); });
   await page.waitForSelector('#result-rank:not(.hidden)');
   const rankTxt = await page.textContent('#result-rank');
   console.log(`${rankTxt.includes('1위/1명') && rankTxt.includes('U12') ? 'PASS' : 'FAIL'} score submitted and rank shown (${rankTxt.trim().slice(0, 60)})`);
@@ -524,7 +523,7 @@ const skipSetup = async (page, touch = false) => {
   // 게스트 결과 (2026-12-05 부터 코드 없이 누구나 무료): 정회원이었다면 몇 위 + '가입 코드는 필요 없어요' + [무료로 가입하기]
   //  -> 결과 창이 닫히고 회원가입 칸이 열린다. 인스타 DM 으로 코드를 받는 단계·SNS 영상 조건은 없다
   await page.evaluate(() => localStorage.setItem('puck-trainer.site.v1', JSON.stringify({ hashtag: '퍽챌린지', snsAccount: 'puck.official' })));
-  const guestEnd = (score) => page.evaluate((s) => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: s, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', s]] }); }, score);
+  const guestEnd = (score) => page.evaluate((s) => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: s, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'v2_wide@60', items: [['점수', s]] }); }, score);
   const guestBox = () => page.evaluate(() => ({ text: document.querySelector('#result-guest').textContent, dm: document.querySelector('#guest-dm')?.getAttribute('href') || '', join: !!document.querySelector('#guest-join'), rank: !document.querySelector('#result-rank').classList.contains('hidden') }));
   await guestEnd(9);
   await page.waitForSelector('#result-guest:not(.hidden)'); // 손님 안내는 '기록 남기기' 밖 (접히지 않음)
@@ -625,8 +624,8 @@ const skipSetup = async (page, touch = false) => {
   const memOk = allNicks.length === 2 && byTeam.join() === '번개손' && byState.join() === '' && byAct.includes('번개손') && memSum.includes('오늘 출석')
     && mm.card.includes('번개손') && mm.att.includes('최근 30일 출석률') && /\d+%/.test(mm.att) && mm.totals.includes('3판') && mm.totals.includes('7분') && mm.totals.includes('훈련한 날')
     && mm.calOn >= 1 && mm.bars === 28 && mm.modes.includes('게임별 판 수') && mm.scores >= 1 && mm.spark && backToList
-    && mmAb.hex && mmAb.cur && mmAb.top && mmAb.rows === 6 && mmAb.text.includes('센스') && mmAb.text.includes('종합');
-  console.log(`${memOk ? 'PASS' : 'FAIL'} operator members: filter by team/status (no login id)/activity, click a member -> record window (stats hexagon, attendance rate, calendar, training time, 28-day chart, game records), back to list (${JSON.stringify({ allNicks, byTeam, byState, byAct, mm, mmAb: { ...mmAb, text: mmAb.text.slice(0, 80) }, backToList })})`);
+    && mmAb.hex && mmAb.cur && mmAb.top && mmAb.rows === 5 && mmAb.text.includes('센스') && mmAb.text.includes('종합');
+  console.log(`${memOk ? 'PASS' : 'FAIL'} operator members: filter by team/status (no login id)/activity, click a member -> record window (stats pentagon, attendance rate, calendar, training time, 28-day chart, game records), back to list (${JSON.stringify({ allNicks, byTeam, byState, byAct, mm, mmAb: { ...mmAb, text: mmAb.text.slice(0, 80) }, backToList })})`);
   if (!memOk) failed = true;
   // 남은 일수 계산 (stats.js): 유지 = 무기한, 베타 종료일 미정 = 미정, 베타 종료일·이용권 기한 중 늦은 날까지, 연장은 줄이지 않음, '남은 일수' 정렬
   const acc = await page.evaluate(async () => {
@@ -681,29 +680,30 @@ const skipSetup = async (page, touch = false) => {
   const ab = await page.evaluate(async () => {
     const A = await import('/src/ability.js'), V = await import('/src/activity.js');
     const now = new Date(2026, 10, 19, 12).getTime(), oct = new Date(2026, 9, 5, 12).getTime(), sep = new Date(2026, 8, 5, 12).getTime();
-    let act = V.addActivity({ uid: 'x' }, { key: 'quick', score: 40, sec: 20, mode: 'quick' }, oct);
-    act = V.addActivity(act, { key: 'quick', score: 30, sec: 20, mode: 'quick' }, oct);
-    for (const [key, score] of [['quick', 50], ['arcade@60', 30], ['arcade@180', 80], ['arcade@60-hard', 99]]) act = V.addActivity(act, { key, score, sec: 60, mode: key.split('@')[0] }, now);
+    // 2026-12-19: 능력치는 새 게임 화면의 새 랭킹(v2_) 기록만. 예전 규칙 기록(arcade@60)은 쌓여 있어도 쓰지 않는다
+    let act = V.addActivity({ uid: 'x' }, { key: 'v2_quick@60', score: 40, sec: 20, mode: 'quick' }, oct);
+    act = V.addActivity(act, { key: 'v2_quick@60', score: 30, sec: 20, mode: 'quick' }, oct);
+    for (const [key, score] of [['v2_quick@60', 50], ['v2_arcade@60', 30], ['v2_arcade@180', 80], ['arcade@60', 99]]) act = V.addActivity(act, { key, score, sec: 60, mode: key.replace(/^v2_/, '').split('@')[0] }, now);
     const stored = V.cleanActivity(act, 'x').totals.months;
     const mk = (i) => { const d = new Date(2025, i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
     const trimmed = Object.keys(V.cleanActivity({ totals: { months: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [mk(i), { quick: i }])) } }, 'y').totals.months).sort();
-    const months = A.monthBests(act, [{ mode: 'reaction', score: 12, at: sep }]);
-    const refs = { quick: { scope: 'group', total: 10, top: 100, top10: 80 }, 'arcade@60': { scope: 'group', total: 8, top: 60, top10: 45 }, 'arcade@180': { scope: 'group', total: 2, top: 100, top10: 100 },
-      reaction: { scope: 'all', total: 3, top: 24, top10: 24 }, 'wide@60': null, 'obstacle@60': { scope: 'group', total: 6, top: 500, top10: 400 }, figure8: null };
+    const months = A.monthBests(act, [{ mode: 'v2_reaction@60', score: 12, at: sep }]);
+    const refs = { 'v2_quick@60': { scope: 'group', total: 10, top: 100, top10: 80 }, 'v2_arcade@60': { scope: 'group', total: 8, top: 60, top10: 45 }, 'v2_arcade@180': { scope: 'group', total: 2, top: 100, top10: 100 },
+      'v2_reaction@60': { scope: 'all', total: 3, top: 24, top10: 24 }, 'v2_wide@60': null, 'v2_figure8@60': null, 'arcade@60': { scope: 'group', total: 99, top: 99, top10: 99 } };
     const res = A.computeAbilities(months, refs, now), by = Object.fromEntries(res.list.map((x) => [x.id, x]));
     const pick = (x) => ({ key: x.key, value: x.value, prev: x.prev, delta: x.delta, top10: x.top10, carried: x.carried, scope: x.scope });
-    return { stored, trimmed: [trimmed.length, trimmed[0]], keys: A.abilityKeys(months, now).sort(), speed: pick(by.speed), sense: pick(by.sense), react: pick(by.react), vision: pick(by.vision), control: pick(by.control),
+    return { stored, trimmed: [trimmed.length, trimmed[0]], keys: A.abilityKeys(months, now).sort(), speed: pick(by.speed), sense: pick(by.sense), react: pick(by.react), control: pick(by.control),
       ovr: res.ovr, delta: res.delta, top10Ovr: res.top10Ovr, weakest: res.weakest?.id, ref: A.refOf([90, 80, 70, 60, 50], 25, 'group'), order: res.list.map((x) => x.mode).join() };
   });
-  const abOk = JSON.stringify(Object.fromEntries(Object.entries(ab.stored).sort())) === JSON.stringify({ '2026-10': { quick: 40 }, '2026-11': { quick: 50, 'arcade@60': 30, 'arcade@180': 80, 'arcade@60-hard': 99 } })
-    && ab.trimmed[0] === 13 && ab.trimmed[1] === '2025-03' && ab.keys.join() === 'arcade@180,arcade@60,figure8,obstacle@60,quick,reaction,wide@60'
+  const abOk = JSON.stringify(Object.fromEntries(Object.entries(ab.stored).sort())) === JSON.stringify({ '2026-10': { 'v2_quick@60': 40 }, '2026-11': { 'v2_quick@60': 50, 'v2_arcade@60': 30, 'v2_arcade@180': 80, 'arcade@60': 99 } })
+    && ab.trimmed[0] === 13 && ab.trimmed[1] === '2025-03' && ab.keys.join() === 'v2_arcade@180,v2_arcade@60,v2_figure8@60,v2_quick@60,v2_reaction@60,v2_wide@60'
     && ab.speed.value === 50 && ab.speed.prev === 40 && ab.speed.delta === 10 && ab.speed.top10 === 80
-    && ab.sense.key === 'arcade@60' && ab.sense.value === 50 && ab.sense.top10 === 75 && ab.sense.prev === null && ab.sense.delta === null
+    && ab.sense.key === 'v2_arcade@60' && ab.sense.value === 50 && ab.sense.top10 === 75 && ab.sense.prev === null && ab.sense.delta === null
     && ab.react.value === 50 && ab.react.carried && ab.react.delta === null && ab.react.scope === 'all'
-    && ab.vision.value === null && ab.vision.key === 'obstacle@60' && ab.vision.top10 === 80 && ab.control.value === null && ab.control.top10 === null
-    && ab.ovr === 50 && ab.delta === 10 && ab.top10Ovr === 84 && ab.weakest === 'control' && ab.ref.top === 90 && ab.ref.top10 === 70
-    && ab.order === 'quick,reaction,figure8,wide,obstacle,arcade';
-  console.log(`${abOk ? 'PASS' : 'FAIL'} stats hexagon math: monthly bests kept 13 months, age-group #1 = 100, top-10% line, change vs last month, earlier record carried when this month has none (${JSON.stringify(ab)})`);
+    && ab.control.value === null && ab.control.top10 === null
+    && ab.ovr === 50 && ab.delta === 10 && ab.top10Ovr === 85 && ab.weakest === 'control' && ab.ref.top === 90 && ab.ref.top10 === 70
+    && ab.order === 'quick,reaction,figure8,wide,arcade';
+  console.log(`${abOk ? 'PASS' : 'FAIL'} stats pentagon math: monthly bests kept 13 months, age-group #1 = 100, top-10% line, change vs last month, earlier record carried when this month has none (${JSON.stringify(ab)})`);
   if (!abOk) failed = true;
   // 내 정보 > 친구 초대: 내 초대 링크(3명) -> 다른 탭에서 그 링크로 들어오면 '○○님의 초대 링크예요' + 가입하면 바로 정회원
   await more(page, '#btn-me');
@@ -711,8 +711,8 @@ const skipSetup = async (page, touch = false) => {
   const myInv = await page.evaluate(() => ({ text: document.querySelector('#me-invite').textContent, link: document.querySelector('#me-invite input').value }));
   await page.waitForSelector('#me-ability .ab-card');
   const meAb = await page.evaluate(() => ({ hex: !!document.querySelector('#me-ability svg.ab-hex'), labels: document.querySelectorAll('#me-ability svg text').length, text: document.querySelector('#me-ability').textContent.slice(0, 60) }));
-  const meAbOk = meAb.hex && meAb.labels === 6;
-  console.log(`${meAbOk ? 'PASS' : 'FAIL'} My info shows the stats hexagon card (${JSON.stringify(meAb)})`);
+  const meAbOk = meAb.hex && meAb.labels === 5;
+  console.log(`${meAbOk ? 'PASS' : 'FAIL'} My info shows the stats pentagon card (${JSON.stringify(meAb)})`);
   if (!meAbOk) failed = true;
   await page.click('[data-close="panel-me"]');
   const p2 = await context.newPage();
@@ -837,10 +837,10 @@ const skipSetup = async (page, touch = false) => {
   if (!tOk) failed = true;
   // 2026-12-05 부터 계속 무료: 예전 베타 종료일(betaEndsAt)이 지나도 정회원(번개손) 기록은 그대로 랭킹에 오르고, '베타 종료' 표시·DM 안내가 없다
   await page.evaluate(() => { const k = 'puck-trainer.site.v1'; localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), betaEndsAt: Date.now() - 1000 })); });
-  await page.evaluate(() => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: 99, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'wide@60', items: [['점수', 99]] }); });
+  await page.evaluate(() => { const g = window.__puckTrainer.game; g.setMode('wide'); g.onEnd({ mode: g.mode, score: 99, reason: 'time', elapsed: 180, limit: 180, seconds: 60, rankKey: 'v2_wide@60', items: [['점수', 99]] }); });
   await page.waitForSelector('#result-rank:not(.hidden)');
   const freeRes = await page.evaluate(() => ({ guest: !document.querySelector('#result-guest').classList.contains('hidden'), rank: document.querySelector('#result-rank').textContent.trim().slice(0, 40),
-    best: JSON.parse(localStorage.getItem('puck-trainer.scores-ranked.v1')).filter((x) => x.mode === 'wide@60' && x.nick === '번개손').map((x) => x.score) }));
+    best: JSON.parse(localStorage.getItem('puck-trainer.scores-ranked.v1')).filter((x) => x.mode === 'v2_wide@60' && x.nick === '번개손').map((x) => x.score) }));
   await page.click('[data-close="panel-result"]');
   await more(page, '#btn-settings'); await page.click('[data-close="panel-settings"]');
   const chip3 = await page.evaluate(() => document.querySelector('#auth-who .beta-chip')?.textContent || '');
@@ -1187,7 +1187,7 @@ const skipSetup = async (page, touch = false) => {
     await page.click(`[data-close="${panel}"]`);
   }
   const hud = await page.evaluate(() => ({ mode: document.querySelector('#hud-mode').textContent, start: document.querySelector('#btn-start').textContent, ctl: [...document.querySelectorAll('#controls .btn')].map((b) => b.textContent).join('|') }));
-  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Settings|Start|More|Fit the floor|Register puck & stick|Ranking|My info|Settings', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
+  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Settings|Start|More|Fit the floor|Register puck & stick|Ranking|My info|Settings|Full screen', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
 
   // ---- 커뮤니티: 9번 칸 ----
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
@@ -1263,7 +1263,7 @@ const skipSetup = async (page, touch = false) => {
   const cancelled = await page.evaluate(() => ({ ch: window.__puckTrainer.app.challenge, toast: document.querySelector('#toast').textContent }));
   ok(cancelled.ch === null && /challenge was cancelled/.test(cancelled.toast), 'changing the course cancels the challenge', cancelled.toast);
   // 기록 자랑: 아케이드를 끝까지 -> 결과 화면에서 공유 -> '나도 연습하기'
-  // 점수 기준 통일(364f47e) 뒤로 글·도전 기록에는 원점수(1230·1500·900)가 저장되고, 화면에는 환산 점수(660·805·483)가 보인다
+  // 점수 기준 통일(364f47e) 뒤로 글·도전 기록에는 원점수(1230·1500·900)가 저장되고, 화면에는 환산 점수(660·805·483, 2026-12-19 새 랭킹부터 아케이드는 배율 1이라 1230·1500·900 그대로)가 보인다
   const playArcade = async (score) => {
     await page.click('#btn-start'); await tick(300);
     await page.evaluate((s) => { const g = window.__puckTrainer.game; g.score = s; if (g.arcade) g.arcade.score = s; g.stop('time'); }, score);
@@ -1279,8 +1279,8 @@ const skipSetup = async (page, touch = false) => {
   const recPv = await page.evaluate(() => ({ active: document.querySelector('#comm-type .active')?.dataset.type, pv: document.querySelector('#comm-preview').textContent.replace(/\s+/g, ' ').trim(), replace: !!document.querySelector('#comm-preview .replace-note'), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Finally!'); await page.click('#comm-submit'); await tick(250);
   const rec = await page.evaluate(() => { const p = document.querySelector('#comm-list .post'); return { cls: p.className, score: p.querySelector('.post-score b').textContent, sub: p.querySelector('.post-score span').textContent, act: p.querySelector('.post-foot [data-act="mode"]').textContent, sum: p.querySelector('.post-sum').textContent.replace(/\s+/g, ' ').trim(), detail: document.querySelector('#comm-detail .detail-rule')?.textContent.replace(/\s+/g, ' ').trim() }; });
-  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade, 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '660' && rec.sub === 'Arcade, 1 min' && rec.act === 'Try it too'
-    && /^0 challenged\s*#1\s*Bee\s*660 pts\s*Age 12 & under\s*Top 5 ›$/.test(rec.sum) && /^Only age 12 and under get on the board/.test(rec.detail || ''),
+  ok(shareBtn === 'Share record' && recPv.active === 'record' && /Arcade, 1 min/.test(recPv.pv) && !recPv.replace && recPv.submit === 'Post' && /post-record/.test(rec.cls) && rec.score === '1230' && rec.sub === 'Arcade, 1 min' && rec.act === 'Try it too'
+    && /^0 challenged\s*#1\s*Bee\s*1230 pts\s*Age 12 & under\s*Top 5 ›$/.test(rec.sum) && /^Only age 12 and under get on the board/.test(rec.detail || ''),
   'record brag from the result screen shows challengers, leader and age limit', JSON.stringify({ shareBtn, recPv, rec }));
   // 종류 거르기
   await page.click('#comm-filter [data-filter="course"]'); await tick(200);
@@ -1292,7 +1292,7 @@ const skipSetup = async (page, touch = false) => {
   const modeOpts = await page.evaluate(() => [...document.querySelectorAll('#comm-mode option')].map((o) => o.textContent));
   await page.selectOption('#comm-mode', 'arcade'); await tick(200);
   const arcadeOnly = await page.evaluate(() => [...document.querySelectorAll('#comm-list .post h3')].map((h) => h.textContent));
-  await page.selectOption('#comm-mode', 'obstacle'); await tick(200);
+  await page.selectOption('#comm-mode', 'figure8'); await tick(200);
   const dodgeEmpty = await page.evaluate(() => document.querySelectorAll('#comm-list .post').length === 0 && !!document.querySelector('#comm-list .comm-empty'));
   await page.selectOption('#comm-mode', 'free'); await tick(200);
   const freeN = await page.evaluate(() => [...document.querySelectorAll('#comm-list .post')].filter((p) => !p.classList.contains('post-record')).length + document.querySelectorAll('#comm-list .post-record').length * 100);
@@ -1311,14 +1311,14 @@ const skipSetup = async (page, touch = false) => {
   const bragId = (await bragPosts())[0].id;
   await page.click(`#comm-list .post[data-id="${bragId}"] .post-foot [data-act="mode"]`); await tick(150);
   const took = await page.evaluate(() => ({ mode: window.__puckTrainer.game.mode.id, closed: document.querySelector('#panel-community').classList.contains('hidden'), toast: document.querySelector('#toast').textContent, hud: document.querySelector('#hud-instruction').textContent }));
-  ok(took.mode === 'arcade' && took.closed && /^Arcade, 1 min\. Beat 660 points! Your own post/.test(took.toast) && /Challenge: Bee, 660 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
+  ok(took.mode === 'arcade' && took.closed && /^Arcade, 1 min\. Beat 1230 points! Your own post/.test(took.toast) && /Challenge: Bee, 1230 pts/.test(took.hud), '"Try it too" switches to the same mode and time', JSON.stringify(took));
   // 기록 자랑은 모드마다 하나: 더 높은 점수로 다시 자랑하면 그 글이 바뀐다 (응원은 그대로)
   const own = await playArcade(1500);
   await openKeep(page); await page.click('#btn-share'); await page.waitForSelector('#comm-form:not(.hidden)'); await tick(300);
   const replPv = await page.evaluate(() => ({ note: document.querySelector('#comm-preview .replace-note')?.textContent.replace(/\s+/g, ' ').trim(), submit: document.querySelector('#comm-submit').textContent }));
   await page.fill('#comm-title', 'Even better'); await page.click('#comm-submit'); await tick(300);
   const replaced = { toast: await page.textContent('#toast'), posts: await bragPosts(), first: await page.evaluate(() => document.querySelector('#comm-list .post h3').textContent) };
-  ok(/your own brag/.test(own.msg) && own.btn === 'Share record' && /^You already have a brag for this mode Finally! 660 pts/.test(replPv.note || '') && replPv.submit === 'Replace my brag'
+  ok(/your own brag/.test(own.msg) && own.btn === 'Share record' && /^You already have a brag for this mode Finally! 1230 pts/.test(replPv.note || '') && replPv.submit === 'Replace my brag'
     && /Brag updated with the new record/.test(replaced.toast) && replaced.posts.length === 1 && replaced.posts[0].id === bragId && replaced.posts[0].score === 1500 && replaced.posts[0].cheers === 0 && replaced.first === 'Even better',
   'only one brag per mode: posting again replaces it', JSON.stringify({ own, replPv, replaced }));
   // 나이 규칙: 글쓴이(12세)보다 많은 선수는 플레이만, 같거나 어린 선수만 도전 기록에 오른다
@@ -1341,7 +1341,7 @@ const skipSetup = async (page, touch = false) => {
   const stored = (await bragPosts())[0];
   ok(/Records only for age 12 and under/.test(oldToast) && /only players aged 12 and under get on this board \(you: 30\)/.test(oldRun.msg) && oldRun.btn2 === 'View challenge board'
     && /Challenge board #2 of 2/.test(kidRun.msg) && board.selected === bragId && /^1\s*challenged$/.test(board.count) && board.rows.length === 2
-    && /^1\s*Bee\s*Author\s*805 pts$/.test(board.rows[0]) && /^2\s*Kid\s*483 pts$/.test(board.rows[1]) && board.me === 'Kid' && board.sum === '1 challenged' && stored.records.join() === 'Kid:900',
+    && /^1\s*Bee\s*Author\s*1500 pts$/.test(board.rows[0]) && /^2\s*Kid\s*900 pts$/.test(board.rows[1]) && board.me === 'Kid' && board.sum === '1 challenged' && stored.records.join() === 'Kid:900',
   'age rule: older players only practice, younger players get on the top 5', JSON.stringify({ oldToast, oldRun, kidRun, board, stored }));
   await page.click('[data-close="panel-community"]');
   // 글쓰기는 로그인 필요
@@ -1403,12 +1403,12 @@ const skipSetup = async (page, touch = false) => {
     const lv = m.topLevels('arcade'), shown = lv.map((l, i) => g.shownScore(g.rankKey('arcade', 60, false, l), docs[i].score));
     const best = shown.indexOf(Math.max(...shown));
     return { arc: m.pickGameTop('arcade', docs, '선수'), want: { level: lv[best], score: shown[best] }, wide: m.pickGameTop('wide', [{ nick: 'w', score: 300 }], '선수'),
-      none: m.pickGameTop('obstacle', [null, null, null], '선수'), lv: [lv.join(','), m.topLevels('quick').join(',')] };
+      none: m.pickGameTop('figure8', [null, null, null], '선수'), lv: [lv.join(','), m.topLevels('quick').join(',')] };
   });
   await ctx1.close();
-  // 1위 기록이 있을 때 (readGameTop 만 가짜로): 아케이드 = 어려움 판 187점, 퍽 피하기 = 기록 없음, 퀵 핸즈 = 못 읽음, 반응 타겟 = 보통 판 42점
+  // 1위 기록이 있을 때 (readGameTop 만 가짜로): 아케이드 = 어려움 판 187점, 8자 드리블 = 기록 없음, 퀵 핸즈 = 못 읽음, 반응 타겟 = 보통 판 42점
   const STUB = `export * from '/src/week-top.js?real';
-const FIX = { arcade: { who: '테스트선수 #7', team: '테스트 팀', score: 187, level: 'hard' }, obstacle: null, reaction: { who: '예시 #1', team: '', score: 42, level: 'normal' } };
+const FIX = { arcade: { who: '테스트선수 #7', team: '테스트 팀', score: 187, level: 'hard' }, figure8: null, reaction: { who: '예시 #1', team: '', score: 42, level: 'normal' } };
 export async function readGameTop(id) { if (id === 'quick') throw new Error('offline'); return id in FIX ? FIX[id] : { who: '예시 #2', team: '', score: 99, level: 'normal' }; }`;
   const ctx2 = await newCtx({ viewport: { width: 1366, height: 800 } });
   await ctx2.route(/\/src\/week-top\.js$/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: STUB }));
@@ -1416,7 +1416,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await p2.goto(`${base}/games/`);
   await settled(p2, 'top');
   const top = await bar(p2);
-  await p2.click('.h-try-modes [data-mode="obstacle"]'); await settled(p2, 'none');
+  await p2.click('.h-try-modes [data-mode="figure8"]'); await settled(p2, 'none');
   const none = await bar(p2);
   await p2.click('.h-try-modes [data-mode="quick"]'); await settled(p2, 'fail');
   const fail = await bar(p2);
@@ -1435,29 +1435,30 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await settled(p2, 'top');
   const en = await bar(p2);
   await ctx2.close();
-  const ok = noFb.state === 'fail' && noFb.tabs === 'arcade,obstacle,wide,figure8,quick,reaction,free' && !noFb.free && noFb.go === '/play/?ch=arcade.60.normal' && noFb.text === '게임 시작하기 →' && /실제 연습은/.test(noFb.rec)
-    && pick.arc?.level === pick.want.level && pick.arc?.score === pick.want.score && pick.lv[0] === 'easy,normal,hard' && pick.lv[1] === 'normal' && pick.wide?.level === 'normal' && pick.none === null
+  const ok = noFb.state === 'fail' && noFb.tabs === 'arcade,wide,figure8,quick,reaction,free' && !noFb.free && noFb.go === '/play/?ch=arcade.60.normal' && noFb.text === '게임 시작하기 →' && /실제 연습은/.test(noFb.rec)
+    && pick.arc?.level === pick.want.level && pick.arc?.score === pick.want.score && pick.lv[0] === 'easy,normal,hard' && pick.lv[1] === 'easy,normal,hard' && pick.wide?.level === 'easy' && pick.none === null
     && top.state === 'top' && /아케이드 1위/.test(top.rec) && /187/.test(top.rec) && /테스트선수 #7, 테스트 팀/.test(top.rec) && top.lv === '어려움' && top.go === '/play/?ch=arcade.60.hard.187' && top.text === '1위 탈환하러 가기 →'
-    && none.state === 'none' && /퍽 피하기 1위/.test(none.rec) && /아직 1위 기록이 없어요/.test(none.rec) && none.go === '/play/?ch=obstacle.60.normal' && none.text === '첫 1위 차지하러 가기 →'
+    && none.state === 'none' && /8자 드리블 1위/.test(none.rec) && /아직 1위 기록이 없어요/.test(none.rec) && none.go === '/play/?ch=figure8.60.normal' && none.text === '첫 1위 차지하러 가기 →'
     && fail.state === 'fail' && fail.go === '/play/?ch=quick.60.normal' && fail.text === '게임 시작하기 →'
     && free.state === 'free' && free.pressed === 'free' && free.go === '/play/'
     && end.shown && /반응 타겟 1위 42점/.test(end.vs) && end.next === '다음 게임: 자유 연습 →' && end.ended && end.go === '/play/?ch=reaction.60.normal.42'
     && after.playing && !after.ended && after.pressed === 'free'
     && en.go === '/en/play/?ch=arcade.60.hard.187' && en.text === 'Take the #1 spot →' && /#1 in Arcade/.test(en.rec) && en.lv === 'Hard'
     && !errors.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} games page trial box: 7 game buttons, also from the game cards, the chosen game's real #1 (any age or level, highest shown score) with a 'take the #1 spot' challenge link, 'be the first' when empty, plain start link when unknown, end screen shows the #1 line and 'next game' (${JSON.stringify({ noFb, pick, top, none, fail, free, end, after, en, errors })})`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} games page trial box: 6 game buttons, also from the game cards, the chosen game's real #1 (any age or level, highest shown score) with a 'take the #1 spot' challenge link, 'be the first' when empty, plain start link when unknown, end screen shows the #1 line and 'next game' (${JSON.stringify({ noFb, pick, top, none, fail, free, end, after, en, errors })})`);
   if (!ok) failed = true;
 }
 
 // ---- 6-2) 홈: 방 -> 링크장 전환, 게임 카드와 실제 화면, 능력치 비교, 카메라 높이 (src/home.js, src/home-flip.js), 세 언어 ----
 {
   const bad = [], seen = [];
-  for (const [path, play, n, c] of [['/', '/play/', '17가지 게임', '6개 코스'], ['/en/', '/en/play/', '17 games', '6 courses'], ['/ja/', '/ja/play/', '17のゲーム', '6つのコース']]) {
+  for (const [path, play, n, c] of [['/', '/play/', '14가지 게임', '5개 코스'], ['/en/', '/en/play/', '14 games', '5 courses'], ['/ja/', '/ja/play/', '14のゲーム', '5つのコース']]) {
     const ctx = await newCtx({ viewport: { width: 1366, height: 800 } });
     const pg = await ctx.newPage(); const errs = [];
     pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto(`${base}${path}`); await pg.waitForTimeout(600);
-    await pg.click('#ready'); await pg.waitForFunction(() => document.documentElement.classList.contains('on'), null, { timeout: 6000 }).catch(() => {});
+    // 누르지 않아도 3.2초 뒤 저절로 링크장이 되고, 그대로 두면 집으로 돌아온다. 되돌리는 단추는 같은 자리의 #flip 하나
+    await pg.waitForFunction(() => document.documentElement.classList.contains('on'), null, { timeout: 12000 }).catch(() => {});
     await pg.waitForTimeout(1800);
     const r = await pg.evaluate(async () => {
       const $ = (s) => document.querySelector(s), wait = (ms) => new Promise((f) => setTimeout(f, ms));
@@ -1466,16 +1467,44 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
       $('#cmp-b').click(); await wait(100); out.steps = getComputedStyle($('#report .vb')).display !== 'none' && $('.steps b').offsetHeight > 10;
       $('#view .seg [data-v="low"]').click(); out.low = $('#view').dataset.v === 'low';
       out.inline = document.querySelectorAll('main [style]').length && [...document.querySelectorAll('main [style]')].filter((e) => !e.closest('#ring, #real')).length;
-      $('#back').click(); await wait(1800); out.back = !document.documentElement.classList.contains('on');
+      $('#flip').click(); await wait(3000); out.back = !document.documentElement.classList.contains('on');
       return out;
     });
     const times = (w) => r.main.split(w).length - 1;
-    const ok = r.on && r.back && r.play === play && r.cards === 17 && r.shots === 17 && r.courses === 6 && r.h2.includes(n) && r.h2.includes(c) && times(n) === 1 && times(c) === 1 && r.moved && r.steps && r.low && !errs.length;
+    const ok = r.on && r.back && r.play === play && r.cards === 14 && r.shots === 14 && r.courses === 5 && r.h2.includes(n) && r.h2.includes(c) && times(n) === 1 && times(c) === 1 && r.moved && r.steps && r.low && !errs.length;
     seen.push(`${path} 카드 ${r.cards}, 코스 ${r.courses}`); if (!ok) bad.push(`${path} ${JSON.stringify({ ...r, main: undefined })} ${errs.join('; ')}`);
     await ctx.close();
   }
   console.log(`${bad.length ? 'FAIL' : 'PASS'} 홈 세 언어: 방에서 링크장으로, 게임 카드, 능력치 비교, 카메라 높이, 게임 수와 코스 수는 한 번만 (${bad.length ? bad.join(' / ') : seen.join(', ')})`);
   if (bad.length) failed = true;
+}
+
+// ---- 6-3) 홈: 어디까지 보고 어디서 떠났는지 (src/seen.js), TV 체험 (src/home-tv.js), 코스 주소 ?course= ----
+{
+  const ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.goto(`${base}/`);
+  const r = await pg.evaluate(async () => {
+    const { initSeen } = await import('/src/seen.js'); const wait = (ms) => new Promise((f) => setTimeout(f, ms)), log = [];
+    initSeen((n, p) => log.push([n, p && p.seconds]));
+    const names = [...document.querySelectorAll('[data-see]')].map((e) => e.dataset.see);
+    await wait(5600);
+    document.querySelector('[data-see="02_games"]').scrollIntoView(); await wait(1700);
+    window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pagehide'));
+    const first = log.map((x) => x[0]); document.querySelector('[data-see="04_courses"]').scrollIntoView(); await wait(1700);
+    const a = document.querySelector('#start'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click(); window.dispatchEvent(new Event('pagehide'));
+    return { names, first, all: log.map((x) => x[0]), sorted: names.join() === [...names].sort().join() };
+  });
+  await pg.evaluate(() => document.querySelector('#real .tv').scrollIntoView({ block: 'center' }));
+  const live = await pg.waitForFunction(() => document.querySelector('#real .tv.live canvas'), null, { timeout: 15000 }).then(() => true, () => false);
+  const course = await pg.evaluate(() => document.querySelector('#ring li[data-href*="course="]')?.dataset.href || '');
+  const pg2 = await ctx.newPage(); pg2.on('pageerror', (e) => errs.push(e.message)); await pg2.goto(`${base}${course}`); await pg2.waitForTimeout(1500);
+  const card = await pg2.evaluate(() => document.body.innerText.includes('코스'));
+  const ok = r.names.length === 10 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_02_games') && r.first.filter((n) => n === 'leave_02_games').length === 1
+    && r.all.includes('see_04_courses') && !r.all.includes('leave_04_courses') && live && /\/play\/\?course=/.test(course) && card && !errs.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 10곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
+  if (!ok) failed = true;
+  await ctx.close();
 }
 
 // ---- 7) 번역 누락 검사: 소스의 모든 한국어 문구가 영어 사전에 있어야 함 ----
@@ -1628,8 +1657,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.evaluate(() => window.__puckTrainer.game.stop('time'));
   await page.waitForSelector('#panel-result:not(.hidden)');
   const res = await page.evaluate(() => ({ key: window.__puckTrainer.app.lastResult.rankKey, level: window.__puckTrainer.app.lastResult.level, title: document.querySelector('#result-title').textContent, best: /최고 기록!/.test(document.querySelector('#result-body').textContent) }));
-  ok(lv.set === 'hard' && lv.game === 'hard' && lv.active === 'hard' && lv.saved === 'hard' && /어려움/.test(hudMode) && res.key === 'arcade@60-hard' && res.level === 'hard' && res.title === '아케이드' && !res.best,
-    'difficulty picked in the mode window: saved, shown in HUD, ranked separately (arcade@60-hard); the result title is just the game name; a 0 score is not a new best', JSON.stringify({ lv, hudMode, res }));
+  ok(lv.set === 'hard' && lv.game === 'hard' && lv.active === 'hard' && lv.saved === 'hard' && /어려움/.test(hudMode) && res.key === 'v2_arcade@60-hard' && res.level === 'hard' && res.title === '아케이드' && !res.best,
+    'difficulty picked in the mode window: saved and shown in HUD; ranked separately on the new screen (v2_arcade@60-hard); the result title is just the game name; a 0 score is not a new best', JSON.stringify({ lv, hudMode, res }));
   await page.tap('[data-close="panel-result"]');
   await more(page, '#btn-rank', true); await page.waitForSelector('#panel-rank:not(.hidden)');
   const rk1 = await page.evaluate(() => ({ shown: !document.querySelector('#rank-level').classList.contains('hidden'), value: document.querySelector('#rank-level').value }));
@@ -1637,7 +1666,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const rk3 = await page.evaluate(() => !document.querySelector('#rank-level').classList.contains('hidden'));
   await page.selectOption('#rank-mode', 'wide'); await tick(150);
   const rk2 = await page.evaluate(() => !document.querySelector('#rank-level').classList.contains('hidden'));
-  ok(rk1.shown && rk1.value === 'hard' && rk3 && !rk2, 'ranking filter has a difficulty choice for every game but wide dribble / quick hands (figure 8 now too)', JSON.stringify({ rk1, rk3, rk2 }));
+  ok(rk1.shown && rk1.value === 'hard' && rk3 && rk2, 'ranking filter has a difficulty choice for every game (wide dribble and quick hands too, 2026-12-19)', JSON.stringify({ rk1, rk3, rk2 }));
   await page.tap('[data-close="panel-rank"]');
   // 설정: 게임 영역·난이도 칸은 없고, 인식 세부 조정은 접혀 있다. 기록 초기화는 확인을 묻는다 (취소하면 그대로)
   await more(page, '#btn-settings', true); await page.waitForSelector('#panel-settings:not(.hidden)');
@@ -2037,6 +2066,56 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   ok(ko1.snt === 2 && ko1.nb && en.snt === 0 && !en.nb && /^Separate rankings/.test(en.text) && !/[가-힣]/.test(en.text) && ko2.snt === 2 && ko2.text === ko1.text && !errors.length,
     'line breaks in the game: a long trailing note in brackets moves to its own line; switching to English mid-game translates cleanly and switching back re-applies', JSON.stringify({ ko1, en, ko2, errors }));
   await context.close();
+}
+
+// ---- 새 게임 화면 (play/v1, 2026-12-19): 체험(마우스)으로 아케이드 한 판 -> 실제 결과 창, 새 랭킹 키. 게임을 바꾸면 그 화면과 길이로 ----
+{
+  const ok = (cond, name, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); if (!cond) failed = true; };
+  const gl = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const c = await gl.newContext({ locale: 'ko-KR', viewport: { width: 1280, height: 800 } });
+  await c.addInitScript(() => { window.__puckNoLineBreak = true; });
+  await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
+  const page = await c.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${base}/play/index.html`);
+  await page.click('#btn-mouse');
+  await page.waitForSelector('#panel-mode:not(.hidden)');
+  await page.click('.btn-to-game');
+  await page.waitForFunction(() => window.__v1?.el?.contentWindow?.v1?.name === 'arcade', null, { timeout: 60000 });
+  const before = await page.evaluate(() => ({ on: document.querySelector('#stage').classList.contains('v1-on'), src: window.__v1.el.getAttribute('src'), ph: window.__v1.el.contentWindow.v1.game.phase,
+    dur: window.__v1.el.contentWindow.v1.game.dur, ctl: [...document.querySelectorAll('#controls .btn')].filter((b) => b.offsetParent).length }));
+  await page.click('#btn-start');
+  await page.waitForFunction(() => window.__puckTrainer.game.running && window.__v1.el.contentWindow.v1.game.phase === 'play', null, { timeout: 60000 });
+  await page.evaluate(() => { const g = window.__v1.el.contentWindow.v1.game; g.t = g.dur - 0.2; });
+  await page.waitForSelector('#panel-result:not(.hidden)', { timeout: 60000 });
+  const res = await page.evaluate(() => ({ body: document.querySelector('#result-body').innerText, key: window.__puckTrainer.app.lastResult?.rankKey, v1: !!window.__puckTrainer.app.lastResult?.v1 }));
+  await page.click('[data-close="panel-result"]');
+  await page.click('#btn-mode');
+  await page.click(await deckTo(page, 'quick'));
+  await page.waitForFunction(() => window.__v1?.el?.contentWindow?.v1?.name === 'quickhands' && window.__v1.el.contentWindow.v1.game.dur === 60, null, { timeout: 60000 });
+  const quick = await page.evaluate(() => ({ src: window.__v1.el.getAttribute('src'), dur: window.__v1.el.contentWindow.v1.game.dur }));
+  ok(before.on && before.src === '/play/v1/arcade/' && before.ph === 'ready' && before.dur === 60 && before.ctl === 8
+    && /점수/.test(res.body) && res.key === 'v2_arcade@60' && res.v1 && quick.src === '/play/v1/quickhands/' && quick.dur === 60 && !errors.length,
+    'v1 screens: the new arcade screen fills the stage, Start plays it, the end shows the real result panel on the new ranking (v2_arcade@60); picking quick hands loads its screen, 1 min in all (3 sets of 20 s)',
+    JSON.stringify({ before, res: { ...res, body: res.body.slice(0, 80) }, quick, errors: errors.slice(0, 3) }));
+  // 코스: 게임마다 고른 시간 (2026-12-19). 1분이면 코스 카드가 'N게임 N분', 첫 게임(퀵 핸즈)도 1분
+  await page.click('[data-close="panel-mode"]').catch(() => {});
+  if (!(await page.isVisible('#panel-mode'))) await page.click('#btn-mode');
+  await page.click(await deckTo(page, 'quick'));
+  await page.click('#btn-mode');
+  const deckMin = await page.evaluate(() => document.querySelector('#mode-list .deck-card.cur .course-go')?.textContent.replace(/\s+/g, ' ').trim());
+  ok(/2게임 2분/.test(deckMin || ''), 'course card shows games x chosen minutes (speed course at 1 min = 2 games, 2 min)', deckMin);
+  await page.click('[data-close="panel-mode"]');
+  // 홈의 카메라 없이 체험하기도 같은 새 화면 (?demo=1: 저절로 움직이고 마우스로 해 봄)
+  const home = await c.newPage();
+  await home.goto(`${base}/index.html`);
+  await home.evaluate(() => document.getElementById('games')?.scrollIntoView({ block: 'start' })); // 체험 상자는 이 구역이 보일 때 켜진다
+  await home.waitForFunction(() => document.querySelector('.try-v1')?.contentWindow?.v1?.name, null, { timeout: 60000 });
+  const tryBox = await home.evaluate(() => { const f = document.querySelector('.try-v1'); return { src: f.getAttribute('src'), demo: f.contentDocument.documentElement.classList.contains('demo'), hidden: f.hidden }; });
+  ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1$/.test(tryBox.src) && tryBox.demo && !tryBox.hidden, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
+  await gl.close();
 }
 
 await browser.close();

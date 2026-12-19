@@ -343,12 +343,14 @@ export class Arcade {
     ctx.fillStyle = rgba(C.ink, 0.13 * this.wash); ctx.fillRect(L, zt, Rr - L, zh);
     // 좌우 테두리 + 플레이 존 경계 (모두 헤어라인)
     ctx.lineWidth = hair; ctx.strokeStyle = C.ink;
+    if (!this.noHints) { // 체험 상자(작은 화면, 마우스)에서는 카메라 쪽, 몸쪽 안내를 그리지 않는다
     text(ctx, '플레이 영역', L + W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'left', halo: false });
     text(ctx, `LV ${this.level + 1}`, Rr - W * 0.012, zt + fs * 0.95, fs * 0.66, { weight: 600, color: C.mute, align: 'right', halo: false });
     // 방향 안내: 위 = 카메라 쪽으로 밀기, 아래 = 몸쪽으로 당기기 (flipY=false면 반대)
     const up = this.flipY ? '↑ 카메라쪽으로 밀기' : '↑ 몸쪽으로 당기기', down = this.flipY ? '↓ 몸쪽으로 당기기' : '↓ 카메라쪽으로 밀기';
     text(ctx, up, L + W * 0.012, zt + fs * 2.1, fs * 0.74, { weight: 500, color: C.inkSoft, align: 'left', halo: false });
     text(ctx, down, L + W * 0.012, H - fs * 0.95, fs * 0.74, { weight: 500, color: C.inkSoft, align: 'left', halo: false });
+    }
 
     if (this.phase === 'idle') {
       if (this.idleAutoStart) {

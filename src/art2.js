@@ -428,13 +428,12 @@ const BADGES = {
     ${number(20, 48, 61, 43)}
   `, 'pdt-badge-art badge-combo20'),
 
-  // 여섯 코스 완주
-  // 능력 육각형과 여섯 지점
+  // 다섯 코스 완주 (2026-12-19 시야 코스를 빼서 오각형과 다섯 지점, id 는 저장된 배지 때문에 course6 그대로)
   course6: svg(`
     ${hexBadge(C.paper, C.ink)}
 
     <path
-      d="M48 21 L71 34 V60 L48 73 L25 60 V34 Z"
+      d="M48 21 L72.7 39 L63.3 68 L32.7 68 L23.3 39 Z"
       stroke="${C.blue}"
       stroke-width="2.1"
       fill="${C.paper2}"
@@ -446,14 +445,13 @@ const BADGES = {
       stroke-width="2.5"
     >
       <circle cx="48" cy="21" r="4.4"/>
-      <circle cx="71" cy="34" r="4.4"/>
-      <circle cx="71" cy="60" r="4.4"/>
-      <circle cx="48" cy="73" r="4.4"/>
-      <circle cx="25" cy="60" r="4.4"/>
-      <circle cx="25" cy="34" r="4.4"/>
+      <circle cx="72.7" cy="39" r="4.4"/>
+      <circle cx="63.3" cy="68" r="4.4"/>
+      <circle cx="32.7" cy="68" r="4.4"/>
+      <circle cx="23.3" cy="39" r="4.4"/>
     </g>
 
-    ${number(6, 48, 60, 34)}
+    ${number(5, 48, 52, 34)}
   `, 'pdt-badge-art badge-course6'),
 
   // 이번 주 3일 훈련

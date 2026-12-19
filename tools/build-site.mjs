@@ -205,7 +205,7 @@ async function localGame(koHtml, lang) {
 
 // ---------- 안내 페이지 ----------
 // connect-src firestore.googleapis.com: 허브의 지역 소식(광고) 읽기와 소식 받기(이메일 동의) 저장 (src/hub.js, Firestore REST)
-const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'";
+const PAGE_CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self'; connect-src 'self' https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src 'self' https://www.google.com/recaptcha/; object-src 'none'; base-uri 'self'; form-action 'self'";
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@400;500;600;700&family=Sansita:ital,wght@0,800;0,900;1,800&display=swap';
 
 /** 다른 페이지에서 바로 가는 표의 줄: 개인정보 처리방침의 '소식 받기' 줄 = #email (구독 양식의 개인정보 링크가 여기로) */
@@ -353,7 +353,7 @@ function contentPage(lang, page) {
     // 카메라 없이 체험하기: 소개 글 바로 다음
     parts.splice(3, 0, `    <section class="try-band" aria-labelledby="try-h"><h2 id="try-h">${esc(HUB[lang].tryTitle)}</h2><p>${esc(HUB[lang].tryText)}</p>\n  ${tryBox(lang, { esc, GAMES, play: pathOf(lang, 'play') })}</section>`);
   }
-  for (const [h, ...blocks] of p.sections || []) parts.push(`    <h2>${esc(h)}</h2>`, ...blocks.map((b) => `    ${block(b)}`));
+  for (const [h, ...blocks] of p.sections || []) parts.push(`    <h2${page.slug === 'privacy' && /문의|contact|問い合わせ/.test(h) ? ' id="contact"' : ''}>${esc(h)}</h2>`, ...blocks.map((b) => `    ${block(b)}`));
   // 자주 묻는 질문 맨 위: 가장 많이 묻는 질문의 짧은 답 (quick: [질문, 짧은 답, faq 번호]) — 소개 글보다 먼저
   if (p.quick) {
     for (const [q, , n] of p.quick) if (!p.faq?.[n - 1]) throw new Error(`${page.slug} ${lang}: quick '${q}' 의 faq ${n}번 질문이 없음`);

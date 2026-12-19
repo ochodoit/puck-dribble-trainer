@@ -11,6 +11,7 @@
 import { HUB, NEWS, NEWS_COUNTRIES, consentFor, CONSENT_VER, COLUMNS_PAGE, MONTHLY_MODES } from './hub-content.mjs';
 import { AREAS } from './areas.mjs';
 import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
+import { HOME_TEXT } from './home-content.mjs';
 import { homeTop, homeEnd, HOME_PRELOAD } from './build-home.mjs';
 
 /**
@@ -25,6 +26,13 @@ const HUB_FONTS = {
   ja: `https://fonts.googleapis.com/css2?${HUB_BASE}&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap`,
 };
 /** 머리줄 로고 'Puck Dribble Trainer' 글자만 (Fraunces·Caveat 를 통째로 받지 않게 text= 로 그 글자만) */
+/** 첫 화면은 그 페이지에 나오는 글자만 담은 글꼴을 받는다 (한글 380KB -> 57KB, 일본어 800KB -> 165KB). 나중에 채워지는 별명만 기기 글꼴로 나온다 */
+const homeFonts = (lang, page) => {
+  const ch = [...new Set([...page.replace(/&#x?[0-9a-f]+;/gi, '')].filter((c) => c > '\u2000' || /[\x21-\x7e]/.test(c)))].sort().join('');
+  return [`https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap`, `https://fonts.googleapis.com/css2?family=Noto+Sans+${lang === 'ko' ? 'KR' : 'JP'}:wght@400;500;700;800;900&text=${encodeURIComponent(ch)}&display=swap`];
+};
+/** 화면이 켜진 뒤 바뀌는 글 (체험 점수, 시간, 순위) 의 글자 */
+const HOME_DYNAMIC = { ko: '시간초점수기록바퀴최고위명분이번달새로운영월일코스단계쉬움보통어려움콤보', ja: '時間秒点数記録周最高位人分今月新月日コース簡単普通難しいコンボ' };
 const BRAND_FONTS = `https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&text=${encodeURIComponent('Puck DribleTan')}&display=swap`;
 
 const SITE_NAME = { ko: '퍽 드리블 트레이너', en: 'Puck Dribble Trainer', ja: 'パックドリブルトレーナー' };
@@ -90,55 +98,60 @@ export function buildHub(h) {
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
     const body = `${homeTop(lang, { esc, pathOf })}
-    <section class="h-week" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-modes="${MONTHLY_MODES.join(',')}" data-play="${play}">
+    <section class="h-week" data-see="08_challenge" aria-labelledby="week-h" data-week data-names="${esc(JSON.stringify(weekNames))}" data-times="${esc(JSON.stringify(u.weekTime))}" data-whats="${esc(JSON.stringify(Object.fromEntries(MONTHLY_MODES.map((m) => [m, HOME_TEXT[lang].what[m][0]]))))}" data-modes="${MONTHLY_MODES.join(',')}" data-play="${play}">
       <div class="h-in h-week-in">
         <!-- 이번 달 게임은 방문자의 날짜로 src/hub.js 가 고른다. 그 전에는 제목만 ('이번 달 챌린지'): 첫 게임(아케이드)을 잠깐 보였다가
              다른 게임으로 바뀌지 않게, 게임 이름·시간·도전 링크는 정해진 뒤 한꺼번에 보인다 (2026-12-06 리뷰) -->
+        <img class="h-week-art" data-week-art hidden alt="" width="350" height="525" loading="lazy">
         <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name></span></h2>
         <p class="h-week-time" data-week-time hidden></p></div>
-        <div><p class="h-week-text">${esc(u.weekText)}</p>
+        <div><p class="h-week-what" data-week-what hidden></p><p class="h-week-text">${esc(u.weekText)}</p>
         <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
         <div class="h-top" data-week-top data-empty="${esc(u.topEmpty)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
-          <div class="h-top-head"><h3>${esc(u.topTitle)}</h3><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span><small>${esc(u.topNote)}</small></div>
+          <details class="h-ages" open><summary class="h-top-head"><h3>${esc(u.topTitle)}</h3><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span></summary>
+          <p class="h-note">${esc(u.topNote)}</p>
           <p class="h-top-all" data-top-all hidden>${esc(u.topAll)}</p>
           <p class="h-top-fail" data-top-fail hidden>${esc(u.topFail)}</p>
           <p class="h-sr" data-top-say aria-live="polite"></p>
-          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li class="is-loading" data-top="${g}" data-age="${esc(`${g} ${age}`)}"><span class="h-top-age"><b>${g}</b>${esc(age)}</span><span class="h-top-who"><b data-nick>${esc(u.topLoading)}</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol>
+          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li class="is-loading" data-top="${g}" data-age="${esc(lang !== 'ko' ? age : `${g} ${age}`)}"><span class="h-top-age">${lang !== 'ko' ? '' : `<b>${g}</b>`}${esc(age)}</span><span class="h-top-who"><b data-nick>${esc(u.topLoading)}</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol></details>
         </div>
         <div class="h-teams" id="teams" data-teams data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
-          <div class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3><small>${esc(u.teamNote)}</small></div>
+          <details class="h-ages" open><summary class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3></summary>
+          <p class="h-note">${esc(u.teamNote)} ${esc(u.teamHow)}</p>
           <p class="h-teams-empty" data-teams-empty hidden>${esc(u.teamEmpty)}</p>
           <p class="h-top-fail" data-teams-fail hidden>${esc(u.teamFail)}</p>
           <ol class="h-teams-list" data-teams-list hidden></ol>
-          <p class="h-teams-foot"><span>${esc(u.teamHow)}</span><a href="${play}?rank=teams">${esc(u.teamMore)} →</a></p>
+          <p class="h-teams-foot"><a href="${play}?rank=teams">${esc(u.teamMore)} →</a></p></details>
         </div>
       </div>
     </section>
-    <section class="h-reads" aria-labelledby="reads-h">
+    <section class="h-reads" data-see="09_articles" aria-labelledby="reads-h">
       <div class="h-in">
         <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><p>${esc(u.readsText)}</p><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
-        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><span class="h-no">${String(i + 1).padStart(2, '0')}</span><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ol>
+        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><img src="/img/columns/${lang}/${c.slug}-240.webp" alt="" width="240" height="126" loading="lazy"><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ol>
       </div>
     </section>
     <div class="h-in h-local-wrap" data-local-wrap hidden>
 ${localBlock(lang)}
     </div>
+${homeEnd(lang, { esc, pathOf })}
     <div class="h-in">
         <div class="h-extras">
           <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><span>${esc(u.recording[2])}</span><em>${esc(u.recording[3])} →</em></a>
-          <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>→</em></a>
-          <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>↗</em></a>
+          <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>${esc(u.news[2])} →</em></a>
+          <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>${esc(u.followGo)} ↗</em></a>
         </div>
-    </div>
-${homeEnd(lang, { esc, pathOf })}`;
+    </div>`;
     const graph = [ORG, websiteLd(lang), appLd(lang),
       { '@type': 'WebPage', '@id': `${url(pathOf(lang))}#page`, url: url(pathOf(lang)), name: u.title, description: u.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` }, publisher: { '@id': `${SITE}/#org` } }];
     if (reads.length) graph.push({ '@type': 'ItemList', name: u.readsTitle, itemListElement: reads.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: url(colPath(c)), name: c.h1 })) });
     const head = seoHead({ lang, slug: '', title: u.title, description: u.description, ld: { '@context': 'https://schema.org', '@graph': graph }, extra: [...(lang === 'ko' ? verifyTags : []), ROBOTS_LARGE] })
       + `\n  ${HOME_PRELOAD}\n  <link href="/hub.css" rel="stylesheet" />\n  <link href="/home.css" rel="stylesheet" />`;
-    files[`${pathOf(lang).slice(1)}index.html`] = shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page home-page', fonts: [BRAND_FONTS, HUB_FONTS[lang]] });
+    // 한국어와 일본어는 완성된 쪽에 나온 글자를 모아 글꼴 주소를 만든다 (머리줄과 바닥글 글자도 빠지지 않게 두 번 만든다)
+    const home = (fonts) => shell(lang, { head, body, slug: '', mainClass: 'hub', bodyClass: 'hub-page home-page', fonts });
+    files[`${pathOf(lang).slice(1)}index.html`] = home(lang === 'en' ? [BRAND_FONTS, HUB_FONTS.en] : [BRAND_FONTS, ...homeFonts(lang, home([]) + HOME_DYNAMIC[lang])]);
   }
 
   // ---- 소식 받기 페이지 /news/ (허브·결과 화면·레코딩 '공개되면 알림 받기'가 여기로. ?topic=recording 이면 레코딩 알림) ----

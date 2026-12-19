@@ -864,7 +864,7 @@ export class LocalAccountStore {
 
   async wouldRank(mode, score) { return rankAmong(await this.leaderboard(mode, {}, 100000), score); }
 
-  /** 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 6개 게임 · 잘한 5명 합 · 2명 이상) */
+  /** 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 5개 게임 · 잘한 5명 합 · 2명 이상) */
   async teamBoard(now = Date.now()) {
     const { teamRanking, CHALLENGE_MODES, challengeKey, monthStart } = await import('./team-rank.js');
     const boards = Object.fromEntries(CHALLENGE_MODES.map(challengeKey).map((k) => [k, this._scores().filter((s) => s.mode === k)]));

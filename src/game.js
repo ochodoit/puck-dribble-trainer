@@ -4,11 +4,10 @@ import { clockNow } from './clock.js';
 import { C } from './theme.js';
 
 // timed: 제한 시간(1·3·5분 선택) 동안의 점수로 겨루는 모드. 목숨 없음 — 충돌은 감점.
+// 퍽 피하기(obstacle)와 장애물 숲(gauntlet)은 2026-12-19 목록에서 뺐다 (판정 코드는 코인 모으기 등이 같이 써서 남김)
 export const MODES = [
   { id: 'arcade', name: '아케이드', en: 'Arcade', duration: 0, timed: true, levels: true,
     desc: '내 퍽을 좌우로 움직여 빨간 퍽을 피하고 코인을 모아요.' },
-  { id: 'obstacle', name: '퍽 피하기', en: 'Dodge', duration: 0, timed: true, levels: true,
-    desc: '네 변에서 날아오는 빨간 퍽을 피하세요.' },
   { id: 'wide', name: '와이드 드리블', en: 'Wide Dribble', duration: 0, timed: true, stages: 3,
     desc: '좌우 끝까지 넓게, 3가지 훈련을 이어서.' },
   { id: 'figure8', name: '8자 드리블', en: 'Figure 8', duration: 45, levels: true,
@@ -22,7 +21,7 @@ export const MODES = [
 ];
 
 /**
- * 코스 전용 게임 (2026-12-14 시안, 능력치 6개마다 2~3개씩 묶은 코스에서만 고른다. 랭킹·능력치에는 넣지 않는다).
+ * 코스 전용 게임 (2026-12-14 시안, 능력치 5개마다 2~3개씩 묶은 코스에서만 고른다. 랭킹·능력치에는 넣지 않는다).
  * kind: 같은 판정 엔진 (wide 구역 터치, reaction 타겟, figure8 게이트와 콘, obstacle 날아오는 퍽). 스틱이 퍽을 오래 덮는 동작(토 드래그, 풀백)은 넣지 않았다
  */
 export const SHUTTLE_DRILLS = [{ label: '좁은 왕복', seq: null, endX: 0.33 }];
@@ -33,8 +32,6 @@ export const N2W_DRILLS = [{ label: '좁게 세 번, 넓게 한 번', seq: [6, 5
 export const COURSE_MODES = [
   { id: 'shuttle', kind: 'wide', course: true, name: '좁은 왕복', en: 'Quick Shuttle', duration: 0, timed: true, stages: 1, drills: SHUTTLE_DRILLS,
     desc: '가운데 가까운 두 구역을 최대한 빠르게 오가요.' },
-  { id: 'tempo', kind: 'wide', course: true, name: '박자 드리블', en: 'Tempo Dribble', duration: 0, timed: true, stages: 1, drills: TEMPO_DRILLS,
-    desc: '똑딱 소리에 맞춰 좌우 구역을 번갈아 찍어요. 점점 빨라져요.' },
   { id: 'signal', kind: 'reaction', course: true, name: '신호 출발', en: 'Go Signal', duration: 0, timed: true,
     desc: '가운데 원에서 기다리다 파란 신호가 뜨면 바로 출발.' },
   { id: 'choice', kind: 'reaction', course: true, name: '진짜 타겟', en: 'Pick the Target', duration: 0, timed: true,
@@ -47,13 +44,24 @@ export const COURSE_MODES = [
     desc: '좌우 폭을 네 단계로 넓혀 가요.' },
   { id: 'n2w', kind: 'wide', course: true, name: '좁게 넓게', en: 'Narrow to Wide', duration: 0, timed: true, stages: 1, drills: N2W_DRILLS,
     desc: '똑딱 박자에 맞춰 가운데에서 좁게 세 번, 끝까지 넓게 한 번.' },
-  { id: 'gauntlet', kind: 'figure8', course: true, name: '장애물 숲', en: 'Gauntlet', duration: 0, timed: true, gateK: 1.5,
-    desc: '흩어진 콘을 건드리지 않고 위아래 문을 오가요.' },
   { id: 'collect', kind: 'obstacle', course: true, name: '코인 모으기', en: 'Coin Run', duration: 0, timed: true,
     desc: '천천히 오는 빨간 퍽을 피하며 노란 코인을 모아요.' },
 ];
 /** 일반 게임과 코스 전용 게임에서 찾기 */
-export const findMode = (id) => MODES.find((x) => x.id === id) || COURSE_MODES.find((x) => x.id === id);
+/**
+ * 뺀 게임 (2026-12-19): 게임 고르기, 코스, 랭킹, 챌린지 어디에도 나오지 않는다. 판정 코드는 코인 모으기 등이 같이 쓰고,
+ * 예전 기록의 이름을 읽거나 시험할 때만 findMode 로 찾는다 (앱은 목록에 있는 게임만 setMode 한다)
+ */
+export const RETIRED_MODES = [
+  // 박자 드리블: 2026-12-19 스피드 코스에서 뺌 (새 화면 1차에 들지 않음, 운영자 결정). 예전 기록과 링크 때문에 남겨 둠
+  { id: 'tempo', kind: 'wide', course: true, retired: true, name: '박자 드리블', en: 'Tempo Dribble', duration: 0, timed: true, stages: 1, drills: TEMPO_DRILLS,
+    desc: '똑딱 소리에 맞춰 좌우 구역을 번갈아 찍어요. 점점 빨라져요.' },
+  { id: 'obstacle', name: '퍽 피하기', en: 'Dodge', duration: 0, timed: true, levels: true, retired: true,
+    desc: '네 변에서 날아오는 빨간 퍽을 피하세요.' },
+  { id: 'gauntlet', kind: 'figure8', course: true, name: '장애물 숲', en: 'Gauntlet', duration: 0, timed: true, gateK: 1.5, retired: true,
+    desc: '흩어진 콘을 건드리지 않고 위아래 문을 오가요.' },
+];
+export const findMode = (id) => MODES.find((x) => x.id === id) || COURSE_MODES.find((x) => x.id === id) || RETIRED_MODES.find((x) => x.id === id);
 /** 판정 엔진 이름 (코스 전용 게임은 kind, 나머지는 id 그대로) */
 export const modeKind = (id) => { const m = findMode(id); return m?.kind || m?.id || id; };
 
@@ -66,15 +74,24 @@ export const DODGE_HIT_PENALTY = 50;
 export const LEVELS = [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']];
 export const levelLabel = (lv) => (LEVELS.find(([k]) => k === lv) || LEVELS[1])[1];
 /** 이 모드의 난이도 ('normal' | 'easy' | 'hard'). 난이도가 없는 모드는 항상 'normal' */
-export const modeLevel = (modeId, level) => (findMode(modeId)?.levels && (level === 'easy' || level === 'hard') ? level : 'normal');
+export const modeLevel = (modeId, level) => ((findMode(modeId)?.levels || V1_MODES.has(modeId)) && (level === 'easy' || level === 'hard') ? level : 'normal');
 /**
  * 랭킹 키: 시간제 모드는 시간별로, 투명 모드는 일반과 따로, 난이도는 쉬움·어려움만 따로 집계
  * (예: arcade@60, arcade@60-inv, arcade@60-hard, arcade@60-inv-easy). 보통은 예전 키 그대로라 기존 기록이 이어진다.
  * community.js 의 bragKey 도 같은 규칙 (2026-11-29 부터 기록 자랑도 난이도별)
  */
+/**
+ * 새 게임 화면(1차 완성 시안, play/v1/)으로 하는 게임 (2026-12-19 운영자 결정: 시안 규칙대로, 랭킹은 새로).
+ * 규칙과 점수가 달라져 랭킹 키는 v2_ 로 새로 시작한다 (예: v2_arcade@60). 판 길이가 정해진 게임은 늘 @초를 붙인다.
+ * 난이도(2026-12-19 밤): 쉬움은 목표 1.2배, 퍽 0.85배 속도, 어려움은 목표 0.85배, 퍽 1.15배 속도 (tools/make-v1.mjs LEVEL_EDITS).
+ * 랭킹은 예전처럼 쉬움, 어려움만 꼬리(-easy, -hard)로 따로 모은다. 점수 배율은 없다 (게임 화면 점수 그대로).
+ */
+export const V1_MODES = new Set(['arcade', 'collect', 'quick', 'shuttle', 'widths', 'n2w', 'wide', 'reaction', 'signal', 'choice', 'figure8', 'figure8v', 'shape']);
+for (const m of [...MODES, ...COURSE_MODES]) if (V1_MODES.has(m.id)) m.levels = true; // 새 화면 게임은 모두 난이도가 있다
 export const rankKey = (modeId, seconds, invisible = false, level = 'normal') => {
   const m = findMode(modeId);
   const lv = modeLevel(modeId, level);
+  if (V1_MODES.has(modeId)) return `v2_${modeId}@${m?.timed && seconds ? seconds : 60}${invisible ? '-inv' : ''}${lv === 'normal' ? '' : `-${lv}`}`;
   return (m?.timed ? `${modeId}@${seconds}` : modeId) + (invisible ? '-inv' : '') + (lv === 'normal' ? '' : `-${lv}`);
 };
 
@@ -98,6 +115,7 @@ export function scoreScale(key) {
   if (!m) return 1;
   const id = m[1], sec = m[2] ? Number(m[2]) : 0, lv = m[4] || 'normal';
   const base = SCORE_BASE[id];
+  if (id === 'free') return SCORE_LEVEL[lv] / SCORE_LEVEL.normal; // 자유 연습: 보통 기록은 그대로, 쉬움은 조금 낮게, 어려움은 조금 높게
   if (!base) return 1;
   if (id === 'quick' && !sec) return LEGACY_QUICK_SCALE;
   // 원점수는 시간에 비례해 쌓이므로 분으로 나눈 뒤 시간 배율을 곱한다 (시간이 정해진 게임·예전 키는 1)
@@ -380,7 +398,8 @@ export class Game {
   }
 
   /** 이 판의 제한 시간(초). 0이면 무제한(자유 연습). 여러 훈련을 잇는 모드(와이드)는 훈련 수 × 고른 시간 */
-  get limit() { if (this.overrideSec > 0) return this.overrideSec; return this.mode.timed ? this.playSeconds * (this.mode.stages || 1) : this.mode.duration; } // overrideSec: 코스에서 판 길이를 정한 게임 (8자, 반응 타겟)
+  get limit() { if (this.v1) return 0; // 새 화면 게임은 화면이 시간을 센다
+    if (this.overrideSec > 0) return this.overrideSec; return this.mode.timed ? this.playSeconds * (this.mode.stages || 1) : this.mode.duration; } // overrideSec: 코스에서 판 길이를 정한 게임 (8자, 반응 타겟)
   /** 지금 몇 번째 훈련인지 (0부터) */
   get stage() { return this.mode.stages ? Math.min(this.mode.stages - 1, Math.floor(this.elapsed / this.playSeconds)) : 0; }
   /** 지금 게임(모드·시간·투명·난이도)의 점수 배율 (scoreScale) */
@@ -526,6 +545,7 @@ export class Game {
     this.tracker = puck;
     this.running = true;
     this.startedAt = clockNow();
+    if (this.v1) { this.instruction = ''; this.v1Result = null; this.sfx?.start(); return; } // 새 화면 게임: 규칙, 시간, 점수는 화면(play/v1) 쪽
     const p = puck?.pos ? this.toPlane(puck.pos.x, puck.pos.y) : this.center; // 평면 좌표의 지금 내 퍽 자리
 
     switch (this.kind) {
@@ -579,6 +599,7 @@ export class Game {
 
   stop(reason = 'manual') {
     if (!this.running) return;
+    this.beforeStop?.(reason); // main: 새 화면 게임이면 그때까지의 점수를 받아 둔다
     this.running = false;
     const result = this._buildResult(reason);
     if (this.mode.id === 'arcade') this.arcade.phase = 'idle';
@@ -591,7 +612,8 @@ export class Game {
   update(dt, puck, now) {
     if (this._A !== this.plane.A) this._replane();
     // 인식 보호 (2026-12-14): 퍽을 LOST_PAUSE_S 넘게 못 찾으면 시계와 판정을 멈추고, 다시 보이면 READY_S 뒤 이어서 (아케이드는 자체 일시정지)
-    const paused = this.running && this.kind !== 'arcade' && this._lostPauseStep(dt, puck, now);
+    const paused = this.running && (this.v1 || this.kind !== 'arcade') && this._lostPauseStep(dt, puck, now);
+    this.lostPaused = !!paused; // 새 화면 게임도 퍽을 놓치면 멈춘다 (main 이 화면에 알림)
     // 와이드 드리블: 훈련 전 가운데 대기 중에는 게임 시계가 멈춤
     if (!paused && !(this.running && ((this.wide && this.wide.hold != null) || this.f8Hold))) this.elapsed += dt;
     for (const e of this.effects) e.age = (now - e.t0) / e.dur;
@@ -599,6 +621,7 @@ export class Game {
     if (paused) return;
 
     if (!this.running) return;
+    if (this.v1) return; // 새 화면 게임: 판정은 화면 쪽 (main.js v1Frame)
     const d = DIFF[this.difficulty] || DIFF.normal;
 
     if (this.limit > 0) {
@@ -1113,6 +1136,15 @@ export class Game {
     const minutes = `${Math.round(this.playSeconds / 60)}분`;
     const s = this.stats;
     const id = this.mode.id;
+    if (this.v1) { // 새 화면 게임: 화면이 넘겨준 점수와 결과 카드 줄 (중지하면 그때까지)
+      const v = this.v1Result || { score: 0, stars: 0, items: [] };
+      r.score = this.score = Math.max(0, Math.round(v.score) || 0);
+      r.items = [['점수', r.score], ...v.items.filter(([k]) => k && k !== '점수')];
+      r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점' };
+      r.shown = r.score;
+      if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }
+      return r;
+    }
     switch (this.kind) {
       case 'arcade': {
         const a = this.arcade.result(this.tracker);

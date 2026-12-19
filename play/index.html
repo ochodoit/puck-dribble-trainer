@@ -5,7 +5,7 @@
   <!-- 게임은 /play/ (영어 /en/play/, 일본어 /ja/play/) 에 있다. style.css·src/…·icons/… 같은 상대 주소가 사이트 맨 위를 가리키게 -->
   <base href="/" />
   <!-- 보안: 이 사이트와 Firebase·글꼴 주소의 스크립트만 실행 (글에 HTML이 끼어들어도 스크립트는 못 돈다) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com/recaptcha/; frame-src https://headsuppuck.firebaseapp.com https://www.google.com/recaptcha/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com/recaptcha/; frame-src 'self' https://headsuppuck.firebaseapp.com https://www.google.com/recaptcha/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#FFFFFF" />
@@ -21,7 +21,7 @@
   <!-- 검색 정보: tools/build-site.mjs 가 tools/site-content.mjs 로 채운다 (직접 고치지 말 것) -->
   <!-- seo:start -->
   <title>퍽 드리블 트레이너: 카메라로 하는 하키 스틱핸들링 훈련 게임</title>
-  <meta name="description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 17가지 게임으로 집에서 연습하세요." />
+  <meta name="description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 14가지 게임으로 집에서 연습하세요." />
   <link rel="canonical" href="https://puck-trainer.com/play/" />
   <link rel="alternate" hreflang="ko" href="https://puck-trainer.com/play/" />
   <link rel="alternate" hreflang="en" href="https://puck-trainer.com/en/play/" />
@@ -31,7 +31,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Puck Dribble Trainer" />
   <meta property="og:title" content="퍽 드리블 트레이너: 집에서 하는 하키 스틱핸들링 게임" />
-  <meta property="og:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 17가지 게임으로 집에서 연습하세요." />
+  <meta property="og:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 14가지 게임으로 집에서 연습하세요." />
   <meta property="og:url" content="https://puck-trainer.com/play/" />
   <meta property="og:image" content="https://puck-trainer.com/icons/og-image.png" />
   <meta property="og:image:width" content="1200" />
@@ -42,9 +42,9 @@
   <meta property="og:locale:alternate" content="ja_JP" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="퍽 드리블 트레이너: 집에서 하는 하키 스틱핸들링 게임" />
-  <meta name="twitter:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 17가지 게임으로 집에서 연습하세요." />
+  <meta name="twitter:description" content="카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 14가지 게임으로 집에서 연습하세요." />
   <meta name="twitter:image" content="https://puck-trainer.com/icons/og-image.png" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://puck-trainer.com/#org","name":"Puck Dribble Trainer","alternateName":["퍽 드리블 트레이너","パックドリブルトレーナー"],"url":"https://puck-trainer.com/","logo":"https://puck-trainer.com/icons/icon-512.png","sameAs":["https://www.instagram.com/puck_trainer/","https://github.com/ochodoit/puck-dribble-trainer"]},{"@type":"WebApplication","@id":"https://puck-trainer.com/play/#app","name":"퍽 드리블 트레이너","alternateName":["Puck Dribble Trainer","パックドリブルトレーナー","Puck Trainer"],"url":"https://puck-trainer.com/play/","description":"퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.","inLanguage":"ko","availableLanguage":["ko","en","ja"],"applicationCategory":"SportsApplication","applicationSubCategory":"아이스하키 스틱핸들링 훈련 게임","operatingSystem":"Web browser (iPadOS, iOS, Android, Windows, macOS)","browserRequirements":"카메라와 최신 웹 브라우저","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://puck-trainer.com/icons/og-image.png","screenshot":"https://puck-trainer.com/icons/og-image.png","featureList":["아케이드","퍽 피하기","와이드 드리블","8자 드리블","퀵 핸즈","반응 타겟","자유 연습","좁은 왕복","박자 드리블","신호 출발","진짜 타겟","세로 8자","모양 따라가기","네 가지 폭","좁게 넓게","장애물 숲","코인 모으기"],"publisher":{"@id":"https://puck-trainer.com/#org"},"copyrightHolder":{"@type":"Organization","name":"ochodoit"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://puck-trainer.com/#org","name":"Puck Dribble Trainer","alternateName":["퍽 드리블 트레이너","パックドリブルトレーナー"],"url":"https://puck-trainer.com/","logo":"https://puck-trainer.com/icons/icon-512.png","sameAs":["https://www.instagram.com/puck_trainer/","https://github.com/ochodoit/puck-dribble-trainer"]},{"@type":"WebApplication","@id":"https://puck-trainer.com/play/#app","name":"퍽 드리블 트레이너","alternateName":["Puck Dribble Trainer","パックドリブルトレーナー","Puck Trainer"],"url":"https://puck-trainer.com/play/","description":"퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.","inLanguage":"ko","availableLanguage":["ko","en","ja"],"applicationCategory":"SportsApplication","applicationSubCategory":"아이스하키 스틱핸들링 훈련 게임","operatingSystem":"Web browser (iPadOS, iOS, Android, Windows, macOS)","browserRequirements":"카메라와 최신 웹 브라우저","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://puck-trainer.com/icons/og-image.png","screenshot":"https://puck-trainer.com/icons/og-image.png","featureList":["아케이드","와이드 드리블","8자 드리블","퀵 핸즈","반응 타겟","자유 연습","좁은 왕복","신호 출발","진짜 타겟","세로 8자","모양 따라가기","네 가지 폭","좁게 넓게","코인 모으기"],"publisher":{"@id":"https://puck-trainer.com/#org"},"copyrightHolder":{"@type":"Organization","name":"ochodoit"}}]}</script>
   <!-- seo:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,7 +80,7 @@
             <span id="challenge-sub"></span>
           </div>
           <button id="btn-camera" class="btn btn-primary btn-big">카메라 켜고 시작하기</button>
-          <p class="ready-free">가입 없이 17가지 게임을 할 수 있어요.</p>
+          <p class="ready-free">가입 없이 14가지 게임을 할 수 있어요.</p>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
@@ -342,17 +342,19 @@
       <!-- 하단 컨트롤 -->
       <!-- 아래 단추 줄: 게임 고르기, 시작, 더 보기 셋만. 나머지는 더 보기 목록에 (설정 단추는 플레이 중에만 중지 옆에 보인다) -->
       <nav id="controls" class="controls">
-        <button id="btn-mode" class="btn">게임 고르기</button>
+        <button id="btn-mode" class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>게임 고르기</span></button>
         <button id="btn-settings" class="btn">설정</button>
         <button id="btn-start" class="btn btn-primary">시작</button>
         <span class="more-wrap">
           <button type="button" id="btn-more" class="btn btn-more" aria-expanded="false" aria-controls="more-menu">더 보기</button>
-          <div id="more-menu" class="more-menu">
-            <button id="btn-floor-lock" class="btn">바닥 맞추기</button>
-            <button id="btn-calib" class="btn">퍽과 스틱 등록</button>
-            <button id="btn-rank" class="btn">랭킹</button>
-            <button id="btn-me" class="btn">내 정보</button>
-            <button type="button" id="btn-more-settings" class="btn">설정</button>
+          <!-- 2026-12-19: 더 보기 안에 숨어 있던 다섯 가지를 아래 줄에 바로 (그림과 이름). 더 보기 단추는 숨김 -->
+          <div id="more-menu" class="more-menu tools-row">
+            <button id="btn-floor-lock" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 7 6h10l4 12z"/><path d="M12 6v12M5 12h14"/></svg><span>바닥 맞추기</span></button>
+            <button id="btn-calib" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="15" rx="5" ry="2.6"/><path d="M14 15V12.4M4 15v-2.6"/><ellipse cx="9" cy="12.4" rx="5" ry="2.6"/><path d="M15 4l5 5-3 2"/></svg><span>퍽과 스틱 등록</span></button>
+            <button id="btn-rank" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg><span>랭킹</span></button>
+            <button id="btn-me" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>내 정보</span></button>
+            <button type="button" id="btn-more-settings" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>설정</span></button>
+            <button type="button" id="btn-fullscreen" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>전체 화면</span></button>
           </div>
         </span>
       </nav>
@@ -361,10 +363,11 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>게임 고르기</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">커뮤니티</button><button class="btn btn-ghost btn-close" data-close="panel-mode">닫기</button></span></header>
+        <header class="mode-head"><h2>게임 고르기</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">커뮤니티</button><button class="btn btn-ghost btn-close btn-to-game" data-close="panel-mode">게임 화면으로</button></span></header>
         <p class="pick-hint"><b class="pick-main">해 보고 싶은 게임을 누르세요</b> <span id="mode-pick-hint" class="muted hidden">퍽으로 고를 때는 카드 가운데에 2초</span></p>
         <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
         <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
+        <!-- 오늘의 연습 20, 40, 60분과 이번 주 2번 도장판은 이 줄 첫 칸에 (2026-12-19, src/practice.js, 화면 칸 나눔을 그대로 두려고) -->
         <div id="daily-strip" class="daily-strip" aria-label="오늘의 미션"></div>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
@@ -384,9 +387,9 @@
             </div>
           </div>
         </div>
-        <p class="muted rank-note">랭킹은 시간과 난이도별로 따로 매겨요 (8자, 반응 타겟, 자유 연습은 쉬울수록 목표가 커요)</p>
+        <p class="muted rank-note">랭킹은 게임 시간과 난이도별로 따로 매겨요. 자유 연습은 어려울수록 점수가 조금 더 커요.</p>
         <div class="versus-row">
-          <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>투명 모드: 플레이 중 내 퍽이 화면에 보이지 않아 손의 감각으로만 피합니다 (기록은 따로 집계)</span></label>
+          <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>투명 모드: 플레이 중 내 퍽이 화면에 보이지 않아 손의 감각으로만 피합니다</span></label>
           <label class="switch"><input type="checkbox" id="versus-toggle" /><span>2인 대결 (번갈아 플레이)</span></label>
           <div id="versus-names" class="versus-names hidden">
             <input id="p1-name" type="text" maxlength="10" placeholder="플레이어 1" value="플레이어 1" />
@@ -586,8 +589,29 @@
       </div>
     </div>
 
+    <!-- 쉬는 화면과 화면 없이 하는 1분 드릴 (2026-12-19, 15분마다 쉬기) -->
+    <div id="panel-break" class="panel modal hidden">
+      <div class="modal-card break-card">
+        <header><h2 id="break-title">잠깐 쉬어요</h2></header>
+        <p id="break-text" class="break-text"></p>
+        <p class="break-clock"><b id="break-sec">60</b><small>초</small></p>
+        <p id="break-plan" class="break-plan muted"></p>
+        <div class="break-btns"><button type="button" id="btn-break-done" class="btn btn-primary">다 했어요</button><button type="button" id="btn-break-skip" class="btn btn-ghost">이번만 건너뛰기</button><button type="button" id="btn-break-stop" class="btn btn-ghost">연습 그만</button></div>
+      </div>
+    </div>
+    <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->
+    <div id="panel-week" class="panel modal hidden">
+      <div class="modal-card week-card">
+        <header><h2 id="week-title">이번 주 연습</h2><button class="btn btn-ghost btn-close" data-close="panel-week">닫기</button></header>
+        <div id="week-done" class="week-done course-stamp hidden"><div class="stamp" aria-label="완주"></div><b>오늘의 연습 끝!</b></div>
+        <div id="week-body" class="week-body"></div>
+        <div class="week-btns"><button type="button" id="btn-week-save" class="btn">그림으로 저장</button></div>
+        <p class="muted week-note">이 기기에서 한 연습만 셉니다. 아이 기기로 알림을 보내지 않아요. 연습 알림은 보호자 달력에만 넣을 수 있어요.</p>
+      </div>
+    </div>
+
     <!-- 결과 -->
-    <!-- 내 선수 카드 (2026-12-14 회의 합의): 레벨(노력), 육각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
+    <!-- 내 선수 카드 (2026-12-14 회의 합의): 레벨(노력), 능력치 오각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
     <div id="panel-card" class="panel modal hidden">
       <div class="modal-card player-card-modal">
         <header><h2>내 선수 카드</h2><button class="btn btn-ghost btn-close" data-close="panel-card">닫기</button></header>
@@ -615,6 +639,7 @@
           </div>
           <button id="btn-result-mode" class="choice-opt right"><span class="choice-fill"></span><span class="choice-label">게임 고르기</span><small>퍽을 오른쪽에 →</small></button>
         </div>
+        <p id="course-again-row" class="course-again-row hidden"><button type="button" id="btn-course-again" class="btn btn-ghost">코스 다시</button></p>
         <!-- 손님에게는 '정회원이었다면 몇 위'와 무료 가입을 접지 않고 보인다 (가입할 이유가 가장 큰 순간) -->
         <div id="result-guest" class="result-guest hidden"></div>
         <!-- 공유 카드, 연습 알림, 장면 보내기는 펼쳐서 (다음 판으로 가는 길을 먼저 보이게) -->

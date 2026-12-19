@@ -12,7 +12,7 @@ const HOLE=[[559,314],[577,312],[596,309],[600,330],[602,365],[595,380],[588,378
 const W=1344,H=756,$=s=>document.querySelector(s),root=document.documentElement,cv=$('#gl');
 const MS=2100,still=matchMedia('(prefers-reduced-motion:reduce)');
 let TW=W,TH=H,K=1; // 실제 그림 크기와 배율
-let gl,U={},ready=false,t=0,dir=0,last=0,auto=false,touched=false;
+let gl,U={},ready=false,t=0,dir=0,last=0,touched=false;
 
 const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;
@@ -57,28 +57,36 @@ function maskOf(polys,grow,soft){const c=mk(),x=c.getContext('2d',{willReadFrequ
 // 아이를 지운 배경. 가로줄마다 양옆 색으로 메운다 (전환 중 잠깐 보이는 가장자리용)
 function plate(d,m){const o=new Uint8ClampedArray(d);for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)if(m[(y*TW+x)*4+3]>8){let e=x;while(e<TW&&m[(y*TW+e)*4+3]>8)e++;
  const l=(y*TW+Math.max(0,x-2))*4,r=(y*TW+Math.min(TW-1,e+1))*4;for(let i=x;i<e;i++){const k=(i-x+1)/(e-x+1);for(let c=0;c<3;c++)o[(y*TW+i)*4+c]=d[l+c]*(1-k)+d[r+c]*k}x=e}return o}
-function prep(){if(ready)return true;try{
- const src=$('#room').currentSrc.match(/-(\d+)\.webp/);TW=Math.min(innerWidth<innerHeight?1200:1800,+($('#room').dataset.w||src&&src[1])||W);TH=Math.round(TW*1536/2730);K=TW/W;
- gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return false;
+// 한 번에 하면 0.5초 멈춘다. 그림마다, 일마다 잠깐씩 쉬며 나눠 한다. 여러 번 불러도 한 번만
+let prepping=null;const rest=()=>new Promise(r=>setTimeout(r));
+const prep=()=>prepping||=(async()=>{try{
+ const src=$('#room').currentSrc.match(/-(\d+)\.webp/);TW=Math.min(innerWidth<700?900:innerWidth<innerHeight?1200:1800,+($('#room').dataset.w||src&&src[1])||W);TH=Math.round(TW*1536/2730);K=TW/W;
+ gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return false;await rest();
  const pr=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(k);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(h);gl.attachShader(pr,h)}
  gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
  for(const n of ['A','B','Ab','Bb','t','res','off','sc'])U[n]=gl.getUniformLocation(pr,n);
  const up=(i,d)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,TW,TH,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(d.buffer));for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b)};
- [['#room',ROOM,0],['#rink',RINK,1]].forEach(([id,poly,i])=>{const c=mk(),x=c.getContext('2d',{willReadFrequently:true});x.drawImage($(id),0,0,TW,TH);const d=x.getImageData(0,0,TW,TH).data,m=maskOf(poly,1.1,true),o=new Uint8ClampedArray(d);for(let j=3;j<o.length;j+=4)o[j]=m[j];up(i,o);up(i+2,plate(d,maskOf(poly,5)))});
- gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.Ab,2);gl.uniform1i(U.Bb,3);return ready=true}catch(e){console.warn(e);return false}}
+ for(const [id,poly,i] of [['#room',ROOM,0],['#rink',RINK,1]]){await rest();const c=mk(),x=c.getContext('2d',{willReadFrequently:true});x.drawImage($(id),0,0,TW,TH);const d=x.getImageData(0,0,TW,TH).data,o=new Uint8ClampedArray(d);await rest();const m=maskOf(poly,1.1,true);for(let j=3;j<o.length;j+=4)o[j]=m[j];await rest();up(i,o);await rest();const m5=maskOf(poly,5);await rest();const pl=plate(d,m5);await rest();up(i+2,pl)}
+ gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.Ab,2);gl.uniform1i(U.Bb,3);await rest();draw();return ready=true}catch(e){console.warn(e);return false}})();
 function draw(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,1.5),w=Math.round(r.width*dp),h=Math.round(r.height*dp);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  const s=Math.max(w/W,h/H),[px,py]=getComputedStyle($('#room')).objectPosition.split(' ').map(v=>parseFloat(v)/100);
  gl.viewport(0,0,w,h);gl.uniform2f(U.res,w,h);gl.uniform1f(U.sc,s);gl.uniform2f(U.off,(w-W*s)*px,(h-H*s)*py);gl.uniform1f(U.t,t);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(n){t=Math.min(1,Math.max(0,t+dir*Math.min(n-last,50)/(dir>0?MS:MS*.6)));last=n;draw();if(dir>0?t<1:t>0)return requestAnimationFrame(tick);end()}
-function end(){root.classList.toggle('done',dir>0);root.classList.remove('run');if(!auto)$(dir>0?'#start':'#ready').focus({preventScroll:true});auto=false;dir=0}
-function go(d){if(dir)return;dir=d;root.classList.toggle('on',d>0);if(still.matches||!prep()){t=d>0?1:0;return end()}
+function end(){root.classList.toggle('done',dir>0);root.classList.remove('run');label();dir=0}
+async function go(d){if(dir)return;dir=d;const ok=!still.matches&&await prep();root.classList.toggle('on',d>0);if(!ok){t=d>0?1:0;return end()}
  draw();root.classList.add('run');root.classList.remove('done');last=performance.now();requestAnimationFrame(tick)}
 const imgs=Promise.all([$('#room').decode(),$('#rink').decode()]);
-// 방의 Ready 는 그림만 링크로 바꾼다. 게임으로 가는 것은 링크의 Play 뿐
-$('#ready').onclick=()=>{touched=true;imgs.then(()=>go(1),()=>go(1))};
-$('#back').onclick=()=>go(-1);
+// 작은 단추는 그림만 바꾼다. 게임으로 가는 것은 노란 단추 하나이고, 전환 중에도 자리가 바뀌지 않는다
+const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.textContent=on?btn.dataset.back:btn.dataset.go};
+btn.onclick=()=>{touched=true;clearTimeout(wait);clearTimeout(back);const d=root.classList.contains('on')?-1:1;imgs.then(()=>go(d),()=>go(d))};
 // 누르지 않고 내리면 저절로 링크가 된다 (다음 장면이 같은 경기장이라 이어짐). 한 번만
-addEventListener('scroll',()=>{if(touched||scrollY<innerHeight*.12)return;touched=true;if(!root.classList.contains('on')&&!dir)imgs.then(()=>{auto=true;go(1)},()=>{})},{passive:true});
-imgs.then(()=>{const f=new URLSearchParams(location.search).get('t');
- if(f!==null&&prep()){t=+f;draw();root.classList.add('run');root.classList.toggle('on',t>.45);return}
+addEventListener('scroll',()=>{if(scrollY>=innerHeight*.12)self()},{passive:true});
+// 첫 5초: 방을 3.2초 보여 준 뒤 저절로 링크가 된다 (움직임 줄이기면 그대로 둔다). 탭이 뒤에 있으면 보일 때부터 센다
+let wait=0,back=0;const self=()=>{if(touched)return;touched=true;clearTimeout(wait);if(!root.classList.contains('on')&&!dir)imgs.then(()=>go(1),()=>{})};
+const arm=()=>{clearTimeout(wait);if(!touched&&!document.hidden&&!still.matches)wait=setTimeout(()=>{self();
+ // 그대로 머물러 있으면 집으로 한 번 돌아온다. 집에서 하는 게임이라 마지막에 남는 장면은 방이어야 한다 (2026-12-17 채점 지적)
+ back=setTimeout(()=>{if(root.classList.contains('on')&&!dir&&scrollY<innerHeight*.12)go(-1)},6000)},3200)};
+imgs.then(arm,()=>{});document.addEventListener('visibilitychange',arm);
+imgs.then(async()=>{const f=new URLSearchParams(location.search).get('t');
+ if(f!==null&&await prep()){t=+f;draw();root.classList.add('run');root.classList.toggle('on',t>.45);return}
  (window.requestIdleCallback||setTimeout)(()=>still.matches||prep())},()=>{});

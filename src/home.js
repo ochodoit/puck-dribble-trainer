@@ -1,36 +1,42 @@
 // 홈의 움직임: 게임 카드, 코스, 능력치 비교, 카메라 높이.
 // 게임 카드: 가운데가 가장 크고 양쪽으로 갈수록 작아진다. 스크롤과 무관하게 끌기, 화살표, 카드 누르기로만 움직인다
 import './home-flip.js';
-const $=s=>document.querySelector(s),ring=$('#ring'),cards=[...ring.children],N=cards.length,count=$('#real .lbl'),tabs=[...document.querySelectorAll('#courses button')];
+import { initTv, showGame } from './home-tv.js';
+const $=s=>document.querySelector(s),ring=$('#ring'),cards=[...ring.children],N=cards.length,count=$('#real .lbl');
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),touch=matchMedia('(hover:none)');
-const K=.25,SHOW=6.5,grow=cards.map(()=>0);
-let to=6,pos=6,cur=-1,w=0,W=0,raf=0,down=null,moved=false,hot=-1,hotT=0,keys=false;
+// 그림은 가까워졌을 때만 받는다 (data-src). 처음 받는 양을 줄여 첫 화면이 빨리 뜨게
+const load=e=>{if(!e.dataset.src)return;if(e.dataset.srcset)e.srcset=e.dataset.srcset;e.src=e.dataset.src;delete e.dataset.src};
+const nearBy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){load(e.target);nearBy.unobserve(e.target)}}),{rootMargin:'75% 0px'});
+let ringOn=false;new IntersectionObserver(([e],o)=>{if(e.isIntersecting){ringOn=true;o.disconnect();kick()}},{rootMargin:'0px 0px -12% 0px'}).observe(ring);
+const wideRing=innerWidth>900,K=wideRing?.12:.25,SHOW=wideRing?3.4:innerWidth<700?3.5:6.5,grow=cards.map(()=>0);
+const first=cards.findIndex(c=>c.dataset.m==='arcade'); // 처음 보이는 게임: 보자마자 무엇을 하는지 아는 아케이드
+let to=first,pos=first,cur=-1,w=0,W=0,raf=0,down=null,moved=false,hot=-1,hotT=0,keys=false;
 const mod=(a,n)=>((a%n)+n)%n,near=(i,p)=>mod(i-p+N/2,N)-N/2;
 // 고른 카드나 마우스를 올린 카드의 게임 화면과 설명을 위 화면에 보여 준다
-const real=$('#real'),shots=[...real.querySelectorAll('img')];
-let seen=-1;function show(c){if(c===seen)return;seen=c;count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p','small'])real.querySelector(q).textContent=cards[c].querySelector(q).textContent}
+const real=$('#real'),shots=[...real.querySelectorAll('img')],go=$('#real .play1');
+let seen=-1,onTv='',tvT=0;function show(c){if(c===seen)return;seen=c;if(!$('#real .tv.live')&&ringOn)load(shots[c]);count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p','small'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
 function place(){const c=mod(Math.round(pos),N);
- if(c!==cur){cur=c;tabs.forEach(b=>b.setAttribute('aria-current',b.dataset.c===cards[c].dataset.c));}
- show(hot>=0?hot:cur);
+ if(c!==cur){cur=c}
+ show(hot>=0?hot:cur);const m=cards[seen].dataset.m;if(m!==onTv){onTv=m;clearTimeout(tvT);tvT=setTimeout(()=>showGame(m),250)}
  const open=touch.matches?-1:hot>=0?hot:keys&&!moved&&Math.abs(to-pos)<.3?cur:-1;let busy=false;
  cards.forEach((e,i)=>{const d=near(i,pos),a=Math.abs(d);e.classList.toggle('open',i===open);
   const g=i===hot?1:0;grow[i]+=(g-grow[i])*(calm.matches?1:.2);if(Math.abs(g-grow[i])<.004)grow[i]=g;else busy=true;
   if(a>SHOW&&!grow[i]){e.style.visibility='hidden';return}
   const s0=1/(1+K*a),s=s0+(Math.max(s0,.96)-s0)*grow[i],lim=W/2-w*s/2-14;let x=Math.sign(d)*w*1.07*Math.log(1+K*a)/K;if(grow[i]&&Math.abs(x)>lim)x+=(Math.sign(x)*lim-x)*grow[i];
-  e.style.visibility='visible';e.style.zIndex=Math.round(100-a*10+(grow[i]>.05?200*grow[i]:0));
+  if(ringOn)load(e.firstElementChild);e.style.visibility='visible';e.style.zIndex=Math.round(100-a*10+(grow[i]>.05?200*grow[i]:0));
   e.style.transform=`translate3d(${x.toFixed(2)}px,0,0) rotateY(${(-Math.max(-4,Math.min(4,d))*6*(1-grow[i])).toFixed(2)}deg) scale(${s.toFixed(4)})`;
-  e.style.filter=grow[i]>.5||e.dataset.c===cards[cur].dataset.c?'none':'brightness(.72)'});return busy}
+  e.classList.toggle('far',a>(wideRing?3.4:innerWidth<700?1.5:2.5));e.style.filter=grow[i]>.5||e.dataset.c===cards[cur].dataset.c?'none':'brightness(.72)'});return busy}
 function tick(){const d=to-pos;pos=calm.matches||Math.abs(d)<.0012?to:pos+d*(down?.5:.15);const busy=place();raf=pos!==to||busy||down?requestAnimationFrame(tick):0}
 const kick=()=>{raf||(raf=requestAnimationFrame(tick))};
-const size=()=>{w=cards[0].offsetWidth;W=ring.offsetWidth;place();kick()};
+const size=()=>{w=cards[0].offsetWidth;W=ring.offsetWidth;if(wideRing)for(const[q,k]of[['#prev','left'],['#next','right']])$(q).style[k]=Math.max(20,W/2-w*3.95)+'px';place();kick()};
 const heat=i=>{clearTimeout(hotT);hotT=setTimeout(()=>{if(down)return;hot=i;kick()},i<0?60:90)};
 const cool=()=>{hot=want=-1;clearTimeout(hotT)};
 const turn=n=>{cool();to=Math.round(to)+n;kick()};
 $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);
-tabs.forEach(b=>b.onclick=()=>{turn(Math.round(near(cards.findIndex(c=>c.dataset.c===b.dataset.c),Math.round(to))));$('#games').scrollIntoView({behavior:calm.matches?'auto':'smooth'})});
 ring.addEventListener('keydown',e=>{const n={ArrowRight:1,ArrowLeft:-1}[e.key];if(n){keys=true;turn(n);e.preventDefault()}});
 ring.addEventListener('blur',()=>{keys=false;kick()});
 // 카드가 멈춰 있고 마우스를 실제로 움직였을 때만 커진다 (돌아가는 중에 옆 카드가 커져 가운데를 가리지 않게)
+// TV 는 카드가 멈춘 뒤에 바꾼다 (돌리는 동안 게임을 계속 새로 시작하지 않게)
 let want=-1;ring.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||touch.matches||down||Math.abs(to-pos)>.05)return;const c=e.target.closest('li'),i=c?cards.indexOf(c):-1;if(i!==want){want=i;keys=false;heat(i)}});
 ring.addEventListener('pointerleave',()=>{want=-1;keys=false;heat(-1)});
 ring.addEventListener('pointerdown',e=>{if(e.button)return;down={x:e.clientX,to:pos,v:0,t:e.timeStamp,lx:e.clientX,c:e.target.closest('li')};moved=false});
@@ -43,8 +49,12 @@ const up=e=>{if(!down)return;const d=down;down=null;ring.classList.remove('drag'
  moved=false;kick()};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',size);
 size();
+document.querySelectorAll('.hm img[data-src]').forEach(e=>{if(!e.closest('#ring,#real'))nearBy.observe(e)});
+if(matchMedia('(max-width:900px)').matches)document.querySelectorAll('.h-ages').forEach(d=>{d.open=false});
+if(matchMedia('(max-width:600px)').matches)document.querySelectorAll('.asks details').forEach((d,i)=>{d.open=!i});
+initTv($('#real .tv'),cards.map(c=>({id:c.dataset.m,name:c.querySelector('h3').textContent})));
 
 // 위 메뉴, 카메라 높이 비교
 const hero=$('#hero'),root=document.documentElement;
 const nav=()=>root.classList.toggle('past',scrollY>hero.offsetHeight-90);addEventListener('scroll',nav,{passive:true});nav();
-const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});
+const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.querySelectorAll('img').forEach(load);view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});

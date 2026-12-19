@@ -10,7 +10,7 @@ export const RECENT_MAX = 10;     // 게임별 최근 기록 개수
 export const DAYS_MAX = 3650;     // 출석 기록은 최근 10년까지만 남김
 export const RECENT_KEYS_MAX = 40; // 최근 기록을 남기는 게임(랭킹 키) 수 상한
 export const MONTHS_MAX = 13;      // 월별 최고 기록은 최근 13달까지
-const KEY_RE = /^[a-z0-9@-]{2,32}$/; // 랭킹 키
+const KEY_RE = /^[a-z0-9@_-]{2,32}$/; // 랭킹 키 (v2_ = 새 게임 화면의 새 랭킹, 2026-12-19)
 const MODE_RE = /^[a-z0-9]{2,16}$/;  // totals.modes 의 모드 id
 
 /** 이 기기 시간대 기준 날짜 키: 'YYYY-MM-DD' */
@@ -116,8 +116,9 @@ export function monthGrid(year, month) {
 
 /** 랭킹 키 -> { modeId, seconds, invisible }: 'arcade@180-inv' -> arcade, 180, true */
 export function keyInfo(key) {
-  const m = /^([a-z0-9]+)(?:@(\d+))?(-inv)?(?:-(easy|hard))?$/.exec(String(key));
-  return m ? { modeId: m[1], seconds: m[2] ? Number(m[2]) : 0, invisible: !!m[3], level: m[4] || 'normal' } : { modeId: String(key), seconds: 0, invisible: false, level: 'normal' };
+  // v2_ = 새 게임 화면(2026-12-19)의 새 랭킹. 난이도 칸이 없다
+  const m = /^(v2_)?([a-z0-9]+)(?:@(\d+))?(-inv)?(?:-(easy|hard))?$/.exec(String(key));
+  return m ? { modeId: m[2], seconds: m[3] ? Number(m[3]) : 0, invisible: !!m[4], level: m[5] || 'normal', v2: !!m[1] } : { modeId: String(key), seconds: 0, invisible: false, level: 'normal', v2: false };
 }
 
 /** 최근 점수 -> 작은 그래프(SVG polyline 점들). 값이 하나면 오른쪽 끝(최근 자리)에 점 하나: 여러 판의 마지막 점과 같은 줄 */

@@ -510,7 +510,7 @@ export class FirebaseAccountStore {
   }
 
   /**
-   * 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 6개 게임 · 잘한 5명 합 · 2명 이상).
+   * 이번 달 팀 순위 [{ rank, name, score, players }] (team-rank.js: 챌린지 5개 게임 · 잘한 5명 합 · 2명 이상).
    * 읽기: 게임마다 이번 달에 뛴 선수 수만큼. 첫 화면과 같은 기억(기기, 10분)을 같이 써서 첫 화면에서 본 뒤엔 다시 읽지 않는다
    */
   async teamBoard() {

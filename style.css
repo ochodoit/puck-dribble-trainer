@@ -8518,3 +8518,50 @@ input[type="checkbox"] {
 .forgot-reset .auth-hint.error { color: #FF8087; }
 /* 내 정보: 비밀번호 찾기 메일 상태 */
 .me-mail-state { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+
+/* ==================================================
+   코스 완주 화면 (2026-12-20 다시 짬): 도장과 별 한 줄, 훈련 포인트와 합계 두 칸, 게임마다 한 칸
+   ================================================== */
+#result-body.course-res { grid-template-columns: 1fr; gap: 14px; }
+#result-body.course-res .course-stamp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 22px; padding: 4px 0 0; border: 0; }
+#result-body.course-res .cr-stars { display: grid; justify-items: start; gap: 2px; }
+#result-body.course-res .cr-stars > small { font-family: var(--display); font-size: 18px; color: var(--ink-soft); text-transform: none; letter-spacing: 0; }
+#result-body.course-res .cr-stars .star-sum { font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#result-body.course-res .cr-star { color: var(--yellow); -webkit-text-stroke: 1.5px var(--ink); }
+#result-body.course-res .cr-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0; border: 0; }
+#result-body.course-res .cr-sum.one { grid-template-columns: 1fr; }
+#result-body.course-res .cr-cell { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 108px; padding: 14px 16px; border: var(--line) solid var(--ink); border-radius: 18px; background: var(--paper); text-align: center; box-sizing: border-box; }
+#result-body.course-res .cr-cell > small, #result-body.course-res .cr-game > small { font-size: 13px; font-weight: 600; color: var(--ink-soft); text-transform: none; letter-spacing: 0; }
+#result-body.course-res .cr-total .cr-num { font-family: var(--display); font-weight: 900; font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; }
+#result-body.course-res .train-gain { grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 6px; justify-content: center; align-items: baseline; display: grid; }
+#result-body.course-res .train-gain .tg-name { grid-column: 1; grid-row: 1; font-family: var(--display); font-size: 34px; letter-spacing: 0.04em; justify-self: end; }
+#result-body.course-res .train-gain .tg-plus { grid-column: 2; grid-row: 1; font-size: 40px; justify-self: start; }
+#result-body.course-res .train-gain .tg-text { grid-column: 1 / -1; grid-row: 2; display: grid; gap: 2px; }
+#result-body.course-res .train-gain .tg-text small { grid-row: auto; grid-column: auto; display: block; font-size: 13px; color: var(--ink-soft); line-height: 1.35; word-break: keep-all; }
+#result-body.course-res .train-gain.tg-wait .tg-plus { visibility: hidden; }
+#result-body.course-res .cr-games { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); padding: 12px 0 0; border: 0; border-top: var(--line) solid var(--paper-2); }
+#result-body.course-res .cr-game { display: grid; justify-items: center; gap: 4px; padding: 2px 8px; text-align: center; }
+#result-body.course-res .cr-game + .cr-game { border-left: var(--line) solid var(--paper-2); }
+#result-body.course-res .cr-game > b { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 900; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#result-body.course-res .cr-game .mini-stars { font-size: 18px; letter-spacing: 1px; }
+@media (max-width: 600px) {
+  #result-body.course-res .cr-sum { grid-template-columns: 1fr; }
+  #result-body.course-res .cr-cell { min-height: 0; }
+  #result-body.course-res .cr-stars .star-sum { font-size: 36px; }
+  #result-body.course-res .cr-game > b { font-size: 22px; flex-direction: column; gap: 2px; }
+}
+
+/* 퍽을 놓쳐 멈춘 동안 새 게임 화면 위 알림 (2026-12-20). 게임이 멈췄다는 것과 할 일을 크게 */
+.v1-lost { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 6; display: grid; justify-items: center; gap: 6px; width: min(520px, 86%); padding: 18px 24px 20px; border: 2px solid var(--paper); border-radius: 18px; background: rgba(11, 27, 51, 0.9); color: var(--paper); text-align: center; pointer-events: none; }
+.v1-lost[hidden] { display: none; }
+.v1-lost b { font-family: var(--display); font-weight: 900; font-size: clamp(24px, 4vw, 36px); line-height: 1.15; }
+.v1-lost span { font-size: clamp(14px, 1.8vw, 18px); line-height: 1.4; word-break: keep-all; }
+.v1-lost span:empty { display: none; }
+.v1-lost.found { border-color: var(--blue); }
+
+/* 아래 단추 줄의 퍽 투명도 (2026-12-20) */
+#controls .tp-quick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: var(--line) solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+#controls .tp-quick input { width: 110px; height: 30px; accent-color: var(--blue); margin: 0; }
+#controls .tp-quick output { min-width: 3.2em; font-variant-numeric: tabular-nums; text-align: right; }
+#controls .tp-quick.locked { opacity: 0.5; }
+@media (max-width: 680px) { #controls .tp-quick .tp-quick-name { display: none; } #controls .tp-quick input { width: 80px; } }

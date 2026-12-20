@@ -143,7 +143,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { authStep: (n) => authStep(n), settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { authStep: (n) => authStep(n), settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, courseResult: (c) => showCourseResult(c), visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -1239,8 +1239,12 @@ function noteClipsSaved() {
   app.clipsSaved = 0;
   if (n) toast(n === 1 ? `장면을 '${clipSaver.folder}' 폴더에 저장했어요` : `장면 ${n}개를 '${clipSaver.folder}' 폴더에 저장했어요`, 3500);
   else if (wait && clipSaver.state !== 'ready' && rec.enabled) {
+    // 쓰기 허용을 기다리는 장면은 내려받기 폴더로 바로 (2026-12-20: 퍽으로만 고르는 판은 화면을 누르지 않아 허용을 묻지 못하고 쌓이기만 했다)
+    const held = clipSaver.queue.filter((c) => c.save === 'wait');
+    clipSaver.queue = clipSaver.queue.filter((c) => c.save !== 'wait');
+    held.forEach((c) => { c.save = 'downloaded'; downloadClip(c); });
     app.saveAsked = false; armSaveAsk();
-    toast(`장면 ${wait}개가 저장을 기다려요. 화면을 누르면 폴더 쓰기 허용을 물어요`, 4500);
+    toast(`장면 ${held.length}개를 내려받기 폴더에 저장했어요. 화면을 한 번 누르면 고른 폴더에 바로 쓰게 허용을 물어요`, 5000);
   }
 }
 
@@ -1264,6 +1268,16 @@ function armSaveAsk() {
   app.saveAskOff = off;
 }
 
+/** 장면 하나를 내려받기 폴더로 (고른 폴더에 쓸 수 없을 때) */
+async function downloadClip(clip) {
+  try {
+    const url = URL.createObjectURL(new Blob([await clipToJson(clip)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = clipFileName(clip); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { console.warn('clip download', e); }
+}
+
 /** 장면을 바로 저장할 폴더 고르기 (예: 바탕 화면의 '퍽드리블 오류모음'). 누른 순간에만 폴더 창을 열 수 있다 */
 async function pickClipFolder() {
   try {
@@ -1280,7 +1294,7 @@ async function pickClipFolder() {
 function setupVisionAdmin() {
   try { rec.enabled = localStorage.getItem(REC_KEY) === '1'; } catch { rec.enabled = false; }
   const refresh = () => { if (!$('#panel-admin').classList.contains('hidden')) renderVisionAdmin(); };
-  rec.onClip = (clip) => { clipSaver.add(clip); refresh(); };
+  rec.onClip = (clip) => { if (!clipSaver.add(clip)) downloadClip(clip); refresh(); }; // 고른 폴더가 없으면 내려받기 폴더로 바로 (2026-12-20)
   clipSaver.onChange = () => { refresh(); armSaveAsk(); };
   clipSaver.onSaved = () => { app.clipsSaved = (app.clipsSaved || 0) + 1; if (!game.running && !app.clipNoteLater) noteClipsSaved(); };
   // 녹화 파일을 쓰는 중에 창을 닫으면 빈 파일이 남는다: 그동안만 브라우저가 한 번 묻게
@@ -1777,6 +1791,11 @@ function bindUI() {
       for (const ev of ['pointerup', 'touchend']) window.addEventListener(ev, off); // 슬라이더 밖에서 손을 떼도
     }
   }
+  // 아래 단추 줄의 퍽 투명도 (설정 창 슬라이더와 같은 값)
+  $('#quick-puckTransparency')?.addEventListener('input', (e) => {
+    settings.puckTransparency = Number(e.target.value); persist(); applyWash(); refreshVisualLocks(); paintQuickTp();
+  });
+  paintQuickTp();
   $('#set-procWidth').addEventListener('change', (e) => { settings.procWidth = Number(e.target.value); vision.setProcWidth(settings.procWidth); layout(); persist(); });
   $('#set-camRate').addEventListener('change', (e) => { settings.camRate = e.target.value; applyCamRate(); persist(); });
   $('#btn-tune-now').addEventListener('click', tuneNow);
@@ -2796,7 +2815,7 @@ function loop(raw) {
 // =============== 새 게임 화면 (1차 완성 13개, play/v1/, 2026-12-19) ===============
 // 게임 화면은 iframe 안의 시안 그대로 (three.js, 시안 규칙). 이쪽은 퍽 자리를 넘겨주고, 시작과 끝, 결과 창, 별, 랭킹을 잇는다.
 // 시작: 화면 안의 파란 원에 퍽을 2초 -> 3, 2, 1 이 시작되면 startRun. 버튼으로 시작하면 바로 3, 2, 1.
-const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
+var V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 const v1 = { el: null, name: '', sig: '', ptr: null };
 addEventListener('pointermove', (e) => { v1.ptr = { x: e.clientX, y: e.clientY }; }, { passive: true });
 window.__v1 = v1; // 시험용
@@ -2814,6 +2833,7 @@ const v1Owns = () => v1Shown() && !!v1Api();
 function v1Frame() {
   const show = v1Shown();
   if (!show) {
+    paintV1Lost(false);
     if (v1.el) { v1.el.hidden = true; const w = v1Api(); if (w) w.paused = true; }
     if (v1.old) { v1.old.remove(); v1.old = null; }
     els.view.parentElement.classList.remove('v1-on'); if (!game.running) game.v1 = false;
@@ -2847,6 +2867,8 @@ function v1Frame() {
   // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
   if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
   w.paused = !!(game.running && game.lostPaused);
+  w.alpha?.(game.running ? renderer.puckAlpha : 1); // 내 퍽 투명도: 플레이 중에만 (기다리는 화면은 또렷이)
+  paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
   const p = tracker.pos;
   if (app.mouseMode && v1.ptr) { const r = v1.el.getBoundingClientRect(); w.point(v1.ptr.x - r.left, v1.ptr.y - r.top); } // 체험: 마우스가 가리키는 판 자리
@@ -2864,6 +2886,25 @@ function v1Frame() {
   }
   if (w.game.phase === 'ready') { w.game.phase = 'count'; w.game.t = 0; } // 시작 단추로 시작
   if (w.game.phase === 'end') { game.v1Result = w.result(); game.stop('time'); }
+}
+/**
+ * 퍽을 놓쳐 멈춘 동안 새 게임 화면 위에 알림 (2026-12-20: 예전 화면의 안내 글은 새 화면에 가려 게임만 멈춘 것처럼 보였다).
+ * 놓친 동안: 퍽이 안 보여요, 다시 보이면: 찾았어요 (game.js _lostPauseStep 이 잠깐 기다린 뒤 이어서)
+ */
+function paintV1Lost(on) {
+  let el = v1.lost;
+  if (!on) { if (el && !el.hidden) el.hidden = true; return; }
+  if (!el) {
+    el = v1.lost = document.createElement('div');
+    el.className = 'v1-lost'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'assertive');
+    el.innerHTML = '<b></b><span></span>';
+  }
+  if (el.parentElement !== els.view) els.view.appendChild(el);
+  const found = !!game.lostPause && game.lostPause.ready > 0;
+  const head = found ? tr('찾았어요! 다시 시작해요') : tr('퍽이 안 보여요');
+  const sub = found ? '' : tr('퍽을 판 안으로 가져오면 바로 이어서 해요');
+  if (el.dataset.k !== head) { el.dataset.k = head; el.querySelector('b').textContent = head; el.querySelector('span').textContent = sub; el.classList.toggle('found', found); }
+  el.hidden = false;
 }
 /** 그만둘 때 (중지 단추): 지금까지의 점수 */
 function v1StopResult() { const w = v1Api(); if (game.v1 && w) game.v1Result = w.result(); }
@@ -3577,6 +3618,8 @@ game.onEnd = (result) => {
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
   if (app.course && !app.course.steps[app.course.i]?.bonus && !isUnreliable(result)) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
+  // 녹화 마무리와 저장은 코스 판, 일시 정지 창의 다시 시작에서도 (2026-12-20: 코스로 한 판은 자동 저장 폴더에 안 들어갔다)
+  try { trackVisionQuality(result); } catch (e) { app.lastQuality = null; console.warn('vision log', e); } // 결과 화면의 '인식이 이상했어요'가 쓸 요약을 먼저 (실패해도 결과는 그대로)
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
   if (app.quietStop) { app.idleBlocked = true; updateHud(); return; } // 일시 정지 창에서 다시 시작, 게임 고르기: 결과 창 없이
   result.versus = !!app.versus;
@@ -3587,7 +3630,6 @@ game.onEnd = (result) => {
   // 체험(마우스) 판은 최고 기록에 넣지 않는다 (2026-12-20 점검: 쉬운 마우스 점수가 '최고 기록!'으로 남아 진짜 퍽 기록을 가렸다)
   const isBest = !app.mouseMode && !result.unreliable && result.mode.id !== 'free' && result.reason !== 'manual' && Number(result.score) > 0 ? saveBest(result.rankKey || result.mode.id, result.score) : false;
   app.idleBlocked = result.reason === 'manual';
-  try { trackVisionQuality(result); } catch (e) { app.lastQuality = null; console.warn('vision log', e); } // 결과 화면의 '인식이 이상했어요'가 쓸 요약을 먼저 (실패해도 결과는 그대로)
   showResult(result, isBest);
   submitResult(result);
   recordPlay(result);
@@ -3694,6 +3736,7 @@ function showResult(result, isBest) {
   }
   els.resultTitle.textContent = title;
   els.resultBody.innerHTML = body.join('');
+  els.resultBody.classList.remove('course-res');
   els.resultBody.querySelector('.res-why-go')?.addEventListener('click', (e) => fixCamera(e.currentTarget.dataset.why));
   // 카메라로 10초 넘게 한 판: '인식이 이상했어요' (그 판의 인식 숫자를 보내고, 운영자 녹화가 켜져 있으면 마지막 10초를 장면으로)
   const rp = $('#btn-result-report');
@@ -4448,15 +4491,18 @@ function showCourseResult(c) {
   const got = mainRes.reduce((s, r) => s + (r.stars || 0), 0), max = mainRes.length * 3;
   const cg = app.mouseMode ? { train: { id: c.def.id, plus: Math.max(1, got) }, demo: true } : growth({ courseDone: c.def.id, courseStars: got, ability: c.def.id });
   const ab = ABILITIES.find((a) => a.id === cg?.train?.id);
-  const body = [`<div class="stat full star-result course-stamp" data-stars="${got}"><div class="stamp" aria-label="완주"></div><small>모은 별</small><b class="star-sum card-stars" data-got="${got}" data-max="${max}">★ ${got} / ${max}</b></div>`,
-    ...(ab ? [`<div class="stat full train-gain"><b class="tg-name">${ab.id.toUpperCase()}</b><b class="tg-plus">+${cg.train.plus}</b><small>${esc(ab.name)} 훈련 포인트${cg.demo ? ' (체험은 저장 안 됨)' : ''}</small>${!cg.demo && app.account?.current() ? `<small class="tg-ab">${esc(ab.name)} 능력치에도 들어가요</small>` : ''}</div>`] : []),
-    `<div class="stat full"><small>${esc(tr(c.def.name))} 합계</small><b>${sum.total}</b></div>`];
-  if (rush) body.push(`<div class="stat full gold-rush"><small>보너스 골드 러시 (합계에는 안 들어가요)</small><b>${rush.score}</b></div>`);
-  for (const r of mainRes) body.push(`<div class="stat"><small>${esc(tr(r.mode.name))}</small><b>${r.stars != null ? `<span class="mini-stars">${starText(r.stars)}</span> ` : ''}${r.score}</b></div>`);
+  // 완주 화면 (2026-12-20 다시 짬): 도장과 별 한 줄, 그 아래 훈련 포인트와 코스 합계 두 칸, 맨 아래 게임마다 한 칸
+  const tg = ab ? `<div class="cr-cell train-gain"><b class="tg-name">${ab.id.toUpperCase()}</b><b class="tg-plus">+${cg.train.plus}</b><span class="tg-text"><small>${esc(ab.name)} 훈련 포인트${cg.demo ? ' (체험은 저장 안 됨)' : ''}</small>${!cg.demo && app.account?.current() ? `<small class="tg-ab">${esc(ab.name)} 능력치에도 들어가요</small>` : ''}</span></div>` : '';
   const tr0 = c.results.map((r) => r.trackRate).filter((x) => x != null);
-  if (tr0.length) body.push(`<div class="stat"><small>퍽 추적률</small><b>${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</b></div>`);
+  const cells = mainRes.map((r) => `<div class="cr-game"><small>${esc(tr(r.mode.name))}</small><b>${r.stars != null ? `<span class="mini-stars" aria-label="별 ${r.stars}개">${starText(r.stars)}</span>` : ''}<span class="cr-num">${r.score}</span></b></div>`);
+  if (tr0.length) cells.push(`<div class="cr-game cr-track"><small>퍽 추적률</small><b><span class="cr-num">${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</span></b></div>`);
+  const body = [`<div class="stat full star-result course-stamp" data-stars="${got}"><div class="stamp" aria-label="완주"></div><div class="cr-stars"><small>모은 별</small><b class="star-sum" data-got="${got}" data-max="${max}" aria-label="별 ${max}개 중 ${got}개"><span class="cr-star" aria-hidden="true">★</span> ${got} / ${max}</b></div></div>`,
+    `<div class="stat full cr-sum${tg ? '' : ' one'}">${tg}<div class="cr-cell cr-total"><small>${esc(tr(c.def.name))} 합계</small><b class="cr-num">${sum.total}</b></div></div>`];
+  if (rush) body.push(`<div class="stat full gold-rush"><small>보너스 골드 러시 (합계에는 안 들어가요)</small><b>${rush.score}</b></div>`);
+  body.push(`<div class="stat full cr-games" style="--n:${cells.length}">${cells.join('')}</div>`);
   els.resultTitle.textContent = `${c.def.name} 완주`;
   els.resultBody.innerHTML = body.join('');
+  els.resultBody.classList.add('course-res');
   // 다음 코스를 퍽 왼쪽(주 단추)으로, 코스 다시는 작은 단추로 (2026-12-19). 오늘의 연습 중이면 계획의 다음 단계
   const p = app.practice, nextStep = p ? p.steps.slice(p.i + 1).find((st) => st.type === 'course') : null;
   const nextId = p ? null : nextCourseId(c.def.id);
@@ -4470,10 +4516,9 @@ function showCourseResult(c) {
   $('#result-keep').classList.add('hidden'); $('#result-guest').classList.add('hidden'); // 코스 기록은 시안이라 공유와 랭킹 안내 없음
   app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: false };
   paintChoice(null);
-  const ss = $('#result-body .star-sum'); if (ss) renderCourseStars(ss, got, max);
   open(els.panelResult);
   setTimeout(() => { renderStamp($('#result-body .course-stamp .stamp')); sfx.stamp?.(); }, 350); // 도장 그림과 소리를 같은 순간에
-  const tg = $('#result-body .train-gain'); if (tg) { tg.hidden = true; setTimeout(() => playTrainGain(tg, tg.querySelector('.tg-name').textContent, cg.train.plus), 900); } // 훈련 포인트는 도장 다음에
+  const tgEl = $('#result-body .train-gain'); if (tgEl) { tgEl.classList.add('tg-wait'); setTimeout(() => { tgEl.classList.remove('tg-wait'); playTrainGain(tgEl, tgEl.querySelector('.tg-name').textContent, cg.train.plus); }, 900); } // 훈련 포인트는 도장 다음에
   if (!app.mouseMode) { const ms = playMissions({ courseDone: true, reason: 'done' }); announceMissions(ms, 1300); announceGrowth(cg, ms.length ? 2900 : 1300, true); }
 }
 
@@ -4916,6 +4961,7 @@ function drawPeek(now) {
  */
 function visualRules(modeId = game.mode.id) {
   const bgSet = settings.bgTransparency, puckSet = settings.puckTransparency;
+  if (V1_NAME?.[modeId] && !window.__puckNoV1) return { bg: 0, puck: puckSet, bgLock: true, puckLock: false }; // 새 게임 화면 (2026-12-20: 퍽 투명도가 이 화면에 전해지지 않아 조절이 안 됐다)
   switch (modeKind(modeId)) {
     case 'arcade': case 'obstacle': case 'figure8': case 'free': case 'reaction':
       return { bg: 0, puck: puckSet, bgLock: true, puckLock: false };
@@ -4938,8 +4984,22 @@ function applyWash() {
   const pa = settings.invisible ? 0 : clamp(1 - v.puck / 100, 0, 1);
   game.arcade.puckAlpha = pa;
   renderer.puckAlpha = pa;
+  paintQuickTp(); // 게임이 바뀌어 잠김이 달라지면 아래 줄도
 }
 
+/** 아래 단추 줄과 설정 창의 퍽 투명도를 같은 값으로. 지금 게임에서 못 바꾸면(퍽 고정, 투명 모드) 잠근다 */
+function paintQuickTp() {
+  const q = $('#quick-puckTransparency'); if (!q) return;
+  const v = visualRules(), val = settings.invisible ? 100 : v.puckLock ? v.puck : settings.puckTransparency;
+  const key = `${val}:${v.puckLock}:${settings.invisible}:${settings.puckTransparency}`;
+  if (paintQuickTp.key === key) return; // 매 프레임 불려도 바뀔 때만 고친다
+  paintQuickTp.key = key;
+  q.value = String(val); q.disabled = !!(v.puckLock || settings.invisible);
+  $('#quick-out-puckTransparency').value = `${val}%`;
+  q.closest('label').classList.toggle('locked', q.disabled);
+  const s = $('#set-puckTransparency'), o = $('#out-puckTransparency');
+  if (s && document.activeElement !== s) { s.value = String(settings.puckTransparency); if (o) o.value = s.value; }
+}
 /** 설정 창: 지금 게임에서 못 바꾸는 투명도 슬라이더는 잠그고 이유를 적는다 */
 function refreshVisualLocks() {
   const v = visualRules(), name = game.mode.name;
@@ -4953,6 +5013,7 @@ function refreshVisualLocks() {
       : game.mode.id === 'wide' ? (v.puckLock ? `${name}: 배경 투명도를 주면 퍽 투명도 0 고정` : `${name}: 배경 투명도 0 일 때만 퍽 투명도 조절`)
         : '';
   note.textContent = msg; note.classList.toggle('hidden', !msg);
+  paintQuickTp();
 }
 
 /**

@@ -2114,4 +2114,10 @@ export const EN = {
   "확인 메일을 보냈어요. 메일의 링크를 눌러 주세요": "Confirmation email sent. Please click the link in it",
   "연결됨: {0}. 비밀번호를 잊으면 이 메일로 다시 정해요": "Linked: {0}. If you forget the password, reset it with this email",
   "{0} 주소로 확인 메일을 보냈어요. 메일의 링크를 누르면 연결돼요": "Confirmation email sent to {0}. It is linked once you click the link",
+  "퍽 투명도": "Puck transparency",
+  "퍽 투명도 %": "Puck transparency %",
+  "퍽을 판 안으로 가져오면 바로 이어서 해요": "Bring the puck back onto the board and the game continues",
+  "별 {0}개": "{0} stars",
+  "별 {0}개 중 {1}개": "{1} of {0} stars",
+  "장면 {0}개를 내려받기 폴더에 저장했어요. 화면을 한 번 누르면 고른 폴더에 바로 쓰게 허용을 물어요": "Saved {0} clips to your Downloads folder. Tap the screen once to allow saving straight to the chosen folder",
 };

@@ -233,6 +233,26 @@ window.v1 = {
     }
     return { score: game.score, stars: game.stars(), items, dur: game.dur, targets, unit };
   },
+  /** 내 퍽 표시 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정 (2026-12-20). 재질은 내 퍽 것만 따로 복사해 바꾼다 */
+  alpha(a) {
+    a = Math.max(0, Math.min(1, Number(a)));
+    if (!(a >= 0)) a = 1;
+    if (view.meAlpha === a || !view.me) return;
+    view.meAlpha = a;
+    view.me.traverse((o) => {
+      if (!o.material) return;
+      const list = () => (Array.isArray(o.material) ? o.material : [o.material]);
+      if (!o.userData.ownMat) {
+        o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+        o.userData.ownMat = true;
+        o.userData.base = list().map((m) => ({ op: m.opacity, tr: m.transparent, dw: m.depthWrite }));
+      }
+      list().forEach((m, i) => {
+        const b = o.userData.base[i] || { op: 1, tr: false, dw: true };
+        m.opacity = b.op * a; m.transparent = b.tr || a < 1; m.depthWrite = a < 1 ? false : b.dw; m.needsUpdate = true;
+      });
+    });
+  },
   async sound(on) {
     try { if (on && !ac) { ac = new AudioContext(); loadWav(); } if (ac) await ac.resume(); soundOn = !!on && !!ac; } catch { soundOn = false; }
   },

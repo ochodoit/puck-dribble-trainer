@@ -382,6 +382,8 @@
         <button id="btn-mode" class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>게임 고르기</span></button>
         <button id="btn-settings" class="btn">설정</button>
         <button id="btn-start" class="btn btn-primary">시작</button>
+        <!-- 퍽 투명도를 게임 화면에서 바로 (2026-12-20 요청: 설정 창을 열어 찾는 길이 길었다). 설정 창의 같은 슬라이더와 함께 움직인다 -->
+        <label class="tp-quick" title="퍽 투명도"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="8" ry="4"/><path d="M4 13v-2.5M20 13v-2.5"/><ellipse cx="12" cy="10.5" rx="8" ry="4" stroke-dasharray="2.5 2.5"/></svg><span class="tp-quick-name">퍽 투명도</span><input type="range" id="quick-puckTransparency" min="0" max="100" step="10" aria-label="퍽 투명도 %" /><output id="quick-out-puckTransparency">0%</output></label>
         <span class="more-wrap">
           <button type="button" id="btn-more" class="btn btn-more" aria-expanded="false" aria-controls="more-menu">더 보기</button>
           <!-- 2026-12-19: 더 보기 안에 숨어 있던 다섯 가지를 아래 줄에 바로 (그림과 이름). 더 보기 단추는 숨김 -->

@@ -8565,3 +8565,6 @@ input[type="checkbox"] {
 #controls .tp-quick output { min-width: 3.2em; font-variant-numeric: tabular-nums; text-align: right; }
 #controls .tp-quick.locked { opacity: 0.5; }
 @media (max-width: 680px) { #controls .tp-quick .tp-quick-name { display: none; } #controls .tp-quick input { width: 80px; } }
+
+/* 세로 판 (2026-12-20 기반, main.js V1_PORTRAIT): 아이패드를 세로로 세우면 4:3 상자 대신 화면 전체를 판으로 */
+#stage.v1-tall .view { aspect-ratio: auto !important; width: 100%; height: 100%; max-height: none; } /* 카메라 비율(인라인)보다 앞. 영상은 v1-on 에서 숨어 늘어나 보이지 않는다 */

@@ -2817,6 +2817,14 @@ function loop(raw) {
 // 시작: 화면 안의 파란 원에 퍽을 2초 -> 3, 2, 1 이 시작되면 startRun. 버튼으로 시작하면 바로 3, 2, 1.
 var V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 const v1 = { el: null, name: '', sig: '', ptr: null };
+/**
+ * 세로 화면 (2026-12-20 기반): 아이패드를 세로로 세우면 판을 세로로 길게 키우는 게임. 지금은 아케이드 하나 (퍽이 위에서 내려오는 긴 판).
+ * 바닥 영역은 카메라 영상에서 정한 것이라 화면을 돌려도 다시 등록하지 않는다 (퍽 자리 u, v 는 화면 모양과 상관없음).
+ * 게임 화면이 세로를 받으면 run.js 의 orient('portrait') 로 알려 주고, 판 맞춤은 각 화면의 resize (look.js place) 가 한다.
+ * 새 게임을 세로로 열려면: 그 화면이 좁은 판에서도 점수판과 판이 보이는지 보고 여기에 이름을 더한다
+ */
+const V1_PORTRAIT = new Set(['arcade']);
+const screenTall = () => innerHeight > innerWidth * 1.05;
 addEventListener('pointermove', (e) => { v1.ptr = { x: e.clientX, y: e.clientY }; }, { passive: true });
 window.__v1 = v1; // 시험용
 function v1Api() { try { const w = v1.el?.contentWindow?.v1; return w?.game && w.name === v1.name ? w : null; } catch { return null; } } // 게임을 바꾼 직후 예전 화면이 대답하지 않게
@@ -2833,7 +2841,7 @@ const v1Owns = () => v1Shown() && !!v1Api();
 function v1Frame() {
   const show = v1Shown();
   if (!show) {
-    paintV1Lost(false);
+    paintV1Lost(false); setV1Tall(false);
     if (v1.el) { v1.el.hidden = true; const w = v1Api(); if (w) w.paused = true; }
     if (v1.old) { v1.old.remove(); v1.old = null; }
     els.view.parentElement.classList.remove('v1-on'); if (!game.running) game.v1 = false;
@@ -2852,6 +2860,7 @@ function v1Frame() {
     v1.src = src; v1.name = name; v1.sig = ''; v1.el.src = src; game.v1 = false; v1.seen = 0;
   }
   v1.el.hidden = false; if (v1.old) v1.old.hidden = false;
+  setV1Tall(V1_PORTRAIT.has(name) && screenTall()); // 세로로 돌리면 바로 (판 맞춤은 화면 안에서)
   els.view.parentElement.classList.add('v1-on');
   // 게임판은 아래 단추 줄 위에 (2026-12-19: 단추 줄이 판 아래쪽을 가렸다). 게임 중에도 같은 높이라 판 크기가 바뀌지 않는다. 낮은 가로 화면(휴대폰)은 판을 키우려고 전처럼 겹친다
   const bar = innerWidth > innerHeight && innerHeight < 600 ? 0 : game.running ? v1.bar || 0 : (v1.ctl ||= $('#controls')).offsetHeight;
@@ -2860,6 +2869,7 @@ function v1Frame() {
   if (!w) return;
   if (v1.el.classList.contains('loading') && ++v1.seen > 3) { v1.el.classList.remove('loading'); if (v1.old) { v1.old.remove(); v1.old = null; } } // 몇 장 그린 뒤에 보이기
   if (!game.running) game.v1 = true; // 판 도중에는 바꾸지 않는다
+  if (v1.orientSent !== `${name}:${v1.tall}:${v1.src}`) { v1.orientSent = `${name}:${v1.tall}:${v1.src}`; w.orient?.(v1.tall ? 'portrait' : 'landscape'); }
   if (!v1.soundSet || v1.soundSet !== `${name}:${settings.sound}`) { v1.soundSet = `${name}:${settings.sound}`; w.sound(!!settings.sound); }
   const sec = v1Seconds(), sig = `${name}:${sec}`;
   const ph = w.game.phase;
@@ -2873,7 +2883,9 @@ function v1Frame() {
   const p = tracker.pos;
   if (app.mouseMode && v1.ptr) { const r = v1.el.getBoundingClientRect(); w.point(v1.ptr.x - r.left, v1.ptr.y - r.top); } // 체험: 마우스가 가리키는 판 자리
   else if (p) {
-    const flip = game.mode.id === 'arcade' ? game.arcade.flipY : game.plane.flip;
+    // 새 화면은 모두 먼 쪽이 위: 카메라 쪽으로 밀면 위로 (설정 '위아래 반대로'면 반대). 2026-12-20: 좁은 왕복, 네 가지 폭, 좁게 넓게는
+    // 예전 엔진('wide' 종류, 밀면 아래로)의 방향을 그대로 받아 위아래가 거꾸로 움직였다
+    const flip = game.mode.id === 'arcade' ? game.arcade.flipY : !settings.reverseDepth;
     w.aim(p.x, flip ? 1 - p.y : p.y);
   } else w.game.idle = 0;
   const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelCommunity].every((x) => x.classList.contains('hidden'));
@@ -2905,6 +2917,14 @@ function paintV1Lost(on) {
   const sub = found ? '' : tr('퍽을 판 안으로 가져오면 바로 이어서 해요');
   if (el.dataset.k !== head) { el.dataset.k = head; el.querySelector('b').textContent = head; el.querySelector('span').textContent = sub; el.classList.toggle('found', found); }
   el.hidden = false;
+}
+/** 세로 판 켜고 끄기: 무대에 v1-tall 을 달면 .view 가 4:3 대신 화면 전체를 쓴다 (style.css). 바뀔 때만 배치를 다시 잰다 */
+function setV1Tall(on) {
+  on = !!on;
+  if (v1.tall === on) return;
+  v1.tall = on;
+  els.view.parentElement.classList.toggle('v1-tall', on);
+  requestAnimationFrame(() => layout());
 }
 /** 그만둘 때 (중지 단추): 지금까지의 점수 */
 function v1StopResult() { const w = v1Api(); if (game.v1 && w) game.v1Result = w.result(); }

@@ -388,6 +388,7 @@ html #stage .vig{display:none}
 .wrap{max-width:none;padding:0;height:100%;display:flex;align-items:center;justify-content:center}
 .stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
 html:not(.demo) #end{display:none!important}
+html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
 html.demo .stage{cursor:crosshair}
 </style>
 <meta name="robots" content="noindex">

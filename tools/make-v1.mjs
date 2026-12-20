@@ -55,8 +55,45 @@ html #stage .vig{display:none}
 .wrap{max-width:none;padding:0;height:100%;display:flex;align-items:center;justify-content:center}
 .stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
 html:not(.demo) #end{display:none!important}
+html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
 html.demo .stage{cursor:crosshair}
 `;
+
+// 세로 화면에서 레일 길게 (2026-12-20): 아이패드를 세로로 세우면 판 위쪽 빈 곳까지 먼 얼음을 늘려 날아오는 퍽을 더 일찍 본다.
+// look: farTall 로 다시 만들고(setTall), 판 맞춤은 폭에만 (먼 끝은 화면 위로 넘어가 안개 속으로).
+// game: 레일이 길어진 만큼 비어 보이지 않게 그 사이를 미리 채운다 (fillRail). 처음 퍽이 내 쪽에 닿는 때는 가로와 같다
+const TALL_LOOK = {
+  arcade: [
+    ["far: { U: 0.48, Dh: 0.33, beta: 0 },", "far: { U: 0.48, Dh: 0.33, beta: 0 }, farTall: { U: 1.5, Dh: 1.45, beta: 0 },"],
+    ["const L = this.look; F = L.far || null; game.far = F ? F.U : 0;", "const L = this.look; F = (this.tall && L.farTall) || L.far || null; game.far = F ? F.U : 0; game.far0 = L.far ? L.far.U : 0;"],
+    ["    if (F) pts.push([0, 0, -HALF - F.U]);", "    if (F && !this.tall) pts.push([0, 0, -HALF - F.U]); // 세로: 먼 끝은 맞춤에서 빼고 화면 위로 넘긴다"],
+    ["  pointer(cx, cy) {", `  /** 세로 화면 (run.js orient): 레일 길이가 바뀌면 판을 다시 만든다 */
+  setTall(on) {
+    on = !!on;
+    if (this.tall === on || !this.game) return;
+    const old = this.game.far; this.tall = on;
+    this.use(this.key, this.game);
+    this.game.fillRail?.(old);
+  }
+
+  pointer(cx, cy) {`],
+  ],
+};
+const TALL_GAME = {
+  arcade: [
+    ["  spawn() {", `  /** 레일이 길어졌을 때 (세로 화면): 늘어난 구간에 그동안 나왔을 퍽을 미리 놓는다. 줄어들면 너무 먼 퍽은 뺀다 */
+  fillRail(oldFar) {
+    if (this.phase !== 'play' && this.phase !== 'count') return;
+    if (this.far < oldFar) { this.items = this.items.filter((o) => o.z > -HALF - 0.03 - this.far); return; }
+    if (this.phase !== 'play') return; // 카운트다운 중이면 시작할 때 채운다
+    const T = (this.far - oldFar) / Math.max(0.05, this.v);
+    for (let a = this.gap * Math.random(); a < T; a += this.gap * rand(0.8, 1.2)) { this.spawn(); this.items[this.items.length - 1].z += this.v * a; }
+  }
+
+  spawn() {`],
+    ["this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작');", "this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작'); if (this.far0 != null && this.far > this.far0) this.fillRail(this.far0);"],
+  ],
+};
 
 const API = (unit, name) => `
 // ---------- /play/ 와 이어 주기 (make-v1.mjs 가 붙임) ----------
@@ -127,6 +164,11 @@ window.v1 = {
     }
     return { score: game.score, stars: game.stars(), items, dur: game.dur, targets, unit };
   },
+  /** 화면 방향 (2026-12-20 기반): 'portrait' 이면 <html data-orient="portrait">. 판 맞춤은 view.resize (화면 크기를 보고 place). 세로 전용 모양은 각 화면 CSS 에서 [data-orient=portrait] 로 */
+  orient(o) {
+    document.documentElement.dataset.orient = o === 'portrait' ? 'portrait' : 'landscape';
+    try { if (view.setTall) { view.setTall(o === 'portrait'); view.meAlpha = undefined; } view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
+  },
   /** 내 퍽 표시 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정 (2026-12-20). 재질은 내 퍽 것만 따로 복사해 바꾼다 */
   alpha(a) {
     a = Math.max(0, Math.min(1, Number(a)));
@@ -193,8 +235,17 @@ for (const [name, unit] of Object.entries(GAMES)) {
     if (!re.test(game)) throw new Error(`${name}: ${unit} 없음`);
     game = game.replace(re, '$1let $2') + `\nexport const __unit = { get: () => ${unit}, set: (s) => { ${unit} = s; } };\n`;
   }
+  for (const [from_, to_] of TALL_GAME[name] || []) {
+    if (!game.includes(from_)) throw new Error(`${name}: 세로 자리 없음: ${from_}`);
+    game = game.split(from_).join(to_);
+  }
   writeFileSync(join(to, 'game.js'), game);
-  writeFileSync(join(to, 'look.js'), fixImports(readFileSync(join(from, 'look.js'), 'utf8')));
+  let look = fixImports(readFileSync(join(from, 'look.js'), 'utf8'));
+  for (const [from_, to_] of TALL_LOOK[name] || []) {
+    if (!look.includes(from_)) throw new Error(`${name}: 세로 자리 없음: ${from_}`);
+    look = look.split(from_).join(to_);
+  }
+  writeFileSync(join(to, 'look.js'), look);
   writeFileSync(join(to, 'intro.js'), fixImports(readFileSync(join(from, 'intro.js'), 'utf8')));
   // run.js: 시안 app.js 에서 마우스 조종을 빼고, 빠진 단추는 빈 요소로, 멈춤 지원, 이어 주는 API
   let run = readFileSync(join(from, 'app.js'), 'utf8')

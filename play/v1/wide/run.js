@@ -236,6 +236,11 @@ window.v1 = {
     }
     return { score: game.score, stars: game.stars(), items, dur: game.dur, targets, unit };
   },
+  /** 화면 방향 (2026-12-20 기반): 'portrait' 이면 <html data-orient="portrait">. 판 맞춤은 view.resize (화면 크기를 보고 place). 세로 전용 모양은 각 화면 CSS 에서 [data-orient=portrait] 로 */
+  orient(o) {
+    document.documentElement.dataset.orient = o === 'portrait' ? 'portrait' : 'landscape';
+    try { if (view.setTall) { view.setTall(o === 'portrait'); view.meAlpha = undefined; } view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
+  },
   /** 내 퍽 표시 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정 (2026-12-20). 재질은 내 퍽 것만 따로 복사해 바꾼다 */
   alpha(a) {
     a = Math.max(0, Math.min(1, Number(a)));

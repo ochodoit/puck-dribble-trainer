@@ -57,7 +57,7 @@ export class Game {
     if (this.phase === 'count') {
       if (this.camBusy) return; // 카메라가 다 내려온 뒤에 카운트다운
       this.t += dt;
-      if (Math.floor(this.t) !== Math.floor(this.t - dt)) this.emit('beep', 0, 0, ''); if (this.t >= 3) { this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작'); }
+      if (Math.floor(this.t) !== Math.floor(this.t - dt)) this.emit('beep', 0, 0, ''); if (this.t >= 3) { this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작'); if (this.far0 != null && this.far > this.far0) this.fillRail(this.far0); }
       return;
     }
     if (this.phase === 'end') {
@@ -117,6 +117,15 @@ export class Game {
 
   // 별: 시안용 기준 (45초 판). 실제 기준은 게임별 기록으로 정한다.
   stars() { return this.score >= 160 ? 3 : this.score >= 100 ? 2 : this.score >= 50 ? 1 : 0; }
+
+  /** 레일이 길어졌을 때 (세로 화면): 늘어난 구간에 그동안 나왔을 퍽을 미리 놓는다. 줄어들면 너무 먼 퍽은 뺀다 */
+  fillRail(oldFar) {
+    if (this.phase !== 'play' && this.phase !== 'count') return;
+    if (this.far < oldFar) { this.items = this.items.filter((o) => o.z > -HALF - 0.03 - this.far); return; }
+    if (this.phase !== 'play') return; // 카운트다운 중이면 시작할 때 채운다
+    const T = (this.far - oldFar) / Math.max(0.05, this.v);
+    for (let a = this.gap * Math.random(); a < T; a += this.gap * rand(0.8, 1.2)) { this.spawn(); this.items[this.items.length - 1].z += this.v * a; }
+  }
 
   spawn() {
     const coin = Math.random() < this.coinP;

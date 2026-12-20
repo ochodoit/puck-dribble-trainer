@@ -484,12 +484,12 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.auth != null && newPostOk(request.resource.data);
       allow update: if request.auth != null && (postUpdateOk(request.resource.data, resource.data)
-        || (resource.data.uid == request.auth.uid && privacyStripOnly(request.resource.data, resource)));
+        || ((resource.data.uid == request.auth.uid || isAdmin()) && privacyStripOnly(request.resource.data, resource)));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
       match /records/{uid} {
         allow read: if true;
         allow create, update: if request.auth != null && request.auth.uid == uid && recordOk(id, uid, request.resource.data);
-        allow update: if request.auth != null && request.auth.uid == uid && privacyStripOnly(request.resource.data, resource);
+        allow update: if request.auth != null && (request.auth.uid == uid || isAdmin()) && privacyStripOnly(request.resource.data, resource);
         allow delete: if isAdmin();
       }
       // 응원: 한 사람당 하나 (누르면 생기고 다시 누르면 지워짐)
@@ -578,6 +578,8 @@ service cloud.firestore {
         && (scoreOk(col, uid, request.resource.data, resource)
           || (resource != null && rankIdxOnly(request.resource.data, resource))
           || (resource != null && privacyStripOnly(request.resource.data, resource)));
+      // 운영자 정리 (2026-12-20): 예전 공개 기록에서 등번호, 아이 팀, 팀 색인, 나이를 지우기만 (다른 값은 못 바꿈)
+      allow update: if col.matches('scores_[A-Za-z0-9@_-]{1,40}') && isAdmin() && resource != null && privacyStripOnly(request.resource.data, resource);
       allow delete: if col.matches('scores_[A-Za-z0-9@_-]{1,40}') && request.auth != null && (request.auth.uid == uid || isAdmin());
     }
   }

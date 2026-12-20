@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T00:54:39.056833+00:00",
+  "title": "Design System: 퍽 드리블 트레이너",
+  "extensions": {
+    "colorMeta": {
+      "puck-navy": {
+        "role": "primary",
+        "displayName": "퍽 남색",
+        "canonical": "#0B1B33",
+        "tonalRamp": [
+          "#03080F",
+          "#060E1A",
+          "#081324",
+          "#0A182E",
+          "#3C495C",
+          "#79828F",
+          "#B6BBC2",
+          "#E7E8EB"
+        ]
+      },
+      "coin-yellow": {
+        "role": "primary",
+        "displayName": "코인 노랑",
+        "canonical": "#FFC72C",
+        "tonalRamp": [
+          "#4D3C0D",
+          "#806416",
+          "#B28B1F",
+          "#E6B328",
+          "#FFD256",
+          "#FFE08B",
+          "#FFEEC0",
+          "#FFF9EA"
+        ]
+      },
+      "blue-line": {
+        "role": "secondary",
+        "displayName": "블루라인 파랑",
+        "canonical": "#1666C5",
+        "tonalRamp": [
+          "#071F3B",
+          "#0B3362",
+          "#0F478A",
+          "#145CB1",
+          "#4585D1",
+          "#7FABDF",
+          "#B9D1EE",
+          "#E8F0F9"
+        ]
+      },
+      "goal-lamp-red": {
+        "role": "tertiary",
+        "displayName": "골 램프 빨강",
+        "canonical": "#D4262E",
+        "tonalRamp": [
+          "#400B0E",
+          "#6A1317",
+          "#941B20",
+          "#BF2229",
+          "#DD5158",
+          "#E7888C",
+          "#F2BEC0",
+          "#FBE9EA"
+        ]
+      },
+      "board-white": {
+        "role": "neutral",
+        "displayName": "보드 흰색",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#4D4D4D",
+          "#808080",
+          "#B2B2B2",
+          "#E6E6E6",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "fresh-ice": {
+        "role": "neutral",
+        "displayName": "새 얼음",
+        "canonical": "#E8F1F8",
+        "tonalRamp": [
+          "#46484A",
+          "#74787C",
+          "#A2A9AE",
+          "#D1D9DF",
+          "#EDF4F9",
+          "#F2F7FB",
+          "#F8FBFD",
+          "#FDFEFE"
+        ]
+      },
+      "puck-navy-lift": {
+        "role": "neutral",
+        "displayName": "퍽 남색 리프트",
+        "canonical": "#16305A",
+        "tonalRamp": [
+          "#070E1B",
+          "#0B182D",
+          "#0F223F",
+          "#142B51",
+          "#45597B",
+          "#7F8DA4",
+          "#B9C1CE",
+          "#E8EAEE"
+        ]
+      },
+      "navy-soft": {
+        "role": "neutral",
+        "displayName": "흐린 남색",
+        "canonical": "#3A4A63",
+        "tonalRamp": [
+          "#11161E",
+          "#1D2532",
+          "#293445",
+          "#344359",
+          "#616E82",
+          "#939BA9",
+          "#C4C9D0",
+          "#EBEDEF"
+        ]
+      },
+      "navy-mute": {
+        "role": "neutral",
+        "displayName": "안개 남색",
+        "canonical": "#56657C",
+        "tonalRamp": [
+          "#1A1E25",
+          "#2B323E",
+          "#3C4757",
+          "#4D5B70",
+          "#788496",
+          "#A2AAB7",
+          "#CCD1D8",
+          "#EEF0F2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "점수 숫자",
+        "purpose": "결과 점수, 경기 중 시간"
+      },
+      "headline": {
+        "displayName": "창 제목",
+        "purpose": "창 제목"
+      },
+      "title": {
+        "displayName": "큰 안내",
+        "purpose": "시작 화면 안내 제목"
+      },
+      "body": {
+        "displayName": "본문",
+        "purpose": "안내 글"
+      },
+      "label": {
+        "displayName": "단추 글자",
+        "purpose": "단추"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-menu",
+        "value": "0 18px 40px rgba(11, 27, 51, 0.18)",
+        "purpose": "판 위에 뜨는 메뉴에만"
+      },
+      {
+        "name": "dwell-ring",
+        "value": "0 0 0 calc(var(--dwell, 0) * 9px) rgba(22, 102, 197, 0.45)",
+        "purpose": "퍽으로 칸을 고르는 동안 차오르는 고리"
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "transform 0.1s",
+        "purpose": "누르면 0.97배"
+      },
+      {
+        "name": "state",
+        "value": "background 0.15s, color 0.15s",
+        "purpose": "올렸을 때 바탕 바뀜"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "short-landscape",
+        "value": "max-height 520px"
+      },
+      {
+        "name": "wide",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주 단추 (노랑)",
+      "kind": "button",
+      "refersTo": "button-primary-yellow",
+      "description": "화면마다 하나인 가장 중요한 단추.",
+      "html": "<button class=\"ds-btn-yellow\">1분 준비 시작</button>",
+      "css": ".ds-btn-yellow{background:#FFC72C;color:#0B1B33;border:2px solid #0B1B33;border-radius:999px;padding:16px 40px;min-height:58px;font:600 18px Poppins,\"Noto Sans KR\",sans-serif;cursor:pointer;transition:background .15s,transform .1s}.ds-btn-yellow:hover{background:#FFD65C}.ds-btn-yellow:active{transform:scale(.97)}.ds-btn-yellow:focus-visible{outline:3px solid #1666C5;outline-offset:3px}"
+    },
+    {
+      "name": "남색 단추",
+      "kind": "button",
+      "refersTo": "button-navy",
+      "description": "창 안의 확인, 저장 같은 단추.",
+      "html": "<button class=\"ds-btn-navy\">확인 메일 보내기</button>",
+      "css": ".ds-btn-navy{background:#0B1B33;color:#fff;border:1.5px solid #0B1B33;border-radius:999px;padding:10px 20px;min-height:44px;font:600 14.5px Poppins,\"Noto Sans KR\",sans-serif;cursor:pointer;transition:background .15s,transform .1s}.ds-btn-navy:hover{background:#16305A;border-color:#16305A}.ds-btn-navy:active{transform:scale(.97)}.ds-btn-navy:focus-visible{outline:3px solid #1666C5;outline-offset:3px}"
+    },
+    {
+      "name": "테두리 단추",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "닫기, 취소처럼 덜 중요한 단추. 테두리는 꼭 둔다.",
+      "html": "<button class=\"ds-btn-ghost\">취소</button>",
+      "css": ".ds-btn-ghost{background:transparent;color:#0B1B33;border:1.5px solid #0B1B33;border-radius:999px;padding:10px 14px;min-height:44px;font:600 14.5px Poppins,\"Noto Sans KR\",sans-serif;cursor:pointer;transition:background .15s}.ds-btn-ghost:hover{background:#E8F1F8}.ds-btn-ghost:focus-visible{outline:3px solid #1666C5;outline-offset:3px}"
+    },
+    {
+      "name": "입력 칸",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "내 정보, 운영자 화면의 입력 칸.",
+      "html": "<label class=\"ds-field\">보호자 메일<input class=\"ds-input\" placeholder=\"mom@example.com\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:5px;font:600 11.5px Poppins,\"Noto Sans KR\",sans-serif;letter-spacing:.06em;color:#3A4A63}.ds-input{font-size:15px;padding:9px 12px;border-radius:12px;border:1.5px solid #0B1B33;background:#fff;color:#0B1B33}.ds-input::placeholder{color:#56657C}.ds-input:focus-visible{outline:3px solid #1666C5;outline-offset:1px}"
+    },
+    {
+      "name": "창 카드",
+      "kind": "card",
+      "refersTo": "modal-card",
+      "description": "결과, 내 정보 같은 창.",
+      "html": "<div class=\"ds-modal\"><h2>준비 끝!</h2><p>이제 아이에게 넘겨 주세요.</p></div>",
+      "css": ".ds-modal{background:#fff;border:1.5px solid #0B1B33;border-radius:26px;padding:22px 26px 26px;color:#0B1B33;font:400 15px/1.5 Poppins,\"Noto Sans KR\",sans-serif;max-width:420px}.ds-modal h2{margin:0 0 6px;font:900 30px/1.1 Sansita,\"Noto Sans KR\",sans-serif;letter-spacing:-.01em}"
+    },
+    {
+      "name": "상태 칩",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "카메라 영상 위 상태 표시.",
+      "html": "<span class=\"ds-chip\">퍽 인식 중</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(11,27,51,.74);color:#fff;border-radius:6px;padding:6px 13px;font:500 13.5px Poppins,\"Noto Sans KR\",sans-serif}"
+    },
+    {
+      "name": "결과 이유 상자",
+      "kind": "custom",
+      "refersTo": "result-why",
+      "description": "0점이나 기록 제외 이유와 고치는 단추 하나.",
+      "html": "<div class=\"ds-why\"><b>퍽이 잘 안 보였어요</b><span>부모님과 카메라를 다시 맞춰 봐요</span><button>카메라 다시 맞추기</button></div>",
+      "css": ".ds-why{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 14px;border:1.5px solid #1666C5;border-radius:12px;background:rgba(22,102,197,.06);color:#0B1B33;font:400 14px Poppins,\"Noto Sans KR\",sans-serif}.ds-why b{font-size:16px}.ds-why span{flex:1 1 200px}.ds-why button{min-height:44px;border:1.5px solid #0B1B33;border-radius:999px;background:#fff;padding:8px 16px;font-weight:600;cursor:pointer}.ds-why button:hover{background:#E8F1F8}"
+    }
+  ],
+  "narrative": {
+    "northStar": "우리 집 링크",
+    "overview": "거실 바닥이 링크가 됩니다. 화면은 흰 얼음판 위에 남색 선을 긋고, 노란 퍽과 코인을 올려놓은 것처럼 보입니다. 장식보다 알아보기가 먼저입니다. 초등학생이 혼자서 읽고 누를 수 있게 글자는 크고 말은 짧으며, 화면마다 눈에 띄는 단추는 하나뿐입니다.\n\n밝고 또렷합니다. 바탕은 흰색과 얼음색이고 글자와 테두리는 거의 검은 남색이라 대비가 늘 높습니다. 부품은 평평하고 남색 1.5px 테두리로 모양을 잡습니다. 그림자로 띄우지 않습니다. 단추는 둥근 알약 모양에 최소 44px 높이라 장갑 낀 손가락이나 퍽으로도 누르기 쉽습니다.\n\n색은 뜻을 가집니다. 파랑은 가야 할 곳, 노랑은 누를 것과 모을 것, 빨강은 피할 것과 경고입니다. 이 뜻이 흐려지면 아이가 화면을 읽지 못하므로 색을 꾸밈으로 쓰지 않습니다. 크림색이나 종이색 같은 따뜻한 바탕은 쓰지 않습니다.",
+    "keyCharacteristics": [
+      "흰 얼음판 바탕, 남색 글자와 선, 대비가 늘 높음",
+      "화면마다 노란 주 단추 하나",
+      "평평한 면과 1.5px 남색 테두리, 그림자 거의 없음",
+      "둥근 알약 단추, 최소 44px",
+      "큰 제목과 숫자는 Sansita와 Noto Sans KR 900",
+      "게임 판 위에는 글 팝업이나 화살표를 두지 않음"
+    ],
+    "rules": [
+      {
+        "name": "The One Coin Rule",
+        "body": "노랑은 화면마다 주 단추 하나와 코인, 별에만 씁니다. 노란 단추가 둘이면 아이가 무엇을 눌러야 할지 모릅니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning Rule",
+        "body": "파랑은 갈 곳, 노랑은 누를 것과 모을 것, 빨강은 위험과 오류입니다. 빨강을 강조나 꾸밈으로 쓰지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cold Ice Rule",
+        "body": "바탕은 흰색과 얼음색뿐입니다. 크림색, 종이색, 베이지처럼 따뜻한 바탕은 쓰지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Short Line Rule",
+        "body": "아이가 읽는 화면의 안내는 한 줄, 길어도 두 줄입니다. 더 할 말은 접어 두고 \"자세히\"로 엽니다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Ice Rule",
+        "body": "카드와 단추는 쉬는 동안 평평합니다. 그림자로 띄우지 말고 테두리로 모양을 잡습니다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 화면마다 노란 주 단추를 하나만 둡니다 (#FFC72C).",
+      "**Do** 모든 단추에 1.5px 남색 테두리와 최소 44px 높이를 둡니다.",
+      "**Do** 파랑 #1666C5는 가야 할 곳, 지금 고른 것, 초점에만 씁니다.",
+      "**Do** 큰 숫자와 제목은 Sansita 또는 Noto Sans KR 900으로, 숫자는 고정폭으로 씁니다.",
+      "**Do** 길어지는 정보는 \"자세한 기록\"처럼 접어 둡니다."
+    ],
+    "donts": [
+      "**Don't** 크림색, 종이색, 베이지 바탕을 쓰지 않습니다.",
+      "**Don't** 빨강 #D4262E를 위험, 오류, 피할 것 말고 쓰지 않습니다.",
+      "**Don't** 게임 판 위에 글 팝업이나 화살표를 두지 않습니다.",
+      "**Don't** 카드와 단추를 그림자로 띄우지 않습니다.",
+      "**Don't** 별의 색을 노랑 말고 다른 색으로 바꾸지 않습니다."
+    ]
+  }
+}

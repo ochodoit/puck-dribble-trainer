@@ -1,14 +1,14 @@
 // 새 게임 화면(1차 완성 시안 13개)을 /play/ 안에서 쓰는 꼴로 옮긴다 (2026-12-19).
-// 원본: 본 폴더 docs/<이름>-v1-2026-12-18/ (index.html, app.js, game.js, look.js, intro.js, assets)
+// 원본: 퍽 드리블 디자인 보관/2026-12-화면-예시안/ (12/20 본 폴더 docs 에서 옮김) <이름>-v1-2026-12-18/ (index.html, app.js, game.js, look.js, intro.js, assets)
 // 결과: play/v1/<이름>/ — 게임 화면만 남긴 index.html, 실제 게임이 퍽 자리와 시작, 끝을 넘겨주는 run.js
 // three.js 는 CDN 대신 src/vendor/three (사이트 보안 규칙이 바깥 스크립트를 막아서)
-// 쓰는 법: node tools/make-v1.mjs ["H:/내 드라이브/퍽 드리블 게임/docs"]
+// 쓰는 법: node tools/make-v1.mjs ["H:/내 드라이브/퍽 드리블 디자인 보관/2026-12-화면-예시안"]
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = process.argv[2] || 'H:/내 드라이브/퍽 드리블 게임/docs';
+const SRC = process.argv[2] || 'H:/내 드라이브/퍽 드리블 디자인 보관/2026-12-화면-예시안';
 // 이름 -> 판 하나(또는 한 단계)의 시간을 담은 변수 (없으면 this.dur 를 바로 바꾼다)
 const GAMES = {
   arcade: null, coinrun: null, quickhands: 'SET_SEC', shuttle: 'DUR', widths: 'STAGE', n2w: 'DUR', wide: 'STAGE',

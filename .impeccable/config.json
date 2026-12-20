@@ -5,5 +5,38 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "play/v1/*/index.html"
+        ],
+        "createdAt": "2026-12-20T01:26:29.561Z",
+        "reason": "user confirmed 12/18 S1 broadcast scoreboard: underline under score cells is intentional"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "play/v1/*/index.html"
+        ],
+        "createdAt": "2026-12-20T01:26:29.744Z",
+        "reason": "user confirmed 12/20: ring pulses only while the game waits for the puck (real live state), stops under reduced motion"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "play/v1/*/index.html"
+        ],
+        "createdAt": "2026-12-20T01:26:29.927Z",
+        "reason": "false positive: Poppins + Noto Sans KR are in DESIGN.md, detector splits the quoted family name"
+      }
+    ]
   }
 }

@@ -136,8 +136,8 @@ const autoCal = new AutoCalibrator(3);
 const INVITE_KEY = 'puck-trainer.invite.v1';
 const TEAM_KEY = 'puck-trainer.team-link.v1';
 // 게임 고르기 안내 (renderModeList -> paintPickHint 가 init() 안에서 쓴다)
-const PICK_HINT = '퍽으로 고를 때는 카드 가운데에 2초';
-const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸에 두었다가 카드에 2초';
+const PICK_HINT = '퍽으로 고를 때는 게임 칸 가운데에 2초, 옆 카드에 두면 넘어가요';
+const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸을 지나 게임 칸에 2초, 옆 카드에 두면 넘어가요';
 // 설정 창의 슬라이더 (바닥 밝기·채도는 뺐다: 영역을 네 모서리로 정한 뒤로는 인식에 쓰이지 않는다)
 const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'puckTransparency'];
 
@@ -3035,8 +3035,40 @@ function updateResultChoice(dt) {
 function paintPickHint() {
   const hintEl = $('#mode-pick-hint');
   hintEl.classList.toggle('hidden', !settings.autoStart || !!app.mouseMode || !app.started);
+  els.modeList.classList.toggle('puck-pick', !hintEl.classList.contains('hidden')); // 옆 카드 이름표의 '퍽을 두면 넘어가요'도 퍽으로 고를 때만
   const hintKey = app.modeNeedCenter ? 'center' : 'card';
   if (hintEl.dataset.k !== hintKey) { hintEl.dataset.k = hintKey; hintEl.textContent = app.modeNeedCenter ? PICK_HINT_CENTER : PICK_HINT; }
+}
+/**
+ * 퍽으로 넘기는 중 표시 (2026-12-20 운영자 요청: 화살표에 갖다 대면 옆 칸으로 간다는 것을 한눈에).
+ * 화살표나 옆 카드에 올라가 있으면 그쪽 옆 카드 이름표가 파랗게 차오르고 5, 4, 3, 2, 1. 화살표 안에도 같은 숫자
+ */
+function paintNavGo(nav, mp, on) {
+  const el = on && mp.key !== null && mp.key !== undefined && mp.key < nav.length ? nav[mp.key] : null;
+  const side = !el ? 0 : el.classList.contains('prev') ? -1 : el.classList.contains('next') ? 1
+    : el.classList.contains('dk-peek') ? Math.sign(Number(el.closest('.deck-card')?.style.getPropertyValue('--off')) || 0) : 0;
+  const left = side ? String(Math.max(1, Math.ceil(NAV_HOLD_S - mp.hold))) : '';
+  const pct = side ? `${Math.min(100, (mp.hold / NAV_HOLD_S) * 100)}%` : '0%';
+  for (const tag of $$('#mode-list .dk-go')) {
+    const mine = side !== 0 && tag.classList.contains(side < 0 ? 'prev' : 'next');
+    tag.classList.toggle('going', mine);
+    tag.style.setProperty('--go', mine ? pct : '0%');
+    const c = tag.querySelector('.dk-count'), t = mine ? left : '';
+    if (c.textContent !== t) c.textContent = t;
+  }
+  const target = side ? (app.deckIdx + side + ABILITIES.length) % ABILITIES.length : -1;
+  for (const b of $$('#mode-list .deck-pager button')) {
+    const mine = Number(b.dataset.i) === target;
+    b.classList.toggle('going', mine);
+    const t = mine ? left : '';
+    if ((b.dataset.count || '') !== t) b.dataset.count = t;
+  }
+  for (const a of $$('#mode-list .deck-arrow')) {
+    const mine = side !== 0 && a.classList.contains(side < 0 ? 'prev' : 'next');
+    const sp = a.firstElementChild, t = mine ? left : a.classList.contains('prev') ? '‹' : '›';
+    a.classList.toggle('going', mine);
+    if (sp && sp.textContent !== t) sp.textContent = t;
+  }
 }
 /** 퍽으로 능력 카드를 넘길 때 머무는 시간(초) */
 const NAV_HOLD_S = 5; // 2026-12-15 운영자 요청: 좌우 넘기기도 결과 화면처럼 5초 (실수로 넘어가지 않게)
@@ -3071,14 +3103,16 @@ function updateModeChoice(dt) {
     else if (mp.blocked !== null && idx !== mp.blocked) mp.blocked = null; // 한 번 벗어나면 해제
     if (app.modeNeedCenter && waitCell && inCardCore(waitCell.getBoundingClientRect(), cx, cy)) app.modeNeedCenter = false; // 가운데 칸에 왔으면 이제 고를 수 있음
   } else cursor.classList.add('hidden');
-  const armed = performance.now() >= mp.armAt && !app.modeNeedCenter;
-  const key = tracked && armed && idx !== null && idx !== mp.blocked ? idx : null;
+  const armed = performance.now() >= mp.armAt && (!app.modeNeedCenter || (idx !== null && idx < nav.length)); // 2026-12-20: 넘기기(화살표, 옆 카드, 능력 줄)는 가운데를 지나지 않아도 바로. 게임 고르기만 가운데 먼저
+  const key = tracked && armed && idx !== null && (idx !== mp.blocked || idx < nav.length) ? idx : null; // 넘기기는 열릴 때 올라가 있던 칸이어도 바로 (넘어가는 것은 실수여도 해가 없고 숫자로 보인다)
   const holdS = mp.key !== null && mp.key !== undefined && mp.key < nav.length ? NAV_HOLD_S : CHOICE_HOLD_S;
   const fire = stepDwell(mp, key, dt, holdS, enabled && !tracked); // 잠깐 놓치면 진행 유지
   if (mp.key !== mp.soundKey) { if (mp.key !== null && mp.key !== undefined) sfx.uiMove?.(); mp.soundKey = mp.key; } // 다른 카드에 올라감
   const pct = Math.min(100, (mp.hold / holdS) * 100);
   cards.forEach((card, i) => { card.style.setProperty('--dwell', i === mp.key ? `${pct}%` : '0%'); card.classList.toggle('hover', i === idx); });
+  if (mp.key !== null && mp.key !== undefined && mp.hold > 0 && holdS === NAV_HOLD_S) { const remain = Math.ceil(NAV_HOLD_S - mp.hold); if (remain !== mp.navTick) { mp.navTick = remain; sfx.tick(); } }
   if (mp.key !== null && mp.hold > 0 && holdS === CHOICE_HOLD_S) { const remain = Math.ceil(CHOICE_HOLD_S - mp.hold); if (remain !== mp.tick) { mp.tick = remain; sfx.tick(); if (idx !== null) cards[idx].scrollIntoView({ block: 'nearest' }); } } else mp.tick = -1;
+  paintNavGo(nav, mp, enabled && tracked);
   if (fire === null || fire === undefined) return;
   if (fire < nav.length) { // 넘기기: 창은 그대로, 퍽이 그 자리에 있으면 조금 뒤 또 넘어간다
     sfx.uiMove?.();
@@ -4610,6 +4644,9 @@ function renderModeList() {
     deck.appendChild(card);
   });
   deck.insertAdjacentHTML('beforeend', '<button type="button" class="deck-arrow prev" aria-label="이전 능력"><span aria-hidden="true">‹</span></button><button type="button" class="deck-arrow next" aria-label="다음 능력"><span aria-hidden="true">›</span></button>');
+  // 옆 카드 이름표 (2026-12-20): 카드 밖에 두어 흐린 옆 카드와 달리 또렷이. 옆 카드 위에 있어 퍽을 두면 그 카드(넘기기)가 잡힌다
+  const goTag = (dir) => { const ab = ABILITIES[(cur + dir + n) % n]; return `<span class="dk-go ${dir < 0 ? 'prev' : 'next'}" aria-hidden="true"><span class="dk-go-row">${dir < 0 ? '<i>◀</i>' : ''}<b>${ab.name}</b>${dir > 0 ? '<i>▶</i>' : ''}<em class="dk-count"></em></span><small>퍽을 두면 넘어가요</small><span class="dk-go-bar"><i></i></span></span>`; };
+  deck.insertAdjacentHTML('beforeend', goTag(-1) + goTag(1));
   deck.querySelector('.deck-arrow.prev').addEventListener('click', () => setDeck(cur - 1));
   deck.querySelector('.deck-arrow.next').addEventListener('click', () => setDeck(cur + 1));
   const pager = document.createElement('nav'); pager.className = 'deck-pager'; pager.setAttribute('aria-label', '능력 고르기');

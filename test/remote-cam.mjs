@@ -25,7 +25,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection'] });
 const ctx = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1280, height: 800 }, permissions: ['camera', 'microphone'] });
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-await ctx.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export const firebaseConfig = null;\n' }));
+await ctx.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
 await ctx.route(/gstatic\.com\/firebasejs|googletagmanager|google-analytics/, (r) => r.abort());
 
 let failed = false;
@@ -35,23 +35,23 @@ const errors = [];
 const host = await ctx.newPage();
 host.on('pageerror', (e) => errors.push('host: ' + e.message));
 host.on('console', (m) => { if (m.type() === 'error') errors.push('host console: ' + m.text()); });
-await host.goto(`${base}/index.html`);
+await host.goto(`${base}/play/index.html`);
 await host.waitForFunction(() => window.__puckTrainer?.account);
 
 // 게스트에게도 버튼과 같은 Wi-Fi 안내가 보이고, 누르면 창 대신 로그인 안내 (연결 문서는 로그인한 회원만 쓴다). 카메라 없이 체험은 누구나
 await host.waitForSelector('#remote-start:not(.hidden)', { timeout: 8000 });
-const guest = await host.evaluate(() => ({ wifi: document.querySelector('#remote-start').textContent.includes('같은 Wi-Fi'), trial: !document.querySelector('#trial-start').classList.contains('hidden') }));
+const guest = await host.evaluate(() => ({ cam: !!document.querySelector('#btn-camera').offsetParent, trial: !!document.querySelector('#trial-start').offsetParent }));
 await host.click('#btn-remote');
 await host.waitForTimeout(300);
 const guestPanel = await host.isVisible('#panel-remote');
-check(guest.wifi && guest.trial && !guestPanel, 'guests see the phone-camera button with the same-Wi-Fi note; clicking asks to log in (no panel); the camera-free trial is open to everyone', JSON.stringify({ ...guest, guestPanel }));
+check(guest.cam && !guest.trial && !guestPanel, 'guests see just two start buttons: the camera and the phone camera; clicking the phone one asks to log in (no panel)', JSON.stringify({ ...guest, guestPanel }));
 
 // 일반 회원 가입 (운영자 아님) 후 새로고침 -> 바로 연결 창
-await host.evaluate(async () => { const a = window.__puckTrainer.account; a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); await a.register({ loginId: 'camplayer', password: 'cam12345', nick: 'CamStar', country: 'KR', team: 'Cam', age: 12, code: 'BETA2026', stick: 'L' }); });
+await host.evaluate(async () => { const a = window.__puckTrainer.account; a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); await a.register({ loginId: 'camplayer', password: 'cam12345', nick: 'CamStar', country: 'KR', team: 'Cam', age: 12, guardian: true, code: 'BETA2026', stick: 'L' }); });
 await host.reload();
 await host.waitForFunction(() => window.__puckTrainer?.account?.current());
 await host.waitForSelector('#btn-remote:not(.hidden)', { timeout: 8000 });
-check(await host.isVisible('#btn-mouse'), 'a regular member gets the phone camera and the camera-free trial');
+check(await host.isVisible('#btn-camera'), 'a regular member gets the same two start buttons');
 
 await host.click('#btn-remote');
 await host.waitForSelector('#panel-remote:not(.hidden)');

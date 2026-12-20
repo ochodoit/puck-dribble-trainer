@@ -18,6 +18,12 @@ export async function checkSite() {
   const check = (name, cond, detail) => { logs.push(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); if (!cond) ok = false; };
 
   const stale = await staleFiles();
+  // 홈 읽을거리의 작은 그림(-240.webp)이 실제로 있는지 (2026-12-20: 9개가 빠져 그림이 깨져 보였다)
+  const noThumb = [];
+  for (const f of ['index.html', 'en/index.html', 'ja/index.html']) {
+    for (const m of (await readFile(join(ROOT, f), 'utf8')).matchAll(/<img[^>]* src="(\/img\/[^"]+)"/g)) { try { await access(join(ROOT, m[1].slice(1))); } catch { noThumb.push(`${f} ${m[1]}`); } }
+  }
+  check('IMG1 every picture on the three home pages exists', noThumb.length === 0, noThumb);
   check('SEO1 generated site files are up to date (node tools/build-site.mjs)', stale.length === 0, stale);
 
   const pages = [];

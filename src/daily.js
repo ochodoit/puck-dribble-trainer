@@ -13,10 +13,10 @@ export const MISSIONS = {
   course1: { text: '코스 하나 끝까지', check: (r) => !!r.courseDone },
   newGame: { text: '오늘 두 가지 게임 하기', check: (r, d) => r.reason !== 'manual' && (d.games || []).length >= 2 },
 };
-/** 날짜마다 정해지는 미션 3개: 첫 칸은 늘 쉬운 '한 판', 나머지 둘은 날짜로 고정해서 고른다 (다시 열어도 같음) */
-export function missionsFor(day) {
+/** 날짜와 사람(seed)마다 정해지는 미션 3개: 첫 칸은 늘 쉬운 '한 판', 나머지 둘은 둘로 고정해서 고른다 (다시 열어도 같음, 사람마다 다름) */
+export function missionsFor(day, seed = '') {
   const pool = ['star2', 'combo10', 'course1', 'newGame', 'star3', 'combo20'];
-  let h = 0; for (const ch of String(day)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  let h = 0; for (const ch of String(day) + seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const a = pool[h % 4];                                   // 둘째 칸: 앞의 넷 중 하나 (보통 난이도)
   const rest = pool.filter((x) => x !== a);
   const h2 = Math.imul(h ^ (h >>> 13), 0x9E3779B1) >>> 0;   // 둘째 칸과 따로 섞기
@@ -25,16 +25,30 @@ export function missionsFor(day) {
 }
 
 const KEY = 'puck-trainer.daily.v1';
-/** { day, done: [true,false,false], games: [modeId...], days: ['2026-12-14', ...] } (days: 훈련한 날, 최근 60일) */
+/** 누구의 미션인지: 로그인했으면 그 계정, 아니면 이 기기에서 만든 임의 값 (서버로 보내지 않음). main.js 가 계정을 알려 준다 */
+let whoFn = () => '';
+export function setMissionWho(fn) { whoFn = fn; }
+function deviceSeed(v) { return v.dev || (v.dev = Math.random().toString(36).slice(2, 10)); }
+/**
+ * 오늘의 미션 상태 { day, done, games, days, list, who }. days: 훈련한 날(최근 60일)은 이 기기 공통.
+ * 저장: { day, days, dev, by: { [누구]: { list, done, games } } }. 그날 목록도 적어 두어 하루 안에는 바뀌지 않는다
+ */
 export function loadDaily(store = globalThis.localStorage, now = Date.now()) {
   let v = {};
   try { v = JSON.parse(store?.getItem(KEY) || '{}') || {}; } catch { v = {}; }
-  const day = dayKey(now);
-  if (v.day !== day) v = { day, done: [false, false, false], games: [], days: Array.isArray(v.days) ? v.days : [] };
-  v.list = missionsFor(day);
-  return v;
+  const day = dayKey(now), hadDev = !!v.dev, dev = deviceSeed(v), who = whoFn() || 'guest';
+  const days = Array.isArray(v.days) ? v.days : [];
+  let by = v.day === day && v.by && typeof v.by === 'object' ? v.by : {};
+  if (v.day === day && !v.by && Array.isArray(v.done)) by = { [who]: { list: missionsFor(day), done: v.done, games: v.games || [] } }; // 예전 저장에서 오늘 하던 것
+  if (!by[who] && who !== 'guest' && by.guest && Object.keys(by).length === 1) { by[who] = by.guest; delete by.guest; } // 손님으로 하다가 가입: 하던 미션 그대로
+  const me = by[who] || (by[who] = { list: missionsFor(day, who === 'guest' ? dev : who), done: [false, false, false], games: [] });
+  const out = { day, days, dev, by, who, list: me.list, done: me.done, games: me.games };
+  if (!hadDev) saveDaily(out, store); // 기기 값은 처음 한 번 저장해 다시 열어도 같은 미션
+  return out;
 }
-function saveDaily(v, store) { try { const { list, ...rest } = v; store?.setItem(KEY, JSON.stringify(rest)); } catch { /* 저장 못 해도 게임은 계속 */ } }
+function saveDaily(v, store) {
+  try { store?.setItem(KEY, JSON.stringify({ day: v.day, days: v.days, dev: v.dev, by: { ...v.by, [v.who]: { list: v.list, done: v.done, games: v.games } } })); } catch { /* 저장 못 해도 게임은 계속 */ }
+}
 
 /** 한 판이 끝나면: 오늘 훈련한 날로 적고, 미션을 확인한다. 반환: 이번에 새로 해낸 미션 번호들 */
 export function recordPlay(r, store = globalThis.localStorage, now = Date.now()) {

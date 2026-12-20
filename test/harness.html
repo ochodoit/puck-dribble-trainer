@@ -21,7 +21,8 @@
   import { LEVELS, levelOf, xpOf, BADGES, LOCKER, lockerOpen, applyProgress, loadProgress, loadLocker, saveLocker, ovrIfEnough } from '../src/progress.js';
   import { ART } from '../src/art.js';
   import { ART2, BADGE_NAMES } from '../src/art2.js';
-  import { missionsFor, recordPlay, loadDaily, weekDays, MISSIONS, ghostKey, getGhost, saveGhost, ghostAt, ghostText } from '../src/daily.js';
+  import { PLAN_LENGTHS, planFor, planMinutes, setGoal, logActivity, loadLog as loadWeekLog, weekSummary } from '../src/practice.js';
+  import { setMissionWho, missionsFor, recordPlay, loadDaily, weekDays, MISSIONS, ghostKey, getGhost, saveGhost, ghostAt, ghostText } from '../src/daily.js';
   import { ABILITIES } from '../src/ability.js';
   import { sanitizeSettings, DEFAULT_SETTINGS } from '../src/storage.js';
   import { CameraRateAuto } from '../src/camera.js';
@@ -2169,6 +2170,21 @@
         const c = recordPlay({ modeId: 'tempo', reason: 'time', stars: 1, comboBest: 2, courseDone: false }, st, day);
         const cd = recordPlay({ courseDone: true, reason: 'done' }, st, day);
         const dd = loadDaily(st, day);
+        { // DM1b) 사람마다 다른 미션, 하루 안에는 그대로 / WG) 1주일 목표 횟수
+          const D = '2026-12-16', who = new Set(Array.from({ length: 12 }, (_, i) => missionsFor(D, `user${i}`).join()));
+          const s2 = { d: {}, getItem: st.getItem, setItem: st.setItem };
+          const g0 = loadDaily(s2, day).list.join(), g1 = loadDaily(s2, day).list.join();
+          setMissionWho(() => 'kidA'); const kidA = loadDaily(s2, day).list.join(); recordPlay({ modeId: 'shuttle', reason: 'time', stars: 0 }, s2, day);
+          setMissionWho(() => 'kidB'); const kidB = loadDaily(s2, day);
+          setMissionWho(() => 'kidA'); const back = loadDaily(s2, day); setMissionWho(() => '');
+          check('DM1b 미션은 사람마다 다르고, 손님은 다시 열어도 같고, 가입하면 하던 미션 그대로, 계정마다 완료도 따로', who.size >= 4 && g0 === g1 && kidA === g0 && !kidB.done[0] && back.done[0] && back.list.join() === kidA, JSON.stringify({ n: who.size, g0, kidB: kidB.list }));
+          const s3 = { d: {}, getItem: st.getItem, setItem: st.setItem };
+          setGoal(4, s3, day - 7 * 86400000); setGoal(3, s3, day);
+          const r1 = logActivity({ sec: 601 }, s3, day), lg = loadWeekLog(s3), w0 = weekSummary(lg, day), w1 = weekSummary(lg, day, 1);
+          check('WG1 1주일 목표는 고른 대로, 지난주 목표는 그대로, 10분 넘게 하면 도장', w0.goal === 3 && w1.goal === 4 && r1.stamped && w0.stamps === 1 && !w0.goalMet && PLAN_LENGTHS.join() === '15,30,45,60', JSON.stringify({ g: w0.goal, l: w1.goal }));
+          const est = () => 270, n = PLAN_LENGTHS.map((m) => planFor(m, null, est).filter((x) => x.type === 'course').length);
+          check('WG2 연습 길이가 길수록 코스가 많고, 어림 시간이 고른 길이와 3분 안으로 맞음', n.every((x, i) => !i || x > n[i - 1]) && PLAN_LENGTHS.every((m) => Math.abs(planMinutes(planFor(m, null, est), est) - m) <= 3), JSON.stringify({ n, min: PLAN_LENGTHS.map((m) => planMinutes(planFor(m, null, est), est)) }));
+        }
         check('DM2 중지한 판은 세지 않고, 끝까지 한 판과 별, 콤보, 코스 완주로 미션이 채워짐', a.newly.length === 0 && b.newly.includes(0) && dd.done.every(Boolean), JSON.stringify({ list: dd.list, done: dd.done, b: b.newly, c: c.newly, cd: cd.newly }));
         const next = loadDaily(st, day + 86400000);
         check('DM3 다음 날은 미션이 새로 (훈련한 날 기록은 남음)', next.done.every((x) => !x) && next.days.includes('2026-12-16'));

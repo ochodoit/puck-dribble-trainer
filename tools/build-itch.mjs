@@ -31,9 +31,9 @@ const FILES = ['style.css', 'favicon.ico', 'icons/itch-art.png', 'icons/itch-art
 const ART = { w: 720, h: 409 };
 const ITCH_CSS = `
 /* itch.io 판만 (tools/build-itch.mjs 가 덧붙임): 첫 화면 게임 그림을 크게. 좁은 화면에서는 로고 위로 (옆에 두면 로고가 두 줄로 깨진다) */
-.itch .hero-art { width: clamp(128px, 32vw, 236px); }
-@media (max-width: 600px) { .itch .splash-brand { flex-direction: column; gap: 4px; text-align: center; } .itch .hero-art { width: min(66vw, 252px); } }
-@media (max-height: 520px) and (orientation: landscape) { .itch .splash-brand { flex-direction: row; text-align: left; } .itch .hero-art { width: 112px; } }
+.itch .hero-art { width: clamp(160px, 32vw, 300px); }
+@media (max-width: 600px) { .itch .hero-art { width: min(66vw, 252px); } }
+@media (max-height: 520px) and (orientation: landscape) { .itch .hero-art { width: 112px; } }
 `;
 // itch.io 의 HTML 게임 한도: 파일 1,000개, 풀었을 때 200MB (https://itch.io/docs/creators/html5)
 const MAX_FILES = 1000, MAX_BYTES = 200 * 1024 * 1024;
@@ -61,6 +61,7 @@ export function itchHtml(html) {
   // 첫 화면 그림을 itch.io 판 그림으로. 처음 그릴 때부터 itch.io 판 모양이 되게 .itch 도 미리 (main.js setupItch 도 붙인다)
   must(/<source srcset="icons\/hero-art\.webp" type="image\/webp" \/>/, '첫 화면 그림(hero-art.webp)');
   must(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, '첫 화면 그림(hero-art.png)');
+  h = h.replace(/[ \t]*<picture class="sp-room"[^\n]*\n/, ''); // 방 그림은 공식 사이트에서만 (묶음에 넣지 않는다)
   h = h.replace('<source srcset="icons/hero-art.webp" type="image/webp" />', '<source srcset="icons/itch-art.webp" type="image/webp" />')
     .replace(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, `<img class="hero-art" src="icons/itch-art.png" width="${ART.w}" height="${ART.h}"`)
     .replace(/<html lang="(ko|en|ja)">/, '<html lang="$1" class="itch">');

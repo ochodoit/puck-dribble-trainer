@@ -42,8 +42,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 p, li, dd, figcaption, label, small, summary { text-wrap: pretty; }
 body { text-wrap: pretty; }
 /* 제목과 짧은 안내는 줄 길이를 고르게. 짧은 안내의 문장 단위(.snt, src/linebreak.js)는 끝줄 외톨이만 막는다 */
-h1, h2, h3, h4, .ready-h, .panel-title { text-wrap: balance; }
-small, figcaption, .mode-card small, .ready-sub, .start-note, .area-hint, .toast, .hud-instruction, .rank-note, .muted { text-wrap: balance; }
+h1, h2, h3, h4, .panel-title { text-wrap: balance; }
+small, figcaption, .mode-card small, .area-hint, .toast, .hud-instruction, .rank-note, .muted { text-wrap: balance; }
 .snt { display: inline-block; max-width: 100%; text-wrap: pretty; }
 /* 일본어 화면(/ja/): 일본어 글꼴. 띄어쓰기가 없는 일본어는 keep-all 이면 문장이 줄을 못 바꿔 넘치므로 보통 규칙(금칙 처리는 strict)으로 */
 html:lang(ja) { --display: "Sansita", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; --sans: "Poppins", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; }
@@ -276,11 +276,9 @@ html:lang(ko) .hud-label, html:lang(ko) .stat small, html:lang(ko) .detail-head 
 .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- 시작 화면: 포스터 ---------- */
-.splash { background: var(--paper); display: flex; justify-content: center; padding: calc(var(--safe-top) + 22px) 24px calc(var(--safe-bottom) + 28px); overflow: auto; }
-.splash-inner { width: min(640px, 100%); text-align: center; margin: auto 0; }
+
 /* 머리: 작은 그림 + 로고 한 줄 (준비 안내와 시작 단추가 첫 화면 위쪽에 오게) */
-.splash-brand { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 22px); margin: 0 0 clamp(16px, 3.5vh, 30px); text-align: left; }
-.splash-brand picture { flex: none; }
+
 .masthead { margin: 0; font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; color: var(--ink-soft); }
 .lockup { position: relative; display: inline-block; font-family: var(--logo); font-style: normal; font-size: clamp(30px, 6vw, 46px); line-height: 0.92; letter-spacing: -0.03em; margin: 0 0 0.55em; }
 .lockup-script { position: absolute; right: -0.06em; bottom: -0.52em; font-family: var(--logo-script); font-weight: 700; font-variation-settings: normal; color: var(--red);
@@ -288,44 +286,24 @@ html:lang(ko) .hud-label, html:lang(ko) .stat small, html:lang(ko) .detail-head 
 /* 제목(h1) 안의 한국어 이름: 로고 위 작은 글자. 검색엔진이 '퍽 드리블 트레이너'를 제목으로 읽게. 영어 화면에서는 숨김 (영어판 HTML 에서는 build-site 가 지움) */
 .lockup-ko { display: block; font-family: var(--display); font-size: clamp(13px, 2.4vw, 16px); font-weight: 900; line-height: 1.2; letter-spacing: 0.02em; color: var(--ink); margin: 0 0 0.35em; }
 html[lang="en"] .lockup-ko { display: none; }
-.hero-art { display: block; width: clamp(92px, 20vw, 148px); height: auto; }
-.lead { display: inline-block; border: var(--line) solid var(--ink); border-radius: 28px; padding: 9px 24px; font-size: clamp(13px, 2.2vw, 15.5px); margin: 0 0 18px; max-width: 100%; text-wrap: balance; }
+
 /* 준비 안내: 무엇을 준비하나(제목·한 줄) → 카메라 켜기 → 가입 없이 → 영상 처리 → 카메라 없이 체험 */
-.ready { border-top: var(--line) solid var(--ink); padding-top: clamp(16px, 3.2vh, 28px); }
-.ready-h { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(22px, 4.4vw, 31px); line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
-.ready-sub { margin: 8px auto 18px; max-width: 30em; font-size: 15.5px; line-height: 1.55; color: var(--ink-soft); text-wrap: balance; }
-.ready-free { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+
 /* 카메라 단추 아래: 영상 처리 한 줄 (읽기 좋은 크기) + 자세히(예외 설명) */
-.camera-note { margin: 4px auto 0; max-width: 34em; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
-.camera-note summary { display: inline-block; padding: 8px 0; cursor: pointer; list-style: none; }
-.camera-note summary::-webkit-details-marker { display: none; }
-.camera-note .more { margin-left: 4px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.camera-note[open] .more { display: none; }
-.camera-note p { margin: 0 0 4px; text-wrap: balance; }
+
 /* 카메라 시작: 문구(알약) 바로 옆이 아니라 그 아래 가운데에 한 줄로 (넓은 화면에서 알약 옆에 붙어 보이지 않게) */
-.splash .btn-big { display: block; margin: 0 auto; min-width: min(280px, 100%); }
+
 /* 휴대폰 카메라 (QR 연결): 카메라 시작 아래, 보조 버튼 + 같은 Wi-Fi 안내 */
-.remote-start, .trial-start { margin: 12px auto 0; }
-.splash .btn.btn-trial { display: block; margin: 0 auto; font-size: 15px; min-height: 48px; padding: 12px 28px; background: var(--paper); color: var(--ink); border: var(--line) solid var(--ink); }
-.splash .btn.btn-trial:hover { background: var(--ink); color: var(--paper); }
-.splash .btn.btn-remote { display: block; margin: 0 auto; font-size: 15px; min-height: 48px; padding: 12px 28px; background: var(--paper); color: var(--ink); border: var(--line) solid var(--ink); }
-.splash .btn.btn-remote:hover { background: var(--ink); color: var(--paper); }
-.later-start { margin: 8px auto 0; }
+
 .later { min-height: 44px; padding: 8px 12px; background: none; border: 0; font: 600 14px/1.4 var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .later .t { display: none; }
 @media (pointer: coarse) { .later .m { display: none; } .later .t { display: inline; } }
 .later-done { display: block; font-size: 13.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; user-select: text; }
 .later-done[hidden], .later-done [hidden] { display: none; }
 .later-tmp { position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px; }
-.remote-start-note, .trial-start-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+
 /* 바로가기 만들기 (src/install.js) */
-.install-card { margin: 14px auto 0; }
-.splash .btn.btn-install { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; font-size: 14px; min-height: 44px; padding: 10px 22px; background: transparent; color: var(--ink); border: var(--line) dashed var(--ink); }
-.splash .btn.btn-install::before { content: ""; width: 16px; height: 16px; flex: none; background: url("icons/icon-192.png") center / contain no-repeat; border-radius: 4px; }
-.splash .btn.btn-install:hover { background: var(--ink); color: var(--paper); }
-.install-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-soft); }
-.install-help { max-width: 460px; margin: 8px auto 0; padding: 10px 12px; text-align: left; border: 1px solid var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.55; }
-.install-help ol { margin: 0; padding-left: 20px; }
+
 .howto { text-align: left; margin: 18px auto 0; max-width: 620px; border-top: 1px solid var(--ink); }
 .copyright { margin: 14px auto 0; font-size: 12.5px; color: var(--ink-soft); letter-spacing: .02em; }
 /* 공식 주소가 아닐 때 (src/guard.js) */
@@ -725,11 +703,9 @@ body:has(#controls.more-open) .toast, body:has(#controls.more-open) .rotate-hint
   .choice-opt { min-height: 54px; padding: 8px 12px; }
   .choice-label { font-size: 20px; }
   .settings-grid { gap: 10px 18px; }
-  .splash-brand { margin-bottom: 10px; }
+  
   .lockup { font-size: clamp(26px, 8vh, 38px); }
-  .hero-art { width: 84px; }
-  .ready { padding-top: 12px; }
-  .ready-sub { margin-bottom: 12px; }
+
 }
 
 /* ---------- 언어 전환 (한국어 | English) ---------- */
@@ -754,7 +730,7 @@ html[lang="en"] .mode-card em { display: none; }           /* 영어에서는 �
 .mode-site b { font-size: 24px; }
 .mode-site small { font-size: 12.5px; font-weight: 500; letter-spacing: 0; margin-top: 4px; }
 /* 첫 화면의 공식 사이트 안내 줄 (setupItch): 언어 안내 링크처럼 빨간 글자 */
-.itch .start-note a { color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
+
 .modal-card.community { width: min(1140px, 100%); }
 .comm-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .comm-bar .comm-mode { width: auto; min-width: 150px; flex: 1 1 150px; max-width: 220px; padding: 8px 12px; font-size: 14px; }
@@ -4377,7 +4353,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
    게임 고르기 기기별 맞춤 (2026-12-14, ChatGPT Astra 초안을 받아 통합). 휴대폰 세로와 가로, 아이패드, 노트북에서 한 화면에 다 보이고 카드 크기에 따라 설명, 기록을 단계별로 보인다.
    ========================================================== */
 
-
 /* ==========================================================
    01. Local design tokens
    ========================================================== */
@@ -4436,7 +4411,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   --pf-ease: cubic-bezier(.2, .75, .25, 1);
 }
-
 
 /* ==========================================================
    02. Modal viewport
@@ -4557,7 +4531,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   display: none !important;
 }
 
-
 /* ==========================================================
    03. Header
 
@@ -4655,7 +4628,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   flex-shrink: 0;
 }
 
-
 /* ==========================================================
    04. View selector
    ========================================================== */
@@ -4711,7 +4683,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   touch-action: manipulation;
 }
-
 
 /* ==========================================================
    05. Hint
@@ -4771,7 +4742,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 #panel-mode #mode-pick-hint:empty {
   display: none;
 }
-
 
 /* ==========================================================
    06. Daily mission strip
@@ -4913,7 +4883,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   touch-action: manipulation;
 }
 
-
 /* ==========================================================
    07. Main selection area
    ========================================================== */
@@ -4954,7 +4923,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   isolation: isolate;
 }
 
-
 /* ==========================================================
    08. Individual games
    ========================================================== */
@@ -4981,7 +4949,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   order: 0;
 }
-
 
 /* ==========================================================
    09. Course hexagon layout
@@ -5029,7 +4996,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   max-width: none;
   max-height: none;
 }
-
 
 /* ==========================================================
    10. Center ability chart
@@ -5131,7 +5097,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   pointer-events: none;
 }
 
-
 /* ==========================================================
    11. Center puck waiting area
    ========================================================== */
@@ -5194,7 +5159,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   pointer-events: none;
 }
-
 
 /* ==========================================================
    12. Base card
@@ -5434,7 +5398,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   font-size: clamp(11px, 14cqh, 14px);
 }
 
-
 /* ==========================================================
    13. Card information
    ========================================================== */
@@ -5545,7 +5508,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   opacity: .85;
 }
-
 
 /* ==========================================================
    14. Card container queries
@@ -5847,7 +5809,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   }
 }
 
-
 /* ==========================================================
    15. Existing selected and focus states
    ========================================================== */
@@ -5902,7 +5863,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   z-index: 3;
 }
-
 
 /* ==========================================================
    16. Footer settings
@@ -5991,7 +5951,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   display: none !important;
 }
 
-
 /* ==========================================================
    17. Ranking note
    ========================================================== */
@@ -6018,7 +5977,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 #panel-mode.course-view .rank-note {
   display: none !important;
 }
-
 
 /* ==========================================================
    18. Transparent mode and versus
@@ -6135,7 +6093,6 @@ input[type="checkbox"] {
   font-size: 16px;
 }
 
-
 /* ==========================================================
    19. Large laptop and desktop
    ========================================================== */
@@ -6178,7 +6135,6 @@ input[type="checkbox"] {
     gap: 13px;
   }
 }
-
 
 /* ==========================================================
    20. Laptop 768 and iPad landscape
@@ -6285,7 +6241,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    21. Medium tablet landscape
    ========================================================== */
@@ -6337,7 +6292,6 @@ input[type="checkbox"] {
     row-gap: 6px;
   }
 }
-
 
 /* ==========================================================
    22. iPad portrait
@@ -6464,7 +6418,6 @@ input[type="checkbox"] {
     font-size: 12px;
   }
 }
-
 
 /* ==========================================================
    23. Phones and small tablets
@@ -6766,7 +6719,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    24. Phone portrait game grid
    ========================================================== */
@@ -6806,7 +6758,6 @@ input[type="checkbox"] {
     height: 23px;
   }
 }
-
 
 /* ==========================================================
    25. Phone portrait course grid
@@ -6873,7 +6824,6 @@ input[type="checkbox"] {
     stroke-width: 3.5px;
   }
 }
-
 
 /* ==========================================================
    26. Compact phone portrait
@@ -6942,7 +6892,6 @@ input[type="checkbox"] {
     font-size: 10.5px;
   }
 }
-
 
 /* ==========================================================
    27. Short landscape
@@ -7309,7 +7258,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    28. Landscape height under 410px
    Hide mission details before shrinking game cards.
@@ -7363,7 +7311,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    29. Extra compact landscape
    ========================================================== */
@@ -7408,7 +7355,6 @@ input[type="checkbox"] {
     padding-top: 2px;
   }
 }
-
 
 /* ==========================================================
    30. Narrow landscape phones
@@ -7495,7 +7441,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    31. Short notebook and browser split screen
    ========================================================== */
@@ -7562,7 +7507,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    32. Short medium-width landscape
    ========================================================== */
@@ -7620,7 +7564,6 @@ input[type="checkbox"] {
     font-size: 10.5px;
   }
 }
-
 
 /* ==========================================================
    33. Two-player input space
@@ -7687,7 +7630,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    34. Touch devices
    ========================================================== */
@@ -7715,7 +7657,6 @@ input[type="checkbox"] {
     transform: none;
   }
 }
-
 
 /* ==========================================================
    35. Multilingual support
@@ -7801,7 +7742,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    36. Fallback when size container queries
    are unavailable
@@ -7863,7 +7803,6 @@ input[type="checkbox"] {
   }
 }
 
-
 /* ==========================================================
    37. Reduced motion
    ========================================================== */
@@ -7880,7 +7819,6 @@ input[type="checkbox"] {
     animation-duration: 0s !important;
   }
 }
-
 
 /* ==========================================================
    38. System contrast
@@ -8304,10 +8242,6 @@ input[type="checkbox"] {
    첫 화면에는 로그인, 새 선수 등록 단추만. 누르면 오른쪽 서랍(휴대폰은 아래 시트)에 어두운 중계 판.
    가입은 1P 계정, 2P 선수, 3P 확인 (#auth-form data-step). 게임 뒤 결과에서 가입하면 방금 기록부터 저장 */
 #splash #auth-form { display: none !important; }
-.auth-doors { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 4px auto 18px; }
-.auth-door { min-height: 48px; padding: 0 24px; font-weight: 700; font-size: 15px; background: #fff; }
-.auth-door:hover { border-color: var(--blue); color: var(--blue); }
-.itch .auth-doors { display: none !important; }
 
 #panel-login.modal { justify-content: flex-end; align-items: stretch; padding: 0; background: rgba(5, 12, 24, 0.74); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 #panel-login .modal-card.login-card {
@@ -8456,14 +8390,6 @@ input[type="checkbox"] {
 #panel-mode #daily-strip .dc-len.rec { border-color: var(--blue); }
 #panel-mode #daily-strip .dc-len.rec b { color: var(--blue); }
 #panel-mode #daily-strip .dc-pop .pr-parent { margin-left: auto; }
-/* 아래 줄: 설정 단추 하나. 누르면 (opts-open) 시간, 난이도, 투명, 2인 대결이 보인다 */
-#panel-mode .mode-foot .opts-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border: var(--line) solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font: 700 14px/1.2 var(--sans); white-space: nowrap; cursor: pointer; }
-#panel-mode .mode-foot .opts-chip:hover { border-color: var(--blue); }
-#panel-mode.opts-open .mode-foot .opts-chip { border-color: var(--blue); box-shadow: 0 0 0 1.5px var(--blue) inset; }
-#panel-mode.opts-open .mode-foot .opts-chip .dc-chev { transform: rotate(180deg); }
-#panel-mode:not(.opts-open) .mode-foot .mode-opts,
-#panel-mode:not(.opts-open) .modal-card > .rank-note,
-#panel-mode:not(.opts-open) .modal-card > .versus-row { display: none !important; }
 #panel-mode .mode-foot { gap: 10px 16px; flex-wrap: wrap; }
 @media (max-width: 600px) {
   #panel-mode #daily-strip.daily-strip.dc { gap: 6px; }
@@ -8472,7 +8398,6 @@ input[type="checkbox"] {
   #panel-mode #daily-strip .dc-dots { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #panel-mode .dc-chev { transition: none; } }
-#panel-mode:not(.opts-open) .modal-card > .mode-foot { grid-column: 1 / -1 !important; justify-content: flex-start; }
 
 /* 결과 화면: 핵심 숫자 둘 + 자세한 기록 접기, 0점과 추적 이유 한 줄 (2026-12-20) */
 .result-body .res-why, .result-body .res-more { grid-column: 1 / -1; }
@@ -8490,7 +8415,7 @@ input[type="checkbox"] {
 @media (prefers-reduced-motion: reduce) { .res-more > summary::after { transition: none; } }
 
 /* 부모 준비 모드 (2026-12-20): 시작 화면의 '처음부터 다시 준비하기', 넘기기 한 장 */
-.camera-redo { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--blue); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
 .handoff-card { max-width: 520px; }
 .handoff-list { margin: 6px 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--ink); }
 .handoff-note { font-size: 13px; margin: 0 0 12px; }
@@ -8593,3 +8518,231 @@ input[type="checkbox"] {
 #panel-mode .deck-pager button.going::after { content: attr(data-count); position: absolute; top: -6px; right: 50%; margin-right: -26px; min-width: 24px; height: 24px; border-radius: 12px;
   background: var(--blue); color: #fff; font: 800 15px/24px Sansita, sans-serif; text-align: center; box-shadow: 0 2px 0 #0b3f80; }
 #mode-list:not(.puck-pick) .dk-go small { display: none; }
+
+/* =====================================================================
+   /play/ 첫 페이지 새 디자인 (2026-12-20 운영자 요청): 우리 집 방 그림 위에 큰 단추 둘.
+   예전 시작 화면 규칙은 모두 걷어 냈다. 여기만 고치면 된다. 게임 고르기와 게임 화면은 예전 모양 그대로
+   ===================================================================== */
+
+/* ---------- 시작 화면 (/play/ 첫 페이지) ---------- */
+#splash.splash { background: #fff; overflow: auto; }
+.sp-bar { position: relative; z-index: 2; display: flex; align-items: center; gap: 20px; height: 70px; padding: var(--safe-top) calc(var(--safe-right) + 32px) 0 calc(var(--safe-left) + 52px); background: #fff; }
+.sp-bar .lockup { margin: 0 auto 0 0; font-size: 26px; white-space: nowrap; }
+.sp-bar .lockup-ko { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.auth-doors { display: flex; gap: 4px; }
+.auth-door { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 600 15px/1 var(--sans); cursor: pointer; }
+.auth-door:hover { background: var(--paper-2); }
+.itch .auth-doors { display: none !important; }
+.sp-bar .lang-row { margin: 0; }
+.sp-bar .lang-seg button { min-height: 44px; padding: 0 12px; font-size: 13.5px; }
+.sp-stage { position: relative; display: flex; align-items: center; min-height: calc(100dvh - 70px - 56px); overflow: hidden; background: #EDF3F8; }
+.sp-room, .sp-room img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-room img { object-fit: cover; object-position: 60% 50%; }
+.sp-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0, rgba(255, 255, 255, 0.93) min(24vw, 400px), rgba(255, 255, 255, 0.72) min(31vw, 520px), rgba(255, 255, 255, 0.3) min(39vw, 650px), rgba(255, 255, 255, 0) min(47vw, 790px)); }
+.sp-itch { display: none; }
+.ready { position: relative; width: min(500px, 46vw); margin-left: calc(var(--safe-left) + 52px); padding: 24px 0; }
+.ready-h { font-size: clamp(34px, 3.8vw, 50px); line-height: 1.16; text-wrap: balance; }
+.ready-sub { margin: 14px 0 26px; font-size: 17px; line-height: 1.55; color: var(--ink-soft); }
+.sp-btns { display: grid; gap: 14px; max-width: 420px; }
+.btn.sp-btn { display: flex; align-items: center; justify-content: flex-start; gap: 16px; width: 100%; min-height: 84px; padding: 12px 24px 12px 18px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: 800 20px/1.25 var(--display); text-align: left; transition: background 0.16s, transform 0.12s; }
+.btn.sp-btn:hover { background: var(--paper-2); color: var(--ink); }
+.btn.sp-btn.go { background: var(--yellow); }
+.btn.sp-btn.go:hover { background: #FFD75E; }
+.btn.sp-btn:active { transform: scale(0.98); }
+.btn.sp-btn:disabled { opacity: 0.6; }
+.sp-ic { width: 50px; height: 50px; flex: none; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.sp-ic circle:first-child { fill: var(--ink); stroke: none; }
+.camera-redo { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 15px; }
+.camera-note { margin: 14px 0 0; max-width: 420px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.camera-note summary { display: inline-block; padding: 10px 0; cursor: pointer; list-style: none; }
+.camera-note summary::-webkit-details-marker { display: none; }
+.camera-note .more { margin-left: 4px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.camera-note[open] .more { display: none; }
+.camera-note p { margin: 0 0 4px; }
+.trial-start { margin-top: 14px; }
+.trial-start-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
+.ready .lang-hint { margin: 0 0 10px; text-align: left; }
+.ready .invite-card { margin: 0 0 18px; max-width: 420px; }
+.ready .error { max-width: 420px; padding: 12px 16px; border-radius: 12px; background: #fff; border: 1.5px solid var(--red); }
+.ready .diag { margin: 12px 0 0; max-width: 420px; background: #fff; }
+.splash-inner { width: min(680px, 100% - 32px); margin: 0 auto; padding: 18px 0 calc(var(--safe-bottom) + 32px); text-align: center; }
+.start-note { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }
+.itch .start-note a { color: var(--blue); font-weight: 600; text-underline-offset: 3px; }
+.itch .sp-room { display: none; }
+.itch .sp-itch { display: block; margin-bottom: 14px; }
+.itch .sp-itch img { display: block; height: auto; }
+.itch .ready { margin: 0 auto; text-align: center; }
+.itch .sp-btns { margin: 0 auto; }
+@media (max-width: 1100px) and (min-width: 701px) {
+  .sp-bar { padding-left: calc(var(--safe-left) + 40px); height: 64px; }
+  .ready { margin-left: calc(var(--safe-left) + 40px); width: min(400px, 48vw); }
+  .ready-sub { font-size: 16px; }
+  .btn.sp-btn { min-height: 76px; font-size: 18px; }
+  .sp-ic { width: 46px; height: 46px; }
+}
+/* 세로 화면 (휴대폰, 세워 둔 아이패드): 위는 방 그림, 아래는 흰 판에 단추 둘 */
+@media (max-width: 700px), (orientation: portrait) {
+  .sp-bar { height: 60px; gap: 8px; padding: var(--safe-top) 10px 0 16px; }
+  .sp-bar .lockup { font-size: clamp(16px, 4.6vw, 24px); }
+  .sp-bar .lang-seg button { padding: 0 8px; font-size: 12.5px; }
+  .auth-door { padding: 0 10px; font-size: 14px; }
+  #btn-splash-register { display: none; }
+  .sp-stage { display: flex; flex-direction: column; align-items: stretch; min-height: calc(100dvh - 60px); background: #fff; }
+  .sp-room { position: relative; flex: 1 1 200px; min-height: 200px; inset: auto; height: auto; }
+  .sp-room::after { display: none; }
+  .sp-room img { object-position: 62% 60%; }
+  .ready { width: auto; margin: 0; padding: 22px 16px calc(var(--safe-bottom) + 12px); }
+  .ready-h { font-size: 28px; }
+  .ready-sub { margin: 8px 0 18px; font-size: 16px; }
+  .sp-btns { max-width: none; gap: 12px; }
+  .btn.sp-btn { min-height: 72px; font-size: 18px; }
+  .sp-ic { width: 44px; height: 44px; }
+  .ready .invite-card, .ready .error, .ready .diag, .camera-note { max-width: none; }
+}
+@media (orientation: portrait) and (min-width: 701px) {
+  .ready { padding: 34px 48px 28px; }
+  .ready-h { font-size: 42px; }
+  .btn.sp-btn { min-height: 88px; font-size: 21px; }
+  .sp-btns { grid-template-columns: 1fr 1fr; }
+}
+/* 눕힌 휴대폰: 낮으니 단추를 나란히 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .sp-bar { height: 52px; }
+  .sp-stage { min-height: calc(100dvh - 52px); }
+  .ready { width: min(620px, 72vw); padding: 10px 0; margin-left: calc(var(--safe-left) + 28px); }
+  .ready-h { font-size: 26px; }
+  .ready-sub { margin: 4px 0 12px; font-size: 14.5px; }
+  .sp-btns { grid-template-columns: 1fr 1fr; max-width: none; gap: 10px; }
+  .btn.sp-btn { min-height: 64px; font-size: 16px; gap: 10px; padding: 8px 14px 8px 10px; }
+  .sp-ic { width: 40px; height: 40px; }
+  .sp-room::after { background: rgba(255, 255, 255, 0.86); }
+}
+
+@media (orientation: landscape) and (min-height: 521px) and (min-width: 701px) { .ready-h, .ready-sub { max-width: min(400px, 36vw); } }
+@media (max-width: 420px) {
+  .sp-bar { gap: 2px; padding-right: 8px; }
+  .sp-bar .lockup { font-size: 16px; }
+  .sp-bar .auth-door { padding: 0 6px; }
+  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 6px; font-size: 12px; }
+}
+/* 첫 페이지 아래: 사용 방법은 다섯 칸, 안내 링크는 남색 바닥글 */
+.splash-inner { width: min(1120px, 100% - 32px); padding: 18px 0 26px; }
+#splash:has(.auth-logged:not(.hidden)) .start-note { display: none; }
+.splash-inner .howto { margin: 0 auto; border: 0; text-align: left; }
+.splash-inner .howto summary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0; font: 800 18px/1.2 var(--display); cursor: pointer; }
+.splash-inner .howto summary::after { position: static; font-size: 22px; }
+.splash-inner .howto .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; }
+.splash-inner .howto .tips li { margin: 0; padding: 16px; border: 1.5px solid #CBD8E5; border-radius: 18px; background: #fff; font-size: 15px; line-height: 1.55; }
+.splash-inner .howto .tips li b { display: block; margin-bottom: 4px; font: 800 18px/1.3 var(--display); }
+.sp-foot { background: var(--ink); color: #C9D6E6; }
+.sp-foot-in { display: grid; gap: 14px; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 28px 0 calc(var(--safe-bottom) + 28px); text-align: left; }
+.sp-foot p { margin: 0; max-width: 68ch; font-size: 14px; line-height: 1.6; color: #C9D6E6; text-align: left; }
+.sp-foot .site-links { order: -1; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0 26px; margin: 0; }
+.sp-foot .site-links a, .sp-foot .btn-contact { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; font: 600 15.5px/1.3 var(--sans); text-decoration: none; cursor: pointer; }
+.sp-foot .site-links a:hover, .sp-foot .btn-contact:hover { text-decoration: underline; text-underline-offset: 4px; background: none; color: #fff; }
+.sp-foot :focus-visible { outline-color: #fff; }
+.sp-foot .contact-row { text-align: left; }
+
+/* ---------- 오늘의 연습, 미션, 이번 주: 위에 뜨는 흰 상자 ---------- */
+.daily-pop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(5, 12, 24, 0.7); color: var(--ink); }
+.dp-card { width: min(600px, 100%); max-height: 100%; overflow: auto; padding: 22px 28px 26px; border-radius: 18px; background: #fff; animation: dp-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.dp-card:focus { outline: none; }
+@keyframes dp-in { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.dp-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dp-card h3 { font-size: 27px; line-height: 1.2; }
+#panel-mode .dp-card :focus-visible { outline-color: var(--blue); }
+.dp-x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-right: -10px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.dp-x:hover { background: var(--paper-2); }
+.dp-x svg { width: 26px; height: 26px; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; fill: none; }
+.dp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dp-opt { position: relative; display: grid; gap: 4px; place-content: center; justify-items: center; min-height: 112px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); cursor: pointer; }
+.dp-opt b { font: 900 34px/1 var(--display); }
+.dp-opt small { font-size: 15px; color: var(--ink-soft); }
+.dp-opt i { position: absolute; top: 10px; right: 10px; padding: 4px 9px; border-radius: 8px; background: #fff; color: var(--blue); font: 700 13px/1.2 var(--sans); }
+.dp-opt.rec { background: var(--blue); color: #fff; }
+.dp-opt.rec small { color: #fff; }
+.dp-opt:hover { background: var(--paper-2); }
+.dp-opt.rec:hover { background: #1259AE; }
+.dp-opt:active { transform: scale(0.98); }
+.dp-note { margin: 16px 0 0; font-size: 15px; color: var(--ink-soft); }
+.dp-missions { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1.5px solid #CBD8E5; }
+.dp-missions li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 76px; border-bottom: 1.5px solid #CBD8E5; }
+.dp-missions b { font: 800 20px/1.3 var(--display); }
+.dp-missions small { font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.dp-check, .dp-days i { display: grid; place-items: center; width: 42px; height: 42px; border: 2.5px solid #9DB1C8; border-radius: 50%; }
+.dp-check svg, .dp-days svg { width: 24px; height: 24px; fill: none; stroke: transparent; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.dp-missions .done .dp-check, .dp-days .on i { border-color: var(--blue); background: var(--blue); }
+.dp-missions .done svg, .dp-days .on svg { stroke: #fff; }
+.dp-missions .done small { color: var(--blue); }
+.dp-days { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 0; list-style: none; }
+.dp-days li { display: grid; justify-items: center; gap: 6px; }
+.dp-days b { font: 700 15px/1.3 var(--sans); color: var(--ink-soft); }
+.dp-days .today b { color: #fff; background: var(--ink); border-radius: 8px; padding: 1px 9px; }
+.dp-msg { margin: 16px 0 0; font: 800 19px/1.35 var(--display); color: var(--blue); }
+.dp-q { margin: 22px 0 10px; padding-top: 18px; border-top: 1.5px solid #CBD8E5; font: 800 19px/1.3 var(--display); }
+.dp-goals { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.dp-goals button { min-height: 56px; padding: 0; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: 900 22px/1 var(--display); cursor: pointer; }
+.dp-goals button:hover { background: var(--paper-2); }
+.dp-goals button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.dp-parent { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
+
+/* ---------- 게임 고르기 아래 줄: 접지 않고 늘 보이는 상자 (2026-12-20). 고르면 파랑 ---------- */
+#panel-mode .modal-card > .mode-foot.opt-foot { grid-column: 1 / -1 !important; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 28px; margin: 0; padding: 12px 0 0; border-top: 1.5px solid #CBD8E5; }
+.opt-box { display: flex; align-items: center; gap: 12px; }
+.opt-box > b { font: 900 17px/1.2 var(--display); white-space: nowrap; }
+.opt-seg { display: flex; gap: 8px; }
+.opt-seg button, .opt-check { min-width: 74px; min-height: 50px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: 800 17px/1.15 var(--display); white-space: nowrap; cursor: pointer; }
+.opt-seg button:hover, .opt-check:hover { background: var(--paper-2); }
+.opt-seg button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.opt-seg button.hover { box-shadow: 0 0 0 3px rgba(22, 102, 197, 0.45); }
+.opt-checks { display: flex; gap: 8px; }
+.opt-check { display: inline-flex; align-items: center; gap: 9px; font-size: 15.5px; }
+.opt-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+.opt-check:has(input:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+#panel-mode .opt-foot .rank-note { flex: 1 1 100%; margin: 0; }
+@media (max-width: 600px), (max-height: 720px) { #panel-mode .opt-foot .rank-note { display: none; } }
+.opt-foot .versus-names { display: flex; gap: 8px; margin: 0; }
+.opt-foot .versus-names input { width: 150px; min-height: 46px; }
+@media (max-width: 1100px) { #panel-mode .modal-card > .mode-foot.opt-foot { gap: 8px 18px; } .opt-seg button, .opt-check { min-width: 58px; padding: 0 11px; min-height: 46px; } }
+@media (max-width: 600px) {
+  #panel-mode .modal-card > .mode-foot.opt-foot { display: grid; grid-template-columns: 1fr; gap: 6px; padding-top: 8px; }
+  .opt-box { gap: 8px; }
+  .opt-box > b { flex: 0 0 48px; font-size: 15px; }
+  .opt-seg, .opt-checks { flex: 1; gap: 6px; }
+  .opt-seg button, .opt-check { flex: 1; min-width: 0; min-height: 44px; justify-content: center; font-size: 15px; }
+  .opt-foot .versus-names input { width: 50%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel-mode .modal-card > .mode-foot.opt-foot { flex-wrap: nowrap; gap: 10px; padding-top: 6px; }
+  .opt-box { gap: 6px; } .opt-box > b { font-size: 13px; }
+  .opt-seg, .opt-checks { gap: 4px; }
+  .opt-seg button, .opt-check { min-width: 48px; min-height: 44px; padding: 0 8px; font-size: 13.5px; }
+}
+
+/* ---------- 게임 화면: 아래에 남던 흰 띠와 잘린 칩만 없앤다. 덮개는 고른 게임을 불러오는 동안 ---------- */
+#stage.v1-on .view { background: #040A17; }
+#stage.v1-on .status { display: none; }
+.v1-cover { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #0B1B33; color: #fff; }
+.v1-cover[hidden] { display: none; }
+.v1-cover b { font: 900 clamp(30px, 5vw, 60px)/1.2 var(--display); }
+/* 잠깐 멈춤: 계속하기에도 다른 단추처럼 테두리 */
+#btn-pause-resume, #btn-pause-resume:hover { border: 2px solid var(--ink); }
+/* 가입 창의 이전, 다음 단계: 글자를 가운데로 */
+#panel-login #auth-form > .row .btn { align-items: center; text-align: center; line-height: 1.2; }
+
+/* ---------- 시작 화면 머리줄의 계정 (로그인한 사람) ---------- */
+#splash .auth-card { margin: 0; padding: 0; border: 0; max-width: none; }
+#splash .auth-card:not(:has(> .auth-logged:not(.hidden))), #splash #auth-store-note, #splash .who-more { display: none; }
+#splash .auth-logged { flex-wrap: nowrap; gap: 4px; }
+#splash #auth-who { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin-right: 10px; white-space: nowrap; }
+#splash #auth-who b { margin: 0; font-size: 19px; }
+#splash .auth-logged .btn { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+#splash .auth-logged .btn:hover { background: var(--paper-2); }
+@media (max-width: 1100px) { #splash .member-badge { display: none; } }
+@media (max-width: 700px) {
+  .sp-bar:has(.auth-logged:not(.hidden)) { flex-wrap: wrap; height: auto; padding-top: calc(var(--safe-top) + 8px); row-gap: 0; }
+  .sp-bar:has(.auth-logged:not(.hidden)) .lang-row { order: 1; }
+  .sp-bar:has(.auth-logged:not(.hidden)) #auth-card { order: 2; flex: 0 0 100%; }
+  #splash #auth-who { margin-right: auto; }
+  #splash .auth-logged .btn { padding: 0 8px; font-size: 14px; }
+}

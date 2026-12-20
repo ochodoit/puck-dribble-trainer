@@ -1,6 +1,6 @@
 // 보호자 주간 한 장 (2026-12-19): 이번 주 연습한 날, 시간, 코스, 별, 훈련 포인트, 다음 주 제안. 화면과 저장 그림 (이 기기 기록만)
 // 아이 이름과 얼굴은 넣지 않는다. 숫자는 practice.js 의 weekSummary 그대로
-import { WEEK_GOAL, STAMP_MIN, weekStamps, weekSummary, todayMin, dayCapMin, nextWeekTip } from './practice.js';
+import { STAMP_MIN, weekStamps, weekSummary, todayMin, dayCapMin, nextWeekTip } from './practice.js';
 
 /** 요일 한 글자 (그 언어로) */
 export function dowLetter(day, lang = 'ko') {
@@ -25,7 +25,7 @@ export function weekHtml(w, { esc, lang = 'ko' }) {
   const cmp = w.last.min || s.min ? `<p class="wk-cmp">지난주 ${w.last.min}분, 이번 주 ${s.min}분 (${sign + diff}분)</p>` : '';
   const train = w.train.length ? `<div class="wk-train"><small>훈련 포인트</small>${w.train.map((t) => `<span>${esc(t.name)} <b>+${t.plus}</b></span>`).join('')}</div>` : '';
   const today = `<p class="wk-today${w.over ? ' over' : ''}">${w.over ? `오늘 ${w.today}분 했어요. 오늘은 충분해요` : `오늘 ${w.today}분 (하루 권장 약 ${w.cap}분까지)`}</p>`;
-  return `<div class="wk-goal"><b>이번 주 ${Math.min(s.stamps, WEEK_GOAL)}/${WEEK_GOAL}번</b>${s.bonus ? `<span class="wk-bonus">+${s.bonus}</span>` : ''}${goal}<small>${STAMP_MIN}분 넘게 한 날에 도장 하나</small></div>`
+  return `<div class="wk-goal"><b>이번 주 ${Math.min(s.stamps, s.goal)}/${s.goal}번</b>${s.bonus ? `<span class="wk-bonus">+${s.bonus}</span>` : ''}${goal}<small>${STAMP_MIN}분 넘게 한 날에 도장 하나</small></div>`
     + `<ol class="wk-days">${stamps}</ol>`
     + `<div class="wk-stats"><div><small>연습한 날</small><b>${s.days}일</b></div><div><small>연습 시간</small><b>${s.min}분</b></div><div><small>끝까지 한 코스</small><b>${s.courses}개</b></div><div><small>새로 받은 별</small><b>${s.stars}개</b></div></div>`
     + train + cmp + today
@@ -44,7 +44,7 @@ export function drawWeekCard(w, { tr = (x) => x, lang = 'ko', doc = globalThis.d
   g.fillStyle = GOLD; g.font = font(34, 700); g.fillText(tr('퍽 드리블 트레이너'), 72, 172);
   const { s } = w;
   g.fillStyle = NAVY; g.font = font(58, 800);
-  g.fillText(tr(`이번 주 ${Math.min(s.stamps, WEEK_GOAL)}/${WEEK_GOAL}번`), 72, 320);
+  g.fillText(tr(`이번 주 ${Math.min(s.stamps, s.goal)}/${s.goal}번`), 72, 320);
   if (s.goalMet) { g.fillStyle = BLUE; g.font = font(36, 800); g.fillText(tr('목표 달성'), 520, 318); }
   // 도장 7칸
   const x0 = 72, gap = (W - 144) / 7;

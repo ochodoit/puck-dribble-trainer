@@ -104,6 +104,8 @@ Rules:
 - The Cold Ice Rule. 바탕은 흰색과 얼음색뿐입니다.
 - The Short Line Rule. 아이가 읽는 화면의 안내는 한 줄, 길어도 두 줄입니다.
 - The Flat Ice Rule. 카드와 단추는 쉬는 동안 평평합니다.
+- The Two Doors Rule. /play/ 첫 페이지는 우리 집 방 그림(img/home/room) 위에 같은 크기의 큰 단추 둘뿐입니다 (카메라 켜고 시작, 다른 휴대폰을 카메라로 연결).
+- The One Kit Rule. 주 단추와 보조 단추는 알약(2px 테두리), 고르기 상자는 모서리 12px에 고르면 파랑, 카드는 18px. 시간, 난이도처럼 자주 고르는 것은 접지 않고 상자로 늘 보입니다.
 Elevation:
 - 떠 있는 메뉴: 0 18px 40px rgba(11, 27, 51, 0.18)
 - 퍽으로 고르는 중: 0 0 0 calc(var(--dwell) * 9px) rgba(22, 102, 197, 0.45)

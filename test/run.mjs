@@ -253,13 +253,11 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (!chipOk) failed = true;
   await page.click('#btn-mode');
   // 게임 시간 3분 선택 -> 타이머 3:00, 다시 1분
-  // 시안 B (2026-12-20): 시간과 난이도는 '1분, 보통' 단추 안에 접혀 있다. 누르면 펼쳐지고 단추 글이 바뀐다
-  const optChip0 = await page.evaluate(() => ({ hidden: !document.querySelector('#time-seg').offsetParent, text: document.querySelector('#btn-mode-opts').textContent.trim() }));
-  await page.click('#btn-mode-opts');
+  // 시간과 난이도는 접지 않고 늘 보이는 상자 (2026-12-20 운영자 요청)
+  const segs = await page.evaluate(() => ['#time-seg', '#level-seg', '#invisible-toggle', '#versus-toggle'].map((s) => !!document.querySelector(s).offsetParent));
+  console.log(`${segs.every(Boolean) ? 'PASS' : 'FAIL'} game picker: time, level, invisible mode and 2-player are always visible (${JSON.stringify(segs)})`);
+  if (!segs.every(Boolean)) failed = true;
   await page.click('#time-seg button[data-min="3"]');
-  const optChip3 = (await page.textContent('#btn-mode-opts')).trim();
-  console.log(`${optChip0.hidden && optChip0.text.startsWith('1분') && optChip3.startsWith('3분') ? 'PASS' : 'FAIL'} game picker: time and level fold into one chip that opens them and shows the choice (${JSON.stringify({ optChip0, optChip3 })})`);
-  if (!(optChip0.hidden && optChip0.text.startsWith('1분') && optChip3.startsWith('3분'))) failed = true;
   const t3 = (await page.textContent('#hud-timer')).trim();
   await page.click('#time-seg button[data-min="1"]');
   const t1 = (await page.textContent('#hud-timer')).trim();
@@ -774,8 +772,8 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (!abOk) failed = true;
   // 내 정보 > 친구 초대: 내 초대 링크(3명) -> 다른 탭에서 그 링크로 들어오면 '○○님의 초대 링크예요' + 가입하면 바로 정회원
   await more(page, '#btn-me');
-  await page.waitForFunction(() => document.querySelector('#me-invite input')?.value.includes('?c='));
-  const myInv = await page.evaluate(() => ({ text: document.querySelector('#me-invite').textContent, link: document.querySelector('#me-invite input').value }));
+  // 친구 초대 칸은 없앴다 (2026-12-20). 이미 나간 초대 링크(?c=)로 가입하는 길은 그대로
+  const myInv = await page.evaluate(async () => ({ ui: !!document.querySelector('#me-invite'), link: `${location.origin}/play/index.html?c=${(await window.__puckTrainer.account.myInvite()).code.replace(/^(.{4})/, '$1-')}` }));
   await page.waitForSelector('#me-ability .ab-card');
   const meAb = await page.evaluate(() => ({ hex: !!document.querySelector('#me-ability svg.ab-hex'), labels: document.querySelectorAll('#me-ability svg text').length, text: document.querySelector('#me-ability').textContent.slice(0, 60) }));
   const meAbOk = meAb.hex && meAb.labels === 5;
@@ -801,9 +799,9 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   const who2 = await p2.textContent('#auth-who');
   const used = await p2.evaluate(async (c) => (await window.__puckTrainer.account.checkCode(c)).uses, card2.code);
   await p2.close();
-  const invLinkOk = /\?c=[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(myInv.link) && myInv.text.includes('0/3명 가입, 남은 자리 3명') && card2.title === 'test123님의 초대 링크예요'
+  const invLinkOk = /\?c=[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(myInv.link) && !myInv.ui && card2.title === 'test123님의 초대 링크예요'
     && card2.sub.includes('가입하면 바로 정회원') && card2.sub.includes('남은 자리 3명') && myInv.link.endsWith(card2.code) && who2.includes('친구1') && who2.includes('정회원 No.') && used === 1;
-  console.log(`${invLinkOk ? 'PASS' : 'FAIL'} My info -> my invite link (3 people) -> a friend opens it, sees who invited them and joins as a member (${JSON.stringify({ myInv, card2, who2: who2.trim().slice(0, 40), used })})`);
+  console.log(`${invLinkOk ? 'PASS' : 'FAIL'} an invite link already sent still works (no invite box in My info): a friend opens it, sees who invited them and joins as a member (${JSON.stringify({ myInv, card2, who2: who2.trim().slice(0, 40), used })})`);
   if (!invLinkOk) failed = true;
   const relogin = await page.evaluate(async () => {
     const a = window.__puckTrainer.account; a.logout();
@@ -1044,7 +1042,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
     if (await page.isVisible('#panel-mode')) await page.click('[data-close="panel-mode"]');
     const cdp = await page.context().newCDPSession(page); // 이 창은 viewport 가 없어 CDP 로 크기를 흉내 낸다
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false }); await page.waitForTimeout(300);
-    await forceUV(0.5, 0.5); await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)'); await page.evaluate(() => document.querySelector('#panel-mode').classList.add('opts-open')); await page.waitForTimeout(900);
+    await forceUV(0.5, 0.5); await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)'); await page.waitForTimeout(900);
     const at = (v) => page.evaluate(() => { const c = document.querySelector('#mode-cursor').getBoundingClientRect(), L = document.querySelector('#mode-list').getBoundingClientRect(); return { cy: c.top + c.height / 2, lTop: L.top, lBot: L.bottom }; });
     await forceUV(0.5, 0.995); await page.waitForTimeout(500); const top = await at();
     await forceUV(0.5, 0.005); await page.waitForTimeout(500); const bot = await at();
@@ -1156,9 +1154,9 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.waitForSelector('#trial-start:not(.hidden)');
+  const twoOnly = await page.evaluate(() => [...document.querySelectorAll('.ready button')].filter((b) => b.offsetParent).map((b) => b.id).join()); // 시작 단추는 둘만
   const note = await page.textContent('#trial-start');
-  await page.tap('#btn-mouse');
+  await page.evaluate(() => document.querySelector('#btn-mouse').click());
   await page.waitForSelector('#panel-mode:not(.hidden)');
   const started = await page.evaluate(() => ({ trial: window.__puckTrainer.app.mouseMode, splash: document.querySelector('#splash').classList.contains('hidden') }));
   await page.tap(await deckTo(page, 'arcade'));
@@ -1171,7 +1169,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.waitForSelector('#panel-result:not(.hidden)');
   await page.waitForSelector('#btn-trial-camera');
   const res = await page.evaluate(() => ({ rank: document.querySelector('#result-rank').textContent, share: document.querySelector('#result-share').classList.contains('hidden'), guest: document.querySelector('#result-guest').classList.contains('hidden') }));
-  const ok = note.includes('기록은 안 남아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
+  const ok = twoOnly === 'btn-camera,btn-remote' && note.includes('기록은 안 남아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
     && res.rank.includes('체험 기록은 저장되지 않아요') && res.share && res.guest && errors.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'} camera-free trial: anyone can start it, a finger moves the puck on a portrait board, the result offers the camera instead of saving or sharing (${JSON.stringify({ ...started, ...play, ...res, errors })})`);
   if (!ok) failed = true;
@@ -1209,17 +1207,17 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.goto(`${base}/play/index.html`);
   await tick();
   const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
-  ok(root.lang === 'ko' && root.cam === '1분 준비 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
+  ok(root.lang === 'ko' && root.cam === '카메라 켜고 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
   await page.goto(`${base}/en/play/`);
   await tick();
   const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-id').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(first.lang === 'en' && /1 minute to set up/.test(first.lead) && first.cam === 'Start 1-minute setup' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
+  ok(first.lang === 'en' && /floor is the rink/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
   const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(ko.lang === 'ko' && ko.lead.includes('먼저 1분만 준비해') && ko.cam === '1분 준비 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
+  ok(ko.lang === 'ko' && ko.lead.includes('링크가 돼요') && ko.cam === '카메라 켜고 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/play/'), page.click('.lang-row [data-lang="en"]')]); await tick();
   await page.reload(); await tick();
-  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Start 1-minute setup'), 'English address stays English after reload');
+  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Turn on camera and start'), 'English address stays English after reload');
   await page.goto(`${base}/play/index.html?c=ace1-2345`);
   await page.waitForURL((u) => new URL(u).pathname === '/en/play/'); await tick();
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');
@@ -1604,8 +1602,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   // 대회, 비용 같은 글에는 맛보기가 없고 안내 상자의 링크만 있다
   await page.goto(`${base}/ja/columns/chugaku-zenchu-chiiki-ikou/`);
   const far = await page.evaluate(() => ({ taste: !!document.querySelector('[data-taste]'), later: document.querySelectorAll('.col-cta [data-later]').length }));
-  await page.goto(`${base}/en/play/`); await page.waitForFunction(() => document.querySelector('#btn-later')?.dataset.url);
-  await page.tap('#btn-later'); const game = await page.evaluate(() => window.__shared);
+  await page.goto(`${base}/en/play/`); await page.waitForFunction(() => window.__puckTrainer?.account);
+  const game = await page.evaluate(() => !document.querySelector('#btn-later') && !document.querySelector('#install-card')); // 게임 화면에서는 나중에 할 링크와 바로가기 만들기를 뺐다 (2026-12-20)
   const skip = await page.evaluate(async () => {
     const loc = { protocol: 'https:', hostname: 'puck-trainer.com' }, doc = { defaultView: {}, createElement: () => ({}), head: { appendChild() {} } };
     const a = await import('/src/analytics.js?t=1'), on = a.initAnalytics(loc, doc); a.track('x'); const n = doc.defaultView.dataLayer.length;
@@ -1615,7 +1613,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await ctx.close();
   const tag = 'utm_source=later&utm_medium=share&utm_campaign=net2612';
   const ok = lazy && end.go === '/ja/play/?ch=figure8.60.normal' && end.fit && end.colors.length >= 3 && end.colors.every(light) && shared === `https://puck-trainer.com/ja/play/?ch=figure8.60.normal&${tag}`
-    && !far.taste && far.later === 1 && game?.url === `https://puck-trainer.com/en/play/?${tag}` && /Stickhandling/.test(game.title) && skip.on && skip.same && skip.off && !errors.length;
+    && !far.taste && far.later === 1 && game === true && skip.on && skip.same && skip.off && !errors.length;
   console.log(`${ok ? 'PASS' : 'FAIL'} column taste box: game code loads only near the box, 15 s round ends with readable text, 'real puck' and 'link for later' buttons with a counted link; other columns only get the link; the operator's browser sends no statistics (${JSON.stringify({ lazy, end, shared, far, game, skip, errors })})`);
   if (!ok) failed = true;
 }
@@ -1671,8 +1669,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const mig = await page.evaluate(() => { const s = window.__puckTrainer.settings; return { mode: s.floorMode, quad: JSON.stringify(s.manualQuad), pt: s.puckTransparency }; });
   ok(mig.mode === 'manual' && mig.quad === JSON.stringify([[0.02, 0.02], [0.98, 0.02], [0.98, 0.98], [0.02, 0.98]]) && mig.pt === 33, 'old full-view setting becomes a full-frame four-corner area; transparency keeps 1% steps', JSON.stringify(mig));
   // 첫 화면: 카메라 시작이 로그인 칸보다 위, 게스트로 시작 = 바로 카메라
-  const order = await page.evaluate(() => document.querySelector('#btn-camera').getBoundingClientRect().top < document.querySelector('#auth-card').getBoundingClientRect().top);
-  ok(order, 'start camera button sits above the login card');
+  const order = await page.evaluate(() => !!document.querySelector('.sp-bar #auth-card') && !!document.querySelector('.ready #btn-camera').offsetParent);
+  ok(order, 'the account sits in the top bar; the start camera button is in the page itself');
   await page.tap('#btn-camera');
   await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 8000 });
@@ -1763,7 +1761,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const armed = await page.evaluate(() => ({ flag: window.__puckTrainer.app.modeNeedCenter, need: document.querySelector('#mode-list .mode-wait').classList.contains('need') }));
   ok(need0.need && need0.flag && stay.open && !stay.running && stay.hold === 0 && !armed.flag && !armed.need, 'after setup the mode window waits: the puck picks no card until it visits the middle (puck) square', JSON.stringify({ need0, stay, armed }));
   // 난이도: 모드 창 제목 줄에서 고르면 HUD·결과·랭킹 키가 난이도별로 나뉜다 (와이드·퀵 핸즈 빼고)
-  await page.evaluate(() => document.querySelector('#panel-mode').classList.add('opts-open')); 
+  
   await page.tap('#level-seg [data-level="hard"]');
   const lv = await page.evaluate(() => ({ set: window.__puckTrainer.settings.difficulty, game: window.__puckTrainer.game.difficulty, active: document.querySelector('#level-seg .active')?.dataset.level, saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).difficulty }));
   await page.tap(await deckTo(page, 'arcade')); await page.waitForSelector('#panel-mode', { state: 'hidden' });
@@ -1941,52 +1939,6 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   if (!ok0) failed = true;
 }
 {
-  // 크롬·엣지: 설치 창이 준비되면(beforeinstallprompt) 버튼이 보이고, 누르면 설치 창, 설치하면 버튼이 사라진다
-  const context = await newCtx({ viewport: { width: 1180, height: 820 } });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/play/`);
-  await page.waitForFunction(() => window.__puckTrainer?.account);
-  const before = await page.evaluate(() => document.querySelector('#install-card').classList.contains('hidden'));
-  await page.evaluate(() => {
-    window.__prompts = 0;
-    const e = new Event('beforeinstallprompt', { cancelable: true });
-    e.prompt = async () => { window.__prompts++; };
-    e.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
-    window.dispatchEvent(e);
-  });
-  const shown = await page.evaluate(() => ({ visible: !document.querySelector('#install-card').classList.contains('hidden'), label: document.querySelector('#btn-install').textContent }));
-  await page.click('#btn-install');
-  await page.waitForFunction(() => document.querySelector('#install-card').classList.contains('hidden'));
-  const after = await page.evaluate(() => ({ prompts: window.__prompts, help: document.querySelector('#install-help').classList.contains('hidden') }));
-  const ok1 = before && shown.visible && shown.label === '바탕화면에 바로가기 만들기' && after.prompts === 1 && after.help && !errors.length;
-  console.log(`${ok1 ? 'PASS' : 'FAIL'} install (Chrome/Edge): button waits for the browser's install prompt, opens it, and hides once installed ${JSON.stringify({ before, ...shown, ...after, errors })}`);
-  if (!ok1) failed = true;
-  await context.close();
-}
-{
-  // 아이폰(영어 화면): 설치 창이 없으니 버튼을 누르면 공유 → 홈 화면에 추가 방법이 영어로 나온다
-  const context = await newCtx({ locale: 'en-US', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/en/play/`);
-  await page.waitForFunction(() => window.__puckTrainer?.account);
-  await page.waitForSelector('#install-card:not(.hidden)');
-  const label = await page.textContent('#btn-install');
-  await page.tap('#btn-install');
-  await page.waitForSelector('#install-help:not(.hidden) li');
-  const steps = await page.$$eval('#install-help li', (l) => l.map((x) => x.textContent));
-  const exp = await page.getAttribute('#btn-install', 'aria-expanded');
-  const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-  const miss = await page.evaluate(() => [...window.__puckTrainer.i18n.missing]);
-  const ok2 = label === 'Add to home screen' && steps.length === 3 && /Share/.test(steps[0]) && /Add to Home Screen/.test(steps[1]) && exp === 'true' && noOverflow && !miss.length && !errors.length;
-  console.log(`${ok2 ? 'PASS' : 'FAIL'} install (iPhone, English): the button shows the Share > Add to Home Screen steps in English ${JSON.stringify({ label, steps, exp, noOverflow, miss, errors })}`);
-  if (!ok2) failed = true;
-  await context.close();
-}
-{
   // 오프라인: 공식 주소처럼 서비스 워커를 켜고(?sw=1) 한 번 연 뒤, 서버를 꺼도 첫 화면이 열리고 체험 게임이 시작된다.
   // 저장 안 된 페이지는 '인터넷 연결이 필요해요' 안내. 이 검사만 자기 서버를 쓴다 (꺼야 하니까. Firebase 설정은 null 로)
   const srv = http.createServer(async (req, res) => {
@@ -2026,7 +1978,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const off = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent || '', app: !!window.__puckTrainer, ctrl: !!navigator.serviceWorker.controller }));
   let trial = false;
   if (off.app) {
-    await page.click('#btn-mouse');
+    await page.evaluate(() => document.querySelector('#btn-mouse').click());
     trial = await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 5000 }).then(() => true, () => false);
   }
   const res404 = await page.goto(`${b2}/compare/`);
@@ -2200,7 +2152,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/play/index.html`);
-  await page.click('#btn-mouse');
+  await page.evaluate(() => document.querySelector('#btn-mouse').click());
   await page.waitForSelector('#panel-mode:not(.hidden)');
   await page.click('.btn-to-game');
   await page.waitForFunction(() => window.__v1?.el?.contentWindow?.v1?.name === 'arcade', null, { timeout: 60000 });

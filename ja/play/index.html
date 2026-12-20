@@ -56,87 +56,14 @@
     <!-- 시작 화면을 게임 화면보다 먼저 둔다: 검색엔진·AI 크롤러가 소개(제목·한 줄 설명)를 버튼 글자보다 먼저 읽게. 겹침 순서는 .panel 의 z-index 로 정해져 화면은 같다 -->
     <!-- 시작 화면 -->
     <div id="splash" class="panel splash">
-      <div class="splash-inner">
-        <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
-        <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
-        <!-- 머리: 작은 그림 + 로고 한 줄. 홈에서 '게임 시작하기'로 온 사람에게 제품을 다시 크게 소개하지 않게 (제목 h1 은 검색엔진용으로 그대로) -->
-        <div class="splash-brand">
-          <picture>
-            <source srcset="icons/hero-art.webp" type="image/webp" />
-            <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="スティックとパックのイラスト" decoding="async" />
-          </picture>
-          <div>
-            <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
-            <p class="masthead">iPad、スマホ、ノートパソコン</p>
-          </div>
-        </div>
-        <!-- 준비 안내와 시작 단추를 먼저: 무엇을 준비하나 → 카메라 켜기 → 가입 없이 → 영상 처리 → 카메라 없이 체험 -->
-        <section class="ready" aria-labelledby="ready-h">
-          <h2 id="ready-h" class="ready-h">カメラで練習スペースを映してください</h2>
-          <p class="ready-sub">スマホやノートパソコンを立てて床を映してください。斜めでも、スタンドで真上からでもOK。</p>
-          <!-- 도전 링크(?ch=모드.초.난이도.점수 — 공유 카드·이번 달 챌린지·칼럼)로 들어왔을 때 -->
-          <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
-            <b id="challenge-title"></b>
-            <span id="challenge-sub"></span>
-          </div>
-          <!-- 팀 링크(?team=팀 이름)로 들어왔을 때: 먼저 해 보고, 가입 칸의 팀 이름은 채워 둔다 -->
-          <div id="team-card" class="invite-card challenge-card hidden" role="status">
-            <b id="team-card-title" data-ugc></b>
-            <span>登録なしで、まず1回遊んでみてください。登録するときは、チーム名が入力済みになります。</span>
-          </div>
-          <button id="btn-camera" class="btn btn-primary btn-big">カメラをオンにしてはじめる</button>
-          <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
-          <button type="button" id="btn-camera-redo" class="link-btn camera-redo hidden">最初から準備し直す</button>
-          <p class="ready-free">登録不要。14のゲームがすべて無料で遊べます。</p>
-          <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
-               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면 — src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>カメラ映像は基本的にこの端末の中だけで処理します <span class="more">詳しく</span></summary>
-            <p>パックの位置を探すためだけに使い、保存したりサーバーに送ったりしません。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです。</p>
-          </details>
-          <!-- 카메라 없이 체험 (누구나): 마우스 포인터나 손가락이 곧 퍽. 기록·랭킹·출석에는 안 들어감 -->
-          <div id="trial-start" class="trial-start">
-            <button id="btn-mouse" class="btn btn-trial">カメラなしで体験する</button>
-            <p class="trial-start-note">マウスか指で試せます。記録は残りません</p>
-          </div>
-          <!-- 지금 퍽을 놓을 수 없는 사람: 링크를 남겨 둔다 (src/later.js). 카메라 켜기를 가리지 않게 작은 글자 링크로 -->
-          <div id="later-start" class="later-start">
-            <button type="button" id="btn-later" class="later" data-later="game"><span class="m">あとで遊ぶリンクをコピー</span><span class="t">あとで遊ぶリンクを送る</span></button>
-            <span class="later-done" data-later-done role="status" hidden><span data-ok>リンクをコピーしました。スマホのメッセージやメモに貼り付けておいてください。</span><span data-url-text data-ugc></span></span>
-          </div>
-        </section>
-        <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-        <div id="remote-start" class="remote-start">
-          <button id="btn-remote" class="btn btn-remote">別のスマホをカメラとしてつなぐ</button>
-          <p class="remote-start-note">スマホで床を映し、この画面で見ます。同じWi-Fiが必要です。</p>
-        </div>
-        <p id="splash-error" class="error hidden"></p>
-        <div id="splash-diag" class="diag hidden">
-          <label>カメラを選択 <select id="diag-camera"></select></label>
-          <div class="row" style="justify-content:center">
-            <button type="button" id="btn-retry-camera" class="btn btn-primary">もう一度試す</button>
-            <button type="button" id="btn-copy-diag" class="btn btn-ghost">診断情報をコピー</button>
-          </div>
-          <pre id="diag-info" class="diag-info hidden"></pre>
-        </div>
-        <!-- 바로가기 만들기 (src/install.js): 크롬·엣지는 설치 창, 아이폰·맥 사파리·파이어폭스·앱 안 브라우저는 방법 안내. 아이콘으로 열었으면 숨김 -->
-        <div id="install-card" class="install-card hidden">
-          <button type="button" id="btn-install" class="btn btn-install" aria-expanded="false" aria-controls="install-help">ショートカットを作る</button>
-          <p class="install-note">アイコンをタップすれば、アドレスを入力しなくてもすぐに開きます。一度開いたあとは、インターネットがつながらなくても開きます</p>
-          <div id="install-help" class="install-help hidden" aria-live="polite"></div>
-        </div>
-        <p class="start-note">登録なしですぐ遊べます。ランキングに載るには無料登録（14歳未満は保護者の同意が必要）</p>
+      <!-- 시작 화면 (2026-12-20 새로 짬): 우리 집 방 그림 위에 단추 둘만 (카메라 켜고 시작, 다른 휴대폰을 카메라로 연결) -->
+      <header class="sp-bar">
+        <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
         <!-- 로그인과 가입은 옆 서랍(휴대폰은 아래 시트)에서 연다 (#panel-login). 가입은 기록을 남기고 싶을 때 -->
         <div id="auth-doors" class="auth-doors hidden">
-          <button type="button" id="btn-splash-login" class="btn auth-door">ログイン</button>
-          <button type="button" id="btn-splash-register" class="btn auth-door">新しい選手登録</button>
+          <button type="button" id="btn-splash-login" class="auth-door">ログイン</button>
+          <button type="button" id="btn-splash-register" class="auth-door">新しい選手登録</button>
         </div>
-        <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
-        <div id="invite-card" class="invite-card hidden" role="status">
-          <b id="invite-title"></b>
-          <span id="invite-sub"></span>
-        </div>
-        <!-- 로그인 / 회원가입 -->
         <div id="auth-card" class="auth-card hidden">
           <div id="auth-logged" class="auth-logged hidden">
             <span id="auth-who"></span>
@@ -234,6 +161,66 @@
           </form>
           <p id="auth-store-note" class="muted"></p>
         </div>
+        <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
+      </header>
+      <div class="sp-stage">
+        <picture class="sp-room" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/home/room-1100.webp" /><img src="img/home/room-1800.webp" alt="" decoding="async" /></picture>
+        <section class="ready" aria-labelledby="ready-h">
+          <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
+          <picture class="sp-itch">
+            <source srcset="icons/hero-art.webp" type="image/webp" />
+            <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="スティックとパックのイラスト" loading="lazy" decoding="async" />
+          </picture>
+          <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
+          <h2 id="ready-h" class="ready-h">家の床がリンクになる</h2>
+          <p class="ready-sub">スマホかノートPCを立てて、床を映してください。</p>
+          <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
+          <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
+            <b id="challenge-title"></b>
+            <span id="challenge-sub"></span>
+          </div>
+          <!-- 팀 링크(?team=팀 이름)로 들어왔을 때: 먼저 해 보고, 가입 칸의 팀 이름은 채워 둔다 -->
+          <div id="team-card" class="invite-card challenge-card hidden" role="status">
+            <b id="team-card-title" data-ugc></b>
+            <span>登録なしで、まず1回遊んでみてください。登録するときは、チーム名が入力済みになります。</span>
+          </div>
+          <!-- 초대 링크(?c=코드)로 들어왔을 때 -->
+          <div id="invite-card" class="invite-card hidden" role="status">
+            <b id="invite-title"></b>
+            <span id="invite-sub"></span>
+          </div>
+          <div class="sp-btns">
+            <button type="button" id="btn-camera" class="btn sp-btn go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span class="t">カメラをオンにして開始</span></button>
+            <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="btn sp-btn"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><span class="t">別のスマホをカメラとしてつなぐ</span></button></div>
+          </div>
+          <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
+          <button type="button" id="btn-camera-redo" class="link-btn camera-redo hidden">最初から準備し直す</button>
+          <p id="splash-error" class="error hidden"></p>
+          <div id="splash-diag" class="diag hidden">
+            <label>カメラを選択 <select id="diag-camera"></select></label>
+            <div class="row" style="justify-content:center">
+              <button type="button" id="btn-retry-camera" class="btn btn-primary">もう一度試す</button>
+              <button type="button" id="btn-copy-diag" class="btn btn-ghost">診断情報をコピー</button>
+            </div>
+            <pre id="diag-info" class="diag-info hidden"></pre>
+          </div>
+          <!-- 카메라 없이 해 보기: 평소에는 숨기고, 카메라를 켜지 못했을 때와 itch.io 판에서만 (2026-12-20 운영자 요청: 단추 둘만). 홈에는 맛보기가 따로 있다 -->
+          <div id="trial-start" class="trial-start hidden">
+            <button type="button" id="btn-mouse" class="btn btn-trial">カメラなしで体験する</button>
+            <p class="trial-start-note">マウスか指で試せます。記録は残りません</p>
+          </div>
+          <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
+          <details class="camera-note">
+            <summary>カメラ映像は基本的にこの端末の中だけで処理します <span class="more">詳しく</span></summary>
+            <p>パックの位置を探すためだけに使い、保存したりサーバーに送ったりしません。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです。</p>
+          </details>
+        </section>
+      </div>
+      <div class="splash-inner">
+        <p class="start-note">登録なしですぐ遊べます。ランキングに載るには無料登録（14歳未満は保護者の同意が必要）</p>
+        <!-- 로그인 / 회원가입 -->
         <details class="howto">
           <summary>はじめての方へ：使い方</summary>
           <ol class="tips">
@@ -244,13 +231,15 @@
             <li><span><b>スタート</b>：ゲームを選んでパックを円に3秒置くとスタートします。</span></li>
           </ol>
         </details>
+      </div>
+      <footer class="sp-foot"><div class="sp-foot-in">
         <p class="about">パックドリブルトレーナーは、スマホ、iPad、ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。</p>
         <nav class="site-links" aria-label="案内ページ"><a href="/ja/">ホッケーホーム</a><a href="/ja/columns/">コラム</a><a href="/ja/guide/">使い方ガイド</a><a href="/ja/games/">ゲーム紹介</a><a href="/ja/faq/">よくある質問</a><a href="/ja/compare/">ほかのアプリと比較</a><a href="/ja/privacy/">プライバシーポリシー</a></nav>
         <!-- 문의: 메일 앱을 연다 (주소는 누를 때 src/main.js openContact 가 이어 붙인다 — 페이지에 주소를 그대로 두지 않음) -->
         <p class="contact-row"><button type="button" id="btn-contact" class="btn-contact">お問い合わせ：開発者へ連絡する</button></p>
         <p class="analytics-note">訪問・プレーの統計のためにGoogleアナリティクスを使っています。ニックネームや年齢などの個人情報は送りません。</p>
         <p class="copyright">© 2026 ochodoit, Puck Dribble Trainer. <span>無断複製・配布禁止</span></p>
-      </div>
+      </div></footer>
     </div>
 
     <!-- 카메라 영상 + 오버레이 -->
@@ -411,33 +400,35 @@
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
         <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
-        <div class="mode-foot">
-          <!-- 시안 B (2026-12-20): 시간, 난이도, 투명 모드, 2인 대결은 이 단추 하나 안에 접어 둔다 (main.js paintOptsChip) -->
-          <button type="button" id="btn-mode-opts" class="opts-chip" aria-expanded="false" aria-controls="panel-mode"><span data-ugc>1분, 보통</span><svg class="dc-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="mode-opts">
-            <div id="time-seg" class="seg" role="group" aria-label="ゲーム時間">
-              <!-- 단위만 따로 번역: 한국어 1분 · 영어 1M (영어도 한국어처럼 제목 줄 한 줄에 들어가게 짧게) -->
+        <div class="mode-foot opt-foot">
+          <div class="opt-box"><b aria-hidden="true">時間</b>
+            <div id="time-seg" class="opt-seg" role="group" aria-label="ゲーム時間">
+              <!-- 단위만 따로 번역: 한국어 1분, 영어 1M -->
               <button type="button" data-min="1">1<span>分</span></button>
               <button type="button" data-min="3">3<span>分</span></button>
               <button type="button" data-min="5">5<span>分</span></button>
             </div>
-            <div id="level-seg" class="seg" role="group" aria-label="難易度（ワイド・クイックハンズ以外）">
+          </div>
+          <div class="opt-box"><b aria-hidden="true">難易度</b>
+            <div id="level-seg" class="opt-seg" role="group" aria-label="難易度（ワイド・クイックハンズ以外）">
               <button type="button" data-level="easy">かんたん</button>
               <button type="button" data-level="normal">ふつう</button>
               <button type="button" data-level="hard">むずかしい</button>
             </div>
           </div>
-        </div>
-        <p class="muted rank-note">ランキングはゲーム時間と難易度ごとに別々です。フリー練習はむずかしいほど点数が少し高くなります。</p>
-        <div class="versus-row">
-          <label class="switch invisible-switch"><input type="checkbox" id="invisible-toggle" /><span>透明モード：プレー中は自分のパックが見えません。手の感覚でプレーします</span></label>
-          <label class="switch"><input type="checkbox" id="versus-toggle" /><span>2人対戦（交代でプレー）</span></label>
+          <div class="opt-checks">
+            <label class="opt-check" title="自分のパックが画面に出ません"><input type="checkbox" id="invisible-toggle" /><span>透明モード</span></label>
+            <label class="opt-check" title="交代でプレーします"><input type="checkbox" id="versus-toggle" /><span>2人対戦</span></label>
+          </div>
           <div id="versus-names" class="versus-names hidden">
             <input id="p1-name" type="text" maxlength="10" placeholder="プレーヤー1" value="플레이어 1" />
             <input id="p2-name" type="text" maxlength="10" placeholder="プレーヤー2" value="플레이어 2" />
           </div>
+          <p class="muted rank-note">ランキングはゲーム時間と難易度ごとに別々です。フリー練習はむずかしいほど点数が少し高くなります。</p>
         </div>
       </div>
+      <!-- 오늘의 연습, 미션, 이번 주를 누르면 위에 뜨는 상자 (main.js openDailyPop) -->
+      <div id="daily-pop" class="daily-pop hidden"><div class="dp-card" role="dialog" aria-modal="true" aria-labelledby="dp-title" tabindex="-1"></div></div>
     </div>
 
     <!-- 설정 -->
@@ -825,11 +816,6 @@
           <section class="me-sec">
             <h3>能力値</h3>
             <div id="me-ability" class="ab-wrap"></div>
-          </section>
-          <section class="me-sec">
-            <h3>友だち招待</h3>
-            <p class="muted">自分の招待リンクで、友だち3人まですぐ正会員として登録できます。追加のコードはありません。</p>
-            <div id="me-invite" class="me-invite"></div>
           </section>
           <section class="me-sec">
             <h3>出席</h3>

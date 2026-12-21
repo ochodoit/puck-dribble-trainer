@@ -8535,6 +8535,8 @@ input[type="checkbox"] {
 .itch .auth-doors { display: none !important; }
 .sp-bar .lang-row { margin: 0; }
 .sp-bar .lang-seg button { min-height: 44px; padding: 0 12px; font-size: 13.5px; }
+.sp-bar .lang-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; } /* 세 언어 단추를 같은 폭으로 */
+.sp-bar .lang-seg > * { justify-content: center; text-align: center; }
 /* 2026-12-21 새로 짬 (시안 mock/play-start-2026-12-21/v3.html?v=6): 왼쪽 글과 두 갈래 카드, 오른쪽 그림, 아래 남색 띠.
    다시 온 기기(#splash.is-back)는 그림 대신 남색 환영 띠와 오늘의 연습, 미션, 이번 주. 노트북과 아이패드 가로는 한 화면, 휴대폰은 스크롤 */
 .sp-stage { position: relative; display: grid; grid-template-columns: 44% 56%; grid-template-rows: 1fr auto; min-height: calc(100dvh - 70px); background: #fff; }
@@ -8672,10 +8674,10 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 }
 @media (orientation: portrait) and (min-width: 701px) {
   .sp-art { height: 34vh; }
-  .ready { padding: 34px 48px 28px; }
+  .ready { flex: 1 0 auto; padding: 34px 48px 28px; } /* 남은 높이는 글 칸이 채워 남색 띠가 화면 맨 아래에 붙는다 */
   .ready-h { font-size: 42px; }
   .sp-btns { grid-template-columns: 1fr 1fr; }
-  .sp-card { display: flex; padding: 18px; }
+  .sp-card { padding: 18px 44px 18px 18px; } /* 휴대폰처럼 아이콘 왼쪽, 제목과 설명 오른쪽 (가운데 아이콘과 왼쪽 글이 어긋나던 것) */
   .sp-main { grid-template-columns: 1fr 1fr; }
 }
 /* 눕힌 휴대폰: 낮으니 그림 없이 글과 카드 나란히 */
@@ -8697,7 +8699,7 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   .sp-bar { gap: 2px; padding-right: 8px; }
   .sp-bar .lockup { font-size: 16px; }
   .sp-bar .auth-door { padding: 0 6px; }
-  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 6px; font-size: 12px; }
+  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 4px; font-size: 12px; }
 }
 /* 첫 페이지 아래: 사용 방법은 다섯 칸, 안내 링크는 남색 바닥글 */
 .splash-inner { width: min(1120px, 100% - 32px); padding: 18px 0 26px; }

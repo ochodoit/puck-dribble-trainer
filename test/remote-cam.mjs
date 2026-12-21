@@ -38,13 +38,14 @@ host.on('console', (m) => { if (m.type() === 'error') errors.push('host console:
 await host.goto(`${base}/play/index.html`);
 await host.waitForFunction(() => window.__puckTrainer?.account);
 
-// 게스트에게도 버튼과 같은 Wi-Fi 안내가 보이고, 누르면 창 대신 로그인 안내 (연결 문서는 로그인한 회원만 쓴다). 카메라 없이 체험은 누구나
+// 손님도 (2026-12-21): 누르면 로그인 없이 연결 창과 코드가 뜬다 (실제 사이트는 익명 로그인). 카메라 없이 체험도 누구나
 await host.waitForSelector('#remote-start:not(.hidden)', { timeout: 8000 });
 const guest = await host.evaluate(() => ({ cam: !!document.querySelector('#btn-camera').offsetParent, trial: !!document.querySelector('#trial-start').offsetParent }));
 await host.click('#btn-remote');
 await host.waitForTimeout(300);
-const guestPanel = await host.isVisible('#panel-remote');
-check(guest.cam && guest.trial && !guestPanel, 'guests see the two start cards and the camera-free link; clicking the phone one asks to log in (no panel)', JSON.stringify({ ...guest, guestPanel }));
+const guestPanel = await host.isVisible('#panel-remote') && await host.waitForFunction(() => /^[A-HJ-NP-Z2-9]{6}$/.test(document.querySelector('#remote-code').textContent), null, { timeout: 8000 }).then(() => true, () => false);
+await host.click('[data-close="panel-remote"]'); // 손님 연결은 닫고, 아래에서 회원으로 다시
+check(guest.cam && guest.trial && guestPanel, 'guests see the two start cards and the camera-free link; the phone camera link opens for guests too (no login)', JSON.stringify({ ...guest, guestPanel }));
 
 // 일반 회원 가입 (운영자 아님) 후 새로고침 -> 바로 연결 창
 await host.evaluate(async () => { const a = window.__puckTrainer.account; a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); await a.register({ loginId: 'camplayer', password: 'cam12345', nick: 'CamStar', country: 'KR', team: 'Cam', age: 12, guardian: true, code: 'BETA2026', stick: 'L' }); });

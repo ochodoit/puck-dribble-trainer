@@ -1948,7 +1948,7 @@ function renderTrialNotice() {
   $('#btn-trial-camera').addEventListener('click', () => { track('trial_to_camera'); location.reload(); });
 }
 
-// =============== 휴대폰 카메라 (QR 연결, 로그인한 회원) ===============
+// =============== 휴대폰 카메라 (QR 연결, 로그인 없이도: 손님은 익명 로그인) ===============
 // 휴대폰은 촬영만 하고 영상을 WebRTC 로 이 기기에 보낸다. 받은 영상을 내 카메라 자리(els.video)에 넣으므로
 // 영역·퍽 등록·인식·게임은 카메라 모드와 똑같다. 연결 중개는 Firestore rtc/{코드} (src/remote-cam.js).
 // 연결 문서를 쓰려면 로그인해야 한다 (규칙: 프로필이 있는 계정만 만든다 — 아무나 쓰게 열면 무료 쓰기 한도를 다른 사람이 써 버릴 수 있음).
@@ -1962,12 +1962,12 @@ function setRemoteStatus(text, tone = '') {
 }
 
 async function openRemote() {
-  if (!app.account?.current()) {
-    toast('휴대폰 카메라 연결은 로그인한 뒤에 쓸 수 있습니다', 4500);
-    if (app.account) openLogin('login');
-    return;
-  }
   if (!window.RTCPeerConnection) { toast('이 브라우저는 휴대폰 카메라 연결을 지원하지 않습니다'); return; }
+  // 손님도 쓴다 (2026-12-21): Firebase 를 쓰면 연결 문서를 쓰려고 익명 로그인만 한다. 기록과 랭킹은 여전히 가입한 회원만
+  if (app.account?.kind === 'firebase' && !app.account.auth.currentUser) {
+    try { await app.account.guestAuth(); }
+    catch { toast('휴대폰 카메라 연결을 준비하지 못했어요. 잠시 뒤 다시 해 보세요', 4500); return; }
+  }
   sfx.unlock();
   sfx.enabled = settings.sound;
   open($('#panel-remote'));

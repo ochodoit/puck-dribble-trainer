@@ -197,7 +197,7 @@
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
             <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">Start with this device's camera</b><small>Laptop camera, webcam, or this tablet's camera</small></button>
-            <!-- 휴대폰 카메라 (QR 연결): 지금은 로그인한 회원 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+            <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
             <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">Use another device as the camera</b><small>Scan a QR code with a phone or tablet to connect</small></button></div>
           </div>
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
@@ -595,7 +595,7 @@
       </div>
     </div>
 
-    <!-- 휴대폰 카메라 연결 (로그인한 회원): 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+    <!-- 휴대폰 카메라 연결 (누구나): 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
     <div id="panel-remote" class="panel modal hidden">
       <div class="modal-card remote-card">
         <header><h2>Phone camera</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">Close</button></header>

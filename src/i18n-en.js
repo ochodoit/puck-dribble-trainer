@@ -4,6 +4,7 @@
 export const EN = {
   // ---------- 첫 화면 ----------
   // 2026-12-21 첫 화면 다시 짬 (두 갈래 카드, 다시 온 화면)
+  "휴대폰 카메라 연결을 준비하지 못했어요. 잠시 뒤 다시 해 보세요": "Couldn't get the phone camera link ready. Please try again in a moment",
   '집에서 시작하는 하키 연습': "Hockey practice, right at home",
   '퍽과 스틱만 준비해 주세요.': "All you need is a puck and a stick.",
   '처음 한 번은 보호자가 1분만 함께해요.': "The first time, a parent helps for about a minute.",

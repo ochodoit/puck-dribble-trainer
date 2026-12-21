@@ -104,6 +104,15 @@ export class FirebaseAccountStore {
   needsUpgrade() { return this.upgrade; }
 
   current() { return this.user; }
+  /**
+   * 손님이 휴대폰 카메라를 연결할 때만 (2026-12-21): 익명 로그인으로 연결 문서를 쓸 수 있게 한다.
+   * 프로필이 없으니 this.user 는 그대로 null (화면은 손님 그대로). 이미 로그인돼 있으면 그 계정을 쓴다
+   */
+  async guestAuth() {
+    if (this.auth.currentUser) return this.auth.currentUser.uid;
+    const c = await this.A.signInAnonymously(this.auth);
+    return c.user.uid;
+  }
   _doc(...path) { return this.F.doc(this.db, ...path); }
   _domain(legacy = false) { return legacy || !this.config.authDomain ? LEGACY_DOMAIN : this.config.authDomain; }
   /** 예전 계정: 별명 -> 로그인용 가상 이메일 (legacy = 더 예전 도메인) */

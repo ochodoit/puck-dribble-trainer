@@ -20,7 +20,8 @@ rules_version = '2';
 //     회원은 새 비밀번호를 정한 뒤 tempPw 를 지울 수만 있다 (스스로 만들거나 다른 칸과 섞어 바꿀 수 없음)
 //  10) 시각: 앱이 정하는 글·도전 기록·응원·랭킹의 시각(밀리초)은 서버 시각 + 2분을 넘을 수 없다 (미래 시각으로 맨 위 고정 금지)
 //  11) 랭킹 컬렉션: 게임에 있는 모드 키(scores_arcade@60, scores_figure8-inv …)에만 쓸 수 있다
-//  12) 휴대폰 카메라 연결(rtc): 연결 문서는 로그인한 회원(프로필 있음)·운영자만 만들고, 만든 사람만 고치거나 지운다.
+//  12) 휴대폰 카메라 연결(rtc): 연결 문서는 로그인한 사람만 만든다. 손님도 쓸 수 있게(2026-12-21) 익명 로그인도 된다.
+//      만든 사람만 고치거나 지운다. 익명 로그인은 프로필(users)과 아이디(ids)를 만들 수 없다 (가입은 아이디와 비밀번호로만).
 //      휴대폰(로그인 없음)은 코드를 알 때 그 문서 하나만 읽고,
 //      시간이 남아 있고 아직 답이 없을 때 답(answer) 칸만 한 번 쓸 수 있다. 목록 읽기는 막는다
 //  13) 노출 정보(visibility): 검색·AI 노출 점검 기록은 운영자만 읽고 쓴다
@@ -34,6 +35,8 @@ rules_version = '2';
 //      읽기는 운영자만, 지우기는 문서 이름(해지 열쇠)을 아는 사람
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 익명 로그인(휴대폰 카메라 연결용 손님)이 아닌가
+    function notAnon() { return request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     // 운영자: admins/{uid} 문서가 있는 계정 (콘솔에서 직접 만든다)
     function isAdmin() {
       return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
@@ -255,7 +258,7 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk', 'teamShow'])
         && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
-        && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
+        && notAnon() && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
         && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
       // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
       // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)
@@ -388,7 +391,7 @@ service cloud.firestore {
     match /ids/{id} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create: if request.auth != null && id.matches('[a-z][a-z0-9_]{3,19}')
+      allow create: if request.auth != null && notAnon() && id.matches('[a-z][a-z0-9_]{3,19}')
         && request.resource.data.keys().hasOnly(['uid', 'email'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
@@ -502,13 +505,13 @@ service cloud.firestore {
       }
     }
 
-    // ---- 휴대폰 카메라 연결 (로그인한 회원, src/remote-cam.js): rtc/{코드 6자리} ----
+    // ---- 휴대폰 카메라 연결 (손님은 익명 로그인, src/remote-cam.js): rtc/{코드 6자리} ----
     // 화면 기기(노트북·아이패드, 로그인한 회원)가 { host, gen(세대), offer(연결 제안), exp(만료) } 를 쓰고, 휴대폰이 answer {gen, sdp} 를 한 번 쓴다.
     // 끊기면 화면 기기가 같은 문서를 새 세대로 덮어써(answer 지움) 휴대폰이 다시 답하게 한다.
-    // 만들 수 있는 계정: 프로필(users/{uid})이 있는 회원·운영자 — 로그인 없이 아무나 쓰게 열면 무료 쓰기 한도를 다른 사람이 써 버릴 수 있다
+    // 만들 수 있는 계정: 로그인한 사람 누구나 (회원, 운영자, 익명 로그인한 손님). 로그인 없이 아무나 쓰게 열지는 않는다:
+    // 익명 로그인도 App Check 를 거치고, 문서는 3시간 안에 끝나며 한 사람이 자기 문서만 고친다
     function rtcHostAcct() {
-      return request.auth != null
-        && (exists(/databases/$(database)/documents/users/$(request.auth.uid)) || isAdmin());
+      return request.auth != null;
     }
     function rtcHostOk(d) {
       return d.keys().hasOnly(['host', 'gen', 'offer', 'exp'])

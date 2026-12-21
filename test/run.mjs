@@ -1146,6 +1146,35 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await context.close();
 }
 
+// ---- 4-1b) 시작 화면 두 상태 (2026-12-21): 처음 온 기기는 두 갈래 카드, 준비와 한 판을 마친 기기는 다시 온 화면 ----
+{
+  const context = await newCtx({ viewport: { width: 1180, height: 820 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${base}/play/index.html`);
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  const fresh = await page.evaluate(() => ({ back: document.querySelector('#splash').classList.contains('is-back'), cards: [...document.querySelectorAll('.sp-btns .sp-card')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)), backHidden: document.querySelector('#sp-back').classList.contains('hidden'), fits: document.querySelector('.sp-band').getBoundingClientRect().bottom <= innerHeight + 1 }));
+  await page.evaluate(() => {
+    const t = new Date(), k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('puck-trainer.settings.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('puck-trainer.settings.v1') || '{}'), puckModel: { r: 20, g: 20, b: 20, area: 400 }, stickModel: { r: 240, g: 240, b: 240, area: 0 }, floorMode: 'auto' }));
+    const d = JSON.parse(localStorage.getItem('puck-trainer.daily.v1') || '{}'); d.days = [k]; localStorage.setItem('puck-trainer.daily.v1', JSON.stringify(d));
+    localStorage.setItem('puck-trainer.week.v1', JSON.stringify({ days: { [k]: { sec: 900, plays: 2, courses: 0, stars: 0, plans: 0, train: {} } }, goal: 3 }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.click('#back-mins [data-min="30"]');
+  const again = await page.evaluate(() => ({ back: document.querySelector('#splash').classList.contains('is-back'), ready: !!document.querySelector('.ready').offsetParent, mins: document.querySelectorAll('#back-mins [data-min]').length, on: document.querySelector('#back-mins [aria-checked="true"]')?.dataset.min, missions: document.querySelectorAll('#back-missions li').length, stamps: document.querySelectorAll('#back-stamps li').length, stamped: document.querySelectorAll('#back-stamps li.on').length, msg: document.querySelector('#back-week-msg').textContent, two: [...document.querySelectorAll('.sp-today .sp-wide')].map((b) => Math.round(b.getBoundingClientRect().height)), fits: document.querySelector('.sp-band').getBoundingClientRect().bottom <= innerHeight + 1 }));
+  await page.click('#btn-back-practice');
+  await page.waitForFunction(() => document.querySelector('#splash').classList.contains('hidden'), null, { timeout: 10000 });
+  const pending = await page.evaluate(() => window.__puckTrainer.app.pendingPractice);
+  const ok = !fresh.back && fresh.backHidden && fresh.cards.length === 2 && fresh.cards[0] === fresh.cards[1] && fresh.fits
+    && again.back && !again.ready && again.mins === 4 && again.on === '30' && again.missions === 3 && again.stamps === 3 && again.stamped === 1 && again.msg.includes('2번 더') && again.two[0] === again.two[1] && again.fits
+    && pending === 30 && errors.length === 0;
+  console.log(`${ok ? 'PASS' : 'FAIL'} start screen: a new device sees two equal camera cards; a device that set up and played sees today's practice, missions and this week, and 'start today's practice' keeps the chosen minutes through the camera start (${JSON.stringify({ fresh, again, pending, errors })})`);
+  if (!ok) failed = true;
+  await context.close();
+}
 // ---- 4-2) 카메라 없이 체험 (누구나): 손가락이 퍽, 세로 휴대폰은 세로 판, 기록·자랑 없이 '카메라로 하기' 안내 ----
 {
   const context = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -1154,7 +1183,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
-  const twoOnly = await page.evaluate(() => [...document.querySelectorAll('.ready button')].filter((b) => b.offsetParent).map((b) => b.id).join()); // 시작 단추는 둘만
+  const twoOnly = await page.evaluate(() => [...document.querySelectorAll('.ready button')].filter((b) => b.offsetParent).map((b) => b.id).join()); // 두 갈래 카드와 '카메라 없이 체험하기' 글자 링크 (2026-12-21)
   const note = await page.textContent('#trial-start');
   await page.evaluate(() => document.querySelector('#btn-mouse').click());
   await page.waitForSelector('#panel-mode:not(.hidden)');
@@ -1169,7 +1198,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.waitForSelector('#panel-result:not(.hidden)');
   await page.waitForSelector('#btn-trial-camera');
   const res = await page.evaluate(() => ({ rank: document.querySelector('#result-rank').textContent, share: document.querySelector('#result-share').classList.contains('hidden'), guest: document.querySelector('#result-guest').classList.contains('hidden') }));
-  const ok = twoOnly === 'btn-camera,btn-remote' && note.includes('기록은 안 남아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
+  const ok = twoOnly === 'btn-camera,btn-remote,btn-mouse' && note.includes('기록은 안 남아요') && started.trial && started.splash && play.has && play.state !== 'lost' && play.portrait
     && res.rank.includes('체험 기록은 저장되지 않아요') && res.share && res.guest && errors.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'} camera-free trial: anyone can start it, a finger moves the puck on a portrait board, the result offers the camera instead of saving or sharing (${JSON.stringify({ ...started, ...play, ...res, errors })})`);
   if (!ok) failed = true;
@@ -1206,18 +1235,18 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   // 언어별 주소: 첫 주소(/)는 영어 브라우저에서도 한국어 (검색엔진이 한국어 페이지를 보도록) + 'English version' 안내
   await page.goto(`${base}/play/index.html`);
   await tick();
-  const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
-  ok(root.lang === 'ko' && root.cam === '카메라 켜고 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
+  const root = await page.evaluate(() => ({ lang: document.documentElement.lang, cam: document.querySelector('#btn-camera .t').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden'), href: document.querySelector('#lang-hint a').getAttribute('href') }));
+  ok(root.lang === 'ko' && root.cam === '이 기기 카메라로 시작' && root.hint && root.href === '/en/play/', 'the first address stays Korean for an English browser and shows an English version link', JSON.stringify(root));
   await page.goto(`${base}/en/play/`);
   await tick();
-  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, ph: document.querySelector('#auth-id').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(first.lang === 'en' && /floor is the rink/.test(first.lead) && first.cam === 'Turn on camera and start' && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
+  const first = await page.evaluate(() => ({ lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera .t').textContent, ph: document.querySelector('#auth-id').placeholder, on: document.querySelector('.lang-row [data-lang].active')?.dataset.lang, visible: !!document.querySelector('.lang-row [data-lang="ko"]').offsetParent, title: document.title, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
+  ok(first.lang === 'en' && /right at home/.test(first.lead) && first.cam === "Start with this device's camera" && first.ph === 'e.g. puckking07' && first.on === 'en' && first.visible && /^Puck Dribble Trainer/.test(first.title) && !first.hint, 'the English address /en/ opens in English with language buttons on the first screen', JSON.stringify(first));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/play/'), page.click('.lang-row [data-lang="ko"]')]); await tick();
-  const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
-  ok(ko.lang === 'ko' && ko.lead.includes('링크가 돼요') && ko.cam === '카메라 켜고 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
+  const ko = await page.evaluate(() => ({ path: location.pathname, lang: document.documentElement.lang, lead: document.querySelector('.ready-h').textContent, cam: document.querySelector('#btn-camera .t').textContent, tab: document.querySelector('.auth-tabs .tab[data-tab="register"]').textContent, hint: !document.querySelector('#lang-hint').classList.contains('hidden') }));
+  ok(ko.lang === 'ko' && ko.lead.includes('하키 연습') && ko.cam === '이 기기 카메라로 시작' && ko.tab === '회원가입' && !ko.hint, '한국어 button goes to the Korean address (no hint once chosen)', JSON.stringify(ko));
   await Promise.all([page.waitForURL((u) => new URL(u).pathname === '/en/play/'), page.click('.lang-row [data-lang="en"]')]); await tick();
   await page.reload(); await tick();
-  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera').textContent === 'Turn on camera and start'), 'English address stays English after reload');
+  ok(await page.evaluate(() => location.pathname === '/en/play/' && document.documentElement.lang === 'en' && document.querySelector('#btn-camera .t').textContent === "Start with this device's camera"), 'English address stays English after reload');
   await page.goto(`${base}/play/index.html?c=ace1-2345`);
   await page.waitForURL((u) => new URL(u).pathname === '/en/play/'); await tick();
   ok(await page.evaluate(() => document.documentElement.lang === 'en' && window.__puckTrainer.app.invite === 'ACE12345'), 'a remembered English choice opens the English address (invite code kept)');

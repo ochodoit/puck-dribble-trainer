@@ -61,7 +61,7 @@ export function itchHtml(html) {
   // 첫 화면 그림을 itch.io 판 그림으로. 처음 그릴 때부터 itch.io 판 모양이 되게 .itch 도 미리 (main.js setupItch 도 붙인다)
   must(/<source srcset="icons\/hero-art\.webp" type="image\/webp" \/>/, '첫 화면 그림(hero-art.webp)');
   must(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, '첫 화면 그림(hero-art.png)');
-  h = h.replace(/[ \t]*<picture class="sp-room"[^\n]*\n/, ''); // 방 그림은 공식 사이트에서만 (묶음에 넣지 않는다)
+  h = h.replace(/[ \t]*<picture class="sp-art"[^\n]*\n/, ''); // 첫 화면 그림은 공식 사이트에서만 (묶음에 넣지 않는다)
   h = h.replace('<source srcset="icons/hero-art.webp" type="image/webp" />', '<source srcset="icons/itch-art.webp" type="image/webp" />')
     .replace(/<img class="hero-art" src="icons\/hero-art\.png" width="\d+" height="\d+"/, `<img class="hero-art" src="icons/itch-art.png" width="${ART.w}" height="${ART.h}"`)
     .replace(/<html lang="(ko|en|ja)">/, '<html lang="$1" class="itch">');

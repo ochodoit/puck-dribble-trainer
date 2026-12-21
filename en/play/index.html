@@ -56,7 +56,7 @@
     <!-- 시작 화면을 게임 화면보다 먼저 둔다: 검색엔진·AI 크롤러가 소개(제목·한 줄 설명)를 버튼 글자보다 먼저 읽게. 겹침 순서는 .panel 의 z-index 로 정해져 화면은 같다 -->
     <!-- 시작 화면 -->
     <div id="splash" class="panel splash">
-      <!-- 시작 화면 (2026-12-20 새로 짬): 우리 집 방 그림 위에 단추 둘만 (카메라 켜고 시작, 다른 휴대폰을 카메라로 연결) -->
+      <!-- 시작 화면: 머리줄(로고, 로그인과 가입, 언어) 아래 .sp-stage -->
       <header class="sp-bar">
         <h1 class="lockup">Puck Dribble<span class="lockup-script"> Trainer</span></h1>
         <!-- 로그인과 가입은 옆 서랍(휴대폰은 아래 시트)에서 연다 (#panel-login). 가입은 기록을 남기고 싶을 때 -->
@@ -163,8 +163,11 @@
         </div>
         <div class="lang-row"><div class="seg lang-seg" role="group" aria-label="Language" data-ugc><button type="button" data-lang="ko">한국어</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja" lang="ja">日本語</button></div></div>
       </header>
+      <!-- 시작 화면 (2026-12-21 새로 짬, 시안 mock/play-start-2026-12-21/v3.html?v=6):
+           처음 온 사람은 왼쪽 글과 두 갈래 카드(이 기기 카메라, 다른 기기 카메라) + 오른쪽 그림,
+           카메라 준비와 한 판을 마친 기기는 #sp-back (환영 띠, 오늘의 연습, 미션, 이번 주). main.js paintSplashStart 가 고른다 -->
       <div class="sp-stage">
-        <picture class="sp-room" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/home/room-1100.webp" /><img src="img/home/room-1800.webp" alt="" decoding="async" /></picture>
+        <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -172,8 +175,10 @@
             <img class="hero-art" src="icons/hero-art.png" width="1200" height="618" alt="Stick and puck illustration" loading="lazy" decoding="async" />
           </picture>
           <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
-          <h2 id="ready-h" class="ready-h">Your floor is the rink</h2>
-          <p class="ready-sub">Stand up your phone or laptop and point it at the floor.</p>
+          <p class="sp-eyebrow" data-ugc>Ready to play</p>
+          <h2 id="ready-h" class="ready-h">Hockey practice, right at home</h2>
+          <p class="ready-sub"><span>All you need is a puck and a stick.</span> <span>The first time, a parent helps for about a minute.</span></p>
+          <p class="sp-how"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span>The camera spots the puck and your stick blade on the floor and drives the game.</span></p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -189,13 +194,17 @@
             <b id="invite-title"></b>
             <span id="invite-sub"></span>
           </div>
+          <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
-            <button type="button" id="btn-camera" class="btn sp-btn go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span class="t">Turn on camera and start</span></button>
-            <!-- 휴대폰 카메라 (QR 연결): 로그인한 회원. 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="btn sp-btn"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><span class="t">Use another phone as the camera</span></button></div>
+            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">Start with this device's camera</b><small>Laptop camera, webcam, or this tablet's camera</small></button>
+            <!-- 휴대폰 카메라 (QR 연결): 지금은 로그인한 회원 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">Use another device as the camera</b><small>Scan a QR code with a phone or tablet to connect</small></button></div>
           </div>
-          <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
-          <button type="button" id="btn-camera-redo" class="link-btn camera-redo hidden">Set up again from the start</button>
+          <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
+          <div id="trial-start" class="trial-start">
+            <button type="button" id="btn-mouse" class="link-btn sp-trial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v5m0-1a2 2 0 014 0v3m0-1a2 2 0 014 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.4L4.5 14a2 2 0 013.3-2.2L9 13"/></svg><span>Try it without a camera</span></button>
+            <p class="trial-start-note hidden">Use your mouse or finger. Scores aren’t saved</p>
+          </div>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>Choose camera <select id="diag-camera"></select></label>
@@ -205,18 +214,42 @@
             </div>
             <pre id="diag-info" class="diag-info hidden"></pre>
           </div>
-          <!-- 카메라 없이 해 보기: 평소에는 숨기고, 카메라를 켜지 못했을 때와 itch.io 판에서만 (2026-12-20 운영자 요청: 단추 둘만). 홈에는 맛보기가 따로 있다 -->
-          <div id="trial-start" class="trial-start hidden">
-            <button type="button" id="btn-mouse" class="btn btn-trial">Try it without a camera</button>
-            <p class="trial-start-note">Use your mouse or finger. Scores aren’t saved</p>
+        </section>
+        <!-- 다시 온 기기 (카메라 준비와 한 판을 마침): 아이가 바로 시작하는 화면 -->
+        <section id="sp-back" class="sp-back hidden" aria-labelledby="back-h">
+          <div class="sp-wel"><p id="back-hello" class="sp-hello">Good to see you again</p><h2 id="back-h">Let's play hockey today!</h2></div>
+          <div class="sp-main">
+            <div class="sp-col">
+              <div class="sp-box sp-today">
+                <h3>Today's practice <small id="back-plan-note"></small></h3>
+                <div id="back-mins" class="sp-mins" role="radiogroup" aria-label="Practice time"></div>
+                <div class="sp-two">
+                  <button type="button" id="btn-back-practice" class="sp-wide go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path class="fill" d="M19 15l14 9-14 9z"/></svg><span>Start today's practice</span></button>
+                  <button type="button" id="btn-back-game" class="sp-wide"><svg class="sp-ic blue" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><g class="fill"><rect x="14" y="14" width="8.5" height="8.5" rx="2"/><rect x="25.5" y="14" width="8.5" height="8.5" rx="2"/><rect x="14" y="25.5" width="8.5" height="8.5" rx="2"/><rect x="25.5" y="25.5" width="8.5" height="8.5" rx="2"/></g></svg><span>Play just one game</span></button>
+                </div>
+              </div>
+              <div class="sp-alt">
+                <button type="button" id="btn-back-remote" class="link-btn">Use another device as the camera</button>
+                <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
+                <button type="button" id="btn-camera-redo" class="link-btn camera-redo">Set up again from the start</button>
+                <button type="button" id="btn-back-trial" class="link-btn">Try it without a camera</button>
+              </div>
+            </div>
+            <div class="sp-col">
+              <div class="sp-box"><h3>Today's missions <small id="back-mis-n"></small></h3><ul id="back-missions" class="sp-missions"></ul></div>
+              <div class="sp-box"><h3>This week's goal <small id="back-goal"></small></h3><ol id="back-stamps" class="sp-stamps" aria-label="This week's stamps"></ol><p id="back-week-msg" class="sp-week-msg"></p></div>
+            </div>
           </div>
+        </section>
+        <div class="sp-band">
+          <ul class="sp-facts"><li>Free</li><li>Play without logging in</li><li>Log in to save your records</li><li>About 1 min to set up</li></ul>
           <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
             <summary>Your camera video is processed on this device by default <span class="more">Details</span></summary>
             <p>It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.</p>
           </details>
-        </section>
+        </div>
       </div>
       <div class="splash-inner">
         <p class="start-note">Play right away, no sign-up. To get on the ranking, sign up free (under 14 needs a parent’s OK)</p>

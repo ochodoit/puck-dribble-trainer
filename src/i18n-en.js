@@ -3,6 +3,27 @@
 // 여러 조각이 ' · ', ' — ', 줄바꿈으로 이어진 문구는 조각별로 번역되므로 조각만 등록해도 된다.
 export const EN = {
   // ---------- 첫 화면 ----------
+  // 2026-12-21 첫 화면 다시 짬 (두 갈래 카드, 다시 온 화면)
+  '집에서 시작하는 하키 연습': "Hockey practice, right at home",
+  '퍽과 스틱만 준비해 주세요.': "All you need is a puck and a stick.",
+  '처음 한 번은 보호자가 1분만 함께해요.': "The first time, a parent helps for about a minute.",
+  '카메라가 바닥의 퍽과 스틱 날을 알아보고 게임을 움직여요.': "The camera spots the puck and your stick blade on the floor and drives the game.",
+  '이 기기 카메라로 시작': "Start with this device's camera",
+  '노트북 카메라나 웹캠, 이 태블릿 카메라': "Laptop camera, webcam, or this tablet's camera",
+  '다른 기기를 카메라로 쓰기': "Use another device as the camera",
+  '휴대폰이나 패드로 QR을 찍어 연결해요': "Scan a QR code with a phone or tablet to connect",
+  '다시 와서 반가워요': "Good to see you again",
+  '오늘도 하키 하자!': "Let's play hockey today!",
+  '오늘의 연습 시작': "Start today's practice",
+  '게임 하나만 하기': "Play just one game",
+  '이번 주 목표': "This week's goal",
+  '무료': "Free",
+  '로그인 없이 바로 플레이': "Play without logging in",
+  '기록 저장은 로그인 후': "Log in to save your records",
+  '처음 준비 약 1분': "About 1 min to set up",
+  '{0} 선수, 어서 와요': "Welcome back, {0}",
+  '주 {0#}번': "{0} times a week",
+  '{0#}번 더 하면 이번 주 목표 달성!': "{0} more to reach this week's goal!",
   '퍽 드리블 트레이너': 'Puck Dribble Trainer',
   '스틱과 퍽 일러스트': 'Stick and puck illustration',
   '카메라가 연습할 바닥을 비추게 해 주세요': 'Point your camera at your practice area',

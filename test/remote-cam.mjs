@@ -44,7 +44,7 @@ const guest = await host.evaluate(() => ({ cam: !!document.querySelector('#btn-c
 await host.click('#btn-remote');
 await host.waitForTimeout(300);
 const guestPanel = await host.isVisible('#panel-remote');
-check(guest.cam && !guest.trial && !guestPanel, 'guests see just two start buttons: the camera and the phone camera; clicking the phone one asks to log in (no panel)', JSON.stringify({ ...guest, guestPanel }));
+check(guest.cam && guest.trial && !guestPanel, 'guests see the two start cards and the camera-free link; clicking the phone one asks to log in (no panel)', JSON.stringify({ ...guest, guestPanel }));
 
 // 일반 회원 가입 (운영자 아님) 후 새로고침 -> 바로 연결 창
 await host.evaluate(async () => { const a = window.__puckTrainer.account; a._putCode('BETA2026', { type: 'beta', maxUses: 0, expiresAt: Date.now() + 7 * 864e5 }); await a.register({ loginId: 'camplayer', password: 'cam12345', nick: 'CamStar', country: 'KR', team: 'Cam', age: 12, guardian: true, code: 'BETA2026', stick: 'L' }); });

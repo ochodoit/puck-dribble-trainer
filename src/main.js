@@ -645,6 +645,7 @@ function restoreAuthCard() {
 function refreshAuthUI() {
   const u = app.account?.current();
   if (isAdmin(u)) skipMyStats(); // 운영자가 해 본 판이 방문 통계에 섞이지 않게 (이 브라우저에서만)
+  if (!app.started) paintSplashStart(); // 다시 온 화면의 이름과 미션은 사람마다
   els.authLogged.classList.toggle('hidden', !u);
   els.authForm.classList.toggle('hidden', !!u);
   if (u) els.authWho.innerHTML = `<b>${esc(u.nick)}</b>${u.number != null ? ` <span class="jersey">${jerseyLabel(u.number)}</span>` : ''} <span class="member-badge">${esc(memberBadge(u))}</span><span class="who-more">${u.stick ? ', ' + stickLabel(u.stick) : ''}, ${u.team ? `${esc(u.team)}, ` : ''}${esc(countryLabel(u.country))}, ${esc(u.ageGroup)} (${u.age}세)</span>` + betaChipHtml();
@@ -1681,8 +1682,9 @@ async function renderAdmin(force = false) {
 }
 
 function bindUI() {
-  els.btnCamera.addEventListener('click', () => startCamera(hasSavedSetup()));
-  $('#btn-camera-redo')?.addEventListener('click', () => startCamera(false));
+  els.btnCamera.addEventListener('click', () => { app.pendingPractice = null; startCamera(hasSavedSetup()); });
+  $('#btn-camera-redo')?.addEventListener('click', () => { app.pendingPractice = null; startCamera(false); });
+  bindSplashBack();
   $('#quick-redo').addEventListener('click', () => { app.quick = null; beginAreaSetup(); });
   $('#quick-go').addEventListener('click', () => endQuickCheck(false));
   $('#btn-handoff-go').addEventListener('click', () => { close($('#panel-handoff')); openModeAfterStart(); });
@@ -1903,7 +1905,8 @@ function toggleFullscreen() {
 // 첫 화면 보조 버튼: 체험과 휴대폰 카메라(QR 연결)는 모두에게 보인다(QR 은 누르면 로그인 확인)
 function refreshMouseButton() {
   const onSplash = !els.btnCamera.classList.contains('hidden') && !app.started;
-  $('#trial-start').classList.toggle('hidden', !onSplash || !(ITCH || app.cameraFailed)); // 카메라를 켜지 못했을 때와 itch.io 판만
+  $('#trial-start').classList.toggle('hidden', !onSplash); // 첫 화면 글자 링크로 늘 (2026-12-21)
+  $('#trial-start .trial-start-note').classList.toggle('hidden', !(ITCH || app.cameraFailed)); // 설명 한 줄은 카메라를 켜지 못했을 때와 itch.io 판만
   $('#remote-start').classList.toggle('hidden', !onSplash);
 }
 
@@ -2443,6 +2446,9 @@ function openModeAfterStart() {
   app.modeNeedCenter = true;
   renderModeList();
   open(els.panelMode);
+  // 다시 온 화면의 '오늘의 연습 시작'으로 카메라를 켰으면 게임 고르기 대신 바로 연습 (몸풀기부터)
+  const min = app.pendingPractice; app.pendingPractice = null;
+  if (min) startPractice(min);
 }
 
 // =============== 카메라 ===============
@@ -2453,13 +2459,52 @@ function openModeAfterStart() {
 function hasSavedSetup() {
   return settings.puckModel?.area > 0 && !!settings.stickModel && (settings.floorMode !== 'manual' || !!settings.manualQuad);
 }
-/** 시작 화면: 단추 글은 늘 '카메라 켜고 시작'. 다시 온 집은 제목이 바뀌고 '처음부터 다시 준비하기'가 보인다 */
+/**
+ * 시작 화면 (2026-12-21): 처음 온 기기는 두 갈래 카드(이 기기 카메라, 다른 기기 카메라),
+ * 카메라 준비가 저장되고 한 판이라도 마친 기기는 다시 온 화면(#sp-back: 환영 띠, 오늘의 연습, 미션, 이번 주)
+ */
+function splashIsBack() {
+  if (ITCH) return false;
+  try { return hasSavedSetup() && loadDaily().days.length > 0; } catch { return false; }
+}
 function paintSplashStart() {
-  const again = hasSavedSetup();
-  setCameraText('카메라 켜고 시작');
-  $('#btn-camera-redo')?.classList.toggle('hidden', !again);
-  $('#ready-h').textContent = again ? '오늘도 연습할까요?' : '우리 집 바닥이 링크가 돼요';
-  $('.ready-sub').textContent = again ? '카메라와 바닥이 지난번과 같으면 바로 시작해요.' : '휴대폰이나 노트북을 세워 바닥을 비춰 주세요.';
+  setCameraText('이 기기 카메라로 시작');
+  const back = splashIsBack();
+  $('#splash').classList.toggle('is-back', back);
+  $('.ready').classList.toggle('hidden', back);
+  $('#sp-back').classList.toggle('hidden', !back);
+  if (back) paintSplashBack();
+}
+/** 다시 온 화면 채우기: 이름(회원), 연습 길이 넷, 미션 3개, 이번 주 도장 */
+function paintSplashBack() {
+  const me = app.account?.current?.();
+  const hello = $('#back-hello');
+  // 별명은 번역하지 않게 data-ugc 로 두고, 문장은 지금 언어로 직접 바꿔 넣는다
+  hello.toggleAttribute('data-ugc', !!me?.nick);
+  hello.textContent = me?.nick ? tr('{0} 선수, 어서 와요').replace('{0}', me.nick) : '다시 와서 반가워요';
+  if (!app.backMin || !PLAN_LENGTHS.includes(app.backMin)) app.backMin = defaultMinutes(myAgeGroup());
+  const mins = $('#back-mins');
+  mins.innerHTML = PLAN_LENGTHS.map((m) => `<button type="button" role="radio" aria-checked="${m === app.backMin}" data-min="${m}">${m}분</button>`).join('');
+  const weak = planWeakest();
+  $('#back-plan-note').textContent = `코스 ${planCourses(planFor(app.backMin, weak, courseEst))}개`;
+  const d = loadDaily(), n = d.done.filter(Boolean).length;
+  $('#back-mis-n').textContent = `${n} / 3`;
+  $('#back-missions').innerHTML = d.list.map((id, i) => `<li class="${d.done[i] ? 'done' : ''}"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>${esc(MISSIONS[id]?.text || '')}</span></li>`).join('');
+  const s = weekSummary(loadWeekLog()), got = Math.min(s.stamps, s.goal), left = s.goal - s.stamps;
+  $('#back-goal').textContent = `주 ${s.goal}번`;
+  $('#back-stamps').innerHTML = Array.from({ length: s.goal }, (_, i) => `<li class="${i < got ? 'on' : ''}"></li>`).join('');
+  $('#back-week-msg').textContent = left > 0 ? `${left}번 더 하면 이번 주 목표 달성!` : '이번 주 목표 달성!';
+}
+function bindSplashBack() {
+  $('#back-mins').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-min]'); if (!b) return;
+    app.backMin = Number(b.dataset.min); paintSplashBack();
+    $(`#back-mins [data-min="${app.backMin}"]`)?.focus({ preventScroll: true });
+  });
+  $('#btn-back-practice').addEventListener('click', () => { app.pendingPractice = app.backMin || defaultMinutes(myAgeGroup()); startCamera(true); });
+  $('#btn-back-game').addEventListener('click', () => { app.pendingPractice = null; startCamera(true); });
+  $('#btn-back-remote').addEventListener('click', () => { app.pendingPractice = null; openRemote(); });
+  $('#btn-back-trial').addEventListener('click', () => { app.pendingPractice = null; enterFullscreen(); startMouse(); });
 }
 /** 카메라 단추의 글만 바꾼다 (그림은 그대로) */
 function setCameraText(t) { els.btnCamera.querySelector('.t').textContent = t; }

@@ -23,6 +23,8 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   }, true);
   if (document.querySelector('[data-week], [data-ads], form[data-news], [data-calendar], [data-unsub]')) import('./hub.js').then((m) => m.initHub());
   if (document.getElementById('hero')) { import('./home.js'); import('./seen.js').then((m) => m.initSeen(track)); } // 어디서 떠나는지, 홈: 방이 링크장으로 바뀌는 첫 화면, 게임 카드, 능력치 비교
+  // 칼럼: 어느 소제목까지 읽고 어디서 떠났는지 (col_see_, col_leave_, 머문 시간 col_stay_30s, 60s, 180s)
+  else if (document.querySelector('article.column')) import('./seen.js').then((m) => { if (m.markColumn()) m.initSeen(track, document, { prefix: 'col_', stays: [30, 60, 180] }); });
   const demo = document.querySelector('[data-try]'); // 게임 소개 페이지: 카메라 없이 체험하기 (진짜 게임 코드)
   // 1위 기록(src/week-top.js readGameTop)은 고른 게임마다 읽는다 (Firebase 는 처음 읽을 때 받는다)
   const topFor = (id) => import('./week-top.js').then((w) => w.readGameTop(id, demo.querySelector('[data-try-top]')?.dataset.anon || ''));

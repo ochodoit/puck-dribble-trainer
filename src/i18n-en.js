@@ -11,7 +11,7 @@ export const EN = {
   '카메라가 바닥의 퍽과 스틱 날을 알아보고 게임을 움직여요.': "The camera spots the puck and your stick blade on the floor and drives the game.",
   '이 기기 카메라로 시작': "Start with this device's camera",
   '노트북 카메라나 웹캠, 이 태블릿 카메라': "Laptop camera, webcam, or this tablet's camera",
-  '다른 기기를 카메라로 쓰기': "Use another device as the camera",
+  '카메라는 다른 기기로 사용하기': "Use another device as the camera",
   '휴대폰이나 패드로 QR을 찍어 연결해요': "Scan a QR code with a phone or tablet to connect",
   '다시 와서 반가워요': "Good to see you again",
   '오늘도 하키 하자!': "Let's play hockey today!",

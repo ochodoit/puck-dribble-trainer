@@ -198,13 +198,19 @@
           <div class="sp-btns">
             <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">이 기기 카메라로 시작</b><small>노트북 카메라나 웹캠, 이 태블릿 카메라</small></button>
             <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">다른 기기를 카메라로 쓰기</b><small>휴대폰이나 패드로 QR을 찍어 연결해요</small></button></div>
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">카메라는 다른 기기로 사용하기</b><small>휴대폰이나 패드로 QR을 찍어 연결해요</small></button></div>
           </div>
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
           <div id="trial-start" class="trial-start">
             <button type="button" id="btn-mouse" class="link-btn sp-trial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v5m0-1a2 2 0 014 0v3m0-1a2 2 0 014 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.4L4.5 14a2 2 0 013.3-2.2L9 13"/></svg><span>카메라 없이 체험하기</span></button>
             <p class="trial-start-note hidden">마우스나 손가락으로 해 봐요. 기록은 안 남아요</p>
           </div>
+          <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
+          <details class="camera-note">
+            <summary>카메라 영상은 기본적으로 이 기기에서만 처리해요 <span class="more">자세히</span></summary>
+            <p>퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면.</p>
+          </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>카메라 선택 <select id="diag-camera"></select></label>
@@ -229,7 +235,7 @@
                 </div>
               </div>
               <div class="sp-alt">
-                <button type="button" id="btn-back-remote" class="link-btn">다른 기기를 카메라로 쓰기</button>
+                <button type="button" id="btn-back-remote" class="link-btn">카메라는 다른 기기로 사용하기</button>
                 <!-- 지난 준비가 저장된 기기만 (main.js paintSplashStart): 바닥, 퍽, 스틱 등록을 처음부터 -->
                 <button type="button" id="btn-camera-redo" class="link-btn camera-redo">처음부터 다시 준비하기</button>
                 <button type="button" id="btn-back-trial" class="link-btn">카메라 없이 체험하기</button>
@@ -241,15 +247,6 @@
             </div>
           </div>
         </section>
-        <div class="sp-band">
-          <ul class="sp-facts"><li>무료</li><li>로그인 없이 바로 플레이</li><li>기록 저장은 로그인 후</li><li>처음 준비 약 1분</li></ul>
-          <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
-               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>카메라 영상은 기본적으로 이 기기에서만 처리해요 <span class="more">자세히</span></summary>
-            <p>퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면.</p>
-          </details>
-        </div>
       </div>
       <div class="splash-inner">
         <p class="start-note">가입 없이 바로 해요. 랭킹에 올리려면 무료 가입 (만 14세 미만은 보호자 동의)</p>

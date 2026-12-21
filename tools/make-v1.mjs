@@ -57,6 +57,18 @@ html #stage .vig{display:none}
 html:not(.demo) #end{display:none!important}
 html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
 html.demo .stage{cursor:crosshair}
+/* 홈 체험 상자(?demo=1): 누르기 전에는 멈춘 첫 화면 위에 막과 가운데 '체험하기' 단추 (2026-12-21 운영자: 카드를 골라도 저절로 시작하지 않게) */
+.dgate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(7,18,42,.42);cursor:pointer}
+.dplay{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 28px 0 11px;border:0;border-radius:999px;background:#fff;color:#0B1B33;font:800 19px/1 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);cursor:pointer}
+.dplay i{position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:#1666C5}
+.dplay i::after{content:"";position:absolute;left:14px;top:11px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #fff}
+.dplay:hover{background:#EAF2FC}
+.dplay:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.dgate{flex-direction:column;gap:12px;touch-action:pan-y}
+.dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
+/* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */
+@container (max-width:640px){html #stage .sb.cast>.nm{top:0;height:3em;width:auto;max-width:44%;padding:0 .8em!important}}@container (max-width:480px){html.demo #stage .sb.cast>.nm{display:none}}
 `;
 
 // 세로 화면에서 레일 길게 (2026-12-20): 아이패드를 세로로 세우면 판 위쪽 빈 곳까지 먼 얼음을 늘려 날아오는 퍽을 더 일찍 본다.
@@ -98,7 +110,8 @@ const TALL_GAME = {
 const API = (unit, name) => `
 // ---------- /play/ 와 이어 주기 (make-v1.mjs 가 붙임) ----------
 import * as G from './game.js';
-if (!DEMO) game.autopilot = () => {}; // 실제 게임에서는 손을 떼도 저절로 움직이지 않는다
+// 손을 떼도 저절로 움직이지 않는다. 홈 체험 상자(2026-12-21부터)는 준비 화면에서 퍽을 시작 원에 놓아 두는 것만
+{ const ap0 = game.autopilot.bind(game); game.autopilot = DEMO ? () => { if (game.phase === 'ready' || game.phase === 'count') ap0(); } : () => {}; }
 ${unit ? `const UNIT0 = G.__unit.get();` : ''}
 const D0 = game.dur;
 let want = 0;
@@ -193,6 +206,27 @@ window.v1 = {
     try { if (on && !ac) { ac = new AudioContext(); loadWav(); } if (ac) await ac.resume(); soundOn = !!on && !!ac; } catch { soundOn = false; }
   },
 };
+// 홈 체험 상자: '체험하기'를 누르기 전에는 준비 화면에 머물고(시작 원에 있어도 넘어가지 않음), 누르면 바로 3, 2, 1.
+// 시작 원에 2초 두는 단계는 건너뛴다. '한 번 더'도 바로 3, 2, 1부터. 글자는 홈 언어(?hl=)로 (2026-12-21 운영자, ChatGPT 협의)
+if (DEMO) {
+  const LABEL = { ko: ['체험하기', '마우스나 손가락으로 움직여요.'], en: ['Try it', 'Move it with your mouse or finger.'], ja: ['体験する', 'マウスや指で動かします。'] };
+  const L = LABEL[new URLSearchParams(location.search).get('hl')] || LABEL.ko;
+  let gated = true;
+  const gate = document.createElement('div');
+  gate.className = 'dgate';
+  gate.innerHTML = '<button type="button" class="dplay"><i aria-hidden="true"></i>' + L[0] + '</button><p>' + L[1] + '</p>';
+  $('stage').appendChild(gate);
+  for (const ev of ['pointermove', 'pointerdown']) gate.addEventListener(ev, (e) => e.stopPropagation()); // 막 위에서는 퍽이 따라오지 않게
+  const go = () => { if (game.phase === 'ready') { game.phase = 'count'; game.t = 0; game.readyT = 0; game.hold = 0; } };
+  const step0 = game.step.bind(game);
+  game.step = (dt) => { if (gated) game.hold = 0; step0(dt); };
+  const reset1 = game.reset;
+  game.reset = (again) => { reset1(again); if (!gated) go(); };
+  gate.addEventListener('click', () => {
+    gated = false; gate.remove(); go();
+    window.parent?.postMessage?.({ v1: 'play' }, location.origin);
+  });
+}
 window.parent?.postMessage?.({ v1: 'ready' }, location.origin);
 `;
 

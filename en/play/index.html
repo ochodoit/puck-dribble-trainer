@@ -205,6 +205,12 @@
             <button type="button" id="btn-mouse" class="link-btn sp-trial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v5m0-1a2 2 0 014 0v3m0-1a2 2 0 014 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.4L4.5 14a2 2 0 013.3-2.2L9 13"/></svg><span>Try it without a camera</span></button>
             <p class="trial-start-note hidden">Use your mouse or finger. Scores aren’t saved</p>
           </div>
+          <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
+               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
+          <details class="camera-note">
+            <summary>Your camera video is processed on this device by default <span class="more">Details</span></summary>
+            <p>It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.</p>
+          </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>Choose camera <select id="diag-camera"></select></label>
@@ -241,15 +247,6 @@
             </div>
           </div>
         </section>
-        <div class="sp-band">
-          <ul class="sp-facts"><li>Free</li><li>Play without logging in</li><li>Log in to save your records</li><li>About 1 min to set up</li></ul>
-          <!-- 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
-               예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>Your camera video is processed on this device by default <span class="more">Details</span></summary>
-            <p>It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.</p>
-          </details>
-        </div>
       </div>
       <div class="splash-inner">
         <p class="start-note">Play right away, no sign-up. To get on the ranking, sign up free (under 14 needs a parent’s OK)</p>

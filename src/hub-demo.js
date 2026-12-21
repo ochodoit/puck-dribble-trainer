@@ -26,13 +26,14 @@ const KEY_STEP = 0.035;                                       // 화살표 키 �
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 const PREROLL_S = 2.6;
-// 새 게임 화면 (play/v1, 2026-12-19): 자유 연습을 뺀 게임은 체험 상자도 게임과 같은 화면을 띄운다 (?demo=1: 저절로 움직이고 마우스로 해 봄)
+// 새 게임 화면 (play/v1, 2026-12-19): 자유 연습을 뺀 게임은 체험 상자도 게임과 같은 화면을 띄운다 (?demo=1: 멈춘 첫 화면과 ‘체험하기’ 단추, 누르면 마우스로 해 봄. 2026-12-21)
 const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 
 // 칼럼 안 맛보기 (root.dataset.taste, 2026-12-17): 게임 하나(data-mode), 짧게(data-sec), 1위 줄과 게임 고르기 없이.
 // 글 읽기를 방해하지 않게 자동 움직임은 data-calm 초 뒤에 멈춘다. 끝난 화면의 단추는 tools/build-hub.mjs tasteBox
-/** 돌려주는 show(게임 id): 그 게임을 자동으로 보여 준다 (홈의 게임 카드가 쓴다, src/home-tv.js) */
-export function initDemo(root, { topFor, onEnd } = {}) {
+/** 돌려주는 show(게임 id): 그 게임을 보여 준다 (홈의 게임 카드가 쓴다, src/home-tv.js).
+ *  still: 저절로 움직이지 않고 첫 장면에서 멈춰 ‘체험하기’를 기다린다 (홈, 2026-12-21 운영자) */
+export function initDemo(root, { topFor, onEnd, still = false } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
   const $ = (s) => root.querySelector(s);
@@ -154,7 +155,7 @@ export function initDemo(root, { topFor, onEnd } = {}) {
       v1f.className = 'try-v1'; v1f.title = nameOf(id) || 'game'; v1f.loading = 'lazy';
       canvas.parentElement.appendChild(v1f);
     }
-    v1f.hidden = false; v1want = `/play/v1/${name}/?demo=1`;
+    v1f.hidden = false; v1want = `/play/v1/${name}/?demo=1&hl=${document.documentElement.lang || 'ko'}`; // hl: 체험하기 단추 글자
     v1Load();
     return true;
   }
@@ -189,7 +190,7 @@ export function initDemo(root, { topFor, onEnd } = {}) {
     spring = { u: 0.5, v: 0.5, vu: 0, vv: 0 }; dribble = 0; arcPick = 0.5; arcHold = 0; reactFor = null;
     cur = { u: 0.5, v: 0.5 };
     // 자동 움직임은 PREROLL_S 초 앞에서 시작한 것처럼 미리 돌려 둔다: 첫 장면이 빈 판이 아니라 빨간 퍽·코인이 있는 장면 (동작 줄이기의 한 장면도)
-    const pre = as === 'attract' ? PREROLL_S : 0, step = 1 / 30;
+    const pre = as === 'attract' && !still ? PREROLL_S : 0, step = 1 / 30;
     let now = performance.now() - pre * 1000;
     feed(cur, now - 16); feed(cur, now);
     game.start(tracker, { handsFree: true }); // 가운데 원 3초 대기 없이 바로
@@ -304,15 +305,16 @@ export function initDemo(root, { topFor, onEnd } = {}) {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now; t += dt;
     if (state === 'v1') return; // 새 화면이 맡음
-    if (state === 'attract') cur = steer(dt);
+    if (state === 'attract' && !still) cur = steer(dt);
     else if (state === 'play' && client) cur = pointerToUV(client.x, client.y, pointerCtx());
     if (state !== 'end') feed(cur, now);
-    game.update(dt, tracker, now);
+    if (!(still && state === 'attract')) game.update(dt, tracker, now);
     renderer.draw({ vision: mouseVisionResult(PW, PH, cur), puck: tracker, game, procSize: { PW, PH }, now });
     updateHud(now);
     if (state === 'attract' && !game.running && now > restartAt) begin(modeId, 'attract');
     if (state === 'end' && !game.effects.length) return; // 점수 화면: 남은 효과가 끝나면 멈춘다
     if (reduce && state === 'attract') return;           // 동작 줄이기: 자동 움직임 없이 한 장면
+    if (still && state === 'attract') return;            // 홈: 멈춘 첫 장면, ‘체험하기’를 기다림
     if (calm && state === 'attract' && t > calm) return; // 칼럼 안: 잠깐만 움직이고 멈춘다
     wake();
   }

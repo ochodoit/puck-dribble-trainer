@@ -96,7 +96,9 @@ export const RETIRED = {
 export const PLAY_NAME = { ko: '게임 시작하기', en: 'Start playing', ja: 'ゲームをはじめる' };
 /** 첫 화면 노란 띠의 이번 달 챌린지 단추 (처음엔 /play/, 화면이 이번 달 게임 링크로 바꾼다) */
 export const CHALLENGE_NAME = { ko: '챌린지 하기', en: 'Play the challenge', ja: 'チャレンジする' };
-const PLAY_LINK_OK = new Set([...Object.values(PLAY_NAME), ...Object.values(CHALLENGE_NAME), '게임 화면', 'game screen', 'ゲーム画面', '퍽 드리블 트레이너', 'Puck Dribble Trainer', 'パックドリブルトレーナー']);
+/** 홈 첫 화면 노란 단추가 방 그림일 때 (2026-12-21 운영자: 방은 '게임 준비하기', 링크장으로 바뀌면 '게임 시작하기') */
+export const PREP_NAME = { ko: '게임 준비하기', en: 'Get ready to play', ja: 'ゲームの準備をする' };
+const PLAY_LINK_OK = new Set([...Object.values(PLAY_NAME), ...Object.values(PREP_NAME), ...Object.values(CHALLENGE_NAME), '게임 화면', 'game screen', 'ゲーム画面', '퍽 드리블 트레이너', 'Puck Dribble Trainer', 'パックドリブルトレーナー']);
 
 export function retiredHits(lang, text) {
   const r = RETIRED[lang];

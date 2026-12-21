@@ -85,8 +85,12 @@ html{scroll-padding-top:var(--nav)}
 .try{display:none}.live .try{display:block;position:absolute;inset:0}.live>img{visibility:hidden!important}
 .try canvas{display:block;width:100%;height:100%;outline:none;cursor:pointer;touch-action:pan-y;background:#fff}.live.is-playing canvas{touch-action:none;cursor:none}
 .try-go,.try-end button{font:600 16px/1.2 var(--f);cursor:pointer}
-.try-go{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);min-height:48px;padding:0 24px;border:0;border-radius:99px;background:var(--navy);color:#fff;white-space:nowrap}.try-go:hover{background:var(--navy2)}.try-go .f{display:none}
-@media(pointer:coarse){.try-go .m{display:none}.try-go .f{display:inline}}
+/* 체험하기 (2026-12-21 운영자): 저절로 시작하지 않는다. 멈춘 첫 장면 위 반투명 막과 가운데 단추 (게임 화면 play/v1 의 ?demo=1 막과 같은 모양, tools/make-v1.mjs .dgate) */
+.try-go{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;padding:0;border:0;background:rgba(7,18,42,.42);color:#fff;touch-action:pan-y}
+.try-go .pill{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 28px 0 11px;border-radius:999px;background:#fff;color:var(--navy);font:800 19px/1 var(--f);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.try-go .pill i{position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:var(--blue)}.try-go .pill i::after{content:"";position:absolute;left:14px;top:11px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #fff}
+.try-go:hover .pill{background:#EAF2FC}.try-go:focus-visible{outline:none}.try-go:focus-visible .pill{outline:3px solid #fff;outline-offset:3px}
+#real .try .try-go small{margin:0;font:600 14px/1.3 var(--f);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .live.is-playing .try-go,.live.is-ended .try-go,.try [hidden]{display:none!important}
 .try-hud{position:absolute;inset:8px 8px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:600 15px/1 var(--f)}.try-hud span{padding:7px 12px;border-radius:99px;background:#0B1B33d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.try-hud span:empty{visibility:hidden}
 .try-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;background:#0B1B33eb;text-align:center}
@@ -111,6 +115,15 @@ html{scroll-padding-top:var(--nav)}
 .say1{position:absolute;left:0;top:17%;width:29.5vw;max-width:none;margin:0;padding-right:0}.say1 h2{font-size:calc(clamp(34px,min(3.9vw,7.6svh),78px)*var(--k))}.say1 p{margin-top:.9em!important;font-size:clamp(16px,1.25vw,21px)}
 #stand figcaption{position:absolute;right:54%;top:5.4%;transform:translateY(-50%);padding:6px 16px;border-radius:99px;background:var(--navy);color:#fff;font-size:clamp(17px,1.3vw,22px);line-height:1.3;white-space:nowrap}
 @media(max-width:1000px){#stand figcaption{display:none}}
+/* 퍽 투명도 0, 50, 100% (2026-12-21 운영자): 오른쪽 벽, 스케이트 위. 그림은 실제 게임(와이드 드리블) 화면, 100%는 점선 원이 퍽 자리 */
+#fade{position:absolute;right:3.4vw;top:14%;width:24.5vw;color:var(--navy)}html:lang(ja) #fade :is(p,small){word-break:auto-phrase;line-height:1.45}
+#fade h3{font:800 clamp(17px,1.4vw,25px)/1.25 var(--f)}
+#fade p{margin-top:.45em;font-size:clamp(14px,1.08vw,18px);line-height:1.55;word-break:keep-all}
+#fade ol{display:grid;grid-template-columns:repeat(3,1fr);gap:.9vw;margin-top:1.1vw;padding:0;list-style:none}
+#fade li{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 clamp(13px,1vw,17px)/1 var(--f)}
+#fade img{width:100%;height:auto;aspect-ratio:1;border-radius:10px;box-shadow:0 0 0 2px var(--navy);background:var(--ice)}
+#fade small{display:block;margin-top:.7em;font-size:clamp(12px,.88vw,15px);line-height:1.45;color:var(--navy2);word-break:keep-all}
+@media(max-aspect-ratio:1/1){#fade{position:static;width:auto;padding:6px var(--pad) 36px}#fade h3{font-size:clamp(18px,2.6vw,24px)}#fade p{font-size:clamp(16px,2.2vw,20px);max-width:34em}#fade ol{max-width:440px;gap:12px;margin-top:14px}#fade li{font-size:15px}#fade small{font-size:13.5px}}
 .more{display:inline-flex;align-items:center;min-height:48px;margin-top:14px;font-weight:600;text-underline-offset:5px}
 .cam{position:relative;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:var(--navy)}
 .cam>:not(.tag){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -168,7 +181,7 @@ html{scroll-padding-top:var(--nav)}
  #end{min-height:0;height:calc(var(--A) - 112px);display:flex;flex-direction:column;align-items:stretch;background:var(--white)}#end div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2svh var(--pad) 0}#end img{position:relative;inset:auto;order:2;flex:none;height:auto;aspect-ratio:1.38;object-position:45% 100%;-webkit-mask-image:linear-gradient(transparent,#000 35%);mask-image:linear-gradient(transparent,#000 35%)}#end::before{display:none}
 }
 @media(max-width:600px){
- .try-hud{font-size:14px}.try-hud [data-try-say]{display:none}.try-go{bottom:5%}
+ .try-hud{font-size:14px}.try-hud [data-try-say]{display:none}
  #end{height:min(500px,calc(100svh - var(--nav) - 138px))}#plan,#parents{min-height:0;padding:44px 0}#setup .two{min-height:0;padding-top:28px;padding-bottom:44px}
  #real{--tv:min(27svh,56vw)}#real .tv{border-width:6px;border-radius:13px}#real h3{font-size:30px}#real p{margin-top:.3em;line-height:1.45;min-height:2.9em}#real small{margin-top:.2em}#real .lbl{margin-bottom:.3em}#ring{--w:clamp(84px,18.5svh,165px)}.gh p{display:none}#prev,#next{width:48px;height:48px;margin-top:-24px}#prev{left:8px}#next{right:8px}
  #courses{grid-template-columns:minmax(0,1fr);gap:8px}#courses a{display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:14px;align-content:center;padding:8px;line-height:1.35}.th{grid-row:1/4;height:clamp(44px,8svh,66px)}#plan .go{display:none}#courses{margin-bottom:0}.ch h2{font-size:calc(clamp(27px,7.2vw,34px)*var(--k))}.ch p{margin-top:.5em}#courses b{font-size:22px;margin:0}#courses .ln{display:none}.gs{margin-top:2px}
@@ -228,7 +241,7 @@ html:lang(ko) .home-page{--hd:"Noto Sans KR",system-ui,"Apple SD Gothic Neo",san
 .st{transition:color .5s .6s}.on .st{color:#fff}
 .hm .in,.home-page .h-in{max-width:none;padding-left:var(--pad);padding-right:var(--pad)}
 .s1{background:radial-gradient(37% 56% at 11% 56%,#F3F6F9f7 0%,#F3F6F9eb 55%,#F3F6F900 100%)}
-#arena{filter:brightness(.62)}#ring .far .info{opacity:0}.try-go{bottom:auto;top:9%}
+#arena{filter:brightness(.62)}#ring .far .info{opacity:0}
 #courses a{text-decoration:none}#courses b{display:flex;justify-content:space-between;gap:10px}#courses b::after{content:"→";font:600 20px/1.3 var(--ui)}
 .maker a{margin-left:.5em;font-weight:600}
 .home-page :is(.h-top-head small,.h-teams-foot span,.h-read-list span,.h-head p){opacity:1;color:#33445C;font-size:15.5px;line-height:1.5}

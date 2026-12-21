@@ -28,7 +28,7 @@ const GOAL_AT = [[234, 42, 'start'], [272, 129, 'start'], [238, 271, 'start'], [
 const CHALLENGE = new Set(GAMES.map((g) => g.id)); // 게임 하나로 바로 가는 주소가 있는 게임. 코스 전용 게임은 그 코스로 간다
 
 /** TV 위의 체험판 (src/home-tv.js 가 켠다). 시작 단추, 점수 띠, 끝난 화면 */
-const tvTry = (lang, t, esc, play) => { const u = HUB[lang]; return `<div class="try"><canvas data-try-canvas tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas><div class="try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div><button type="button" class="try-go" data-try-start><span class="m">${esc(t.tvTry[0])}</span><span class="f">${esc(t.tvTry[1])}</span></button><div class="try-end" data-try-end hidden><p data-try-final></p><p class="try-zero" data-try-zero hidden>${esc(t.tvZero)}</p><p class="try-ask">${esc(t.tvAsk)}</p><a class="play2 go" data-cta="demo" href="${play}">${esc(t.play)}</a><button type="button" data-try-again>${esc(u.tryAgain)}</button></div><div data-try-modes hidden></div></div>`; };
+const tvTry = (lang, t, esc, play) => { const u = HUB[lang]; return `<div class="try"><canvas data-try-canvas tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas><div class="try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div><button type="button" class="try-go" data-try-start><span class="pill"><i aria-hidden="true"></i>${esc(t.tvTry[0])}</span><small>${esc(t.tvTry[1])}</small></button><div class="try-end" data-try-end hidden><p data-try-final></p><p class="try-zero" data-try-zero hidden>${esc(t.tvZero)}</p><p class="try-ask">${esc(t.tvAsk)}</p><a class="play2 go" data-cta="demo" href="${play}">${esc(t.play)}</a><button type="button" data-try-again>${esc(u.tryAgain)}</button></div><div data-try-modes hidden></div></div>`; };
 
 export function homeTop(lang, { esc, pathOf }) {
   const t = HOME_TEXT[lang], play = pathOf(lang, 'play');
@@ -47,7 +47,7 @@ export function homeTop(lang, { esc, pathOf }) {
     <section id="hero" data-see="01_hero" aria-labelledby="hero-h">
       <div id="txt">
         <div class="st"><h1 id="hero-h">${t.roomH.split('|').map((x) => (t.roomH.includes('|') ? `<span>${esc(x)}</span>` : esc(x))).join('')}</h1><p>${t.roomP.map((x) => `<span>${esc(x)}</span>`).join(' ')}</p></div>
-        <div class="act"><a class="go" id="start" data-cta="hero" data-on="${esc(START_ON[lang])}" href="${play}"><i></i>${esc(t.play)}</a><a id="cue" href="#games">${esc(t.tryIt)}</a><span class="note">${esc(t.free)}</span></div>
+        <div class="act"><a class="go" id="start" data-cta="hero" data-on="${esc(START_ON[lang])}" data-room="${esc(t.prep)}" data-rink="${esc(t.play)}" href="${play}"><i></i><span class="lb">${esc(t.prep)}</span></a><a id="cue" href="#games">${esc(t.tryIt)}</a><span class="note">${esc(t.free)}</span></div>
       </div>
       <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}">${esc(t.ready)}</button></div>
     </section>
@@ -64,8 +64,9 @@ ${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-hre
 
     <section id="tvsec">
       <div id="tvwall" data-see="03_tv">
-        <figure id="stand"><img data-src="${IMG}/${lang}/tv.webp" data-srcset="${IMG}/${lang}/tv-900.webp 1100w, ${IMG}/${lang}/tv.webp 2200w" sizes="100vw" width="2200" height="1238" alt="${esc(t.tvAlt)}"><figcaption>${esc(t.tvCap)}</figcaption></figure>
+        <figure id="stand"><img data-src="${IMG}/${lang}/tv.webp" data-srcset="${IMG}/${lang}/tv-900.webp 1100w, ${IMG}/${lang}/tv.webp 2200w" sizes="100vw" width="2200" height="1238" alt="${esc(t.tvAlt)}"></figure>
         <div class="in say1"><h2>${esc(t.tvH)}</h2><p>${esc(t.tvP)}</p></div>
+        <div id="fade" role="group" aria-labelledby="fade-h"><h3 id="fade-h">${esc(t.tpH)}</h3><p>${esc(t.tvP2)}</p><ol>${['0', '50', '100'].map((n) => `<li><img data-src="${IMG}/tp-${n}.webp" alt="${esc(t.tpH)} ${n}%" width="360" height="360"><span>${n}%</span></li>`).join('')}</ol><small>${esc(t.tpNote)}</small></div>
       </div>
     </section>
 

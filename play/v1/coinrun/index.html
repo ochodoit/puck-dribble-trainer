@@ -364,6 +364,18 @@ html #stage .vig{display:none}
 html:not(.demo) #end{display:none!important}
 html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
 html.demo .stage{cursor:crosshair}
+/* 홈 체험 상자(?demo=1): 누르기 전에는 멈춘 첫 화면 위에 막과 가운데 '체험하기' 단추 (2026-12-21 운영자: 카드를 골라도 저절로 시작하지 않게) */
+.dgate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(7,18,42,.42);cursor:pointer}
+.dplay{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 28px 0 11px;border:0;border-radius:999px;background:#fff;color:#0B1B33;font:800 19px/1 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);cursor:pointer}
+.dplay i{position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:#1666C5}
+.dplay i::after{content:"";position:absolute;left:14px;top:11px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #fff}
+.dplay:hover{background:#EAF2FC}
+.dplay:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.dgate{flex-direction:column;gap:12px;touch-action:pan-y}
+.dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
+/* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */
+@container (max-width:640px){html #stage .sb.cast>.nm{top:0;height:3em;width:auto;max-width:44%;padding:0 .8em!important}}@container (max-width:480px){html.demo #stage .sb.cast>.nm{display:none}}
 </style>
 <meta name="robots" content="noindex">
 </head>

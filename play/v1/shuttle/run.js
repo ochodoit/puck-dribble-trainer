@@ -170,7 +170,8 @@ requestAnimationFrame(loop);
 
 // ---------- /play/ 와 이어 주기 (make-v1.mjs 가 붙임) ----------
 import * as G from './game.js';
-if (!DEMO) game.autopilot = () => {}; // 실제 게임에서는 손을 떼도 저절로 움직이지 않는다
+// 손을 떼도 저절로 움직이지 않는다. 홈 체험 상자(2026-12-21부터)는 준비 화면에서 퍽을 시작 원에 놓아 두는 것만
+{ const ap0 = game.autopilot.bind(game); game.autopilot = DEMO ? () => { if (game.phase === 'ready' || game.phase === 'count') ap0(); } : () => {}; }
 const UNIT0 = G.__unit.get();
 const D0 = game.dur;
 let want = 0;
@@ -265,4 +266,25 @@ window.v1 = {
     try { if (on && !ac) { ac = new AudioContext(); loadWav(); } if (ac) await ac.resume(); soundOn = !!on && !!ac; } catch { soundOn = false; }
   },
 };
+// 홈 체험 상자: '체험하기'를 누르기 전에는 준비 화면에 머물고(시작 원에 있어도 넘어가지 않음), 누르면 바로 3, 2, 1.
+// 시작 원에 2초 두는 단계는 건너뛴다. '한 번 더'도 바로 3, 2, 1부터. 글자는 홈 언어(?hl=)로 (2026-12-21 운영자, ChatGPT 협의)
+if (DEMO) {
+  const LABEL = { ko: ['체험하기', '마우스나 손가락으로 움직여요.'], en: ['Try it', 'Move it with your mouse or finger.'], ja: ['体験する', 'マウスや指で動かします。'] };
+  const L = LABEL[new URLSearchParams(location.search).get('hl')] || LABEL.ko;
+  let gated = true;
+  const gate = document.createElement('div');
+  gate.className = 'dgate';
+  gate.innerHTML = '<button type="button" class="dplay"><i aria-hidden="true"></i>' + L[0] + '</button><p>' + L[1] + '</p>';
+  $('stage').appendChild(gate);
+  for (const ev of ['pointermove', 'pointerdown']) gate.addEventListener(ev, (e) => e.stopPropagation()); // 막 위에서는 퍽이 따라오지 않게
+  const go = () => { if (game.phase === 'ready') { game.phase = 'count'; game.t = 0; game.readyT = 0; game.hold = 0; } };
+  const step0 = game.step.bind(game);
+  game.step = (dt) => { if (gated) game.hold = 0; step0(dt); };
+  const reset1 = game.reset;
+  game.reset = (again) => { reset1(again); if (!gated) go(); };
+  gate.addEventListener('click', () => {
+    gated = false; gate.remove(); go();
+    window.parent?.postMessage?.({ v1: 'play' }, location.origin);
+  });
+}
 window.parent?.postMessage?.({ v1: 'ready' }, location.origin);

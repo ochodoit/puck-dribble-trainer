@@ -8527,7 +8527,9 @@ input[type="checkbox"] {
 /* ---------- 시작 화면 (/play/ 첫 페이지) ---------- */
 #splash.splash { background: #fff; overflow: auto; }
 .sp-bar { position: relative; z-index: 2; display: flex; align-items: center; gap: 20px; height: 70px; padding: var(--safe-top) calc(var(--safe-right) + 32px) 0 calc(var(--safe-left) + 52px); background: #fff; }
-.sp-bar .lockup { margin: 0 auto 0 0; font-size: 26px; white-space: nowrap; }
+.sp-bar .lockup { margin: 0 auto 0 0; font-size: 24px; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3em; line-height: 1; letter-spacing: -0.02em; }
+/* 로고는 홈과 같은 꼴 (2026-12-21 운영자): Trainer 를 아래가 아니라 오른쪽 옆에, 1.15배, 기울이지 않음 */
+.sp-bar .lockup-script { position: static; transform: none; font-size: 1.15em; letter-spacing: inherit; }
 .sp-bar .lockup-ko { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .auth-doors { display: flex; gap: 4px; }
 .auth-door { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 600 15px/1 var(--sans); cursor: pointer; }
@@ -8539,7 +8541,7 @@ input[type="checkbox"] {
 .sp-bar .lang-seg > * { justify-content: center; text-align: center; }
 /* 2026-12-21 새로 짬 (시안 mock/play-start-2026-12-21/v3.html?v=6): 왼쪽 글과 두 갈래 카드, 오른쪽 그림, 아래 남색 띠.
    다시 온 기기(#splash.is-back)는 그림 대신 남색 환영 띠와 오늘의 연습, 미션, 이번 주. 노트북과 아이패드 가로는 한 화면, 휴대폰은 스크롤 */
-.sp-stage { position: relative; display: grid; grid-template-columns: 44% 56%; grid-template-rows: 1fr auto; min-height: calc(100dvh - 70px); background: #fff; }
+.sp-stage { position: relative; display: grid; grid-template-columns: 44% 56%; grid-template-rows: 1fr auto; min-height: calc(100dvh - 70px - 100px); background: #fff; } /* 100px: 아래 남색 띠를 지운 자리에 가입 안내 한 줄과 '처음이라면: 사용 방법' 줄이 첫 화면 맨 아래에 보이게 (2026-12-21) */
 .sp-art { position: relative; grid-column: 2; grid-row: 1; overflow: hidden; min-height: 0; }
 .sp-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 85% 50%; }
 .sp-art::before { content: ""; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 22%; background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0)); }
@@ -8568,7 +8570,7 @@ html[lang="en"] .ready-h, html[lang="ja"] .ready-h { max-width: 12em; }
 .sp-card:disabled { opacity: 0.6; }
 .sp-card::after { content: ""; position: absolute; top: 20px; right: 16px; width: 11px; height: 11px; border-top: 3px solid var(--ink); border-right: 3px solid var(--ink); transform: rotate(45deg); }
 .sp-card .t { margin-top: 4px; padding-right: 22px; font: 800 19px/1.3 var(--sans); word-break: keep-all; text-wrap: balance; }
-.sp-card .t { max-width: 7.6em; } /* 두 카드 제목이 같은 모양으로 두 줄 (이 기기 / 카메라로 시작, 다른 기기를 / 카메라로 쓰기) */
+.sp-card .t { max-width: 10em; } /* 두 카드 제목이 같은 모양으로 두 줄 (이 기기 / 카메라로 시작, 카메라는 다른 / 기기로 사용하기. 2026-12-21 문구가 길어져 7.6em 에서 넓힘) */
 html[lang="en"] .sp-card .t { max-width: 10em; }
 html[lang="ja"] .sp-card .t { max-width: 10em; }
 /* 일본어: 띄어쓰기가 없어 낱말 중간(ホッケ / ー)에서 끊기지 않게 구절 단위로 (지원 안 하는 브라우저는 보통 규칙) */
@@ -8583,17 +8585,13 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 .ready .invite-card { margin: 16px 0 0; max-width: 520px; }
 .ready .error { max-width: 520px; margin: 12px 0 0; padding: 12px 16px; border-radius: 12px; background: #fff; border: 1.5px solid var(--red); }
 .ready .diag { margin: 12px 0 0; max-width: 520px; background: #fff; }
-/* 아래 남색 띠: 무료, 로그인 없이, 기록 저장, 준비 시간 + 카메라 영상 안내 */
-.sp-band { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; padding: 10px calc(var(--safe-right) + 56px) 10px calc(var(--safe-left) + 56px); background: var(--ink); color: #C6D4E6; }
-.sp-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sp-facts li { padding: 7px 12px; border-radius: 999px; background: #1C3354; color: #fff; font: 700 13px/1.2 var(--sans); }
-.camera-note { margin: 0 0 0 auto; font-size: 13.5px; line-height: 1.5; color: #C6D4E6; }
-.camera-note summary { display: inline-block; padding: 10px 0; cursor: pointer; list-style: none; }
+/* 카메라 영상 안내: 카드 밑 작은 회색 글 + 자세히(펼침). 2026-12-21 아래 남색 띠(칩 넷과 이 안내)를 지우며 옮김 */
+.camera-note { max-width: 520px; margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.camera-note summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
 .camera-note summary::-webkit-details-marker { display: none; }
-.camera-note .more { margin-left: 4px; font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.camera-note .more { margin-left: 6px; font-weight: 600; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .camera-note[open] .more { display: none; }
 .camera-note p { max-width: 60ch; margin: 0 0 4px; }
-.sp-band :focus-visible { outline-color: #fff; }
 /* 다시 온 기기: 남색 환영 띠 + 얼음색 두 칸 */
 #splash.is-back .sp-art { display: none; }
 .sp-back { grid-column: 1 / -1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; background: #EEF4FA; }
@@ -8643,17 +8641,17 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 @media (max-width: 1200px) and (min-width: 701px) {
   .sp-bar { padding-left: calc(var(--safe-left) + 36px); }
   .ready { padding-left: calc(var(--safe-left) + 36px); padding-right: 28px; }
-  .sp-band, .sp-wel, .sp-main { padding-left: calc(var(--safe-left) + 36px); padding-right: calc(var(--safe-right) + 36px); }
+  .sp-wel, .sp-main { padding-left: calc(var(--safe-left) + 36px); padding-right: calc(var(--safe-right) + 36px); }
   .sp-card .t { font-size: 18px; }
 }
 /* 세로 화면 (휴대폰, 세워 둔 아이패드): 위는 그림, 아래 글과 카드. 스크롤 허용 */
 @media (max-width: 700px), (orientation: portrait) {
   .sp-bar { height: 60px; gap: 8px; padding: var(--safe-top) 10px 0 16px; }
-  .sp-bar .lockup { font-size: clamp(16px, 4.6vw, 24px); }
+  .sp-bar .lockup { font-size: 20px; }
   .sp-bar .lang-seg button { padding: 0 8px; font-size: 12.5px; }
   .auth-door { padding: 0 10px; font-size: 14px; }
   #btn-splash-register { display: none; }
-  .sp-stage { display: flex; flex-direction: column; min-height: calc(100dvh - 60px); }
+  .sp-stage { display: flex; flex-direction: column; min-height: calc(100dvh - 60px - 100px); }
   .sp-art { flex: none; height: 30vh; min-height: 180px; }
   .sp-art::before { display: none; }
   .ready { padding: 22px 18px 18px; }
@@ -8666,15 +8664,13 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   .sp-card .t { max-width: none !important; margin: 0; padding: 0; }
   .sp-card::after { top: 50%; margin-top: -6px; }
   .ready .invite-card, .ready .error, .ready .diag { max-width: none; }
-  .sp-band { padding: 14px 18px calc(var(--safe-bottom) + 14px); }
-  .camera-note { margin: 0; }
   .sp-wel { padding: 20px 18px; }
   .sp-main { grid-template-columns: 1fr; gap: 16px; padding: 16px 18px 22px; }
   .sp-today { padding: 22px 20px; }
 }
 @media (orientation: portrait) and (min-width: 701px) {
   .sp-art { height: 34vh; }
-  .ready { flex: 1 0 auto; padding: 34px 48px 28px; } /* 남은 높이는 글 칸이 채워 남색 띠가 화면 맨 아래에 붙는다 */
+  .ready { flex: 1 0 auto; padding: 34px 48px 28px; } /* 남은 높이는 글 칸이 채워 '처음이라면' 줄이 화면 맨 아래에 붙는다 */
   .ready-h { font-size: 42px; }
   .sp-btns { grid-template-columns: 1fr 1fr; }
   .sp-card { padding: 18px 44px 18px 18px; } /* 휴대폰처럼 아이콘 왼쪽, 제목과 설명 오른쪽 (가운데 아이콘과 왼쪽 글이 어긋나던 것) */
@@ -8683,7 +8679,7 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 /* 눕힌 휴대폰: 낮으니 그림 없이 글과 카드 나란히 */
 @media (max-height: 520px) and (orientation: landscape) {
   .sp-bar { height: 52px; }
-  .sp-stage { grid-template-columns: 1fr; min-height: calc(100dvh - 52px); }
+  .sp-stage { grid-template-columns: 1fr; min-height: calc(100dvh - 52px - 100px); }
   .sp-art { display: none; }
   .ready { padding: 14px calc(var(--safe-right) + 24px) 14px calc(var(--safe-left) + 28px); }
   .ready-h { max-width: none; font-size: 26px; }
@@ -8699,7 +8695,14 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   .sp-bar { gap: 2px; padding-right: 8px; }
   .sp-bar .lockup { font-size: 16px; }
   .sp-bar .auth-door { padding: 0 6px; }
-  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 4px; font-size: 12px; }
+  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 8px; font-size: 12px; }
+  /* 로고가 홈처럼 옆으로 길어져서 (2026-12-21): 휴대폰에서는 홈처럼 지금 언어 단추는 빼고 다른 두 언어만 */
+  .sp-bar .lang-seg > .active { display: none; }
+}
+@media (max-width: 350px) {
+  .sp-bar { padding-left: 12px; }
+  .sp-bar .lockup { font-size: 14px; }
+  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 5px; font-size: 11.5px; }
 }
 /* 첫 페이지 아래: 사용 방법은 다섯 칸, 안내 링크는 남색 바닥글 */
 .splash-inner { width: min(1120px, 100% - 32px); padding: 18px 0 26px; }

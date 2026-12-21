@@ -1608,13 +1608,23 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     const loc = { protocol: 'https:', hostname: 'puck-trainer.com' }, doc = { defaultView: {}, createElement: () => ({}), head: { appendChild() {} } };
     const a = await import('/src/analytics.js?t=1'), on = a.initAnalytics(loc, doc); a.track('x'); const n = doc.defaultView.dataLayer.length;
     a.skipMyStats(); a.track('y'); const same = doc.defaultView.dataLayer.length === n;
-    const b = await import('/src/analytics.js?t=2'); return { on, same, off: b.initAnalytics(loc, doc) === false };
+    const b = await import('/src/analytics.js?t=2'); const off = b.initAnalytics(loc, doc) === false;
+    // 주소 스위치 ?stats=tester | off | on (src/analytics.js applyStatsSwitch): 시험 사용자는 tester=yes 를 붙여 보내고, off 기기는 안 보낸다
+    const m = new Map(), S = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+    const sw = ['?stats=tester', '', '?stats=off', '?stats=on'].map((q) => b.applyStatsSwitch({ search: q }, S));
+    const c = await import('/src/analytics.js?t=3'), tdoc = { defaultView: { localStorage: S }, createElement: () => ({}), head: { appendChild() {} } };
+    const tOn = c.initAnalytics({ ...loc, search: '?stats=tester' }, tdoc);
+    const tagged = [...tdoc.defaultView.dataLayer].some((x) => x[0] === 'set' && x[1] === 'user_properties' && x[2]?.tester === 'yes');
+    const d = await import('/src/analytics.js?t=4'), odoc = { defaultView: { localStorage: S }, createElement: () => ({}), head: { appendChild() {} } };
+    const oOff = d.initAnalytics({ ...loc, search: '?stats=off' }, odoc) === false && !odoc.defaultView.dataLayer;
+    const switchOk = JSON.stringify(sw) === JSON.stringify([{ skip: false, tester: true }, { skip: false, tester: true }, { skip: true, tester: true }, { skip: false, tester: false }]) && tOn && tagged && oOff;
+    return { on, same, off, switchOk, sw };
   });
   await ctx.close();
   const tag = 'utm_source=later&utm_medium=share&utm_campaign=net2612';
   const ok = lazy && end.go === '/ja/play/?ch=figure8.60.normal' && end.fit && end.colors.length >= 3 && end.colors.every(light) && shared === `https://puck-trainer.com/ja/play/?ch=figure8.60.normal&${tag}`
-    && !far.taste && far.later === 1 && game === true && skip.on && skip.same && skip.off && !errors.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} column taste box: game code loads only near the box, 15 s round ends with readable text, 'real puck' and 'link for later' buttons with a counted link; other columns only get the link; the operator's browser sends no statistics (${JSON.stringify({ lazy, end, shared, far, game, skip, errors })})`);
+    && !far.taste && far.later === 1 && game === true && skip.on && skip.same && skip.off && skip.switchOk && !errors.length;
+  console.log(`${ok ? 'PASS' : 'FAIL'} column taste box: game code loads only near the box, 15 s round ends with readable text, 'real puck' and 'link for later' buttons with a counted link; other columns only get the link; the operator's browser sends no statistics, ?stats=off|on|tester switch works (${JSON.stringify({ lazy, end, shared, far, game, skip, errors })})`);
   if (!ok) failed = true;
 }
 

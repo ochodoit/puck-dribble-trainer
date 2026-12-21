@@ -3487,6 +3487,7 @@ function commitLearnedModel(target, done, refresh = false) {
     vision.seedPuck(done.cx * k, done.cy * k, model.area); resetTracking({ x: done.cx * k, y: done.cy * k }); stickBridge.reset();
     zone = objectZone(done.cx * k, done.cy * k, model.area);
   } else {
+    if (!app.mouseMode && app.setup === 'stick') track('stick_registered');
     settings.stickModel = model; settings.stickTol = done.tol;
     zone = objectZone(done.cx, done.cy, model.area);
   }
@@ -4696,7 +4697,7 @@ function endAreaEdit(announce = true) {
   els.handles.classList.add('hidden');
   els.btnFloorLock.classList.remove('active');
   persist();
-  if (app.setup === 'area') { beginPuckSetup(); return; } // 시작 준비 중: 다음 단계 (퍽 등록)
+  if (app.setup === 'area') { if (!app.mouseMode) track('area_fit'); beginPuckSetup(); return; } // 시작 준비 중: 다음 단계 (퍽 등록)
   // 화면 방향이 바뀌어 연 영역 편집: 그때 모드 창이 열려 있었으면 다시 연다
   if (app.areaReturnMode) { app.areaReturnMode = false; if (!game.running) { renderModeList(); open(els.panelMode); } }
   if (announce) toast('게임 판 저장됨');
@@ -4858,7 +4859,7 @@ function onViewTap(e) {
   const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
   persist(); refreshCalibUI();
   if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
-  if (app.setup === 'stick' && target === 'stick') { beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
+  if (app.setup === 'stick' && target === 'stick') { if (!app.mouseMode) track('stick_registered'); beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
   if (warnColorClash(target) || warnTune(tuned, target)) return;
   toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
 }

@@ -14,6 +14,11 @@
 //   sep_check { result }   (시작 준비 끝 인식 점검: 'good' 또는 먼저 고칠 항목 floor·stick·light·clutter, src/sep-check.js)
 //   reg_size { result }   (시작 준비 3/3 등록 크기 검사: ok | big | small, src/reg-size.js)
 //   share_card { mode, method, size }   (결과 카드 공유·저장. size = '4:5' 카드 | '9:16' 세로 스토리 — 보려면 측정기준 size 도 등록)
+//   시작 준비 단계 (src/main.js): area_fit (1/3 네 모서리 맞춤 끝)   stick_registered (2/3 스틱 등록 끝)   puck_registered 는 위
+// 통계 스위치 (주소 끝 ?stats=..., 그 브라우저에 기억된다):
+//   off    = 이 기기는 아무것도 안 보냄 (운영자 휴대폰·태블릿처럼 운영자로 로그인하지 않는 시험 기기). on = 다시 보냄(시험 표시도 지움)
+//   tester = 직접 부탁한 시험 사용자. 보내긴 하되 사용자 속성 tester=yes 를 붙여 자연 유입과 나눠 본다
+//            (GA 관리 > 맞춤 정의 > 사용자 범위 측정기준 'tester' 를 등록해야 보고서에서 나눌 수 있다)
 export const GA_ID = 'G-ZMXQ9TNPLQ';
 const HOSTS = ['puck-trainer.com', 'www.puck-trainer.com'];
 
@@ -24,17 +29,33 @@ export const analyticsAllowed = (loc) => loc?.protocol === 'https:' && HOSTS.inc
 
 // 운영자가 쓰는 브라우저는 통계에서 뺀다: 운영자로 로그인하면 이 표시를 남기고, 그 뒤로 이 브라우저에서는 아무것도 보내지 않는다
 const SKIP_KEY = 'puck.stats.skip';
-const skipped = () => { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch { return false; } };
-export function skipMyStats() { send = null; try { localStorage.setItem(SKIP_KEY, '1'); } catch { /* 사생활 보호 모드 */ } }
+const TESTER_KEY = 'puck.stats.tester';
+const store = (doc) => { try { return doc?.defaultView?.localStorage || globalThis.localStorage || null; } catch { return null; } };
+const getKey = (st, k) => { try { return st?.getItem(k) === '1'; } catch { return false; } };
+const setKey = (st, k, on) => { try { if (on) st?.setItem(k, '1'); else st?.removeItem(k); } catch { /* 사생활 보호 모드 */ } };
+export function skipMyStats() { send = null; setKey(store(globalThis.document), SKIP_KEY, true); }
+
+/** 주소의 ?stats=off | on | tester 를 이 브라우저에 기억한다. 반환: 지금 상태 { skip, tester } */
+export function applyStatsSwitch(loc, st) {
+  let v = '';
+  try { v = new URLSearchParams(loc?.search || '').get('stats') || ''; } catch { /* 주소 없음 */ }
+  if (v === 'off') setKey(st, SKIP_KEY, true);
+  else if (v === 'on') { setKey(st, SKIP_KEY, false); setKey(st, TESTER_KEY, false); }
+  else if (v === 'tester') { setKey(st, SKIP_KEY, false); setKey(st, TESTER_KEY, true); }
+  return { skip: getKey(st, SKIP_KEY), tester: getKey(st, TESTER_KEY) };
+}
 
 /** GA4 태그를 한 번만 불러온다. 반환: 켜졌는지 */
 export function initAnalytics(loc = globalThis.location, doc = globalThis.document) {
   if (send) return true;
-  if (!doc || !analyticsAllowed(loc) || skipped()) return false;
+  if (!doc || !analyticsAllowed(loc)) return false;
+  const sw = applyStatsSwitch(loc, store(doc));
+  if (sw.skip) return false;
   const w = doc.defaultView;
   w.dataLayer = w.dataLayer || [];
   w.gtag = function gtag() { w.dataLayer.push(arguments); }; // gtag.js 가 읽는 형식 그대로 (arguments 객체)
   w.gtag('js', new Date());
+  if (sw.tester) w.gtag('set', 'user_properties', { tester: 'yes' }); // 직접 부탁한 시험 사용자 (config 앞에 둬야 첫 이벤트부터 붙는다)
   w.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
   const s = doc.createElement('script');
   s.async = true;

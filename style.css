@@ -48,6 +48,10 @@ small, figcaption, .mode-card small, .area-hint, .toast, .hud-instruction, .rank
 /* 일본어 화면(/ja/): 일본어 글꼴. 띄어쓰기가 없는 일본어는 keep-all 이면 문장이 줄을 못 바꿔 넘치므로 보통 규칙(금칙 처리는 strict)으로 */
 html:lang(ja) { --display: "Sansita", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; --sans: "Poppins", "Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; }
 html:lang(ja) body, html:lang(ja) .about { word-break: normal; word-break: auto-phrase; line-break: strict; }
+/* 사파리(아이폰, 아이패드)는 auto-phrase 를 몰라 그 줄을 버린다. 그러면 요소마다 붙은 keep-all(한국어용)이 남아 일본어 문장이 줄을 못 바꾸고
+   화면 양옆으로 잘린다 (2026-12-22 운영자 아이폰 /ja/play/). 일본어에서는 어느 요소든 keep-all 을 쓰지 않는다. auto-phrase 를 아는 브라우저만 그것으로 */
+html:lang(ja) body * { word-break: normal !important; }
+@supports (word-break: auto-phrase) { html:lang(ja) body * { word-break: auto-phrase !important; } }
 select, select option, input, textarea { color: var(--ink); }
 select option, select optgroup { background-color: var(--paper); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -8825,3 +8829,13 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   #splash #auth-who { margin-right: auto; }
   #splash .auth-logged .btn { padding: 0 8px; font-size: 14px; }
 }
+
+/* 일본어와 영어 휴대폰 (2026-12-22 운영자 아이폰): 게임 고르기 제목 줄에서 오른쪽 두 단추(コミュニティ, ゲーム画面へ)가 자기 칸보다 넓어
+   제목 위로 겹쳤다. 단추 칸을 넓히고 제목은 두 줄까지 내려간다. 한국어는 글이 짧아 그대로 */
+@media (max-width: 899px) and (min-height: 501px) {
+  html:is(:lang(ja), :lang(en)) #panel-mode .mode-head > h2 { grid-column: 1 / 5; overflow-wrap: anywhere; text-wrap: balance; }
+  html:is(:lang(ja), :lang(en)) #panel-mode .mode-head-btns { grid-column: 5 / -1; }
+  html:is(:lang(ja), :lang(en)) #panel-mode .mode-head-btns > button { padding-inline: 9px; }
+}
+/* 일본어 난이도 단추: むずかしい 가 단추 폭을 넘어 잘렸다 */
+html:lang(ja) #level-seg button { padding-inline: 4px; letter-spacing: -0.02em; }

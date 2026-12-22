@@ -12,6 +12,7 @@ const wideRing=innerWidth>900,K=wideRing?.12:.25,SHOW=wideRing?3.4:innerWidth<70
 const first=cards.findIndex(c=>c.dataset.m==='arcade'); // 처음 보이는 게임: 보자마자 무엇을 하는지 아는 아케이드
 let to=first,pos=first,cur=-1,w=0,W=0,raf=0,down=null,moved=false,hot=-1,hotT=0,keys=false;
 const mod=(a,n)=>((a%n)+n)%n,near=(i,p)=>mod(i-p+N/2,N)-N/2;
+// 다른 코스 카드를 어둡게: filter 대신 검은 막(.dim, home.css). 사파리는 3D 로 기운 카드에 filter 가 있으면 다시 그릴 때까지 안 그려 처음엔 가운데 카드만 보였다 (2026-12-22 아이폰)
 // 고른 카드나 마우스를 올린 카드의 게임 화면과 설명을 위 화면에 보여 준다
 const real=$('#real'),shots=[...real.querySelectorAll('img')],go=$('#real .play1');
 let seen=-1,onTv='',tvT=0;function show(c){if(c===seen)return;seen=c;if(!$('#real .tv.live')&&ringOn)load(shots[c]);count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p','small'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
@@ -25,7 +26,7 @@ function place(){const c=mod(Math.round(pos),N);
   const s0=1/(1+K*a),s=s0+(Math.max(s0,.96)-s0)*grow[i],lim=W/2-w*s/2-14;let x=Math.sign(d)*w*1.07*Math.log(1+K*a)/K;if(grow[i]&&Math.abs(x)>lim)x+=(Math.sign(x)*lim-x)*grow[i];
   if(ringOn)load(e.firstElementChild);e.style.visibility='visible';e.style.zIndex=Math.round(100-a*10+(grow[i]>.05?200*grow[i]:0));
   e.style.transform=`translate3d(${x.toFixed(2)}px,0,0) rotateY(${(-Math.max(-4,Math.min(4,d))*6*(1-grow[i])).toFixed(2)}deg) scale(${s.toFixed(4)})`;
-  e.classList.toggle('far',a>(wideRing?3.4:innerWidth<700?1.5:2.5));e.style.filter=grow[i]>.5||e.dataset.c===cards[cur].dataset.c?'none':'brightness(.72)'});return busy}
+  e.classList.toggle('far',a>(wideRing?3.4:innerWidth<700?1.5:2.5));e.classList.toggle('dim',!(grow[i]>.5||e.dataset.c===cards[cur].dataset.c))});return busy}
 function tick(){const d=to-pos;pos=calm.matches||Math.abs(d)<.0012?to:pos+d*(down?.5:.15);const busy=place();raf=pos!==to||busy||down?requestAnimationFrame(tick):0}
 const kick=()=>{raf||(raf=requestAnimationFrame(tick))};
 const size=()=>{w=cards[0].offsetWidth;W=ring.offsetWidth;if(wideRing)for(const[q,k]of[['#prev','left'],['#next','right']])$(q).style[k]=Math.max(20,W/2-w*3.95)+'px';place();kick()};

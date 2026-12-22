@@ -2256,7 +2256,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await home.evaluate(() => document.getElementById('games')?.scrollIntoView({ block: 'start' })); // 체험 상자는 이 구역이 보일 때 켜진다
   await home.waitForFunction(() => document.querySelector('.try-v1')?.contentWindow?.v1?.name, null, { timeout: 60000 });
   const tryBox = await home.evaluate(() => { const f = document.querySelector('.try-v1'); return { src: f.getAttribute('src'), demo: f.contentDocument.documentElement.classList.contains('demo'), hidden: f.hidden }; });
-  ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1$/.test(tryBox.src) && tryBox.demo && !tryBox.hidden, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
+  ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1(&hl=(ko|en|ja))?$/.test(tryBox.src) && tryBox.demo && !tryBox.hidden, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
   await gl.close();
 }
 

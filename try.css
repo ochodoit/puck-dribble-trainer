@@ -84,6 +84,7 @@
 .h-try-top[data-state="loading"] .h-try-who span { color: rgba(255, 255, 255, 0.7); }
 .h-try-top[data-state="fail"] .h-try-rank, .h-try-top[data-state="free"] .h-try-rank { font-weight: 600; font-size: 14.5px; color: rgba(255, 255, 255, 0.86); }
 .h-try-top .h-try-go { flex: none; padding: 16px 24px; font-size: 16px; }
+.h-try-need { flex: 1 0 100%; margin: 0; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.86); }
 .h-try-what { display: none; margin: 16px 0 0; min-height: 4.6em; }
 .h-try-what b { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.55; color: rgba(255, 255, 255, 0.9); }
 .h-try-what small { display: block; margin-top: 6px; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, 0.86); }

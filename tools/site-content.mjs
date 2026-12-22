@@ -327,9 +327,9 @@ export const PAGES = [
     },
     en: {
       nav: 'Games',
-      title: 'Stick Handling Game: 15 Free Hockey Games with a Real Puck',
+      title: 'Stick Handling Game: 14 Free Hockey Games with a Real Puck',
       description: 'A free hockey stick handling game you play online with a real stick and puck. Your camera tracks the puck. 14 games for kids and adults, no app, no sensor board.',
-      h1: 'Stick handling game: 15 free ways to practice with a real puck',
+      h1: 'Stick handling game: 14 free ways to practice with a real puck',
       lead: 'Puck Dribble Trainer is a free hockey stick handling game that runs in your browser. You move a real puck or ball on the floor with your own stick, your phone, iPad or laptop camera follows it, and the puck moves on screen. The games are grouped into 5 courses, and each one trains a different skill. New here? Start with Arcade.',
       pickTitle: 'Pick by goal',
       pickGo: 'Start playing',

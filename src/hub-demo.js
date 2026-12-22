@@ -79,8 +79,8 @@ export function initDemo(root, { topFor, onEnd, still = false } = {}) {
 
   /** 지금 top 을 줄과 끝난 화면의 단추에 그린다. 단추 = 그 판의 도전 링크 (1위 점수가 있으면 점수까지) */
   function paintTop(id) {
-    const has = top.state === 'top', rec = top.rec;
-    const href = id === 'free' ? root.dataset.play : `${root.dataset.play}?ch=${id}.60.${has ? rec.level : 'normal'}${has ? `.${rec.score}` : ''}`;
+    const has = top.state === 'top', rec = top.rec, dare = has && !(bar && 'plain' in bar.dataset); // plain: 도전 링크 대신 보통 난이도
+    const href = id === 'free' ? root.dataset.play : `${root.dataset.play}?ch=${id}.60.${dare ? rec.level : 'normal'}${dare ? `.${rec.score}` : ''}`;
     const d = bar?.dataset || {};
     const text = has ? d.go : top.state === 'none' ? d.first : d.real || '';
     for (const a of goLinks) { a.href = href; const s = a.querySelector('[data-go-text]'); if (s && text) s.textContent = text; }

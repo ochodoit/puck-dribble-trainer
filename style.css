@@ -8702,6 +8702,8 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 8px; font-size: 12px; }
   /* 로고가 홈처럼 옆으로 길어져서 (2026-12-21): 휴대폰에서는 홈처럼 지금 언어 단추는 빼고 다른 두 언어만 */
   .sp-bar .lang-seg > .active { display: none; }
+  /* 한국어가 숨으면 English 왼쪽 칸막이 선이 테두리와 겹쳐 두 줄로 보여서 (2026-12-22) */
+  .sp-bar .lang-seg > .active:first-child + * { border-left: 0; }
 }
 @media (max-width: 350px) {
   .sp-bar { padding-left: 12px; }

@@ -94,7 +94,7 @@ export const HUB = {
     demoLabel: 'Try the games without a camera: move the puck with your mouse or finger',
     tryStart: ['Try it without a camera', 'Try it without a camera'],
     tryModes: 'Pick a game',
-    tryTop: { rank: '#1 in {0}', go: 'Take the #1 spot', first: 'Be the first #1', none: 'No #1 record yet', loading: 'Loading the #1 record', next: 'Next game', levels: { easy: 'Easy', hard: 'Hard' } },
+    tryTop: { rank: '#1 in {0}', plain: 'Play with a real puck', need: 'You need a stick, a puck or ball, and a phone, iPad or laptop. Free, no sign-up.', go: 'Take the #1 spot', first: 'Be the first #1', none: 'No #1 record yet', loading: 'Loading the #1 record', next: 'Next game', levels: { easy: 'Easy', hard: 'Hard' } },
     demoWhat: { arcade: 'Move your puck left and right to dodge the red pucks and collect coins.', obstacle: 'Avoid red pucks flying in from all four sides.', wide: 'Take the puck into the blue zones out on each side.', figure8: 'Weave a figure 8 around two cones through the gates.', quick: 'Touch side to side as fast as you can inside the box.', reaction: 'Get the puck to targets that pop up anywhere, fast.', free: 'Go around the numbered points in order, three laps.' },
     tryZero: ['Move your mouse and the puck follows. Give it another go?', 'Drag your finger and the puck follows. Give it another go?'],
     tryNote: 'Real practice is with a stick and puck.',

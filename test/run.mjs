@@ -1548,7 +1548,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     && free.state === 'free' && free.pressed === 'free' && free.go === '/play/'
     && end.shown && /반응 타겟 1위 42점/.test(end.vs) && end.next === '다음 게임: 자유 연습 →' && end.ended && end.go === '/play/?ch=reaction.60.normal.42'
     && after.playing && !after.ended && after.pressed === 'free'
-    && en.go === '/en/play/?ch=arcade.60.hard.187' && en.text === 'Take the #1 spot →' && /#1 in Arcade/.test(en.rec) && en.lv === 'Hard'
+    && en.go === '/en/play/?ch=arcade.60.normal' && en.text === 'Play with a real puck →' && /#1 in Arcade/.test(en.rec) && en.lv === 'Hard'
     && !errors.length;
   console.log(`${ok ? 'PASS' : 'FAIL'} games page trial box: 6 game buttons, also from the game cards, the chosen game's real #1 (any age or level, highest shown score) with a 'take the #1 spot' challenge link, 'be the first' when empty, plain start link when unknown, end screen shows the #1 line and 'next game' (${JSON.stringify({ noFb, pick, top, none, fail, free, end, after, en, errors })})`);
   if (!ok) failed = true;

@@ -1,4 +1,5 @@
 // 두 번째 눈 (src/puck-net.js, src/second-eye.js) 시험. Node 만으로: node test/second-eye.mjs
+import { readFileSync } from 'node:fs';
 import { PuckNet, SceneMap } from '../src/puck-net.js';
 import { loadWeights } from '../src/puck-net-weights.js';
 import { SecondEye, CrossCheck, Hypotheses } from '../src/second-eye.js';
@@ -70,6 +71,27 @@ const settings = { puckModel, stickModel }, at = (v) => [Math.round(v.pos.x * W)
   const c = new CrossCheck(5); let weak = 0; for (let i = 0; i < 10; i++) weak += c.step(a, b(1, 0.2)).sure ? 1 : 0;
   const d = new CrossCheck(5); for (let i = 0; i < 5; i++) d.step(a, b(1, 2)); d.step(a, b(60, 0)); let wait = 0; while (!d.step(a, b(1, 2)).sure && wait < 50) wait++;
   ok(weak === 0 && wait === 7, 'E4b the same place is not sure unless the network also sees a puck there, and meeting again takes longer', { weak, wait });
+}
+
+// 4-4) 방향을 꺾는 순간 (2026-12-22 집 녹화): 기존 자리는 짐작이고 둘레가 빈 바닥이면, 앞 자리 곁에서 퍽을 보고 있는 두 번째 눈으로 바로. 점수가 낮거나 앞 자리에서 멀면 그대로
+{
+  const a = (extra) => ({ state: 'tracked', guess: true, blind: true, from: [0, 0], x: 40, y: 0, net: -5, sure: false, ...extra }), b = (x, net, state = 'tracked') => ({ state, x, y: 0, net, gap: 5, sure: false }), by = (p, q) => new CrossCheck(5).step(p, q).by;
+  const r = [by(a(), b(5, 0.7)), by(a({ blind: false }), b(5, 0.7)), by(a(), b(5, 0.1)), by(a(), b(80, 0.7)), by(a(), b(5, 0.7, 'predicted'))];
+  ok(r.join() === 'b,a,a,a,a', 'E9 when the usual place is a guess over empty floor, the puck the second eye sees next to the last seen place is used at once', r);
+}
+
+// 4-5) 퍽이 판 밖에 있거나 잃은 동안: 옆으로 선 날만큼의 점수(0~0.6)로는 퍽이라 하지 않는다. 뚜렷하거나 꼼짝 않는 것은 받는다
+{
+  const b = (net) => ({ state: 'tracked', x: 100, y: 0, net, gap: 5, sure: true }), lost = (net, still = false) => new CrossCheck(5).step({ state: 'lost', net: -5, still }, b(net)).state;
+  const away = (net, still = false) => { const c = new CrossCheck(5); let r; for (let i = 0; i < 8; i++) r = c.step({ state: 'predicted', x: 0, y: 0, net: -5, away: true, still, sure: false }, b(net)); return r.by; };
+  const r = [lost(0.5), lost(2), lost(0.5, true), away(0.5), away(2), away(0.5, true)];
+  ok(r.join() === 'predicted,tracked,tracked,a,b,b', 'E10 while the puck is off the board a weak look-alike (an edge-on blade) is not taken for it, a clear or resting one is', r);
+}
+
+// 4-6) 게임 화면(play/v1)은 두 번째 눈까지 확인한 자리(puckView)를 받는다. 1차 추적기의 tracker.pos 를 바로 쓰지 않는다 (12/19~12/22 에 그랬다)
+{
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), fn = src.slice(src.indexOf('function v1Frame()'), src.indexOf('function paintV1Cover'));
+  ok(fn.length > 500 && /const p = puckView\.pos/.test(fn) && !/[^.\w]tracker\.pos/.test(fn.replace(/\/\/.*$/gm, '')), 'E11 the game screens get the checked puck position, not the raw one');
 }
 
 // 5) 판 밖의 퍽을 판 끝에 붙이지 않는다

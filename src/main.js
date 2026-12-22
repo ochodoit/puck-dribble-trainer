@@ -2952,7 +2952,7 @@ function v1Frame() {
   w.alpha?.(game.running ? renderer.puckAlpha : Math.max(0.15, renderer.puckAlpha)); // 내 퍽 투명도: 막대를 움직이면 바로. 기다리는 동안은 100%여도 시작 원을 찾게 아주 흐리게는 남긴다
   paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
-  const p = tracker.pos;
+  const p = puckView.pos; // 두 번째 눈까지 확인한 최종 자리 (2026-12-22: 12/19 새 화면을 넣을 때 1차 추적기의 tracker.pos 를 이어, 바로잡은 자리가 게임에 안 갔다)
   if (app.mouseMode && v1.ptr) { const r = v1.el.getBoundingClientRect(); w.point(v1.ptr.x - r.left, v1.ptr.y - r.top); } // 체험: 마우스가 가리키는 판 자리
   else if (p) {
     // 새 화면은 모두 먼 쪽이 위: 카메라 쪽으로 밀면 위로 (설정 '위아래 반대로'면 반대). 2026-12-20: 좁은 왕복, 네 가지 폭, 좁게 넓게는

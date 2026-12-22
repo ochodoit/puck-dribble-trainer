@@ -97,6 +97,9 @@ const J = {
   near: 8, nearGap: 1.5, nearSeen: 1, // 가까이(날 목처럼 같은 스틱 위일 수 있는 거리)에서 어긋나면 더 뚜렷해야 옮긴다
   doubt: -1.5, doubtNear: 0.5, // 기존 자리의 망 점수가 이보다 낮으면 '봤다'로 치지 않는다 (가까이면 두 번째 눈의 점수가 doubtNear 를 넘을 때만)
   sure: 0.5,                // 같은 자리라도 망이 퍽이라고 보는 점수가 이만큼은 되어야 확실 (둘이 같은 엉뚱한 물체를 볼 수 있다)
+  snap: 0.3, snapGap: 2, snapReach: 6, // 기존 자리가 짐작이고 그 둘레에 퍽 같은 것이 전혀 없으면(blind) 세 장을 기다리지 않고 바로: 두 번째 눈의 망 점수, 가설 차, 바로 앞 자리에서의 거리(R)
+  lone: 1, away: 1,         // 기존 인식이 퍽을 잃었거나(lone) 퍽이 판 밖으로 나갔다고 볼 때(away) 두 번째 눈 혼자 '봤다'고 하려면 이만큼 (옆으로 선 날과 자루의 점수는 0~0.6)
+  still: 30,                // 다만 두 번째 눈의 자리가 이만큼(장) 꼼짝 않으면 예전 기준으로 (멈춰 있는 진짜 퍽)
   meet: 3, rejoin: 5, calm: 30, // 이어서 같은 자리여야 하는 장 수, 어긋났다 다시 만난 뒤에는 더 (calm 장 동안 같으면 잊는다)
 };
 export class CrossCheck {
@@ -105,7 +108,7 @@ export class CrossCheck {
   /** a: 기존 인식 { state, x, y, sure, net (그 자리 망 점수) }, b: 두 번째 눈 (Hypotheses). 반환: { by: 'a'|'b', state, sure } */
   step(a, b) {
     if (b.x === undefined) return { by: 'a', state: a.state, sure: false };
-    if (a.x === undefined || a.state === 'lost') { this.same = 0; return { by: 'b', state: b.state === 'tracked' && b.net > J.seen && b.gap > 2 * J.lead ? 'tracked' : 'predicted', sure: false }; }
+    if (a.x === undefined || a.state === 'lost') { this.same = 0; return { by: 'b', state: b.state === 'tracked' && b.net > (a.still ? J.seen : J.lone) && b.gap > 2 * J.lead ? 'tracked' : 'predicted', sure: false }; }
     const d = Math.hypot(a.x - b.x, a.y - b.y) / this.R;
     if (d <= J.agree) {
       this.run = 0; this.second = false; if (++this.same > J.calm) this.apart = false;
@@ -114,7 +117,9 @@ export class CrossCheck {
       return { by, same: true, state: a.state === 'tracked' || b.state === 'tracked' ? 'tracked' : 'predicted', sure: this.same >= J.meet + (this.apart ? J.rejoin : 0) && (a.sure || b.sure) && b.net > J.sure };
     }
     this.same = 0; this.apart = true;
-    const near = d < J.near, win = b.state === 'tracked' && b.net > J.seen + (near ? J.nearSeen : 0) && b.net - a.net > J.gap + (near ? J.nearGap : 0) && b.gap > J.lead;
+    // 방향을 확 꺾거나 날에 반쯤 가린 순간: 기존 자리는 짐작이고 그 둘레는 빈 바닥인데 두 번째 눈은 바로 앞 자리 곁에서 퍽을 보고 있다 (2026-12-22 집 녹화: 한 장씩 옛 방향으로 튀었다)
+    if (a.blind && b.state === 'tracked' && b.net > J.snap && b.gap > J.snapGap && a.from && Math.hypot(b.x - a.from[0], b.y - a.from[1]) < J.snapReach * this.R) return { by: 'b', state: 'tracked', sure: false };
+    const near = d < J.near, win = b.state === 'tracked' && b.net > J.seen + (near ? J.nearSeen : 0) + (a.away && !a.still ? J.away : 0) && b.net - a.net > J.gap + (near ? J.nearGap : 0) && b.gap > J.lead;
     this.run = win ? this.run + 1 : Math.max(0, this.run - 1);
     if (this.run >= J.need) this.second = true;
     else if (a.net - b.net > J.gap || (near && b.net < J.seen + J.nearSeen / 2)) { this.second = false; this.run = 0; }
@@ -127,8 +132,8 @@ const SLOW_MS = 12;   // 한 장에 평균 이만큼 넘게 걸리는 기기에�
 const SLOW_FRAMES = 90;
 
 export class SecondEye {
-  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.bladeSeen = null; this.switches = 0; }
-  reset() { this.map.reset(); this.blade.reset(); this.shot = null; this.hyp?.reset(); this.cross?.reset(); this.state?.reset(); this.want = null; }
+  constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.bladeSeen = null; this.switches = 0; this.rest = null; }
+  reset() { this.rest = null; this.map.reset(); this.blade.reset(); this.shot = null; this.hyp?.reset(); this.cross?.reset(); this.state?.reset(); this.want = null; }
   /** 퍽 등록처럼 자리를 아는 순간 (처리 px) */
   seed(x, y) { this.reset(); this.want = { x, y }; }
 
@@ -171,6 +176,13 @@ export class SecondEye {
     const seeded = this.want; const b = this.want ? this.hyp.seed(this.want.x, this.want.y, now) : this.hyp.step(peaks, blobs, now); this.want = null; if (seeded) this.state.seed(seeded.x, seeded.y, now);
     const a = { state: tracker.state, sure: tracker.confident, guess: !!tracker.bridged, net: -5 };
     if (tracker.pos) { [a.x, a.y] = m.toPx(tracker.pos.x, tracker.pos.y); for (const p of [...peaks, ...blobs]) if (Math.hypot(p.x - a.x, p.y - a.y) < 1.2 * R) a.net = Math.max(a.net, p.s); }
+    // 빠르게 튄 퍽: 추적기가 한 장 기다리느라 버린 '직접 본 자리'를 망도 퍽이라 하고 옛 자리는 비었으면 그 자리로
+    const P = result.puck, st = this.state; a.blind = a.net <= -5 && !!tracker.pos && !tracker.seen || a.net <= -5 && tracker.outliers > 0;
+    if (a.net <= -5 && tracker.outliers > 0 && P && !P.doubtful && tracker.pend?.t === now) { let s = -5; for (const p of [...peaks, ...blobs]) if (Math.hypot(p.x - P.x, p.y - P.y) < 1.2 * R) s = Math.max(s, p.s); if (s > J.snap) { a.x = P.x; a.y = P.y; a.net = s; a.state = 'tracked'; a.sure = a.guess = a.blind = false; a.moved = true; } }
+    if (st.status === 'visible' && st.last) a.from = [st.last.x, st.last.y];
+    if (b.x !== undefined && this.rest && Math.hypot(b.x - this.rest.x, b.y - this.rest.y) < 0.7 * R) this.rest.n++; else this.rest = b.x === undefined ? null : { x: b.x, y: b.y, n: 0 };
+    a.still = this.rest?.n >= J.still;
+    a.away = st.cause === 'outside' && st.status !== 'visible';
     const was = this.cross.second, j = this.cross.step(a, b); if (this.cross.second && !was) this.switches++;
     // 두 번째 눈이 본 퍽이 판 밖이면: 그 자리로 옮기지 않고, 판 안의 기존 자리도 '봤다'로 치지 않는다
     const uv = b.x === undefined ? null : m.toUV(b.x, b.y), out = !uv || !(uv[0] > -0.05 && uv[0] < 1.05 && uv[1] > -0.05 && uv[1] < 1.05);
@@ -181,7 +193,11 @@ export class SecondEye {
     const view = Object.create(tracker), own = (key, value) => Object.defineProperty(view, key, { value, writable: true, enumerable: true, configurable: true });
     own('state', j.state); own('confident', j.sure && j.state === 'tracked'); own('second', j.by === 'b' && !j.same);
     if (j.by === 'b') { own('pos', { x: Math.min(1, Math.max(0, uv[0])), y: Math.min(1, Math.max(0, uv[1])) }); own('bridged', false); if (!j.same) own('trail', []); }
-    return this._status(view, m, now, result);
+    else if (a.moved) { const q = m.toUV(a.x, a.y); own('pos', { x: Math.min(1, Math.max(0, q[0])), y: Math.min(1, Math.max(0, q[1])) }); }
+    const v = this._status(view, m, now, result);
+    // 퍽이 안 보이는 동안 두 번째 눈 혼자의 짐작으로 퍽을 옮기지 않는다: 마지막으로 본 자리에 둔다 (자루나 날로 건너뛰던 것)
+    if (j.by === 'b' && !j.same && v.state !== 'tracked' && this.state.last?.uv) own('pos', { x: this.state.last.uv[0], y: this.state.last.uv[1] });
+    return v;
   }
 
   /** 여섯 상태 (puck-state.js): '보임'이 아니면 게임 판정에 쓰지 않는다 (자리는 화면 표시용으로 남긴다) */

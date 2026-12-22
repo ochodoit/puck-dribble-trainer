@@ -299,3 +299,6 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 @media(max-width:600px){.act{align-items:stretch;width:min(100%,320px)}#hero #cue,#hero #start{justify-content:center;min-height:54px;padding:0 18px}.act .note{width:max-content;max-width:calc(100vw - 40px)}}
 @media(max-width:380px){.home-page .top .links a.lang{min-width:56px;padding-left:4px;padding-right:4px}}
 .home-page .top .brand{padding-right:4px} /* 기울어진 Trainer 끝이 상자 밖으로 나가지 않게 */
+
+/* 세로 화면(휴대폰, 세운 패드): 첫 화면을 내리는 동안 위 메뉴에 남색 바탕. 투명하면 제목과 단추가 로고 밑으로 지나가며 겹쳤다 (2026-12-22). 첫 화면을 지나면(.past) 원래처럼 흰 바탕 */
+@media(max-aspect-ratio:1/1){.nav-solid:not(.past) .home-page .top{background:#0B1B33f5;color:#fff}.nav-solid:not(.past) .home-page .top .brand span{color:#FFC72C}}

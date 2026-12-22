@@ -65,6 +65,8 @@ html.demo .stage{cursor:crosshair}
 .dplay:hover{background:#EAF2FC}
 .dplay:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .dgate{flex-direction:column;gap:12px;touch-action:pan-y}
+/* 단추와 안내는 아래쪽에: 가운데면 작은 상자(휴대폰)와 큰 화면에서 게임 설명 카드를 덮었다 (2026-12-22 사이트 시험) */
+.dgate{justify-content:flex-end;padding-bottom:max(10px,7vh)}
 .dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
 /* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */

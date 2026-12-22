@@ -64,7 +64,9 @@ export class FirebaseAccountStore {
     this.A = auth; this.F = fs;
     this.app = initializeApp(this.config);
     await enableAppCheck(this.app); // 키가 있으면 로그인·Firestore 요청에 App Check 토큰 (스팸 가입 막기)
-    this.auth = auth.getAuth(this.app);
+    // getAuth 는 구글 팝업 로그인용 스크립트(apis.google.com)를 미리 불러오는데, 이 사이트는 익명과 아이디, 비밀번호 로그인만 써서
+    // 보안 정책(CSP)에 막혀 콘솔 오류만 남겼다 (2026-12-22 사이트 시험). 같은 저장소(IndexedDB 먼저)를 써서 기존 로그인은 그대로 이어진다
+    this.auth = auth.initializeAuth(this.app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence, auth.browserSessionPersistence] });
     this.db = fs.getFirestore(this.app);
     await this.getSiteConfig(); // 베타 종료일 (정회원 유지 판단)
     await new Promise((resolve) => { const un = auth.onAuthStateChanged(this.auth, async (u) => { un(); if (u) await this._settle(); resolve(); }); });

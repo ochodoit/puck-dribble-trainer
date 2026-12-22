@@ -1861,6 +1861,14 @@ function bindUI() {
     else if (app.wasHidden) { app.wasHidden = false; app.lastLoop = 0; requestWakeLock(); toast('화면이 가려져 있는 동안 추적이 멈췄습니다. 앱을 항상 전면에 두세요.'); }
   });
   // 키보드(외장 키보드/TV·PC에서 사용): Space·Enter 시작/중지, R 초기화, F 전체화면, M 모드, D 디버그
+  // Esc: 맨 위에 뜬 창을 그 창의 닫기 단추로 닫는다 (2026-12-22 사이트 시험: 랭킹, QR 창 등이 Esc 로 안 닫혔다).
+  // 닫기 단추를 누르는 것과 같아서 창마다 하는 정리(QR 연결 취소 등)도 그대로 된다. 일시 정지와 등록 창은 자기 단추로만
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.repeat) return; // 길게 눌러도 한 번만 (겹친 창이 줄줄이 닫히지 않게)
+    const top = $$('.modal:not(.hidden)').filter((p) => p.getClientRects().length && !['panel-pause', 'panel-calib', 'panel-sepcheck'].includes(p.id)).pop();
+    const btn = top && (top.querySelector(`[data-close="${top.id}"]`) || top.querySelector('[data-close]'));
+    if (btn) { e.preventDefault(); e.stopImmediatePropagation(); btn.click(); }
+  });
   document.addEventListener('keydown', (e) => {
     if (!app.started || e.target.matches('input, select, textarea')) return;
     if (optionPanelOpen()) return; // 옵션 창이 떠 있는 동안은 게임 단축키를 받지 않음

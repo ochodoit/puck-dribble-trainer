@@ -57,5 +57,6 @@ initTv($('#real .tv'),cards.map(c=>({id:c.dataset.m,name:c.querySelector('h3').t
 
 // 위 메뉴, 카메라 높이 비교
 const hero=$('#hero'),root=document.documentElement;
-const nav=()=>root.classList.toggle('past',scrollY>hero.offsetHeight-90);addEventListener('scroll',nav,{passive:true});nav();
+// nav-solid: 조금이라도 내리면 (세로 화면에서는 투명한 위 메뉴 밑으로 첫 화면 글과 단추가 지나가며 겹쳤다, 2026-12-22 사이트 시험)
+const nav=()=>{root.classList.toggle('past',scrollY>hero.offsetHeight-90);root.classList.toggle('nav-solid',scrollY>4)};addEventListener('scroll',nav,{passive:true});nav();
 const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.querySelectorAll('img').forEach(load);view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});

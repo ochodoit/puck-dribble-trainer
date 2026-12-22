@@ -208,8 +208,8 @@
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
-            <summary>카메라 영상은 기본적으로 이 기기에서만 처리해요 <span class="more">자세히</span></summary>
-            <p>퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면.</p>
+            <summary>게임 중 카메라 영상은 저장하거나 서버로 보내지 않아요 <span class="more">자세히</span></summary>
+            <p>영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고 바로 버려요. 휴대폰을 카메라로 연결해도 영상은 암호화된 연결로 두 기기 사이를 직접 오가요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면(게임 판 부분만, 낮은 화질, 30일이 지나면 삭제). 만 14세 미만은 보호자 동의가 있어야 켤 수 있어요.</p>
           </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
@@ -598,6 +598,7 @@
         <header><h2>휴대폰 카메라</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">닫기</button></header>
         <p class="remote-wifi" role="note"><b>먼저 휴대폰과 이 기기를 같은 Wi-Fi에 연결하세요.</b> 휴대폰이 LTE나 5G(데이터)이거나 다른 Wi-Fi에 있으면 연결되지 않을 수 있습니다.</p>
         <p class="muted">휴대폰 카메라로 QR을 찍으세요. 휴대폰은 촬영만 하고, 플레이는 이 화면을 보면서 합니다.</p>
+        <p class="muted remote-safe">영상은 암호화된 연결로 두 기기 사이를 직접 오가고, 서버에 저장되지 않아요.</p>
         <div class="remote-grid">
           <canvas id="remote-qr" class="remote-qr" width="264" height="264" aria-label="휴대폰 연결 QR 코드"></canvas>
           <div class="remote-side">

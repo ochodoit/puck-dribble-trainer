@@ -277,6 +277,7 @@ async function setupAuth() {
   setupMe();
   setupMembers();
   showInvite();
+  sweepLeftRemote();
 }
 
 // =============== 초대 링크 · 가입 코드 ===============
@@ -1483,7 +1484,7 @@ function setupAdmin() {
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   // 창을 열 때는 늘 새로 읽는다 (지금 상태를 보려고 여는 것 — 예전에도 열 때마다 읽었다). 바로 이어서 여는 회원 현황은 이 데이터를 다시 쓴다
-  const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); if (admTab === 'seo') vis.refresh(); };
+  const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); app.account?.purgeOldRtc?.().catch(() => 0); if (admTab === 'seo') vis.refresh(); };
   app.openAdminTab = (tab) => { showAdmTab(tab); openAdmin(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => renderAdmin(true));
@@ -1991,6 +1992,7 @@ async function openRemote() {
       onState: onRemoteState, onStream: onRemoteStream, onStats: onRemoteStats, onMessage: onRemoteMessage,
     });
     remote = { host, code, mod };
+    if (fb) try { localStorage.setItem('puck-rtc-left', code); } catch { /* 저장 못 하면 다음 방문 정리만 빠짐 */ }
     const camUrl = new URL('../cam/', import.meta.url);
     drawQR(qrcode, `${camUrl.href}#${code}`);
     $('#remote-url').textContent = `${camUrl.host}${camUrl.pathname}`;
@@ -2020,8 +2022,27 @@ function drawQR(qrcode, text) {
 /** 창을 닫으면: 아직 게임을 시작하지 않았으면 연결을 끝낸다 (시작한 뒤에는 연결을 그대로 둔다) */
 function cancelRemote() {
   if (!remote || app.started) return;
-  remote.host.close();
+  const done = remote.host.close();
   remote = null;
+  Promise.resolve(done).then(() => { try { localStorage.removeItem('puck-rtc-left'); } catch { /* 없음 */ } });
+}
+
+/**
+ * 지난 방문에 남은 휴대폰 카메라 연결 문서 지우기 (2026-12-22 보안 점검): 연결 문서(rtc/{코드})에는 두 기기의 네트워크 주소가 들어 있을 수 있다.
+ * 창을 닫으면 지우지만, 탭을 그냥 닫으면(pagehide) 지우기가 끝나기 전에 페이지가 끝나 남을 수 있다. 규칙상 2시간 뒤엔 못 쓰지만 저장소에는 남으므로,
+ * 코드를 이 기기에 적어 두었다가 다음 방문에 내 문서면 지운다 (규칙: 만든 사람만 지울 수 있음). 자동 삭제(TTL)는 결제 계정이 있어야 해서 쓰지 않는다
+ */
+function sweepLeftRemote() {
+  let code = null; try { code = localStorage.getItem('puck-rtc-left'); } catch { return; }
+  const a = app.account;
+  if (!code || remote || a?.kind !== 'firebase' || !a.auth?.currentUser) return;
+  // 다른 탭이 지금 기다리는 연결일 수 있으니 만든 지 15분이 지난 문서만 지운다 (exp = 만든 시각 + 2시간, remote-cam.js ROOM_TTL)
+  const ref = a.F.doc(a.db, 'rtc', code), forget = () => { try { if (!remote) localStorage.removeItem('puck-rtc-left'); } catch { /* 없음 */ } };
+  a.F.getDoc(ref).then((d) => {
+    if (!d.exists()) return forget();
+    const exp = d.data().exp?.toMillis?.() || 0;
+    if (Date.now() > exp - 2 * 3600e3 + 15 * 60e3) return a.F.deleteDoc(ref).then(forget);
+  }).catch(forget); // 못 지우면(다른 계정으로 바뀜 등) 운영자 정리(purgeOldRtc)에 맡기고 잊는다
 }
 
 function onRemoteState(s, err) {

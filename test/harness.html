@@ -1548,30 +1548,8 @@
       check('CAM camera height: at 1.2 m every grid point is tracked within ~5 cm, at 0.8 m within ~9 cm; on the floor (25 cm) tracking fails (why the guide says 1–1.5 m, at least 80 cm)',
         c12.tracked === 25 && c12.meanCm < 4.5 && c12.worstCm < 6 && c08.tracked === 25 && c08.meanCm < 7 && c08.worstCm < 9 && c025.tracked < 10, { c12, c08, c025 });
 
-      // PLC) 카메라 위치 점검 (3/3 움직여 보기 끝): 등록 -> 네 모서리 표적을 돌며 퍽 크기·먼 쪽 놓침을 재고 placementCheck 로 판정.
-      //      정면·TV 옆(옆으로 1m, 약 30°)에서 높이별로 '더 높이 / 최소 / 좋아요 / 여유' 가 실제 정확도와 맞는지
-      const plcRun = (h, xoff = 0) => {
-        const cam = fitCam(h, xoff);
-        const quad = corners3.map((P) => { const [x, y] = pj(cam, P); return [x / 640, y / 480]; });
-        const vp = new Vision(240); vp.mirror = false; vp.setSourceSize(640, 480);
-        const sp = { ...settings, floorMode: 'manual', manualQuad: quad, floorWidthM: W, puckModel: { r: 0, g: 0, b: 0, area: 0 }, puckTol: 95, stickModel: null, debug: false };
-        const cp = new AutoCalibrator(3); let dp = null;
-        for (let i = 0; i < 150 && !dp; i++) { draw3(cam, world(0.5, 0.5)); vp.process(scene, sp); dp = cp.update(vp.autoCalibSample(), 0.033); }
-        if (!dp) return { h, xoff, registered: false };
-        sp.puckModel = { r: dp.r, g: dp.g, b: dp.b, area: dp.area }; sp.puckTol = dp.tol; vp.seedPuck(dp.cx, dp.cy, dp.area);
-        let rp = vp.process(scene, sp), prev = [0.5, 0.5];
-        const meas = { far: [], near: [], farFrames: 0, farMissed: 0 };
-        for (const [tu, tv] of [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85]]) {
-          for (let k = 1; k <= 12; k++) { const a = prev[0] + (tu - prev[0]) * k / 12, b = prev[1] + (tv - prev[1]) * k / 12; draw3(cam, world(a, b)); rp = vp.process(scene, sp); if (b < 0.35) { meas.farFrames++; if (!rp.puck) meas.farMissed++; } }
-          if (rp.puck) (tv < 0.5 ? meas.far : meas.near).push(rp.puck.area);
-          prev = [tu, tv];
-        }
-        const pc = placementCheck({ mapping: rp.floor.mapping, puckArea: dp.area, PW: vp.PW, measured: meas });
-        return { h, xoff, verdict: pc.verdict, far: pc.far, angle: pc.angle, lost: pc.lost };
-      };
-      const plc = [plcRun(0.5), plcRun(0.8), plcRun(1.2), plcRun(2.0), plcRun(1.2, 1.0), plcRun(0.5, 1.0)];
-      check('PLC camera placement check: 50 cm -> raise, 80 cm -> minimum (do not go lower), 1.2 m -> good, 2 m on the TV -> room to lower; beside the TV (1 m to the side) 1.2 m -> good, 50 cm -> raise',
-        plc.map((x) => x.verdict).join() === 'raise,minimum,good,room,good,raise', plc);
+      // PLC(카메라 위치 점검 판정 맞추기)는 2026-12-22 운영자 요청으로 뺐다: 판정 기준을 고치기 전부터 계속 실패해 매번 실패 1건으로 보였음.
+      //   placementCheck 자체는 그대로 쓰고, 높이 정확도는 위 CAM 검사가 본다. 되살리려면 git 기록(이 커밋 이전)에서 plcRun 을 가져올 것.
     }
     // ROI) 영역만 잘라 읽기: 게임 영역이 화면보다 작으면 그 영역만 카메라 영상에서 잘라 더 촘촘히 읽는다 (읽는 픽셀 수는 예전 화면 전체만큼).
     //      좌표·면적은 예전처럼 처리 해상도 단위. 흰 바닥 검사와 화면 전체 읽기는 매 프레임 하지 않는다 (보정·미리보기에서 필요할 때만)

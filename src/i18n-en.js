@@ -30,10 +30,9 @@ export const EN = {
   '카메라가 연습할 바닥을 비추게 해 주세요': 'Point your camera at your practice area',
   '휴대폰이나 노트북을 세워 바닥을 비춰 주세요. 비스듬히도, 거치대로 바로 위에서도 돼요.': 'Stand up your phone or laptop and point it at the floor. Angled or straight down from a stand both work.',
   '가입 없이 14가지 게임을 할 수 있어요.': 'Play all 14 games without signing up.',
-  '카메라 영상은 기본적으로 이 기기에서만 처리해요': 'Your camera video is processed on this device by default',
+  '게임 중 카메라 영상은 저장하거나 서버로 보내지 않아요': 'Camera video is not saved or sent to a server during play',
   '자세히': 'Details',
-  '퍽 위치를 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면.':
-    'It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.',
+  '영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고 바로 버려요. 휴대폰을 카메라로 연결해도 영상은 암호화된 연결로 두 기기 사이를 직접 오가요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면(게임 판 부분만, 낮은 화질, 30일이 지나면 삭제). 만 14세 미만은 보호자 동의가 있어야 켤 수 있어요.': 'The video is used on this device only to find the puck, then thrown away. If you use your phone as the camera, the video goes directly between the two devices over an encrypted connection. One exception: a recognition error clip that a member with clip sending turned on sends from the results screen (play area only, low quality, deleted after 30 days). Kids under 14 need a parent’s consent to turn it on.',
   // 문의 (메일 앱)
   '문의: 개발자에게 연락하기': 'Contact the developer',
   '[퍽 드리블 트레이너] 문의': '[Puck Dribble Trainer] Question',
@@ -1614,6 +1613,7 @@ export const EN = {
   '휴대폰이 LTE나 5G(데이터)이거나 다른 Wi-Fi에 있으면 연결되지 않을 수 있습니다.': 'If the phone is on LTE/5G (mobile data) or a different Wi-Fi, it may not connect.',
   '휴대폰 카메라 연결은 로그인한 뒤에 쓸 수 있습니다. 아래에서 로그인하세요': 'The phone camera link is available after you log in. Log in below',
   '휴대폰 카메라로 QR을 찍으세요. 휴대폰은 촬영만 하고, 플레이는 이 화면을 보면서 합니다.': 'Scan the QR code with your phone camera. The phone only films; you play watching this screen.',
+  '영상은 암호화된 연결로 두 기기 사이를 직접 오가고, 서버에 저장되지 않아요.': 'The video goes directly between the two devices over an encrypted connection and is not stored on a server.',
   'QR이 안 되면 휴대폰에서 이 주소를 열고 코드 입력': "If the QR code doesn't work, open this address on the phone and enter the code",
   '휴대폰을 이 화면 옆 1~1.5m 높이에 두고, 연결되는 동안 휴대폰 화면을 켜 두세요.': 'Put the phone next to this screen, 1–1.5 m high, and keep its screen on while connecting.',
   '휴대폰 카메라 지연 (추정)': 'Phone camera delay (estimate)',

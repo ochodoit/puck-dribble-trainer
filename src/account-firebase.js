@@ -1024,6 +1024,20 @@ export class FirebaseAccountStore {
     await b.commit();
   }
 
+  /** 운영자: 끝난 휴대폰 카메라 연결 문서(rtc) 지우기 (운영자 창을 열 때). exp 가 지난 문서는 이미 못 쓰지만 네트워크 주소가 남아 있을 수 있다.
+   *  자동 삭제(TTL 정책)는 결제 계정이 있어야 해서 이렇게 지운다 (2026-12-22). 반환: 지운 수 */
+  async purgeOldRtc() {
+    this._needAdmin();
+    const now = this.F.Timestamp.fromMillis(Date.now());
+    const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'rtc'), this.F.where('exp', '<', now), this.F.limit(200)));
+    for (let i = 0; i < snap.docs.length; i += CLIP_DEL_BATCH) {
+      const b = this.F.writeBatch(this.db);
+      for (const d of snap.docs.slice(i, i + CLIP_DEL_BATCH)) b.delete(d.ref);
+      await b.commit();
+    }
+    return snap.docs.length;
+  }
+
   /** 운영자: days 일 지난 장면 지우기 (운영자 목록을 열 때). 반환: 지운 수 */
   async purgeClipReports(days = CLIP_KEEP_DAYS) {
     this._needAdmin();

@@ -208,8 +208,8 @@
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
-            <summary>Your camera video is processed on this device by default <span class="more">Details</span></summary>
-            <p>It is only used to find the puck, and it is never saved or uploaded. One exception: error clips that a member who turned on clip sending sends from the result screen.</p>
+            <summary>Camera video is not saved or sent to a server during play <span class="more">Details</span></summary>
+            <p>The video is used on this device only to find the puck, then thrown away. If you use your phone as the camera, the video goes directly between the two devices over an encrypted connection. One exception: a recognition error clip that a member with clip sending turned on sends from the results screen (play area only, low quality, deleted after 30 days). Kids under 14 need a parent’s consent to turn it on.</p>
           </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
@@ -598,6 +598,7 @@
         <header><h2>Phone camera</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">Close</button></header>
         <p class="remote-wifi" role="note"><b>First connect your phone and this device to the same Wi-Fi.</b> If the phone is on LTE/5G (mobile data) or a different Wi-Fi, it may not connect.</p>
         <p class="muted">Scan the QR code with your phone camera. The phone only films; you play watching this screen.</p>
+        <p class="muted remote-safe">The video goes directly between the two devices over an encrypted connection and is not stored on a server.</p>
         <div class="remote-grid">
           <canvas id="remote-qr" class="remote-qr" width="264" height="264" aria-label="QR code to connect a phone"></canvas>
           <div class="remote-side">

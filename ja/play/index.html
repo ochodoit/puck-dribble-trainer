@@ -208,8 +208,8 @@
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
           <details class="camera-note">
-            <summary>カメラ映像は基本的にこの端末の中だけで処理します <span class="more">詳しく</span></summary>
-            <p>パックの位置を探すためだけに使い、保存したりサーバーに送ったりしません。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです。</p>
+            <summary>プレー中のカメラ映像は保存せず、サーバーにも送信しません <span class="more">詳しく</span></summary>
+            <p>映像はこの端末の中でパックの位置を見つけるためだけに使い、すぐに破棄します。スマホをカメラとして接続した場合も、映像は暗号化された通信で2台の端末の間を直接やり取りします。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです（プレーエリアの部分だけ、低画質、30日後に削除）。14歳未満は保護者の同意がないとオンにできません。</p>
           </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
@@ -598,6 +598,7 @@
         <header><h2>スマホカメラ</h2><button class="btn btn-ghost btn-close" data-close="panel-remote">閉じる</button></header>
         <p class="remote-wifi" role="note"><b>まず、スマホとこの端末を同じWi-Fiにつないでください。</b> スマホがLTE・5G（モバイルデータ）やほかのWi-Fiにつながっていると、接続できないことがあります。</p>
         <p class="muted">スマホのカメラでQRコードを読み取ってください。スマホは撮影だけで、プレーはこの画面を見ながら行います。</p>
+        <p class="muted remote-safe">映像は暗号化された通信で2台の端末の間を直接やり取りし、サーバーには保存されません。</p>
         <div class="remote-grid">
           <canvas id="remote-qr" class="remote-qr" width="264" height="264" aria-label="スマホ接続用のQRコード"></canvas>
           <div class="remote-side">

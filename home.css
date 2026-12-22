@@ -302,3 +302,5 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 
 /* 세로 화면(휴대폰, 세운 패드): 첫 화면을 내리는 동안 위 메뉴에 남색 바탕. 투명하면 제목과 단추가 로고 밑으로 지나가며 겹쳤다 (2026-12-22). 첫 화면을 지나면(.past) 원래처럼 흰 바탕 */
 @media(max-aspect-ratio:1/1){.nav-solid:not(.past) .home-page .top{background:#0B1B33f5;color:#fff}.nav-solid:not(.past) .home-page .top .brand span{color:#FFC72C}}
+/* 2026-12-22 학부모 안심 한 줄: 카메라 설치 설명 아래, 본문보다 작고 굵게 (색은 본문 그대로) */
+#setup .two p.cam-safe{font-size:16px!important;font-weight:600;margin-top:.9em;max-width:34em}

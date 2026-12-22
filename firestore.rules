@@ -521,6 +521,8 @@ service cloud.firestore {
     }
     match /rtc/{code} {
       allow get: if code.matches('[A-HJ-NP-Z2-9]{6}');
+      // 운영자만 목록: 끝난 연결 문서를 찾아 지우려고 (운영자 창을 열 때 purgeOldRtc, 2026-12-22)
+      allow list: if isAdmin();
       allow create: if rtcHostAcct() && code.matches('[A-HJ-NP-Z2-9]{6}') && rtcHostOk(request.resource.data);
       // 화면 기기: 내 문서는 새 세대로 덮어쓰고, 시간이 지난 남의 문서(같은 코드가 우연히 다시 나옴)는 새로 차지한다
       allow update: if (rtcHostAcct() && (resource.data.host == request.auth.uid || request.time > resource.data.exp) && rtcHostOk(request.resource.data))
@@ -553,6 +555,12 @@ service cloud.firestore {
     function rankIdxOnly(d, old) {
       return d.diff(old.data).affectedKeys().hasOnly(['ags', 'cts', 'tms']) && rankIdxOk(d);
     }
+    // 점수 상한 (2026-12-22 점검): 새 랭킹(v2)은 게임 시간 1초에 30점까지. 실제 게임은 1초에 많아야 20점 남짓
+    //  (아케이드 좌우 터치 +1과 코인 +10, 퀵 핸즈 불꽃 2점, 반응 타겟 최대 10점). 콘솔에서 말도 안 되는 점수를 써 넣는 것을 막는다
+    function scoreCapOk(col, s) {
+      return !col.matches('scores_v2_.*')
+        || (col.matches('.*@300.*') && s <= 9000) || (col.matches('.*@180.*') && s <= 5400) || s <= 1800;
+    }
     function scoreOk(col, uid, d, old) {
       let u = me();
       return activeMember(u)
@@ -560,7 +568,7 @@ service cloud.firestore {
         && rankIdxOk(d)
         && d.uid == uid && d.mode is string && col == 'scores_' + d.mode
         && sameAuthor(d, u) && ageOk(d, u) && d.get('ageGroup', null) == u.get('ageGroup', null)
-        && d.score is int && d.score >= 0 && d.score <= 1000000 && notFuture(d.at) && d.plays is int
+        && d.score is int && d.score >= 0 && d.score <= 1000000 && scoreCapOk(col, d.score) && notFuture(d.at) && d.plays is int
         && d.t == request.time
         && (old == null
           ? d.plays >= 1 && d.plays <= 50

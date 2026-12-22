@@ -1668,6 +1668,14 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   }
 }
 
+// ---- 7b) 새 게임 화면(play/v1) 글자 번역: 영어, 일본어 사전(src/v1-i18n.js)에 모두 있어야 함 (2026-12-22) ----
+{
+  const { checkV1I18n } = await import('./v1-i18n.mjs');
+  const { bad, logs } = checkV1I18n();
+  for (const l of logs) console.log(l);
+  if (bad) failed = true;
+}
+
 // ---- 8) 온라인 랭킹 순위 계산 (가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리 ----
 {
   const { checkRanks } = await import('./rank-firebase.mjs');

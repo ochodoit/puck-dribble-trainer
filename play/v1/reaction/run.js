@@ -1,3 +1,6 @@
+// 게임 화면 글자 언어 (?hl=en|ja, 2026-12-22): 화면에 뜨는 한국어를 바꿔 보여 준다
+import { startV1I18n } from '../../../src/v1-i18n.js';
+startV1I18n(new URLSearchParams(location.search).get('hl'));
 // 홈 체험 상자(?demo=1): 손을 떼면 저절로 움직이고 마우스, 손가락으로 해 본다. 결과 카드도 이 화면에
 const DEMO = new URLSearchParams(location.search).has('demo');
 if (DEMO) document.documentElement.classList.add('demo');
@@ -211,7 +214,7 @@ window.v1 = {
     const fmt = (s) => (s >= 60 && s % 60 === 0 ? (s / 60) + '분' : s + '초');
     const ig = document.querySelector('.ig');
     if (ig) {
-      let t = ig.textContent;
+      let t = __ko(ig); // 화면 글자가 영어, 일본어로 바뀌어 있어도 원래 한국어로 (src/v1-i18n.js)
       const n = (t.match(/[0-9]+(초|분)/g) || []).length, tail = /[0-9]+(초|분)$/.test(t), u = Math.round(G.__unit.get());
       if (tail) t = t.replace(/[0-9]+(초|분)$/, fmt(Math.round(game.dur)));
       if (u && (n > 1 || !tail)) t = t.replace(/[0-9]+(초|분)/, fmt(u));
@@ -223,7 +226,7 @@ window.v1 = {
   /** 결과: 점수, 별, 결과 카드의 줄들 */
   result() {
     hud();
-    const items = [...document.querySelectorAll('#end li')].map((li) => [li.firstChild.textContent.trim(), (li.querySelector('b')?.textContent || '').trim()]);
+    const items = [...document.querySelectorAll('#end li')].map((li) => [__ko(li.firstChild).trim(), __ko(li.querySelector('b')).trim()]); // 결과 줄 이름은 한국어로 넘긴다: 실제 게임 결과 창이 한국어 이름으로 알아보고 자기 사전으로 바꾼다
     // 별 기준: 점수(또는 터치 수)를 0부터 올려 보며 별이 바뀌는 곳 (실제 게임 결과 창의 '다음 별까지'에 씀)
     let targets = null, unit = '점';
     for (const f of ['score', 'touches']) {

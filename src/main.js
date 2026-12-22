@@ -2887,7 +2887,8 @@ function v1Frame() {
     return;
   }
   const name = V1_NAME[game.mode.id];
-  const lv = modeLevel(game.mode.id, settings.difficulty), src = `/play/v1/${name}/${lv === 'normal' ? '' : `?lv=${lv}`}`;
+  const lv = modeLevel(game.mode.id, settings.difficulty), hl = getLang(); // hl: 게임 화면 글자 언어 (2026-12-22, src/v1-i18n.js)
+  const q = [lv === 'normal' ? '' : `lv=${lv}`, hl === 'en' || hl === 'ja' ? `hl=${hl}` : ''].filter(Boolean).join('&'), src = `/play/v1/${name}/${q ? '?' + q : ''}`;
   if (v1.src !== src) { // 시안 화면 불러오기 (게임이나 난이도가 바뀔 때만)
     // 2026-12-19: 게임을 바꿀 때 화면이 잠깐 꺼졌다 켜지던 것. 새 화면은 안 보이게 불러오고, 그릴 준비가 되면 앞 화면과 바꾼다
     if (v1.fresh) { v1.old?.remove(); v1.old = null; v1.el?.remove(); v1.el = null; } // 게임을 막 골랐을 때: 앞 게임을 보이지 않고 이름 덮개만 (paintV1Cover)

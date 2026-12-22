@@ -68,6 +68,8 @@ html.demo .stage{cursor:crosshair}
 .dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
 /* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */
+/* 영어, 일본어 게임 이름이 길면 이름 칸이 글자만큼 늘어난다 (2026-12-22: リアクションターゲット 가 칸 밖으로 잘렸다) */
+@container (min-width:641px){html:not([lang=ko]) #stage .sb.cast>.nm{width:auto;min-width:13em}}
 @container (max-width:640px){html #stage .sb.cast>.nm{top:0;height:3em;width:auto;max-width:44%;padding:0 .8em!important}}@container (max-width:480px){html.demo #stage .sb.cast>.nm{display:none}}
 `;
 
@@ -149,7 +151,7 @@ window.v1 = {
     const fmt = (s) => (s >= 60 && s % 60 === 0 ? (s / 60) + '분' : s + '초');
     const ig = document.querySelector('.ig');
     if (ig) {
-      let t = ig.textContent;
+      let t = __ko(ig); // 화면 글자가 영어, 일본어로 바뀌어 있어도 원래 한국어로 (src/v1-i18n.js)
       const n = (t.match(/[0-9]+(초|분)/g) || []).length, tail = /[0-9]+(초|분)$/.test(t), u = ${unit ? 'Math.round(G.__unit.get())' : '0'};
       if (tail) t = t.replace(/[0-9]+(초|분)$/, fmt(Math.round(game.dur)));
       if (u && (n > 1 || !tail)) t = t.replace(/[0-9]+(초|분)/, fmt(u));
@@ -161,7 +163,7 @@ window.v1 = {
   /** 결과: 점수, 별, 결과 카드의 줄들 */
   result() {
     hud();
-    const items = [...document.querySelectorAll('#end li')].map((li) => [li.firstChild.textContent.trim(), (li.querySelector('b')?.textContent || '').trim()]);
+    const items = [...document.querySelectorAll('#end li')].map((li) => [__ko(li.firstChild).trim(), __ko(li.querySelector('b')).trim()]); // 결과 줄 이름은 한국어로 넘긴다: 실제 게임 결과 창이 한국어 이름으로 알아보고 자기 사전으로 바꾼다
     // 별 기준: 점수(또는 터치 수)를 0부터 올려 보며 별이 바뀌는 곳 (실제 게임 결과 창의 '다음 별까지'에 씀)
     let targets = null, unit = '점';
     for (const f of ['score', 'touches']) {
@@ -288,7 +290,7 @@ for (const [name, unit] of Object.entries(GAMES)) {
     .replace(/function loop\(now\) \{\n  const dt = Math\.min\(0\.05, \(now - last\) \/ 1000\); last = now;\n  game\.step\(dt\);/,
       'function loop(now) {\n  const dt = Math.min(0.05, (now - last) / 1000); last = now;\n  if (!window.v1?.paused) game.step(dt);');
   if (!run.includes('window.v1?.paused')) throw new Error(`${name}: loop 못 바꿈`);
-  run = "// 홈 체험 상자(?demo=1): 손을 떼면 저절로 움직이고 마우스, 손가락으로 해 본다. 결과 카드도 이 화면에\nconst DEMO = new URLSearchParams(location.search).has('demo');\nif (DEMO) document.documentElement.classList.add('demo');\n"
+  run = "// 게임 화면 글자 언어 (?hl=en|ja, 2026-12-22): 화면에 뜨는 한국어를 바꿔 보여 준다\nimport { startV1I18n } from '../../../src/v1-i18n.js';\nstartV1I18n(new URLSearchParams(location.search).get('hl'));\n// 홈 체험 상자(?demo=1): 손을 떼면 저절로 움직이고 마우스, 손가락으로 해 본다. 결과 카드도 이 화면에\nconst DEMO = new URLSearchParams(location.search).has('demo');\nif (DEMO) document.documentElement.classList.add('demo');\n"
     + run.replace(/^\s*\$\('(fps|ms|dc)'\)\.textContent = [^;]*;/gm, '')
       // 남은 시간: 늘 분:초 (289 -> 4:49, 50 -> 0:50. 칸이 넘치지 않고 표기가 하나로)
       .replace("$('tm').textContent = tm;", "$('tm').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');")

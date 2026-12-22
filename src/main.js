@@ -2893,7 +2893,7 @@ const v1 = { el: null, name: '', sig: '', ptr: null };
  */
 const V1_PORTRAIT = new Set(['arcade']);
 const screenTall = () => innerHeight > innerWidth * 1.05;
-addEventListener('pointermove', (e) => { v1.ptr = { x: e.clientX, y: e.clientY }; }, { passive: true });
+for (const t of ['pointermove', 'pointerdown']) addEventListener(t, (e) => { v1.ptr = { x: e.clientX, y: e.clientY }; }, { passive: true }); // 눌렀을 때도: 손가락은 끌기 전까지 pointermove 가 없다
 window.__v1 = v1; // 시험용
 function v1Api() { try { const w = v1.el?.contentWindow?.v1; return w?.game && w.name === v1.name ? w : null; } catch { return null; } } // 게임을 바꾼 직후 예전 화면이 대답하지 않게
 /** 이 판의 길이(초): 코스면 그 단계 길이, 시간이 정해진 게임이면 고른 시간, 아니면 0 (시안 길이) */
@@ -3030,7 +3030,7 @@ function stepMouse(now) {
       view: els.view, canvas: renderer.canvas, game, topInset: renderer.topInset, cursorFlip: !settings.reverseDepth,
       // 퀵 핸즈 화면: 내 퍽을 영상 속 퍽과 위아래 반대 자리에 그리므로 커서도 그 자리로 (대기 중 가운데 원은 진짜 자리)
       puckFlip: renderer.view === 'floor' && FLOOR_FLIP_MODES.has(game.mode.id) && game.plane.flip,
-      modeList: els.modeList, modeOpen: !els.panelMode.classList.contains('hidden'),
+      modeList: pickArea(), modeOpen: !els.panelMode.classList.contains('hidden'),
       choiceTrack: $('#choice-track'), resultOpen: !els.panelResult.classList.contains('hidden'),
     });
   }
@@ -3156,6 +3156,9 @@ function paintNavGo(nav, mp, on) {
 }
 /** 퍽으로 능력 카드를 넘길 때 머무는 시간(초) */
 const NAV_HOLD_S = 5; // 2026-12-15 운영자 요청: 좌우 넘기기도 결과 화면처럼 5초 (실수로 넘어가지 않게)
+/** 퍽 커서가 오가는 칸. 휴대폰(좁거나 낮은 화면)은 창 전체, 큰 화면은 카드 칸. 체험(손가락)도 같은 칸으로 거꾸로 계산해야 커서가 손가락 자리에 온다 (2026-12-22: 휴대폰에서 가운데서 멀수록 어긋났다) */
+const pickWhole = () => matchMedia('(max-width: 600px), (max-height: 520px)').matches;
+const pickArea = () => (pickWhole() ? $('#panel-mode .modal-card') : els.modeList);
 function updateModeChoice(dt) {
   const c = app.calib; c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset();
   $('#btn-replace-puck').classList.add('hidden');
@@ -3168,7 +3171,7 @@ function updateModeChoice(dt) {
   const mp = app.modePick;
   // 휴대폰(좁거나 낮은 화면): 퍽 커서가 게임 고르기 창 전체를 오가고, 보기 전환과 시간, 난이도, 커뮤니티 단추도 퍽으로 고른다 (2026-12-14 운영자 요청).
   // 큰 화면은 예전처럼 카드 칸 안에서만 (카드를 크게 고르기 쉽게)
-  const whole = matchMedia('(max-width: 600px), (max-height: 520px)').matches;
+  const whole = pickWhole();
   const extra = whole ? $$('#btn-mode-community, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
   // 넘기기 칸(화살표, 옆 카드, 아래 능력 줄)이 앞쪽: 넘긴 뒤에도 같은 번호라 퍽을 화살표에 두고 있으면 계속 넘어간다
   const nav = $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
@@ -3176,7 +3179,7 @@ function updateModeChoice(dt) {
   const tracked = enabled && tracker.state === 'tracked' && !!tracker.pos;
   let idx = null;
   if (tracked) {
-    const r = (whole ? $('#panel-mode .modal-card') : els.modeList).getBoundingClientRect();
+    const r = pickArea().getBoundingClientRect();
     const u = clamp(tracker.pos.x, 0, 1), v = clamp(!settings.reverseDepth ? 1 - tracker.pos.y : tracker.pos.y, 0, 1); // 기본: 카메라 쪽으로 밀면 커서가 위로
     const cx = r.left + u * r.width, cy = r.top + v * r.height;
     cursor.style.left = `${cx}px`; cursor.style.top = `${cy}px`;

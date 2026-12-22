@@ -161,7 +161,13 @@ window.v1 = {
     }
   },
   /** 체험(마우스) 모드: 화면 좌표를 판 좌표로 바로 */
-  point(cx, cy) { const p = view.pointer(cx, cy); if (p) { game.aim(p.x, p.z, true); game.idle = 0; } },
+  point(cx, cy) {
+    const p = view.pointer(cx, cy); if (!p) return;
+    game.aim(p.x, p.z, true);
+    // 퍽이 못 가는 먼 쪽을 가리키면 앞뒤는 멈춘 자리, 좌우는 그 자리의 원근으로 다시: 퍽이 손가락 바로 아래에 (2026-12-22 아케이드가 옆으로 최대 61px 벌어졌다)
+    if (typeof game.tz === 'number' && game.tz !== p.z) game.aim(p.xAt(game.tz), p.z, true);
+    game.idle = 0;
+  },
   /** 결과: 점수, 별, 결과 카드의 줄들 */
   result() {
     hud();
@@ -283,6 +289,9 @@ for (const [name, unit] of Object.entries(GAMES)) {
     if (!look.includes(from_)) throw new Error(`${name}: 세로 자리 없음: ${from_}`);
     look = look.split(from_).join(to_);
   }
+  // 화면의 한 점이 앞뒤 자리 z 에서 판의 어디인지 (run.js point)
+  if (look.split('p.x /= sAt(p.z); return p;').length !== 2) throw new Error(`${name}: look.js pointer 를 못 찾음`);
+  look = look.replace('p.x /= sAt(p.z); return p;', 'const wx = p.x; p.xAt = (z) => wx / sAt(z); p.x = p.xAt(p.z); return p;');
   writeFileSync(join(to, 'look.js'), look);
   writeFileSync(join(to, 'intro.js'), fixImports(readFileSync(join(from, 'intro.js'), 'utf8')));
   // run.js: 시안 app.js 에서 마우스 조종을 빼고, 빠진 단추는 빈 요소로, 멈춤 지원, 이어 주는 API

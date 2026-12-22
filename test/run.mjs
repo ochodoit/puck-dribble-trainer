@@ -2260,6 +2260,33 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await gl.close();
 }
 
+// ---- 휴대폰 게임 고르기 (2026-12-22): 게임이 3개인 카드도 그림, 이름, 별이 칸 안에 / 체험에서 커서가 손가락 자리에 ----
+for (const [w, h] of [[402, 690], [375, 553]]) {
+  const c = await browser.newContext({ locale: "ko-KR", viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
+  const p = await c.newPage();
+  await p.goto(`${base}/play/`);
+  await p.waitForFunction(() => window.__puckTrainer?.account, null, { timeout: 15000 });
+  await p.evaluate(() => document.querySelector("#btn-mouse").click());
+  await p.waitForSelector("#panel-mode:not(.hidden)");
+  const cut = [];
+  for (let i = 0; i < 5; i++) {
+    await p.evaluate((n) => document.querySelector(`#mode-list .deck-pager button[data-i="${n}"]`).click(), i);
+    await p.waitForTimeout(450);
+    cut.push(...await p.evaluate(() => [...document.querySelectorAll(".deck-card.cur .deck-game")].flatMap((g) => { const G = g.getBoundingClientRect(); return [...g.querySelectorAll(".drill, b, .card-stars, .time")].filter((e) => { const R = e.getBoundingClientRect(); return R.top < G.top - 1 || R.bottom > G.bottom + 1 || R.right > G.right + 1; }).map((e) => `${g.dataset.mode}:${e.getAttribute("class") || e.tagName}`); })));
+  }
+  const far = [];
+  for (const [fx, fy] of [[0.1, 0.12], [0.9, 0.12], [0.5, 0.5], [0.1, 0.9], [0.9, 0.9]]) {
+    await p.mouse.move(w * fx, h * fy);
+    await p.waitForFunction(([x, y]) => { const r = document.querySelector("#mode-cursor").getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y) <= 3; }, [w * fx, h * fy], { timeout: 3000 }).catch(() => {}); // 느린 컴퓨터에서 한 장이 늦게 그려져도
+    far.push(await p.evaluate(([x, y]) => { const r = document.querySelector("#mode-cursor").getBoundingClientRect(); return Math.round(Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y)); }, [w * fx, h * fy]));
+  }
+  const ok = !cut.length && Math.max(...far) <= 3;
+  console.log(`${ok ? "PASS" : "FAIL"} phone picker ${w}x${h}: pictures, names and stars stay inside each game row, and in trial mode the cursor sits under the finger (${JSON.stringify({ cut, far })})`);
+  if (!ok) failed = true;
+  await c.close();
+}
+
 await browser.close();
 server.close();
 console.log(failed ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');

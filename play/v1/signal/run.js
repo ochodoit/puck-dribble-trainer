@@ -222,7 +222,13 @@ window.v1 = {
     }
   },
   /** 체험(마우스) 모드: 화면 좌표를 판 좌표로 바로 */
-  point(cx, cy) { const p = view.pointer(cx, cy); if (p) { game.aim(p.x, p.z, true); game.idle = 0; } },
+  point(cx, cy) {
+    const p = view.pointer(cx, cy); if (!p) return;
+    game.aim(p.x, p.z, true);
+    // 퍽이 못 가는 먼 쪽을 가리키면 앞뒤는 멈춘 자리, 좌우는 그 자리의 원근으로 다시: 퍽이 손가락 바로 아래에 (2026-12-22 아케이드가 옆으로 최대 61px 벌어졌다)
+    if (typeof game.tz === 'number' && game.tz !== p.z) game.aim(p.xAt(game.tz), p.z, true);
+    game.idle = 0;
+  },
   /** 결과: 점수, 별, 결과 카드의 줄들 */
   result() {
     hud();

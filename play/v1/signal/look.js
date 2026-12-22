@@ -509,7 +509,7 @@ export class View {
     this.ray.setFromCamera(new THREE.Vector2(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1), this.cam);
     const p = new THREE.Vector3();
     if (!this.ray.ray.intersectPlane(this.ground, p)) return null;
-    p.x /= sAt(p.z); return p;
+    const wx = p.x; p.xAt = (z) => wx / sAt(z); p.x = p.xAt(p.z); return p;
   }
 
   // S5 전광판 글씨 (점수나 시간이 바뀔 때만 다시 그림)

@@ -1746,6 +1746,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const stillPuck = await page.evaluate(() => window.__puckTrainer.app.setup === 'puck' && window.__puckTrainer.app.calib.manual);
   ok(skipShown && stillPuck, 'puck step: "use registered puck" shown, tapping the screen does not cancel setup');
   // 2/3 '영역 다시' -> 1/3, 다시 완료 -> 2/3 퍽, '등록된 퍽 쓰기' -> 2/3 스틱 (필수: 화면에 건너뛰기 없음), '등록된 스틱 쓰기' -> 4/4 움직여 보기
+  await page.evaluate(() => { window.__puckTrainer.settings.setupByButton = true; }); // 하나씩 단추로
   await page.tap('#setup-ways'); await page.tap('#setup-back'); await page.waitForSelector('#area-step:not(.hidden)');
   const backArea = await page.evaluate(() => window.__puckTrainer.app.setup === 'area' && window.__puckTrainer.app.areaEditing && !window.__puckTrainer.app.calib.manual);
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
@@ -1894,7 +1895,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.tap('#btn-camera');
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
-  await page.evaluate(() => { window.__puckTrainer.app.setupHelpMs = 400; });
+  await page.evaluate(() => { window.__puckTrainer.app.setupHelpMs = 400; window.__puckTrainer.settings.setupByButton = true; }); // 하나씩 단추로 (저절로는 아래 9-3)
   await page.tap('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
   const p0 = await shown();
   await page.waitForTimeout(900); // 퍽 등록하기를 누르기 전에는 도움말 시간도 재지 않는다
@@ -1903,7 +1904,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
   const p1 = await shown();
   const later = await page.evaluate(() => { const b = document.querySelector('#setup-later'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
-  ok(p0.btns === 'setup-go,setup-ways' && p0.help === '' && p0b.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later' && later.h >= 44 && later.role === 'status' && later.font === '15px',
+  ok(p0.btns === 'setup-go,setup-ways' && p0.help === '' && p0b.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later,setup-mode' && later.h >= 44 && later.role === 'status' && later.font === '15px',
     'puck step without a registered puck: "Register puck", "tap to set" and "do it later" from the start; a while after pressing Register a help line appears (no keyboard needed)', JSON.stringify({ p0, p0b, p1, later }));
   // 터치로 지정: 퍽을 누르게 하고, 못 잡으면 원으로 돌아와 도움말을 다시 보인다. 잡으면 스틱 등록으로
   await page.tap('#setup-touch');
@@ -1926,7 +1927,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.tap('#setup-later');
   await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
   const s2 = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, toast: document.querySelector('#toast').textContent, help: document.querySelector('#setup-help').textContent }));
-  ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later' && s2.setup === null && /스틱은 나중에 등록해도 돼요/.test(s2.toast) && s2.help === '',
+  ok(/^스틱 날이 잘 안 잡히나요\?/.test(s1.help) && s1.btns === 'setup-repuck,setup-touch,setup-later,setup-mode' && s2.setup === null && /스틱은 나중에 등록해도 돼요/.test(s2.toast) && s2.help === '',
     'stick step: the same help appears; "do it later" ends setup, opens the game list and says what skipping means', JSON.stringify({ s1, s2 }));
   ok(errors.length === 0, 'setup escape on a tablet: no console errors', errors.join(' | '));
   await context.close();
@@ -1947,6 +1948,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.waitForFunction(() => window.__puckTrainer?.account);
   await page.click('#btn-camera');
   await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
+  await page.evaluate(() => { window.__puckTrainer.settings.setupByButton = true; }); // 하나씩 단추로를 고른 사람
   // 원 안에 늘 물체가 있다고 친다 (퍽은 검정, 스틱 테이프는 주황): 예전에는 퍽을 마치자마자 같은 자리의 물체로 스틱을 셌다
   await page.evaluate(() => {
     const v = window.__puckTrainer.vision;
@@ -1972,6 +1974,49 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const s3 = await page.evaluate(() => ({ stick: window.__puckTrainer.settings.stickModel?.r, legend: !!document.querySelector('#sep-legend') }));
   ok(s3.stick === 249 && !s3.legend, 'pressing Register stick counts 3 s, registers the tape and moves on to 3/3 (no color legend on screen)', JSON.stringify(s3));
   ok(errors.length === 0, 'setup 2/3 step by step: no console errors', errors.join(' | '));
+  await context.close();
+}
+
+// ---- 9-3) 저절로 이어서 등록 (2026-12-23): 원이 비어야 시작, 퍽을 뺄 때까지 기다림, 퍽을 스틱으로 받지 않음, 장갑 거절. 단추 없이 끝까지 ----
+{
+  const R = await import('../src/reg-shape.js');
+  const W = 240, H = 135, bg = { r: 235, g: 236, b: 234 };
+  const paint = (f, col = [20, 22, 24]) => { const data = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, c = f(x - 120, y - 67) || [bg.r, bg.g, bg.b]; const q = c === true ? col : c; data[o] = q[0]; data[o + 1] = q[1]; data[o + 2] = q[2]; data[o + 3] = 255; } return { data, width: W, height: H }; };
+  const PUCK = { area: 44 };
+  const v = (t, f, area = 44, like = false) => R.regVerdict(t, { area }, R.wholeShape(paint(f), { x: 120, y: 67, area }, bg, 120, 47), 110, PUCK, like);
+  const disc = (r, k = 1) => (x, y) => x * x + (y / k) ** 2 <= r * r;
+  const glove = (x, y) => { const a = x * 0.88 + y * 0.48, b = -x * 0.48 + y * 0.88; return (a / 10) ** 2 + (b / 7) ** 2 <= 1 || ((a - 10) / 6) ** 2 + (b / 5) ** 2 <= 1; };
+  const blade = (x, y) => (Math.abs(y + x * 0.1) <= 3 && x > -20 && x < 14) || (Math.abs(x - 12 + y * 0.25) <= 1.5 && y < 0 && y > -60);
+  const got = { puck: v('puck', disc(3.8)), logo: v('puck', (x, y) => { const q = x * x + y * y; return q <= 16 && !(q <= 1.3) }), low: v('puck', disc(4.2, 0.62)), glove: v('puck', glove, 150), foot: v('puck', (x, y) => Math.abs(x) <= 6 && y < 8, 150), touch: v('puck', (x, y) => disc(3.8)(x, y) || (Math.abs(x - 3 + y * 0.2) <= 1.2 && y < 0 && y > -60)),
+    sBlade: v('stick', blade, 220), sPuck: v('stick', disc(3.8)), sGlove: v('stick', glove, 150), sBoth: v('stick', blade, 95, true), sBlack: v('stick', blade, 220, true) };
+  const want = { puck: 'ok', logo: 'ok', low: 'ok', glove: 'big', foot: 'held', touch: 'held', sBlade: 'ok', sPuck: 'puck', sGlove: 'short', sBoth: 'puck', sBlack: 'ok' };
+  const okV = Object.keys(want).every((k) => got[k] === want[k]);
+  console.log(`${okV ? 'PASS' : 'FAIL'} hands-free registration gate: pucks (with a white logo, or flat from a low camera) and blades pass; glove, foot, a held puck and a puck in place of the stick do not (${JSON.stringify(got)})`); if (!okV) failed = true;
+
+  const context = await browser.newContext({ locale: 'ko-KR', permissions: ['camera'], viewport: { width: 1180, height: 820 } }), page = await context.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${base}/play/index.html`); await page.waitForFunction(() => window.__puckTrainer?.account);
+  await page.click('#btn-camera'); await page.waitForSelector('#area-step:not(.hidden)', { timeout: 15000 });
+  await page.evaluate(() => { const V = window.__puckTrainer.vision, none = { status: 'none', bg: { r: 240, g: 240, b: 236 }, th: 42 };
+    const O = { puck: [{ r: 20, g: 24, b: 39, area: 60 }, { long: 9, ratio: 1.1, solid: 0.97, edge: 0, angle: 0, n: 60 }], glove: [{ r: 22, g: 22, b: 24, area: 150 }, { long: 23, ratio: 1.5, solid: 0.94, edge: 0, angle: 0.5, n: 330 }], blade: [{ r: 249, g: 115, b: 22, area: 220 }, { long: 60, ratio: 3, solid: 0.4, edge: 0, angle: 0.3, n: 400 }] };
+    window.__put = 'puck'; V.autoCalibSample = () => (O[window.__put] ? { status: 'ok', cx: 60, cy: 40, bg: none.bg, th: 42, dist: 150, need: 20, ...O[window.__put][0] } : none);
+    V.regShape = () => (O[window.__put] ? { shape: O[window.__put][1], areaW: 110 } : null); });
+  const st = () => page.evaluate(() => { const T = window.__puckTrainer; return { setup: T.app.setup, phase: T.app.reg?.phase || '', hint: document.querySelector('#setup-hint').textContent, hold: T.app.calib.hold || 0, puck: T.settings.puckModel.area > 0, stick: T.settings.stickModel?.r || 0, go: !!document.querySelector('#setup-go').offsetParent }; });
+  const put = (o) => page.evaluate((o) => { window.__put = o; }, o);
+  await page.click('#area-done'); await page.waitForSelector('#setup-bar:not(.hidden)');
+  await page.waitForTimeout(4200); const s1 = await st(); // 처음부터 놓여 있던 퍽은 세지 않는다
+  await put(null); await page.waitForFunction(() => window.__puckTrainer.app.reg?.phase === 'place'); await put('glove'); await page.waitForTimeout(3800); const s2 = await st();
+  await put('puck'); await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick', null, { timeout: 8000 }); await page.waitForTimeout(4200); const s3 = await st(); // 퍽을 안 치우면 끝없이 기다린다
+  await put(null); await page.waitForFunction(() => window.__puckTrainer.app.reg?.phase === 'place', null, { timeout: 8000 }); await put('puck'); await page.waitForTimeout(3800); const s4 = await st();
+  await put('glove'); await page.waitForTimeout(3800); const s5 = await st();
+  await put('blade'); await page.waitForSelector('#test-bar:not(.hidden)', { timeout: 8000 }); const s6 = await st();
+  const okF = s1.phase === 'empty' && !s1.puck && !s1.go && s2.setup === 'puck' && !s2.puck && /^퍽보다 커요/.test(s2.hint) && s3.phase === 'clear' && !s3.stick && /^퍽\s등록\s끝/.test(s3.hint) && s4.setup === 'stick' && !s4.stick && /^먼저 퍽을/.test(s4.hint) && s5.setup === 'stick' && !s5.stick && s6.setup === 'test' && s6.stick === 249;
+  console.log(`${okF ? 'PASS' : 'FAIL'} hands-free registration: waits for an empty circle, refuses a glove, waits without a limit for the puck to be cleared, never takes the puck as the stick, needs no button (${JSON.stringify({ s1, s2, s3, s4, s5, s6 })})`); if (!okF) failed = true;
+  // 하나씩 단추로 바꾸면 예전처럼 단추가 나온다
+  await page.evaluate(() => document.querySelector('#test-repuck').click()); await page.click('#setup-ways'); await page.click('#setup-mode'); await page.waitForTimeout(300);
+  const b1 = await page.evaluate(() => ({ go: document.querySelector('#setup-go').offsetParent ? document.querySelector('#setup-go').textContent : '', saved: JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).setupByButton, wait: window.__puckTrainer.app.calib.wait }));
+  const okB = /^퍽\s등록하기$/.test(b1.go) && b1.saved === true && b1.wait && !errors.length;
+  console.log(`${okB ? 'PASS' : 'FAIL'} one at a time with buttons is still there and is remembered (${JSON.stringify({ b1, errors })})`); if (!okB) failed = true;
   await context.close();
 }
 

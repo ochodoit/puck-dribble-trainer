@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   camRate: 'auto',                            // 카메라 프레임: 'auto' (60으로 찍다가 기기·Wi-Fi 상태에 맞춰 30으로) | '60' 항상 | '30' 항상 (어두운 곳)
   camDark: false,                             // 자동일 때: 지난 3/3 움직여 보기에서 어둡고 자글거렸음 -> 30fps 로 시작 (인식 자동 맞춤)
   controller: 'puck',                         // 게임 조작 대상: 'puck' | 'stick'(퍽 없이 스틱 블레이드로)
+  setupByButton: false,                       // 시작 준비 등록: false = 저절로 이어서 (src/reg-shape.js 문지기), true = 하나씩 단추로
   manualQuad: null,                           // [[u,v]x4] 정규화 좌표 (0-1)
   difficulty: 'normal',
   playMinutes: 1,                             // 시간제 모드 제한 시간: 1 | 3 | 5 (분)

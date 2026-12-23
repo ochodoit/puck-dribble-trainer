@@ -358,6 +358,7 @@
           <button id="setup-touch" class="btn btn-ghost">Set by tap</button>
           <button id="setup-skip" class="btn btn-ghost hidden">Use registered puck</button>
           <button id="setup-later" class="btn btn-ghost hidden">Do it later</button>
+          <button id="setup-mode" type="button" class="btn btn-ghost">Use buttons, one at a time</button>
           <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">Other ways</button>
         </div>
         <span class="bar-break"></span>
@@ -387,8 +388,10 @@
           <button id="test-restick" class="btn btn-ghost redo">Redo stick</button>
           <button id="test-tune" class="btn btn-ghost redo">Auto-tune</button>
           <button id="test-area" class="btn btn-ghost redo">Redo floor</button>
-          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">Set up again</button>
+          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">Register again</button>
         </div>
+        <!-- 비슷한 물건이 등록되는 것은 다 막을 수 없다: 시간을 재지 않고, 다시 하는 길을 늘 알려 준다 (2026-12-23 운영자) -->
+        <small class="area-tip">Wrong puck or stick registered? Press Register again</small>
       </div>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">Turn sideways for a wider view</p>

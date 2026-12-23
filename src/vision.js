@@ -1,5 +1,6 @@
 // 영상 처리: 흰 바닥 영역, 퍽, 스틱 인식 (의존성 없는 순수 JS)
 import { makeFloorMapping, quadBounds, quadScanlines, insetQuad } from './geometry.js';
+import { wholeShape } from './reg-shape.js';
 
 const FLOOR_EMA = 0.15;        // 자동 바닥 영역 스무딩 계수
 const FLOOR_ON_FRAMES = 10;    // 흰 바닥으로 전환하기 위한 연속 검출 프레임
@@ -1592,6 +1593,15 @@ export class Vision {
     const dist = Math.hypot(model.r - bgc.r, model.g - bgc.g, model.b - bgc.b);
     const need = innerNeed(d, best.px, toP, model, bgc); // 자동 맞춤(autotune)의 아래쪽 기준
     return { status: 'ok', r: model.r, g: model.g, b: model.b, area: n, cx: mx + x0, cy: my + y0, bg: bgOut, dist, th, pieces: blobs.length, separated: !!sep, need };
+  }
+
+  /** 저절로 등록할 때: 원 안 물체 전체의 모양과 그 줄의 게임 영역 폭 (src/reg-shape.js). sample: autoCalibSample 결과 */
+  regShape(sample) {
+    if (!this.frame || sample?.status !== 'ok') return null;
+    const y = Math.min(this.PH - 1, Math.max(0, Math.round(sample.cy))), s = this.scan;
+    const areaW = s && s[y * 2] >= 0 ? s[y * 2 + 1] - s[y * 2] : this.areaWidthPx || this.PW;
+    // 경계는 바닥색과 물체색의 가운데: 하는 사람의 그림자까지 이어 붙이지 않게
+    return { shape: wholeShape(this.frame, { x: sample.cx, y: sample.cy, area: sample.area }, sample.bg, Math.max(sample.th, (sample.dist || 0) * 0.5), Math.min(this.PW, this.PH) * 0.35), areaW };
   }
 
   // ---------------- 자동 맞춤(autotune)이 쓰는 측정 ----------------

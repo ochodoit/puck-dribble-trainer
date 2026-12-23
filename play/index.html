@@ -358,6 +358,7 @@
           <button id="setup-touch" class="btn btn-ghost">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
           <button id="setup-later" class="btn btn-ghost hidden">나중에 하기</button>
+          <button id="setup-mode" type="button" class="btn btn-ghost">하나씩 단추로</button>
           <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">다른 방법</button>
         </div>
         <span class="bar-break"></span>
@@ -387,8 +388,10 @@
           <button id="test-restick" class="btn btn-ghost redo">스틱 다시</button>
           <button id="test-tune" class="btn btn-ghost redo">자동 맞추기</button>
           <button id="test-area" class="btn btn-ghost redo">바닥 다시</button>
-          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">다시 맞추기</button>
+          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">다시 등록하기</button>
         </div>
+        <!-- 비슷한 물건이 등록되는 것은 다 막을 수 없다: 시간을 재지 않고, 다시 하는 길을 늘 알려 준다 (2026-12-23 운영자) -->
+        <small class="area-tip">퍽이나 스틱이 잘못 등록됐으면 다시 등록하기를 누르세요</small>
       </div>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
       <p id="rotate-hint" class="rotate-hint" aria-hidden="true">가로로 돌리면 화면이 넓어져요</p>

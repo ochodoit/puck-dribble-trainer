@@ -2,6 +2,7 @@
 import { isDevHost } from './guard.js'; // 맨 먼저: 공식 주소·내 컴퓨터가 아니면 여기서 멈춤 (복제 사이트·iframe 막기)
 import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
 import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
+import { RegFlow, regVerdict } from './reg-shape.js';
 import { Tracker } from './tracker.js';
 import { SecondEye } from './second-eye.js';
 import { tapeReadable } from './blade.js';
@@ -1755,6 +1756,8 @@ function bindUI() {
   $('#setup-touch').addEventListener('click', () => { quietCalibReset(); $('#setup-help').textContent = ''; beginCalibration(app.setup === 'stick' ? 'stick' : 'puck'); });
   // 오래 못 잡을 때 나오는 '나중에 하기': Esc 와 같다 (퍽은 건너뛰고 게임 고르기로, 스틱은 건너뛰고 끝. 무엇이 달라지는지는 토스트로 알린다)
   $('#setup-later').addEventListener('click', () => cancelAutoCalibration());
+  // 저절로 이어서 등록 <-> 하나씩 단추로 (2026-12-23). 고른 방식은 이 기기에 남는다
+  $('#setup-mode').addEventListener('click', () => { settings.setupByButton = !settings.setupByButton; persist(); if (app.setup === 'stick') beginStickSetup(); else beginPuckSetup(); });
   $('#setup-ways').addEventListener('click', () => openWays(!$('#setup-bar').classList.contains('ways')));
   $('#test-repuck').addEventListener('click', () => beginPuckSetup());
   $('#test-restick').addEventListener('click', () => beginStickSetup());
@@ -2213,9 +2216,12 @@ function setSetup(step) {
   $('#test-bar').classList.toggle('hidden', step !== 'test');
   $('#quick-bar').classList.toggle('hidden', step !== 'quick');
   if (step !== 'quick') app.quick = null;
-  app.setupGo = false; // 2/3 퍽, 스틱: 단계마다 등록하기를 눌러야 3초를 센다
+  app.setupGo = false; // 2/3 퍽, 스틱: 단계마다 등록하기를 눌러야 3초를 센다 (하나씩 단추로를 고른 사람)
+  app.reg = (step === 'puck' || step === 'stick') && !settings.setupByButton ? new RegFlow(step) : null; // 저절로 이어서 (기본)
+
   if (step === 'puck' || step === 'stick') paintSetupBar();
   armSetupHelp();
+  if (step !== 'stick') app.regFirst = false;
   if (step !== 'test') app.test = null;
   els.toast.classList.add('hidden'); // 안내는 위 막대가 맡는다 (토스트와 겹치지 않게)
 }
@@ -2253,14 +2259,26 @@ function beginStickSetup() {
 
 /** 2/3 막대: 퍽 단계와 스틱 단계의 제목·안내·단추. 등록하기를 누르기 전에는 놓고 누르라는 안내, 누른 뒤에는 3초 */
 function openWays(on) { $('#setup-bar').classList.toggle('ways', on); $('#setup-ways').setAttribute('aria-expanded', String(on)); }
-const stickHint = () => (app.setupGo ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 등록하기를 누르고 스틱 날(테이프)을 원에 놓으세요');
+/** 저절로 이어서 등록할 때의 한 줄: 지금 할 일 하나만. 물건을 놓기 전에는 숫자를 세지 않는다 */
+function regHint() {
+  const r = app.reg, stick = app.setup === 'stick';
+  if (r.phase === 'ready') return '퍽을 준비해요';
+  if (r.phase === 'empty') return '원 안을 비워 주세요';
+  if (r.phase === 'clear') return app.regFirst ? '퍽 등록 끝! 퍽을 원 밖으로 빼세요' : '원 안을 비워 주세요';
+  if (r.phase === 'turn') return '이번엔 스틱이에요';
+  if (app.calib.hold > 0.2) return '좋아요, 그대로 있어요';
+  return REG_WHY[r.why] || (stick ? '스틱 날(테이프)을 원 안에 놓아요' : '퍽을 원 안에 놓아요');
+}
+const REG_WHY = { big: '퍽보다 커요. 퍽이나 공만 놓아 주세요', shape: '퍽이나 공만 놓아 주세요', held: '손과 스틱을 떼면 등록돼요', puck: '먼저 퍽을 원 밖으로 빼세요', short: '스틱 날을 원 안에 눕혀 주세요' };
+const stickHint = () => (app.reg ? regHint() : app.setupGo ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 등록하기를 누르고 스틱 날(테이프)을 원에 놓으세요');
 function paintSetupBar() {
   openWays(false);
-  const stick = app.setup === 'stick', go = app.setupGo;
+  const stick = app.setup === 'stick', go = app.setupGo || !!app.reg;
+  $('#setup-mode').textContent = settings.setupByButton ? '저절로 이어서' : '하나씩 단추로';
   $('#setup-title').textContent = stick ? '3 / 4 스틱 등록' : '2 / 4 퍽 등록';
   $('#setup-hint').textContent = stick
     ? stickHint()
-    : (go ? '퍽을 원 안에 그대로 3초' : '퍽 등록하기를 누르고 퍽을 원에 놓으세요');
+    : app.reg ? regHint() : (go ? '퍽을 원 안에 그대로 3초' : '퍽 등록하기를 누르고 퍽을 원에 놓으세요');
   $('#setup-go').textContent = stick ? '스틱 등록하기' : '퍽 등록하기';
   $('#setup-go').classList.toggle('hidden', go);
   $('#setup-back').classList.toggle('hidden', stick);
@@ -2284,7 +2302,7 @@ function armSetupHelp() {
   app.setupHelp = false;
   $('#setup-help').textContent = '';
   const step = app.setup;
-  if ((step !== 'puck' && step !== 'stick') || !app.setupGo) return; // 등록하기를 누른 뒤부터 잰다 (놓고 누를 때까지는 기다린다)
+  if ((step !== 'puck' && step !== 'stick') || !(app.setupGo || app.reg?.open)) return; // 등록하기를 누른 뒤부터 (저절로일 때는 놓을 차례가 된 뒤부터) 잰다 (놓고 누를 때까지는 기다린다)
   let extra = 0;
   const check = () => {
     if (app.setup !== step) return;
@@ -4899,7 +4917,7 @@ function beginAutoCalibration(target) {
   app.calibFromMode = modeIsOpen();
   closeAllPanels();
   autoCal.reset();
-  const wait = (app.setup === 'puck' || app.setup === 'stick') && !app.setupGo;
+  const wait = (app.setup === 'puck' || app.setup === 'stick') && !app.setupGo && !app.reg;
   app.calib = { active: true, manual: true, wait, target, hold: 0, status: 'none', sample: null, circle: vision.calibCircle(1, target) };
   app.calibTarget = null;
   $('#btn-replace-puck').classList.add('hidden');
@@ -4935,10 +4953,38 @@ function backToModeAfterCalib() {
 
 /** 스틱 등록 원 안의 물체가 방금 등록한 퍽인가: 색이 퍽과 거의 같고 크기도 퍽만 할 때 (퍽과 같은 색 테이프를 감은 날은 퍽보다 훨씬 커서 걸리지 않는다) */
 function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.area > 0 && colorsTooClose(s, puck) && s.area > puck.area * 0.5 && s.area < puck.area * 1.5); }
+/** 저절로 이어서 등록 (2026-12-23 회의): 원이 비어야 시작하고, 퍽이나 날처럼 생긴 것이 가만히 있을 때만 센다. 시간 제한은 없다 */
+function updateRegFlow(c, sample, dt) {
+  const r = app.reg, say = () => { const t = regHint(), el = $('#setup-hint'); if (el.dataset.ko !== t) { el.dataset.ko = t; el.textContent = t; } };
+  c.wait = false; c.reg = r.phase; c.hold = 0; c.puckIn = false;
+  if (!r.open) {
+    autoCal.reset(); c.sample = null; c.status = 'none';
+    if (r.step(sample.status === 'none', dt)) { if (r.phase === 'turn' || r.open) sfx.uiConfirm?.(); if (r.open) armSetupHelp(); }
+    c.reg = r.phase; say(); return;
+  }
+  let why = '', use = sample;
+  if (sample.status === 'too_big') why = 'big';
+  else if (sample.status === 'ok') {
+    const m = vision.regShape(sample);
+    why = regVerdict(c.target, sample, m?.shape, m?.areaW, settings.puckModel, c.target === 'stick' && colorsTooClose(sample, settings.puckModel));
+    if (why === 'ok') why = '';
+  }
+  if (why) use = { status: 'none' };
+  r.reason(why, dt);
+  const done = autoCal.update(use, dt);
+  c.hold = autoCal.hold; c.status = why || sample.status !== 'ok' ? 'none' : autoCal.status; c.sample = why ? null : autoCal.sample; c.why = r.why;
+  say();
+  if (!done) return;
+  const target = c.target;
+  app.calib = { active: false, manual: false, target: 'puck', hold: 0, status: 'none', sample: null, circle: null };
+  app.regFirst = target === 'puck'; // 스틱 차례의 첫 글은 방금 퍽을 등록했을 때만 다르다
+  commitLearnedModel(target, done);
+}
 function updateAutoCalibration(dt) {
   const c = app.calib;
   c.circle = vision.calibCircle(1, c.target);
   const sample = c.wait && c.target !== 'stick' ? null : vision.autoCalibSample(c.target);
+  if (app.reg && c.manual && (app.setup === 'puck' || app.setup === 'stick')) { updateRegFlow(c, sample, dt); return; }
   const wasIn = !!c.puckIn; c.puckIn = c.target === 'stick' && isPuckNotStick(sample, settings.puckModel);
   if (wasIn !== c.puckIn && app.setup === 'stick') { $('#setup-hint').textContent = c.puckIn ? '먼저 퍽을 원 밖으로 빼세요' : stickHint(); } // 위 글과 원 위 글이 다른 말을 하지 않게
   if (c.wait) { c.hold = 0; c.status = 'none'; c.sample = null; return; } // 등록하기를 누르기 전

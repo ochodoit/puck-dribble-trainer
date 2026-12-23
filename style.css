@@ -9059,7 +9059,7 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 #panel-result .choice { box-shadow: 0 28px 0 var(--paper), 0 -10px 14px -6px rgba(255, 255, 255, 0.95); }
 
 /* 준비 막대: 다른 방법은 접어 둔다 */
-#setup-bar:not(.ways) :is(#setup-back, #setup-repuck, #setup-touch, #setup-later) { display: none; }
+#setup-bar:not(.ways) :is(#setup-back, #setup-repuck, #setup-touch, #setup-later, #setup-mode) { display: none; }
 #setup-bar.ways #setup-ways { display: none; }
 .area-bar .area-tip { flex-basis: 100%; text-align: center; color: #CFE0F5; font-size: 15px; font-weight: 500; }
 #panel-mode .deck .deck-game b .dk-what { display: block; margin-top: 3px; font: 500 14px/1.35 var(--sans); letter-spacing: 0; color: var(--ink-soft); white-space: normal; }

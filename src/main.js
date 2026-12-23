@@ -2223,10 +2223,19 @@ function setSetup(step) {
   app.reg = (step === 'puck' || step === 'stick') && !settings.setupByButton ? new RegFlow(step) : null; // 저절로 이어서 (기본)
 
   if (step === 'puck' || step === 'stick') paintSetupBar();
-  armSetupHelp();
+  armSetupHelp(); paintEg();
   if (step !== 'stick') app.regFirst = false;
   if (step !== 'test') app.test = null;
   els.toast.classList.add('hidden'); // 안내는 위 막대가 맡는다 (토스트와 겹치지 않게)
+}
+
+/** 아래쪽 작은 그림: 지금 할 일을 움직임으로 (바닥 네 점, 퍽 놓기, 퍽 빼기, 스틱 날 놓기). 움직여 보기는 노란 원이 알려 주니 없다 */
+const EG = { floor: '이렇게 맞춰요', puck: '퍽을 원 안에', out: '퍽을 원 밖으로', stick: '스틱 날을 원 안에' };
+function paintEg() {
+  const k = app.setup === 'area' ? 'floor' : app.setup === 'puck' ? 'puck' : app.setup === 'stick' ? (app.reg?.phase === 'clear' ? 'out' : 'stick') : '';
+  const el = $('#area-eg');
+  if (el.dataset.eg === k) return;
+  el.dataset.eg = k; $('#area-eg-t').textContent = EG[k] || '';
 }
 
 /** 보정(가운데 원) 상태만 조용히 끈다 (준비 단계를 오갈 때) */
@@ -4976,7 +4985,7 @@ function updateRegFlow(c, sample, dt) {
   if (!r.open) {
     autoCal.reset(); c.sample = null; c.status = 'none';
     if (r.step(sample.status === 'none', dt)) { if (r.phase === 'turn' || r.open) sfx.uiConfirm?.(); if (r.open) armSetupHelp(); }
-    c.reg = r.phase; say(); return;
+    c.reg = r.phase; say(); paintEg(); return;
   }
   let why = '', use = sample;
   if (sample.status === 'too_big') why = 'big';

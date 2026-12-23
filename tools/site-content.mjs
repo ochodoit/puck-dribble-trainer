@@ -2,6 +2,7 @@
 // 첫 화면의 <head> 검색 정보, 영어·일본어 첫 화면(/en/, /ja/), 안내 페이지(가이드·게임·FAQ…), sitemap.xml, rss.xml, robots.txt, llms.txt, 404.html 을 만든다.
 // 일본어 내용은 tools/site-content-ja.mjs 에 따로 두고 이 파일 끝에서 각 항목의 ja 로 붙인다 (영어와 같은 모양).
 // 글 안의 표시: **굵게**, [글자](주소)
+import { HOWTO } from './howto-content.mjs';
 import { JA } from './site-content-ja.mjs';
 import { appCheckSiteKey } from '../src/firebase-config.js';
 
@@ -16,7 +17,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', guide: '2026-12-14', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-20' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', guide: '2026-12-23', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-20' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -93,6 +94,8 @@ export const COURSE_GAMES = [
 
 /** 안내 페이지. sections: [h2, 블록...] 블록 = 'p 글' | ['ul', [...]] | ['ol', [...]] */
 export const PAGES = [
+  // 처음 준비하기: 가진 기기마다 영상과 그림 순서 (tools/build-site.mjs howtoPage)
+  { slug: 'howto', ko: HOWTO.ko, en: HOWTO.en, ja: HOWTO.ja },
   {
     slug: 'guide',
     // 사용 가이드는 디자인된 한 장짜리 안내로 그린다 (tools/build-site.mjs guidePage). 글은 짧게, 자세한 내용은 펼쳐 보기
@@ -101,14 +104,14 @@ export const PAGES = [
       title: '집에서 하는 하키 스틱핸들링 훈련 가이드 | 퍽 드리블 트레이너',
       description: '휴대폰 카메라와 퍽 하나로 집에서 스틱핸들링 훈련하기. 카메라 높이, 퍽 색, 큰 화면 연결, 하루 15분 루틴까지 안내합니다.',
       h1: '집에서 하는 하키 스틱핸들링 훈련 가이드',
-      lead: '카메라가 바닥을 비추도록 세우고, 화면의 네 모서리를 연습할 바닥에 맞춰요. 퍽, 그다음 스틱 날을 가운데 원에 놓고 등록하기를 누른 뒤 3초씩 두면 등록이 끝나요.',
+      lead: '카메라가 바닥을 비추도록 세우고, 화면의 네 모서리를 연습할 바닥에 맞춰요. 퍽, 그다음 스틱 날을 가운데 원에 3초씩 두면 등록이 끝나요. [그림과 영상으로 따라 하기](/howto/)',
       // 맨 위 두 갈래: [제목, 한 줄, 가는 곳(섹션 id)]
       paths: [['처음 준비', '5분이면 끝나요', 'setup'], ['퍽이 잘 안 잡혀요', '대부분 카메라 높이나 퍽 색 문제예요', 'camera']],
       howto: { name: '퍽 드리블 트레이너 처음 준비', steps: ['기기 세우기', '카메라 켜기', '바닥 맞추기', '퍽과 스틱 등록', '움직여 보기', '게임 시작'] },
       guide: {
         toc: '목차',
         glance: { id: 'glance', toc: '한눈에 보기', title: '한눈에 보기',
-          steps: [['camera', '세우기', '1~1.5m, 비스듬히~바로 위에서'], ['area', '바닥 맞추기', '네 모서리를 바닥에'], ['circle', '퍽과 스틱 등록', '원에 놓고 등록하기, 3초씩'], ['play', '시작', '게임을 고르고 원에 3초']],
+          steps: [['camera', '세우기', '1~1.5m, 비스듬히~바로 위에서'], ['area', '바닥 맞추기', '네 모서리를 바닥에'], ['circle', '퍽과 스틱 등록', '원에 3초씩 두기'], ['play', '시작', '게임을 고르고 원에 3초']],
           rulesTitle: '꼭 지킬 3가지',
           rules: [['1~1.5m', '카메라 높이 (최소 80cm)'], ['퍽 ≠ 바닥', '바닥과 확실히 다른 색 퍽'], ['네 모서리', '바닥 맞추기 (카메라를 옮기면 다시)']] },
         camera: { id: 'camera', toc: '카메라 위치', title: '카메라 위치',
@@ -128,7 +131,7 @@ export const PAGES = [
             '**TV 위 가운데가 가장 좋아요.** 높고 정면이라 정확합니다(1.6m에서 오차 약 2cm).',
             '**TV 옆도 괜찮아요.** 네 모서리만 맞추면 정면과 거의 같습니다. 옆으로 45°는 넘기지 마세요.',
             '옆에 둘 때는 게임 판의 **‘앞’ 두 모서리를 TV 쪽 바닥 끝**에 맞추세요.',
-            '**3/3 움직여 보기**가 끝나면 카메라 높이가 괜찮은지 알려 줍니다.',
+            '**4/4 움직여 보기**가 끝나면 카메라 높이가 괜찮은지 알려 줍니다.',
           ] } },
         puck: { id: 'puck', toc: '퍽 고르기', title: '퍽 고르기',
           lead: '바닥과 색이 확실히 다를수록 정확하게 인식합니다.',
@@ -168,10 +171,10 @@ export const PAGES = [
         setup: { id: 'setup', toc: '처음 준비', title: '처음 준비 (5분)',
           steps: [
             '**기기 세우기**: 1~1.5m 높이에서 바닥을 비스듬히 내려다보게 세우거나, 거치대로 바로 위에서 바닥만 보이게 둡니다.',
-            '**카메라 켜기**: [게임 화면](/play/)의 ‘카메라 켜고 시작하기’를 누르고 카메라를 허용합니다.',
-            '**1/3 바닥 맞추기**: 네 모서리를 끌어 바닥에 맞춥니다. 선이 없으면 모서리에 테이프나 동전을 놓으세요.',
-            '**2/3 퍽과 스틱 등록**: 퍽을 가운데 원에 놓고 ‘퍽 등록하기’를 누르면 3초 동안 색과 크기를 익혀요. 이어서 스틱 날(테이프 감은 곳)을 원에 놓고 ‘스틱 등록하기’를 누르면 그 테이프만 스틱으로 읽습니다. 누르기 전에는 세지 않으니 하나씩 천천히 하세요. 퍽과 같은 색인 자루나 그림자는 퍽으로 보지 않아요.',
-            '**3/3 움직여 보기**: 네 모서리 표적에 퍽을 가져가 봅니다. 끝나면 카메라 높이가 괜찮은지, 퍽, 스틱, 바닥이 잘 구분되는지 알려 주고, 고칠 것(조명, 퍽 색, 스틱 테이프)이 있으면 짚어 줍니다.',
+            '**카메라 켜기**: [게임 화면](/play/)의 ‘이 기기 카메라로 시작’을 누르고 카메라를 허용합니다.',
+            '**1/4 바닥 맞추기**: 네 점을 끌어 바닥 모서리에 맞추고 ‘완료’를 누릅니다. 조금 달라도 괜찮고 매트가 없어도 됩니다.',
+            '**2/4 퍽 등록, 3/4 스틱 등록**: 누를 것이 없습니다. 퍽을 가운데 원에 3초 두면 색과 크기를 익혀요. 퍽을 원 밖으로 빼고, 이번엔 스틱 날(테이프 감은 곳)을 원에 3초 두면 그 테이프만 스틱으로 읽습니다. 원을 비울 때까지 기다리니 천천히 하세요. 다른 물건이 등록됐으면 ‘다시 등록하기’를 누르세요.',
+            '**4/4 움직여 보기**: 노란 원 네 곳에 퍽을 가져가 봅니다. 끝나면 카메라 높이가 괜찮은지, 퍽, 스틱, 바닥이 잘 구분되는지 알려 주고, 고칠 것(조명, 퍽 색, 스틱 테이프)이 있으면 짚어 줍니다.',
             '**게임 시작**: 게임, 시간, 난이도를 고르고 퍽을 원에 3초 두면 손대지 않고 시작합니다.',
           ] },
         routine: { id: 'routine', toc: '15분 루틴', title: '15분 훈련 루틴', lead: '주 3~4회, 짧게 자주 하는 것이 좋습니다.', unit: '분',
@@ -192,7 +195,7 @@ export const PAGES = [
             ['퍽 다시 등록', '퍽을 바꿨거나 조명이 크게 바뀌었으면 ‘퍽과 스틱 등록’에서 ‘원 안에 3초’로 다시 등록하세요. ‘퍽으로 볼 색 범위’도 자동으로 다시 맞춰집니다.'],
             ['터치로 지정', '‘퍽과 스틱 등록’의 ‘터치로 지정’을 누르면 어느 게임에서든 카메라 영상이 보이고 게임은 멈춥니다. 퍽 근처를 눌러도 가장 가까운 물체에 붙습니다. 취소는 Esc.'],
             ['작은 퍽', '퍽이 화면에서 아주 작게 보이면 등록할 때 인식 해상도가 자동으로 ‘최고(400)’가 됩니다.'],
-            ['인식 세부 조정', '퍽을 등록하고 3/3 움직여 보기를 마치면 이 집의 바닥, 조명, 카메라에 맞춰 자동으로 정해져 보통은 손댈 필요가 없어요. 조명을 바꿨으면 설정의 ‘지금 영상으로 자동 맞추기’를 누르세요. 설정에서 펼치면 실시간 미리보기가 나옵니다. 빨강이 퍽, 초록이 스틱입니다. 퍽만 빨가면 그대로 두세요. 퍽이 덜 칠해지면 ‘퍽으로 볼 색 범위’를 올리고, 신발이나 그림자까지 빨개지면 내립니다. 미리보기는 설정 창 안에만 보입니다.'],
+            ['인식 세부 조정', '퍽을 등록하고 4/4 움직여 보기를 마치면 이 집의 바닥, 조명, 카메라에 맞춰 자동으로 정해져 보통은 손댈 필요가 없어요. 조명을 바꿨으면 설정의 ‘지금 영상으로 자동 맞추기’를 누르세요. 설정에서 펼치면 실시간 미리보기가 나옵니다. 빨강이 퍽, 초록이 스틱입니다. 퍽만 빨가면 그대로 두세요. 퍽이 덜 칠해지면 ‘퍽으로 볼 색 범위’를 올리고, 신발이나 그림자까지 빨개지면 내립니다. 미리보기는 설정 창 안에만 보입니다.'],
             ['게임 고르기 창에서 설정', '게임 고르기 창 오른쪽 위 ‘설정’으로 바로 열고, 닫으면 게임 고르기 창으로 돌아옵니다.'],
             ['카메라가 막혀 있으면', '주소창 왼쪽의 자물쇠(카메라) 아이콘에서 ‘허용’으로 바꾼 뒤 새로 고침합니다.'],
             ['흰 바닥이나 선이 없다면', '장판이나 콘크리트도 됩니다(퍽 고르기의 바닥별 추천 참고). 선이 없으면 모서리 네 곳에 테이프나 동전을 놓고 바닥을 맞추세요. 한 번 맞추면 선 없이도 플레이됩니다. 노트북 웹캠 앞이라면 네 모서리를 화면 끝까지 끌어 두어도 됩니다.'],
@@ -204,13 +207,13 @@ export const PAGES = [
       title: 'How to Train Hockey Stickhandling at Home | Puck Dribble Trainer',
       description: 'Practice hockey stickhandling at home with a phone camera and a puck: camera height, puck color, big screens, first setup and a 15-minute routine.',
       h1: 'How to train hockey stickhandling at home',
-      lead: 'Position your camera so it looks down at the floor, then mark your practice area by dragging the four corners on screen. Place the puck, then the stick blade, in the center circle, press Register and hold for 3 seconds each, and you are registered.',
+      lead: 'Position your camera so it looks down at the floor, then mark your practice area by dragging the four corners on screen. Place the puck, then the stick blade, in the center circle, hold for 3 seconds each, and you are registered. [Follow along in pictures and video](/en/howto/)',
       paths: [['First setup', 'Done in about 5 minutes', 'setup'], ['The puck isn’t tracked well', 'Usually the camera height or the puck color', 'camera']],
       howto: { name: 'Set up Puck Dribble Trainer', steps: ['Stand the device up', 'Turn on the camera', 'Fit the floor', 'Register puck and stick', 'Test move', 'Start a game'] },
       guide: {
         toc: 'Contents',
         glance: { id: 'glance', toc: 'At a glance', title: 'At a glance',
-          steps: [['camera', 'Stand it up', '1–1.5 m high, angled or straight down'], ['area', 'Fit the floor', 'Drag the four corners onto the floor'], ['circle', 'Register puck and stick', 'Place it, press Register, 3 s each'], ['play', 'Start', 'Pick a game, 3 s in the circle']],
+          steps: [['camera', 'Stand it up', '1–1.5 m high, angled or straight down'], ['area', 'Fit the floor', 'Drag the four corners onto the floor'], ['circle', 'Register puck and stick', 'Hold in the circle, 3 s each'], ['play', 'Start', 'Pick a game, 3 s in the circle']],
           rulesTitle: 'The 3 rules',
           rules: [['1–1.5 m', 'Camera height (at least 80 cm)'], ['Puck ≠ floor', 'A puck that clearly differs from the floor'], ['4 corners', 'Fit the floor area (again if the camera moves)']] },
         camera: { id: 'camera', toc: 'Camera position', title: 'Camera position',
@@ -230,7 +233,7 @@ export const PAGES = [
             '**On top of the TV, centered, is best**: high and straight on (about 2 cm off at 1.6 m).',
             '**Beside the TV works too.** Once the four corners are fitted, it is almost as accurate. Stay within 45° to the side.',
             'Beside the TV, put the play area’s **two “front” corners on the floor edge nearest the TV**.',
-            'After the **3/3 test move**, the app tells you if the camera height is right.',
+            'After the **4/4 test move**, the app tells you if the camera height is right.',
           ] } },
         puck: { id: 'puck', toc: 'Picking a puck', title: 'Picking a puck',
           lead: 'The more the puck color differs from the floor, the more accurately it is tracked.',
@@ -270,10 +273,10 @@ export const PAGES = [
         setup: { id: 'setup', toc: 'First setup', title: 'First setup (5 minutes)',
           steps: [
             '**Stand the device up**: 1–1.5 m high, looking down at the floor at an angle, or on a stand looking straight down so it sees only the floor.',
-            '**Turn on the camera**: press “Turn on camera and start” on the [game screen](/en/play/) and allow camera access.',
-            '**1/3 Fit the floor**: drag the four corners onto the floor. No lines? Put tape or coins on the corners.',
-            '**2/3 Register the puck and stick**: place the puck in the center circle and press “Register puck”; it learns the color and size in 3 seconds. Then place the stick blade (the taped part) in the circle and press “Register stick”: only that tape is read as the stick. Nothing is counted until you press, so take it one step at a time. A shaft or shadow the color of the puck is not taken for the puck.',
-            '**3/3 Test move**: take the puck to the four corner targets. When you finish, it tells you whether the camera height is right and whether puck, stick and floor are told apart, and points out what to change (lighting, puck color, stick tape) if needed.',
+            '**Turn on the camera**: press “Start with this device’s camera” on the [game screen](/en/play/) and allow camera access.',
+            '**1/4 Fit the floor**: drag the four dots to the corners of your floor and press “Done”. Close is fine, and you don’t need a mat.',
+            '**2/4 Register puck, 3/4 Register stick**: there is nothing to press. Hold the puck in the center circle for 3 seconds and it learns the color and size. Move the puck out, then hold the stick blade (the taped part) in the circle for 3 seconds: only that tape is read as the stick. It waits until the circle is empty, so take your time. If it picked up the wrong thing, press “Register again”.',
+            '**4/4 Test move**: take the puck to the four yellow circles. When you finish, it tells you whether the camera height is right and whether puck, stick and floor are told apart, and points out what to change (lighting, puck color, stick tape) if needed.',
             '**Start a game**: pick a game, time and difficulty, then hold the puck in the circle for 3 seconds to start hands-free.',
           ] },
         routine: { id: 'routine', toc: '15-min routine', title: 'A 15-minute routine', lead: '3–4 short sessions a week work better than one long one.', unit: 'min',
@@ -294,7 +297,7 @@ export const PAGES = [
             ['Register the puck again', 'If you changed pucks or the light changed a lot, register it again with “3 s in circle” in Register puck & stick. “Puck color range” is set again automatically.'],
             ['Set by tap', '“Set by tap” in Register puck & stick shows the camera view in every game and pauses the game. Tapping near the puck snaps to the nearest object. Esc cancels.'],
             ['Small puck', 'If the puck looks very small, the detection resolution switches to “Highest (400)” automatically when you register it.'],
-            ['Detection fine-tuning', 'After you register the puck and finish the 3/3 test move, it is set automatically for your floor, lighting and camera, so you usually never touch it. If the lighting changes, press “Auto-tune from the current view” in Settings. Open it in Settings for a live preview: red is the puck, green the stick. If only the puck is red, leave it. Raise “Puck color range” if the puck is only partly red; lower it if shoes or shadows turn red. The preview stays inside Settings.'],
+            ['Detection fine-tuning', 'After you register the puck and finish the 4/4 test move, it is set automatically for your floor, lighting and camera, so you usually never touch it. If the lighting changes, press “Auto-tune from the current view” in Settings. Open it in Settings for a live preview: red is the puck, green the stick. If only the puck is red, leave it. Raise “Puck color range” if the puck is only partly red; lower it if shoes or shadows turn red. The preview stays inside Settings.'],
             ['Settings from the Pick a game window', 'The Settings button at the top right of the Pick a game window opens Settings; closing it brings you back.'],
             ['Camera blocked', 'Allow it from the lock (camera) icon left of the address bar, then reload.'],
             ['No white floor or no lines', 'Vinyl and concrete work too (see “By floor type” under Picking a puck). With no lines, put tape or coins on the four corners and fit the floor to them; once fitted, you can play without any lines. In front of a laptop webcam you can also drag the corners to the screen edges.'],
@@ -784,5 +787,5 @@ DEF.ja = JA.DEF;
 NAME.ja = JA.NAME;
 HOME.ja = JA.HOME;
 for (const g of GAMES) g.ja = JA.GAMES[g.id];
-for (const p of PAGES) p.ja = JA.PAGES[p.slug];
+for (const p of PAGES) p.ja = p.ja || JA.PAGES[p.slug];
 UI.ja = JA.UI;

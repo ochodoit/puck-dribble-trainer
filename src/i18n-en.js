@@ -2258,4 +2258,10 @@ export const EN = {
   "TV 위나 삼각대(높이 1~1.5m)에 두고, 연습할 바닥 전체가 보이게 기울여요": "Put the camera on the TV or a tripod (1 to 1.5 m high) and tilt it until the whole practice floor is in view",
   "게임 중 영상은 저장하거나 서버로 보내지 않아요. 얼굴은 나오지 않아도 돼요": "Game video is never saved or sent to a server. Your face doesn’t need to be in view",
   "이렇게 맞춰요": "Like this",
+  "처음 준비하기, 그림과 영상": "How to set up, in pictures",
+  "처음 준비하기": "Get started",
+  ": 퍽(공이나 뚜껑도 OK), 그다음 스틱 날(테이프)을 가운데 원에 3초씩 둡니다. 누를 것은 없어요.": ": Hold the puck (a ball or cap works too), then the stick blade (tape), in the center circle for 3 s each. Nothing to press.",
+  ": 노란 원 네 곳에 퍽을 가져가 봅니다.": ": Take the puck to the four yellow circles.",
+  "스틱 날을 원 안에": "Blade in the circle",
+  "연결한 뒤 1~1.5m 높이에 세워 바닥이 다 보이게 해요": "After connecting, set this phone 3 to 5 ft up with the whole floor in view",
 };

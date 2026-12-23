@@ -12,6 +12,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, COURSE_GAMES, PAGES, UI } from './site-content.mjs';
+import { SETUPS, pictureOf } from './howto-content.mjs';
 import { icon, cameraDiagram, heightChart, puckSwatch, gameArt } from './guide-art.mjs';
 import { buildHub } from './build-hub.mjs';
 import { HUB } from './hub-content.mjs';
@@ -332,7 +333,36 @@ function guidePage(lang, page) {
   return shell(lang, { head: headTags, body, slug: page.slug, wide: true });
 }
 
+/** 처음 준비하기: 기기 카드 넷 -> 고른 기기의 영상과 그림 순서 -> 막힐 때. 스크립트가 없으면 넷이 차례로 다 보인다 (고르기: src/howto.js) */
+const howtoMedia = (lang, f) => `/img/howto/${lang}/${f}`;
+function howtoPage(lang, page) {
+  const p = page[lang], u = UI[lang];
+  const card = (s, i) => `<a class="hw-card" href="#${s.id}" data-setup="${s.id}">${i === 0 ? `<em>${esc(p.best)}</em>` : ''}<span class="hw-icons">${s.icons.map((n) => icon(n)).join('<i aria-hidden="true">+</i>')}</span><b>${esc(p.setups[s.id][0])}</b><span>${esc(p.setups[s.id][1])}</span></a>`;
+  const step = (s) => (k, i) => { const [t, d] = p.cap[k]; return `<li><img src="${howtoMedia(lang, `${pictureOf(s.id, k)}.webp`)}" alt="" width="960" height="435" loading="lazy" decoding="async"><p><b><span class="hw-no">${i + 1}</span>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</p></li>`; };
+  const sec = (s) => `    <section class="hw-set" id="${s.id}" aria-labelledby="${s.id}-h">
+      <h2 id="${s.id}-h">${esc(p.setups[s.id][0])}</h2><p class="g-lead">${esc(p.setups[s.id][2])}</p>
+      <h3>${esc(p.video)} <small>${s.sec}${esc(p.sec)}, ${esc(p.silent)}</small></h3>
+      <video controls muted playsinline preload="none" width="1280" height="720" poster="${howtoMedia(lang, `${s.id}.webp`)}" aria-label="${esc(p.setups[s.id][0])}: ${esc(p.video)}"><source src="${howtoMedia(lang, `${s.id}.mp4`)}" type="video/mp4"></video>
+      <h3>${esc(p.steps)}</h3>
+      <ol class="hw-steps">${s.steps.map(step(s)).join('')}</ol>
+    </section>`;
+  const body = [
+    `    <nav class="crumb" aria-label="${esc(u.crumbLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a> › <span>${esc(p.nav)}</span></nav>`,
+    `    <h1>${esc(p.h1)}</h1>`, `    <p class="lead">${esc(p.lead)}</p>`,
+    `    <nav class="hw-cards" aria-label="${esc(p.h1)}">${SETUPS.map(card).join('')}</nav>`,
+    ...SETUPS.map(sec),
+    `    <section class="hw-end"><div><h2>${esc(p.done)}</h2><p>${esc(p.once)}</p></div><a class="btn" href="${pathOf(lang, 'play')}" data-cta="howto">${esc(p.start)}</a></section>`,
+    `    <h2>${esc(p.fixH)}</h2>`,
+    `    <div class="g-help">${p.fix.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`,
+    `    <p>${md(p.more)}</p>`,
+  ].join('\n');
+  const ld = pageLd(lang, page);
+  for (const s of SETUPS) ld['@graph'].push({ '@type': 'VideoObject', name: `${p.setups[s.id][0]}: ${p.nav}`, description: p.setups[s.id][1], thumbnailUrl: url(howtoMedia(lang, `${s.id}.webp`)), contentUrl: url(howtoMedia(lang, `${s.id}.mp4`)), uploadDate: '2026-12-23T00:00:00+09:00', duration: `PT${s.sec}S`, inLanguage: lang });
+  return shell(lang, { head: seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld }), body, slug: page.slug, wide: true, mainClass: 'howto-doc' });
+}
+
 function contentPage(lang, page) {
+  if (page.slug === 'howto') return howtoPage(lang, page);
   if (page[lang].guide) return guidePage(lang, page);
   const p = page[lang], u = UI[lang];
   const parts = [

@@ -9210,6 +9210,7 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 .area-eg svg { display: block; width: 100%; height: auto; border-radius: 8px; }
 .area-eg figcaption { margin-top: 6px; text-align: center; font: 800 16px/1.2 var(--sans); color: var(--ink); }
 #app.setting-up.area-editing .area-eg { display: block; }
+#app.setting-up .area-eg[data-eg="puck"], #app.setting-up .area-eg[data-eg="out"], #app.setting-up .area-eg[data-eg="stick"] { display: block; }
 @media (max-width: 600px) { .area-eg { width: 132px; } .area-eg figcaption { font-size: 15px; } }
 @media (max-height: 500px) and (orientation: landscape) { .area-eg { width: 96px; bottom: 6px; padding: 5px 5px 6px; } .area-eg figcaption { font-size: 13px; } }
 .area-bar .area-hint > span { display: inline-block; }
@@ -9228,3 +9229,38 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 #app.auto-first #controls, #app.auto-first .rotate-hint { visibility: hidden; }
 #app:has(#stage.v1-tall) .rotate-hint { display: none; } /* 세로를 다 쓰는 게임은 돌릴 필요가 없다 (시작 원을 덮었다) */
 @media (max-width: 600px) { #panel-result .result-guest { padding: 8px 12px; } #panel-result .result-guest, #panel-result .result-guest .muted { font-size: 13.5px; line-height: 1.35; } #panel-result .result-guest .guest-rank b { font-size: 18px; } #panel-result .result-news { margin-top: 2px; } #panel-result .result-body > .stat:not(.full) { padding-block: 3px; } }
+/* 움직여 보기: 막대가 위쪽 표적을 가렸다. 잘 나뉘면 판정 줄을 빼고, 안내와 단추를 가까이 (2026-12-23) */
+#test-bar .sep-live[data-grade="good"], #test-bar .bar-break:has(+ .sep-live[data-grade="good"]) { display: none; }
+#test-bar .area-actions { margin-top: 2px; }
+#test-bar .area-tip { margin-top: 0; }
+/* 넓은 화면의 바닥 맞추기: 할 일과 단추를 한 줄로 두어 뒤쪽 두 점을 덮지 않게 */
+@media (min-width: 1100px) { #area-bar { max-width: min(1240px, 97vw); padding: 10px 22px; row-gap: 4px; } #area-bar .area-tip { order: 5; } #area-bar .area-actions { margin: 0 0 0 10px; } #area-bar .area-hint { font-size: clamp(18px, 1.6vw, 24px); } }
+/* 준비 네 단계가 좁은 휴대폰(일본어, 320px 한국어)에서 화면보다 넓어 첫 화면이 좌우로 잘리던 것: 두 줄로 (2026-12-23) */
+@media (orientation: portrait) and (max-width: 350px) { .sp-steps { grid-template-columns: auto auto; } }
+@media (orientation: portrait) and (max-width: 480px) { html[lang="ja"] .sp-steps { grid-template-columns: auto auto; justify-content: start; column-gap: 18px; } }
+/* 421~480px 큰 휴대폰: 언어 단추가 화면 밖으로 나가던 것 (고른 언어는 감춘다, 420px 아래와 같은 규칙) */
+@media (min-width: 421px) and (max-width: 480px) { .sp-bar .lang-seg > .active { display: none; } .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 8px; font-size: 12px; } .sp-bar .lang-seg > .active:first-child + * { border-left: 0; } }
+/* 준비 단계마다 움직이는 작은 그림 (2026-12-23): 지금 할 일 하나를 되풀이해 보여 준다 */
+.area-eg .eg-ring, .area-eg .eg-stick { display: none; }
+.area-eg:not([data-eg="floor"]) .eg-floor { display: none; }
+.area-eg:not([data-eg="floor"]) .eg-ring, .area-eg[data-eg="stick"] .eg-stick { display: inline; }
+.area-eg[data-eg="stick"] .eg-puck { transform: translate(-40px, 14px); }
+.area-eg[data-eg="out"] .eg-puck { transform: translate(-38px, 14px); }
+@media (prefers-reduced-motion: no-preference) {
+  .area-eg[data-eg="floor"] .d1 { animation: eg-d1 3.6s ease-in-out infinite; }
+  .area-eg[data-eg="floor"] .d2 { animation: eg-d2 3.6s ease-in-out infinite; }
+  .area-eg[data-eg="puck"] .eg-puck { animation: eg-in 3s ease-in-out infinite; }
+  .area-eg[data-eg="out"] .eg-puck { animation: eg-out 2.4s ease-in-out infinite; }
+  .area-eg[data-eg="stick"] .eg-stick { animation: eg-st 3s ease-in-out infinite; }
+}
+@keyframes eg-d1 { 0%, 10% { transform: translate(16px, 14px); } 35%, 100% { transform: none; } }
+@keyframes eg-d2 { 0%, 45% { transform: translate(-16px, 14px); } 70%, 100% { transform: none; } }
+@keyframes eg-in { 0%, 8% { transform: translate(-40px, 14px); } 38%, 100% { transform: none; } }
+@keyframes eg-out { 0%, 15% { transform: none; } 55%, 100% { transform: translate(-38px, 14px); } }
+@keyframes eg-st { 0%, 8% { transform: translate(34px, -16px); } 38%, 100% { transform: none; } }
+/* 첫 화면: 체험하기 옆의 '처음 준비하기' */
+.trial-start { display: flex; flex-wrap: wrap; gap: 0 22px; align-items: center; }
+.trial-start .trial-start-note { flex-basis: 100%; }
+.howto-go { text-decoration: none; }
+.howto-go span { text-decoration: underline; text-underline-offset: 4px; }
+.itch .howto-go { display: none; }

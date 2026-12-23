@@ -209,6 +209,7 @@
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
           <div id="trial-start" class="trial-start">
             <button type="button" id="btn-mouse" class="link-btn sp-trial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v5m0-1a2 2 0 014 0v3m0-1a2 2 0 014 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.4L4.5 14a2 2 0 013.3-2.2L9 13"/></svg><span>카메라 없이 체험하기</span></button>
+            <a class="link-btn sp-trial howto-go" href="/howto/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9v6l5-3z"/></svg><span>처음 준비하기, 그림과 영상</span></a>
             <p class="trial-start-note hidden">마우스나 손가락으로 해 봐요. 기록은 안 남아요</p>
           </div>
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
@@ -258,8 +259,8 @@
           <ol class="tips">
             <li><span><b>세우기</b>: 기기를 1~1.5m 높이에 세워 바닥을 비스듬히 내려다보게 두거나, 거치대로 바로 위에서 바닥만 보이게 둡니다.</span></li>
             <li><span><b>바닥 맞추기</b>: 네 모서리를 끌어 바닥에 맞춥니다.</span></li>
-            <li><span><b>퍽과 스틱 등록</b>: 퍽(공이나 뚜껑도 OK), 그다음 스틱 날(테이프)을 가운데 원에 놓고 등록하기를 누른 뒤 3초씩 둡니다.</span></li>
-            <li><span><b>움직여 보기</b>: 네 모서리 표적에 퍽을 가져가 봅니다.</span></li>
+            <li><span><b>퍽과 스틱 등록</b>: 퍽(공이나 뚜껑도 OK), 그다음 스틱 날(테이프)을 가운데 원에 3초씩 둡니다. 누를 것은 없어요.</span></li>
+            <li><span><b>움직여 보기</b>: 노란 원 네 곳에 퍽을 가져가 봅니다.</span></li>
             <li><span><b>시작</b>: 게임을 고르고 퍽을 원에 3초 두면 시작합니다.</span></li>
           </ol>
         </details>
@@ -346,7 +347,7 @@
         </div>
       </div>
       <!-- 바닥 맞추기 예시: 네 점을 바닥 모서리에 맞춘 모습 (2026-12-23). 시작 준비 1/4 에서만 -->
-      <figure id="area-eg" class="area-eg" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g fill="#fff" stroke="#1666C5" stroke-width="4"><circle cx="46" cy="24" r="6"/><circle cx="114" cy="24" r="6"/><circle cx="142" cy="78" r="6"/><circle cx="18" cy="78" r="6"/></g><circle cx="82" cy="54" r="5" fill="#0B1B33"/></svg><figcaption>이렇게 맞춰요</figcaption></figure>
+      <figure id="area-eg" class="area-eg" data-eg="floor" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g class="eg-floor" fill="#fff" stroke="#1666C5" stroke-width="4"><circle class="d1" cx="46" cy="24" r="6"/><circle class="d2" cx="114" cy="24" r="6"/><circle class="d3" cx="142" cy="78" r="6"/><circle class="d4" cx="18" cy="78" r="6"/></g><ellipse class="eg-ring" cx="80" cy="54" rx="21" ry="14" fill="#fff" fill-opacity=".6" stroke="#1666C5" stroke-width="3"/><ellipse class="eg-puck" cx="80" cy="54" rx="8" ry="5" fill="#0B1B33"/><g class="eg-stick" fill="none" stroke-linecap="round"><path d="M92 55L128 4" stroke="#2A2A2E" stroke-width="4"/><path d="M92 55Q84 60 70 56" stroke="#DE5424" stroke-width="7"/></g></svg><figcaption id="area-eg-t">이렇게 맞춰요</figcaption></figure>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->

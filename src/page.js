@@ -36,6 +36,7 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
     const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); track('demo_view', { mode: taste.dataset.mode }); } }, { threshold: 0.5 });
     near.observe(taste); seen.observe(taste);
   }
+  if (document.querySelector('.hw-cards')) import('./howto.js').then((m) => m.initHowto(track)); // 처음 준비하기: 기기 고르기
   if (document.querySelector('[data-later]')) import('./later.js').then((m) => m.initLater());
 }
 

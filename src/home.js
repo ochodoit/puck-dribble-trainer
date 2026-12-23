@@ -60,3 +60,8 @@ const hero=$('#hero'),root=document.documentElement;
 // nav-solid: 조금이라도 내리면 (세로 화면에서는 투명한 위 메뉴 밑으로 첫 화면 글과 단추가 지나가며 겹쳤다, 2026-12-22 사이트 시험)
 const nav=()=>{root.classList.toggle('past',scrollY>hero.offsetHeight-90);root.classList.toggle('nav-solid',scrollY>4)};addEventListener('scroll',nav,{passive:true});nav();
 const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.querySelectorAll('img').forEach(load);view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});
+// 실제 녹화와 게임 나란히: 보일 때만 받아서 틀고, 벗어나면 멈춘다. 움직임을 줄여 달라고 한 사람은 단추를 눌러야 튼다
+{const pf=document.querySelector('.pf');if(pf){const vs=[...pf.querySelectorAll('video')],bt=pf.querySelector('.pf-btn');let want=!matchMedia('(prefers-reduced-motion: reduce)').matches,seen=false;
+const now=()=>vs.find(v=>getComputedStyle(v).display!=='none'),paint=()=>{bt.textContent=want?bt.dataset.stop:bt.dataset.play};
+const run=()=>{const on=now();for(const v of vs)if(v!==on||!seen||!want)v.pause();if(on&&seen&&want){if(!on.src)on.src=on.dataset.src;on.play().catch(()=>{want=false;paint()})}paint()};
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.35}).observe(pf);bt.addEventListener('click',()=>{want=!want;run()});addEventListener('resize',run);paint()}}

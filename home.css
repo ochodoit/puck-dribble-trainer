@@ -329,4 +329,10 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 @media(min-aspect-ratio:1/1){#link{width:clamp(250px,25vw,400px)}.lk-tv,.lk-fl{height:clamp(64px,6.4vw,104px)}.lk-tv i::after{height:clamp(52px,5.6vw,90px)}}
 
 @media(max-width:600px){#txt{padding-bottom:12px}}
-
+/* 실제 녹화와 게임을 나란히 (2026-12-23 운영자): 넓은 화면은 옆으로, 세로 휴대폰은 위아래로 */
+#proof{background:var(--white);padding:clamp(34px,5vw,72px) 0 clamp(26px,4vw,56px)}#proof .in{text-align:center}#proof h2{margin:0 0 .3em;word-break:keep-all;text-wrap:balance}#proof .in>p{margin:0 0 clamp(14px,1.8vw,26px)}
+.pf{position:relative;margin:0 auto;max-width:1280px;border-radius:22px;overflow:hidden;background:#07122a;box-shadow:0 18px 44px #0B1B3333}.pf video{display:block;width:100%;height:auto}.pf-tall{display:none!important}
+.pf span{position:absolute;top:12px;padding:6px 14px;border-radius:99px;background:#fff;color:var(--navy);font-weight:800;font-size:clamp(13px,1.1vw,17px);line-height:1.2}.pf-a{left:16px}.pf .pf-b{display:none}
+.pf-btn{position:absolute;right:calc(50% + 12px);top:7px;min-height:44px;padding:0 16px;border:1.5px solid #ffffff90;border-radius:99px;background:#07122ad9;color:#fff;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}.pf-btn:hover{background:#1666C5}
+#proof small{display:block;margin:12px auto 0;max-width:62em;font-size:14px;line-height:1.5;color:#40506B;word-break:keep-all}
+@media(max-aspect-ratio:1/1) and (max-width:900px){.pf-wide{display:none!important}.pf-tall{display:block!important}.pf{border-radius:16px}.pf-a{left:10px!important;top:8px!important}.pf-btn{right:8px;top:6px;padding:0 13px}}

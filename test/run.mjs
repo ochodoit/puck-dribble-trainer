@@ -1620,9 +1620,9 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const course = await pg.evaluate(() => document.querySelector('#ring li[data-href*="course="]')?.dataset.href || '');
   const pg2 = await ctx.newPage(); pg2.on('pageerror', (e) => errs.push(e.message)); await pg2.goto(`${base}${course}`); await pg2.waitForTimeout(1500);
   const card = await pg2.evaluate(() => document.body.innerText.includes('코스'));
-  const ok = r.names.length === 10 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_03_games') && r.first.filter((n) => n === 'leave_03_games').length === 1
+  const ok = r.names.length === 11 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_03_games') && r.first.filter((n) => n === 'leave_03_games').length === 1
     && r.all.includes('see_05_courses') && !r.all.includes('leave_05_courses') && live && /\/play\/\?course=/.test(course) && card && !errs.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 10곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 11곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
   if (!ok) failed = true;
   await ctx.close();
 }
@@ -2274,6 +2274,21 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const tryBox = await home.evaluate(() => { const f = document.querySelector('.try-v1'); return { src: f.getAttribute('src'), demo: f.contentDocument.documentElement.classList.contains('demo'), hidden: f.hidden }; });
   ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1(&hl=(ko|en|ja))?$/.test(tryBox.src) && tryBox.demo && !tryBox.hidden, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
   await gl.close();
+}
+
+// ---- 홈: 실제 녹화와 게임 나란히 (2026-12-23). 보이기 전에는 받지 않고, 화면 모양에 맞는 하나만 받아 틀고, 단추로 멈춘다 ----
+{
+  const c = await browser.newContext({ locale: 'ko-KR', viewport: { width: 402, height: 690 } });
+  const p = await c.newPage(), got = []; p.on('request', (r) => { if (/real-\w+\.mp4/.test(r.url())) got.push(r.url().split('/').pop()); });
+  await p.goto(`${base}/`); await p.waitForTimeout(800); const early = got.length;
+  await p.evaluate(() => document.querySelector('.pf').scrollIntoView({ block: 'center' }));
+  await p.waitForFunction(() => { const v = document.querySelector('.pf-tall'); return !v.paused && v.currentTime > 0.2; }, null, { timeout: 15000 }).catch(() => {});
+  const on = await p.evaluate(() => { const v = document.querySelector('.pf-tall'); return { playing: !v.paused, t: v.currentTime, muted: v.muted }; });
+  await p.click('.pf-btn'); await p.waitForTimeout(200);
+  const off = await p.evaluate(() => document.querySelector('.pf-tall').paused);
+  const okPf = early === 0 && on.playing && on.muted && off && new Set(got).size === 1 && got[0] === 'real-tall.mp4';
+  console.log(`${okPf ? 'PASS' : 'FAIL'} home: the real floor video next to the game loads only when seen, one shape per screen, and the button stops it (${JSON.stringify({ early, on, off, got: [...new Set(got)] })})`); if (!okPf) failed = true;
+  await c.close();
 }
 
 // ---- 고르기 창이 메인 (2026-12-22): 창을 닫으면 게임 고르기로, 코스에는 카드에 적힌 게임만, 오늘의 연습은 시작하기를 눌러야, 퍽 투명도 100 ----

@@ -52,6 +52,12 @@ export function homeTop(lang, { esc, pathOf }) {
       <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><div id="link"><div class="lk" aria-hidden="true"><span class="lk-tv"><i></i></span><span class="lk-fl"><i></i></span></div><p>${t.link.map((x) => `<span>${esc(x)}</span>`).join(' ')}</p></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}">${esc(t.ready)}</button></div>
     </section>
 
+    <section id="proof" data-see="01b_real" aria-labelledby="proof-h"><div class="in">
+      <h2 id="proof-h">${esc(t.proofH)}</h2><p>${esc(t.proofP)}</p>
+      <figure class="pf" role="group" aria-label="${esc(t.proofAlt)}">${['wide', 'tall'].map((k) => `<video class="pf-${k}" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" width="${k === 'wide' ? 1600 : 800}" height="${k === 'wide' ? 480 : 960}" poster="/img/home/${lang}/real-${k}.webp" data-src="/img/home/${lang}/real-${k}.mp4"></video>`).join('')}<span class="pf-a">${esc(t.proofL[0])}</span><span class="pf-b">${esc(t.proofL[1])}</span><button type="button" class="pf-btn" data-play="${esc(t.proofBtn[0])}" data-stop="${esc(t.proofBtn[1])}">${esc(t.proofBtn[1])}</button></figure>
+      <small>${esc(t.proofNote)}</small>
+    </div></section>
+
     <section id="tvsec">
       <div id="tvwall" data-see="02_tv">
         <figure id="stand"><img data-src="${IMG}/${lang}/tv.webp" data-srcset="${IMG}/${lang}/tv-900.webp 1100w, ${IMG}/${lang}/tv.webp 2200w" sizes="100vw" width="2200" height="1238" alt="${esc(t.tvAlt)}"></figure>

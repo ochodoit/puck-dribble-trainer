@@ -52,7 +52,7 @@ export function homeTop(lang, { esc, pathOf }) {
         <div class="st"><h1 id="hero-h">${t.roomH.split('|').map((x) => (t.roomH.includes('|') ? `<span>${esc(x)}</span>` : esc(x))).join('')}</h1><p>${t.roomP.map((x) => `<span>${esc(x)}</span>`).join(' ')}</p></div>
         <div class="act"><a class="go" id="start" data-cta="hero" data-on="${esc(START_ON[lang])}" href="${play}"><i></i><span class="lb">${esc(t.play)}</span></a><a id="cue" href="#games">${esc(t.tryIt)}</a>${freeLine(t, esc)}</div>
       </div>
-      <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}">${esc(t.ready)}</button></div>
+      <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}"><i aria-hidden="true"></i><b>${esc(t.ready)}</b></button></div>
     </section>
 
     <section id="proof" data-see="01b_real" aria-labelledby="proof-h"><div class="in">

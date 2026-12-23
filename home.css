@@ -353,3 +353,14 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 #end h2{margin-bottom:.55em}
 .home-page .h-extra b{order:-1}
 @media(max-aspect-ratio:1/1){#report{min-height:0}#report .w{justify-content:flex-start}#report .say{margin-top:4px}}
+/* 휴대폰과 세로 화면: 동전처럼 뒤집히는 작은 단추. 다음에 될 모습(유니폼, 집)이 보여 눌러 보고 싶게 (2026-12-23) */
+#flip i{display:none}#flip b{font:inherit}
+@media(max-aspect-ratio:1/1){
+ #flip{display:block;top:auto;bottom:18px;right:16px;width:64px;height:64px;padding:0;border-radius:50%;background:none;overflow:visible;text-indent:0;perspective:320px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:scale .15s}
+ #flip:hover{background:none}#flip:active{scale:.9}#flip b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #flip i{display:block;position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+ #flip i::before,#flip i::after{content:"";position:absolute;inset:0;border:3px solid #fff;border-radius:50%;background:url(/img/home/flip.webp) 0 0/200% 100% border-box;box-shadow:0 3px 12px #0B1B3380;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+ #flip i::after{background-position:100% 0;transform:rotateY(180deg)}.on #flip i{transform:rotateY(180deg)}
+ #flip::after{content:"";position:absolute;right:-5px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h14l-4-4M20 15H6l4 4'/%3E%3C/svg%3E") 50%/16px no-repeat;box-shadow:0 0 0 2px #fff}
+}
+@media(prefers-reduced-motion:reduce){#flip,#flip i{transition:none!important}}

@@ -38,6 +38,15 @@ const phone = { viewport: { width: 402, height: 690 }, isMobile: true, hasTouch:
   check('HP4 no errors', !errors.length, errors.join(' | '));
 }
 {
+  const p = await (await b.newContext(phone)).newPage(), on = () => p.evaluate(() => document.documentElement.classList.contains('on'));
+  await p.goto(base); await p.waitForTimeout(1200);
+  const size = await p.evaluate(() => { const r = document.querySelector('#flip').getBoundingClientRect(); return Math.min(r.width, r.height); });
+  await p.tap('#flip'); await p.waitForFunction(() => document.documentElement.classList.contains('done'), null, { timeout: 15000 }); const a = await on();
+  await p.tap('#flip'); await p.waitForTimeout(200); const back = await on(); await p.tap('#flip'); await p.waitForTimeout(200); const again = await on(); // 바뀌는 중에 눌러도 되감긴다
+  await p.tap('#flip'); await p.waitForTimeout(3500); const end = await on();
+  check('HP7 the small picture button turns the room into a rink and back as often as you tap', size >= 44 && a && !back && again && !end, JSON.stringify({ size, a, back, again, end }));
+}
+{
   const c = await b.newContext(phone); await c.route(/\/home\.css$/, async (r) => { await new Promise((ok) => setTimeout(ok, 300)); r.fulfill({ contentType: 'text/css', body: '' }); }); // 모양이 없을 때와 같은 상황
   const p = await c.newPage(); await p.goto(base); await p.waitForTimeout(1200);
   const n = await p.evaluate(() => ({ snt: document.querySelectorAll('.act .snt').length, kids: document.querySelector('.act').children.length }));

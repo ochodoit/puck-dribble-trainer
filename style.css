@@ -8354,7 +8354,7 @@ input[type="checkbox"] {
 .pause-btns { display: grid; gap: 10px; }
 .pause-btns .btn { min-height: 56px; font-size: 18px; font-weight: 700; justify-content: center; }
 .pause-btns .hidden { display: none; }
-#btn-pause-resume { background: #FFC72C; border-color: #FFC72C; color: #0B1B33; font-size: 20px; min-height: 64px; }
+#btn-pause-resume { background: #FFC72C; border-color: #FFC72C; color: #0B1B33; }
 #btn-pause-resume:hover { background: #FFD65C; border-color: #0B1B33; }
 #btn-pause-modes { border-color: var(--blue); color: var(--blue); }
 #btn-pause-modes:hover { background: var(--blue); color: #fff; }
@@ -8828,7 +8828,7 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 .v1-cover[hidden] { display: none; }
 .v1-cover b { font: 900 clamp(30px, 5vw, 60px)/1.2 var(--display); }
 /* 잠깐 멈춤: 계속하기에도 다른 단추처럼 테두리 */
-#btn-pause-resume, #btn-pause-resume:hover { border: 2px solid var(--ink); }
+#btn-pause-resume, #btn-pause-resume:hover { border: 2px solid var(--ink); } .pause-btns .btn { border-width: 2px; }
 /* 가입 창의 이전, 다음 단계: 글자를 가운데로 */
 #panel-login #auth-form > .row .btn { align-items: center; text-align: center; line-height: 1.2; }
 
@@ -9265,3 +9265,33 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 .itch .howto-go { display: none; }
 /* 처음 온 사람의 고르기 창: 무엇을 하는 곳인지 한 줄로 (2026-12-23) */
 #panel-mode.newbie .pick-hint .pick-main { display: block; font-size: clamp(17px, 1.6vw, 22px); }
+/* 2026-12-23 밤 (운영자: 고르기 창 맨 위 단추를 더 전문가답게). 둥근 테두리 단추 일곱 개가 모두 같은 무게라 산만했다.
+   도구(커뮤니티, 설정)는 테두리 없는 아이콘, 내 선수 카드는 남색 이름표 하나, 오늘 기록은 네 칸짜리 기록판 하나로 묶는다 */
+#panel-mode .mode-head-btns > .mh-tool { gap: 6px; min-width: 44px; padding: 4px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); }
+#panel-mode .mode-head-btns > .mh-tool:hover { background: #E6EEF7; color: var(--ink); }
+.mh-tool svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#panel-mode .mode-head-btns > .mode-card-btn { border-radius: 10px; }
+#panel-mode #daily-strip.daily-strip.dc { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; overflow: hidden; border: var(--line) solid var(--ink); border-radius: 12px; background: var(--paper); }
+html #panel-mode #daily-strip .dc-chip { justify-content: center; gap: 2px 8px; min-width: 0; min-height: 50px; border: 0; border-left: 1px solid #CBD8E5; border-radius: 0; background: none; color: var(--ink-soft); font-weight: 600; }
+html #panel-mode #daily-strip .dc-chip:first-child { border-left: 0; }
+html #panel-mode #daily-strip .dc-chip:hover { background: #E6EEF7; }
+html #panel-mode #daily-strip .dc-chip:focus-visible { outline: 3px solid var(--blue); outline-offset: -4px; }
+html #panel-mode #daily-strip .dc-chip b { color: var(--ink); }
+html #panel-mode #daily-strip .dc-chip.go, html #panel-mode #daily-strip .dc-chip.go b { color: var(--blue); }
+#panel-mode #daily-strip .dc-dots { gap: 3px; }
+#panel-mode #daily-strip .dc-dot { width: 12px; height: 5px; border: 0; border-radius: 2px; background: #C3D0DE; }
+#panel-mode #daily-strip .dc-dot.on { background: var(--blue); }
+#panel-mode.newbie #daily-strip.daily-strip.dc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  #panel-mode .mode-head-btns > .mh-tool { flex-direction: column; gap: 2px; min-width: 46px; padding: 3px 4px; font-size: 11px; }
+  #panel-mode .mode-head-btns > .mode-card-btn { margin-left: 3px; padding: 4px 10px; font-size: 11.5px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  html #panel-mode #daily-strip .dc-chip { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; place-content: center; place-items: center; min-height: 52px; padding: 4px 3px; }
+  #panel-mode #daily-strip .dc-chip b { font-size: 17px; }
+  #panel-mode #daily-strip.daily-strip.dc { margin-top: 4px; }
+  html:not([lang="ko"]) #panel-mode #daily-strip .dc-chip { grid-template-rows: 1fr auto; align-content: stretch; min-height: 56px; padding: 6px 2px; }
+  html:not([lang="ko"]) #panel-mode #daily-strip .dc-chip b { font-size: min(15px, 3.9vw); white-space: nowrap; }
+}
+@media (max-height: 520px) and (orientation: landscape) { html #panel-mode #daily-strip .dc-chip { min-height: 44px; } }
+@media (max-height: 326px) and (orientation: landscape) { #panel-mode #daily-strip.daily-strip.dc { display: none !important; } }

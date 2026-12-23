@@ -4001,13 +4001,13 @@ function announceMissions(list, delay = 500) {
 function renderDailyStrip() {
   const el = $('#daily-strip'); if (!el) return;
   const d = loadDaily(), n = d.done.filter(Boolean).length, s = weekSummary(loadWeekLog());
-  const chip = (cls, pop, name, val) => `<button type="button" class="dc-chip${cls}" data-pop="${pop}" aria-haspopup="dialog">${name} <b>${val}</b></button>`;
+  const pips = (on, of) => `<span class="dc-dots" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="dc-dot${i < on ? ' on' : ''}"></i>`).join('')}</span>`; // 요일 7칸이 아니라 목표 횟수만큼 (2026-12-23)
+  const chip = (cls, pop, name, val, more = '') => `<button type="button" class="dc-chip${cls}" data-pop="${pop}" aria-haspopup="dialog">${name} <b>${val}</b>${more}</button>`;
   $('#btn-mode-card b').textContent = tr(levelOf(curXp()).lv.name);
-  const dots = Array.from({ length: s.goal }, (_, i) => `<i class="dc-dot${i < s.stamps ? ' on' : ''}"></i>`).join(''); // 요일 7칸이 아니라 목표 횟수만큼 (2026-12-23: 0/2번 옆에 7칸이라 무엇을 세는지 몰랐다)
   el.className = 'daily-strip dc';
   el.innerHTML = chip(' go', 'plan', '오늘의 연습', `${planMin()}분`)
-    + chip('', 'mission', '오늘의 미션', `${n}/3`)
-    + chip('', 'week', '이번 주', `${s.stamps}/${s.goal}번</b><span class="dc-dots" aria-hidden="true">${dots}</span><b hidden>`)
+    + chip('', 'mission', '오늘의 미션', `${n}/3`, pips(n, 3))
+    + chip('', 'week', '이번 주', `${s.stamps}/${s.goal}번`, pips(s.stamps, s.goal))
     + `<button type="button" class="dc-chip" data-chip-rank>랭킹 <b>내 등수</b></button>`;
   el.querySelector('[data-chip-rank]').addEventListener('click', () => els.btnRank.click());
   el.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => openDailyPop(b.dataset.pop)));

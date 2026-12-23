@@ -10,7 +10,7 @@ const RINK=[oval(671.6,690.5,37.5,21.5),
 STICK];
 const HOLE=[[559,314],[577,312],[596,309],[600,330],[602,365],[595,380],[588,378],[584,365],[580,353],[581,346],[579,333],[572,327],[572,320],[568,317]];
 const W=1344,H=756,$=s=>document.querySelector(s),root=document.documentElement,cv=$('#gl');
-const MS=2100,still=matchMedia('(prefers-reduced-motion:reduce)');
+let MS=2100;const still=matchMedia('(prefers-reduced-motion:reduce)');
 let TW=W,TH=H,K=1; // 실제 그림 크기와 배율
 let gl,U={},ready=false,t=0,dir=0,last=0,touched=false;
 
@@ -73,13 +73,14 @@ function draw(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio|
  gl.viewport(0,0,w,h);gl.uniform2f(U.res,w,h);gl.uniform1f(U.sc,s);gl.uniform2f(U.off,(w-W*s)*px,(h-H*s)*py);gl.uniform1f(U.t,t);gl.drawArrays(gl.TRIANGLES,0,3)}
 function tick(n){t=Math.min(1,Math.max(0,t+dir*Math.min(n-last,50)/(dir>0?MS:MS*.6)));last=n;draw();if(dir>0?t<1:t>0)return requestAnimationFrame(tick);end()}
 function end(){root.classList.toggle('done',dir>0);root.classList.remove('run');label();dir=0}
-async function go(d){if(dir)return;dir=d;const ok=!still.matches&&await prep();root.classList.toggle('on',d>0);if(!ok){t=d>0?1:0;return end()}
+// 바뀌는 중에 다시 누르면 그 자리에서 되감는다 (2026-12-23 운영자: 신기해서 계속 눌러 보게)
+async function go(d){if(dir){dir=d;if(root.classList.contains('run'))root.classList.toggle('on',d>0);return}dir=d;const ok=!still.matches&&await prep();d=dir;root.classList.toggle('on',d>0);if(!ok){t=d>0?1:0;return end()}
  draw();root.classList.add('run');root.classList.remove('done');last=performance.now();requestAnimationFrame(tick)}
 const imgs=Promise.all([$('#room').decode(),$('#rink').decode()]);
 // 작은 단추는 그림만 바꾼다. 게임으로 가는 것은 노란 단추 하나이고, 전환 중에도 자리가 바뀌지 않는다
 // 노란 단추는 늘 '게임 시작하기' (2026-12-22 운영자: 준비하기와 시작하기로 두 번 누르는 느낌이라 하나로). 한 번에 플레이로 간다
-const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.textContent=on?btn.dataset.back:btn.dataset.go};
-btn.onclick=()=>{touched=true;clearTimeout(wait);clearTimeout(back);const d=root.classList.contains('on')?-1:1;imgs.then(()=>go(d),()=>go(d))};
+const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.querySelector('b').textContent=on?btn.dataset.back:btn.dataset.go};
+btn.onclick=()=>{touched=true;clearTimeout(wait);clearTimeout(back);MS=1500;const d=root.classList.contains('on')||dir>0?-1:1;imgs.then(()=>go(d),()=>go(d))};
 // 누르지 않고 내리면 저절로 링크가 된다 (다음 장면이 같은 경기장이라 이어짐). 한 번만
 // 휴대폰과 패드에서는 하지 않는다: 스크롤과 그림 바꾸기가 겹쳐 뚝뚝 끊겼다 (2026-12-23)
 addEventListener('scroll',()=>{if(scrollY>=innerHeight*.12){if(matchMedia('(hover:none)').matches)clearTimeout(wait);else self()}},{passive:true});

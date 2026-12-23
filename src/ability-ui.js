@@ -8,7 +8,7 @@ const CX = 170, CY = 150, R = 104;
 const N = ABILITIES.length; // 능력 5개 = 오각형
 const ang = (i) => ((i * (360 / N) - 90) * Math.PI) / 180;
 /** 바깥 끝 값: 125, 더 높은 값이 있으면 25 단위로 올림 */
-export const outerOf = (list) => Math.max(125, Math.ceil(Math.max(0, ...list.map((x) => x.value || 0)) / 25) * 25);
+export const outerOf = (list) => { const m = Math.max(0, ...list.map((x) => x.value || 0)), g = m > 300 ? 100 : 25; return Math.max(125, Math.ceil(m / g) * g); };
 let OUT = 125;
 const at = (i, v) => { const r = (R * Math.max(0, Math.min(OUT, v || 0))) / OUT; return [CX + r * Math.cos(ang(i)), CY + r * Math.sin(ang(i))]; };
 const poly = (vals) => vals.map((v, i) => at(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
@@ -17,7 +17,7 @@ const poly = (vals) => vals.map((v, i) => at(i, v).map((n) => n.toFixed(1)).join
 export function hexSvg(res) {
   const L = res.list;
   OUT = outerOf(L);
-  const steps = []; for (let v = 25; v <= OUT; v += 25) steps.push(v);
+  const steps = []; const gap = OUT > 300 ? 100 : 25; for (let v = gap; v <= OUT; v += gap) steps.push(v); // 잘하면 300을 넘는다: 고리가 너무 촘촘하지 않게
   const rings = steps.map((v) => `<polygon class="ab-ring${v === 100 ? ' goal' : v === OUT ? ' out' : ''}" points="${poly(L.map(() => v))}" />`).join('');
   const axes = L.map((_, i) => { const [x, y] = at(i, OUT); return `<line class="ab-axis" x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" />`; }).join('');
   const top = '';

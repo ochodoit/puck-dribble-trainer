@@ -69,7 +69,7 @@ export class Renderer {
     const mapping = floor?.mapping;
     const uvToC = (u, v) => { const [px, py] = mapping.toPx(u, v); return toC(px, py); };
     const unit = Math.min(W, H);                 // 크기 기준
-    const fs = Math.max(11 * this.dpr, unit * 0.03);        // 본문 글자 (CSS 11px 이상)
+    const fs = Math.max(14 * this.dpr, unit * 0.03);        // 본문 글자 (CSS 11px 이상)
     const hair = Math.max(this.dpr, unit * 0.0014);   // 헤어라인 (화면상 약 1px)
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const pa = game.running || peek ? this.puckAlpha : 1; // 내 퍽 표시 농도: 대기·등록 화면에서는 항상 또렷이
@@ -591,6 +591,7 @@ export class Renderer {
   /** 시작 준비 3/3: 바닥 네 모서리 근처 표적 (원근대로 찌그러진 원 = 실제 판정 범위). 닿으면 파랑 + 체크 */
   _drawSetupTest(ctx, t, uvToC, unit, hair, fs) {
     // 네 모서리를 다 돈 뒤에는 표적을 지운다 (가운데 시작 원만 남게. 다 돈 것은 위 막대의 4 / 4 로)
+    const next = t.targets.find((g) => !g.hit); // 할 일은 하나: 다음 표적만 노랗게, 나머지는 옅은 선 (2026-12-22)
     if (!t.done) for (const g of t.targets) {
       ctx.beginPath();
       for (let k = 0; k <= 36; k++) {
@@ -599,12 +600,13 @@ export class Renderer {
         if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
       ctx.closePath();
-      ctx.fillStyle = g.hit ? rgba(C.blue, 0.75) : rgba(C.paper, 0.5); ctx.fill();
-      ctx.setLineDash(g.hit ? [] : [unit * 0.012, unit * 0.009]);
-      inkStroke(ctx, hair * 1.6, g.hit ? C.blue : C.ink);
+      ctx.fillStyle = g.hit ? rgba(C.blue, 0.75) : g === next ? 'rgba(255, 199, 44, 0.85)' : rgba(C.paper, 0.18); ctx.fill();
+      ctx.setLineDash(g.hit || g === next ? [] : [unit * 0.012, unit * 0.009]);
+      if (g.hit || g === next) inkStroke(ctx, hair * (g === next ? 2.4 : 1.6), g.hit ? C.blue : C.ink); else { ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.35); ctx.stroke(); }
       ctx.setLineDash([]);
       const [cx, cy] = uvToC(g.x, g.y);
       if (g.hit) text(ctx, '✓', cx, cy, fs * 1.5, { weight: 900, color: C.paper, halo: false });
+      else if (g === next) text(ctx, '여기로', cx, cy, fs * 1.15, { weight: 900, color: C.ink, halo: false });
     }
     // 네 모서리를 다 돌았고 색이 잘 나뉘면: 가운데 시작 원 (퍽을 3초 두면 시작하기와 같다. 손에 스틱을 쥔 채로)
     if (t.done && t.ready) {
@@ -632,8 +634,8 @@ export class Renderer {
       ctx.lineWidth = Math.min(unit * 0.009, r * 0.22); ctx.strokeStyle = C.blue; ctx.stroke();
       // 3·2·1: 원이 작으면(퍽 크기의 2배) 원 안에 쓰면 퍽을 가리므로 원 오른쪽에
       const n = String(Math.max(1, Math.ceil(3 - prog * 3)));
-      const big = r * 1.1 >= fs * 2.2, size = big ? r * 1.1 : fs * 1.6;
-      text(ctx, n, big ? cx : cx + r * 1.13 + size * 0.6, cy, size, { family: F.display, weight: 900 });
+      const size = Math.max(fs * 2, r * 0.9); // 숫자는 늘 원 옆에: 원 안에 쓰면 퍽과 날에 겹쳐 안 읽혔다 (2026-12-22)
+      text(ctx, n, cx + r * 1.13 + size * 0.6, cy, size, { family: F.display, weight: 900 });
     }
     if (calib.sample?.status === 'ok' && !starting) {
       const [ox, oy] = toC(calib.sample.cx, calib.sample.cy);
@@ -652,17 +654,18 @@ export class Renderer {
       : calib.status === 'refresh' ? '등록된 퍽 다시 인식 중, 가만히'
       : calib.status === 'too_big' ? '너무 커요. 카메라에서 더 멀리'
       : calib.status === 'ok' ? (calib.target === 'stick' ? '스틱 등록 중, 가만히' : '퍽 등록 중, 가만히')
+      : calib.puckIn ? '먼저 퍽을 원 밖으로 빼세요'
       : calib.sample?.scattered ? '바닥 무늬만 보여요. 물체를 원 안에'
       : (calib.target === 'stick' ? '스틱 테이프를 원 안에' : calib.registered ? '등록된 퍽을 원 안에' : '퍽을 원 안에');
-    caption(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch ? { bg: C.red } : starting ? { alpha: 1 } : {});
+    caption(ctx, label, cx, cy - r - fs * 1.6, fs, mismatch || calib.puckIn ? { bg: C.red } : starting ? { alpha: 1 } : {});
     // 시작 준비 2/3 에서 등록하기를 누르기 전 (wait): 놓은 뒤 누르라고
-    const sub = calib.wait ? (calib.target === 'stick' ? '퍽은 원 밖으로. 놓은 뒤 스틱 등록하기를 누르세요' : '놓은 뒤 퍽 등록하기를 누르세요')
-      : calib.manual ? (calib.target === 'stick' ? '날(테이프 감은 곳)만 원 안에. 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
+    const sub = calib.wait ? (calib.target === 'stick' ? '누른 뒤 천천히 놓아도 돼요' : '누른 뒤 천천히 놓아도 돼요')
+      : calib.manual ? (calib.target === 'stick' ? '날(테이프) 가운데를 원에. 퍽은 원 밖으로' : '배경과 다른 색이면 무엇이든')
       : starting ? '움직이면 취소됩니다'
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'
       : calib.registered ? '3초 두면 시작' : '공, 뚜껑, 퍽: 배경과 색만 다르면 됩니다';
-    caption(ctx, sub, cx, cy + r + fs * 1.5, fs * 0.74, { weight: 500, alpha: 0.72 });
+    if (!calib.puckIn) caption(ctx, sub, cx, cy + r + fs * 1.5, Math.max(13 * this.dpr, fs * 0.74), { weight: 500, alpha: 0.72 });
   }
 }
 

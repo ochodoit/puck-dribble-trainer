@@ -1,3 +1,4 @@
+const SHOW_K = 1; // 보이는 점수 = 원점수 x SHOW_K
 // 게임 화면 글자 언어 (?hl=en|ja, 2026-12-22): 화면에 뜨는 한국어를 바꿔 보여 준다
 import { startV1I18n } from '../../../src/v1-i18n.js';
 startV1I18n(new URLSearchParams(location.search).get('hl'));
@@ -84,7 +85,7 @@ function nextStar() {
     let need = 0;
     for (let d = 1; d <= 3000; d++) { game[k] = keep + d; if (game.stars() > n) { need = d; break; } }
     game[k] = keep;
-    if (need) return `별 ${n + 1}개까지 ${need}${unit} 더!`;
+    if (need) return `별 ${n + 1}개까지 ${need * (k === 'score' ? SHOW_K : 1)}${unit} 더!`;
   }
   return '';
 }
@@ -122,14 +123,14 @@ const introTick = mountIntro($('stage'), 'reaction', {"goal": "파란 타겟이 
 function hud() {
   introTick(game.phase); game.readyWait = introTick.wait();
   const tm = game.phase === 'play' ? Math.ceil(game.dur - game.t) : game.phase === 'end' ? 0 : game.dur;
-  $('sc').textContent = game.score; $('tm').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');
+  $('sc').textContent = game.score * SHOW_K; $('tm').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');
   $('spd').textContent = game.phase === 'play' ? game.remain : '-'; $('cp').textContent = game.feverCount; $('lpb').textContent = game.lastRt == null ? '-' : game.lastRt.toFixed(2) + '초';
   $('tpb').style.width = Math.min(100, game.tempo / 3 * 100) + '%'; $('tempo').classList.toggle('hot', game.fever);
   // 콤보 칸: 2 이상일 때만, 남은 시간 막대
   const cb = $('combo'), on = game.phase === 'play' && game.combo >= 2; cb.classList.toggle('hot', game.fever);
   cb.classList.toggle('on', on);
   if (!on) { $('cbn').textContent = '0'; $('cbb').style.width = '0%'; } else { $('cbn').textContent = game.combo; $('cbb').style.width = (game.beat ? game.left : Math.max(0, (game.comboUntil - game.t) / 1.5)) * 100 + '%'; }
-  view.jumbo(game.score, tm, game.level);
+  view.jumbo(game.score * SHOW_K, tm, game.level);
   // 난이도 UP: 가운데에 1.4초
   const upKey = game.phase === 'play' && game.t - game.upAt < 1.4 ? game.round + ':' + game.upAt : '';
   if (upKey && upKey !== tagText) {
@@ -145,12 +146,12 @@ function hud() {
   if (end && !shownEnd) {
     shownEnd = true;
     const avg = (v) => v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
-    $('es').textContent = game.score; $('ec').textContent = game.touches; $('et').textContent = game.bestCombo; $('eh').textContent = (game.times.length ? avg(game.times).toFixed(2) + '초' : '-');
+    $('es').textContent = game.score * SHOW_K; $('ec').textContent = game.touches; $('et').textContent = game.bestCombo; $('eh').textContent = (game.times.length ? avg(game.times).toFixed(2) + '초' : '-');
     $('s0').textContent = game.times.length ? Math.min(...game.times).toFixed(2) + '초' : '-'; $('s1').textContent = game.sets[1]; $('s2').textContent = (game.travel.length ? avg(game.travel).toFixed(2) + '초' : '-'); $('s3').textContent = game.bestPts + '점';
     // 결과 카드 (12/19 회의): 내 최고와 비교, 별 하나 더까지 남은 양
     const prev = best;
-    $('best').textContent = game.score > prev || !prev ? (prev ? `내 최고 기록 경신 +${game.score - prev}` : '첫 기록') : game.score === prev ? '내 최고와 같아요' : `내 최고 ${prev}점까지 ${prev - game.score}점`;
-    best = Math.max(best, game.score);
+    $('best').textContent = (game.score * SHOW_K) > prev || !prev ? (prev ? `내 최고 기록 경신 +${(game.score * SHOW_K) - prev}` : '첫 기록') : (game.score * SHOW_K) === prev ? '내 최고와 같아요' : `내 최고 ${prev}점까지 ${prev - (game.score * SHOW_K)}점`;
+    best = Math.max(best, game.score * SHOW_K);
     try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* 저장 못 해도 진행 */ }
     const nx = $('nx') || $('best').insertAdjacentElement('afterend', Object.assign(document.createElement('div'), { id: 'nx', className: 'nx' }));
     nx.textContent = nextStar();
@@ -183,20 +184,9 @@ let want = 0;
 {
   const reset0 = game.reset.bind(game);
   game.reset = (again) => { reset0(again);  };
-  // 별 기준은 시안 길이(D0) 기준: 길이가 다르면 점수와 횟수를 그 길이로 바꿔 본다
-  const stars0 = game.stars.bind(game);
-  // 별 기준을 임시로 1/3 (2026-12-20 운영자 결정): 시안 기준은 마우스로 잰 숫자라 실제 퍽으로는 첫 판이 늘 별 0개였다.
-  // 실제 기록이 게임마다 30명쯤 모이면 그 숫자로 다시 맞춘다 (docs/score-system-2026-12-19.md). 데모(홈 체험 상자)는 시안 그대로
-  const EASE = DEMO ? 1 : 3;
-  game.stars = () => {
-    const k = (D0 / game.dur) * EASE;
-    if (Math.abs(k - 1) < 1e-6) return stars0();
-    const s = game.score, t = game.touches;
-    game.score = s * k; if (t != null) game.touches = t * k;
-    const n = stars0();
-    game.score = s; game.touches = t;
-    return n;
-  };
+  // 별: 보이는 점수를 1분으로 바꿔 어느 게임이나 같은 기준 (2026-12-22). 실제 기록이 게임마다 30명쯤 모이면 다시 맞춘다
+  game.stars = () => { const s = (game.score * SHOW_K * 60) / game.dur; return [40,70,100].filter((x) => s >= x - 1e-6).length; };
+  if (SHOW_K > 1) { const emit0 = game.emit.bind(game); game.emit = (type, x, z, text) => emit0(type, x, z, /^[+-]\d+$/.test(text) ? text[0] + text.slice(1) * SHOW_K : text); }
 }
 window.v1 = {
   name: 'reaction', game, view, paused: false,
@@ -251,7 +241,7 @@ window.v1 = {
   /** 화면 방향 (2026-12-20 기반): 'portrait' 이면 <html data-orient="portrait">. 판 맞춤은 view.resize (화면 크기를 보고 place). 세로 전용 모양은 각 화면 CSS 에서 [data-orient=portrait] 로 */
   orient(o) {
     document.documentElement.dataset.orient = o === 'portrait' ? 'portrait' : 'landscape';
-    try { if (view.setTall) { view.setTall(o === 'portrait'); view.meAlpha = undefined; } view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
+    try { view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
   },
   /** 내 퍽 표시 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정 (2026-12-20). 재질은 내 퍽 것만 따로 복사해 바꾼다 */
   alpha(a) {

@@ -342,9 +342,9 @@ footer{padding:40px 0 60px;color:var(--soft);font-size:13px}
 
 /* 안내 카드는 늘 위쪽, 얼음판 안에 (2026-12-19 운영자: 판 테두리에 걸쳐 있어 자리가 애매했다) */
 html #stage .intro,html #stage .intro.top{top:19.5%;bottom:auto}
-@container (max-width:640px){html #stage .intro,html #stage .intro.top{top:21%}}
+@container (max-width:640px){html #stage .intro,html #stage .intro.top{top:17%;font-size:13.5px;flex-direction:column;gap:.5em;padding:.8em .9em;width:90%}html #stage .intro .dm{width:9em}html #stage .intro .dm~.ix .ic{display:flex}html #stage .intro .ix{flex:none}}
 /* 카드가 가운데 원을 덮지 않게: 글자를 조금 줄이고 글 칸을 넓혀 줄 수를 줄인다 (노트북 크기에서 카드 아래가 원에 닿았다) */
-@container (min-width:641px){html #stage .intro{font-size:clamp(9.5px,1.14cqw,15px)}html #stage .intro .ix{flex-basis:39em}}
+@container (min-width:641px){html #stage .intro{font-size:clamp(11px,1.42cqw,22px)}html #stage .intro .ix{flex-basis:39em}}
 /* 불꽃 때 연속 칸의 x2 는 숫자 옆에 나란히 (칸 오른쪽에 떠 있어 숫자와 겹치던 것, 2026-12-19) */
 #stage .sb.cast .combo .x2{position:static;transform:none;flex:none}
 /* 점수, 시간 칸: 글자만큼 늘어난다 (4:49, 1230 이 칸 밖으로 넘치지 않게) */
@@ -363,6 +363,35 @@ html #stage .vig{display:none}
 .stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
 html:not(.demo) #end{display:none!important}
 html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
+/* 세로 위쪽 (예시 3 '별까지 얼마나', 2026-12-23): --hz 는 판 먼 끝의 높이(%). 그 위 빈 곳에 이름과 시간, 큰 점수, 별 막대 */
+.goal,.sb.cast .pu{display:none}
+html[data-orient=portrait] #stage canvas{-webkit-mask-image:linear-gradient(transparent var(--rt),#000 calc(var(--rt) + 56px));mask-image:linear-gradient(transparent var(--rt),#000 calc(var(--rt) + 56px))}
+html[data-orient=portrait] #stage .fog,html[data-orient=portrait] #stage .hzl{display:none}
+html[data-orient=portrait] #stage .sb.cast{top:14px;left:3%;right:3%;font-size:clamp(10.5px,calc(var(--rt) * .036),17px)}
+html[data-orient=portrait] #stage .sb.cast>.nm{position:static;transform:none;order:-1;width:auto;min-width:0;max-width:none;height:3.4em;padding:0 1em!important;border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-orient=portrait] #stage .sb.cast>.nm span{font-size:1.5em}
+html[data-orient=portrait] #stage .sb.cast .dots{display:none}
+html[data-orient=portrait] #stage .sb.cast>.tm{height:3.4em}
+html[data-orient=portrait] #stage .sb.cast>.sc{position:absolute;left:0;right:0;justify-self:stretch;top:calc(var(--rt) * .24 - 14px);width:auto!important;min-width:0!important;height:auto;padding:0!important;justify-content:center;align-items:baseline;gap:.12em;background:none;border:0;box-shadow:none;overflow:visible;font-size:min(26cqw,calc(var(--rt) * .4))}
+html[data-orient=portrait] #stage .sb.cast>.sc small{display:none}
+html[data-orient=portrait] #stage .sb.cast>.sc b{font-size:1em;line-height:1}
+html[data-orient=portrait] #stage .sb.cast .pu{display:inline;font:800 .18em/1 "Noto Sans KR",sans-serif;color:#fff}
+html[data-orient=portrait] .goal{display:block;position:absolute;left:9%;right:9%;top:calc(var(--rt) * .75);pointer-events:none;text-align:center;color:#fff;font:800 clamp(15px,calc(var(--rt) * .055),26px)/1.2 "Noto Sans KR",sans-serif}
+.goal .gb{position:relative;height:clamp(12px,calc(var(--rt) * .05),24px);border-radius:99px;background:#0a1830;border:2px solid #3a5f94}
+.goal .gb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#1666c5;transition:width .25s ease-out}
+.goal svg{position:absolute;top:50%;width:clamp(28px,calc(var(--rt) * .105),50px);transform:translate(-50%,-54%);fill:#0a1830;stroke:#8fa6c4;stroke-width:1.8;stroke-linejoin:round}
+.goal svg.on{fill:var(--yellow);stroke:var(--yellow)}
+.goal p{margin:clamp(9px,calc(var(--rt) * .045),20px) 0 0}
+.goal b{color:var(--yellow)}
+/* 시작 전에는 그 자리에 할 일 안내 카드만 */
+html[data-orient=portrait] #stage[data-phase=ready] .goal,html[data-orient=portrait] #stage[data-phase=ready] .sb.cast>.sc{visibility:hidden}
+html[data-orient=portrait] #stage .intro,html[data-orient=portrait] #stage .intro.top{top:calc(14px + clamp(10.5px,calc(var(--rt) * .036),17px) * 3.4 + 12px)}
+html[data-orient=portrait] #stage .intro{font-size:clamp(13.5px,calc(var(--rt) * .042),20px)}
+@container (min-width:641px){html[data-orient=portrait] #stage .intro .ix{flex-basis:26em}}
+html[data-orient=portrait] #stage .count{top:calc(var(--rt) + (100% - var(--rt)) * .42)}
+html[data-orient=portrait] #stage .up{top:calc(var(--rt) + (100% - var(--rt)) * .4)}
+@media(prefers-reduced-motion:reduce){.goal .gb i{transition:none}}
+
 html.demo .stage{cursor:crosshair}
 /* 홈 체험 상자(?demo=1): 누르기 전에는 멈춘 첫 화면 위에 막과 가운데 '체험하기' 단추 (2026-12-21 운영자: 카드를 골라도 저절로 시작하지 않게) */
 .dgate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(7,18,42,.42);cursor:pointer}
@@ -375,6 +404,9 @@ html.demo .stage{cursor:crosshair}
 /* 단추와 안내는 아래쪽에: 가운데면 작은 상자(휴대폰)와 큰 화면에서 게임 설명 카드를 덮었다 (2026-12-22 사이트 시험) */
 .dgate{justify-content:flex-end;padding-bottom:max(10px,7vh)}
 .dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* 체험 상자는 작아서 규칙 상자를 작게 (크게 키운 것은 진짜 게임 화면만, 2026-12-22) */
+@container (min-width:641px){html.demo #stage .intro{font-size:clamp(9.5px,1.14cqw,15px)!important}}
+@container (max-width:640px){html.demo #stage .intro,html.demo #stage .intro.top{top:21%!important;font-size:9.5px!important;flex-direction:row!important;gap:.6em!important;width:94%!important;padding:.55em .7em .6em!important}html.demo #stage .intro .dm{width:6.6em!important}html.demo #stage .intro .dm~.ix .ic{display:none!important}html.demo #stage .intro .ix{flex:1 1 0!important}}
 html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
 /* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */
 /* 영어, 일본어 게임 이름이 길면 이름 칸이 글자만큼 늘어난다 (2026-12-22: リアクションターゲット 가 칸 밖으로 잘렸다) */

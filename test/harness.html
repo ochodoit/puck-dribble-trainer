@@ -15,7 +15,7 @@
   import { placementCheck } from '../src/placement.js';
   import { Game, reactPoints, DECOY_LOOKS, DECOY_COUNT } from '../src/game.js';
   import { COURSE_MODES, findMode, modeKind, tempoPeriod, gauntletCones, gauntletGate, figure8VWaypoints, SHAPES, MODES as MODES_LIST, FLY_SPEED } from '../src/game.js';
-  import { COURSES, COURSE_CELLS, courseSeconds, courseStepSec, hexMini, courseSteps, courseSummary, GOLD_RUSH } from '../src/course.js';
+  import { COURSES, COURSE_CELLS, courseSeconds, courseStepSec, hexMini, courseSteps, courseSummary } from '../src/course.js';
   import { starTargets, starsFor, nextStar, starHint, saveStars, totalStars, loadStars, resultStars, STAR_RULES } from '../src/stars.js';
   import { LOST_PAUSE_S, READY_S, COMBO_GAP_S, FEVER_EVERY } from '../src/game.js';
   import { LEVELS, levelOf, xpOf, BADGES, LOCKER, lockerOpen, applyProgress, loadProgress, loadLocker, saveLocker, ovrIfEnough } from '../src/progress.js';
@@ -2039,7 +2039,7 @@
       const sense = COURSES.find((c) => c.id === 'sense'), react = COURSES.find((c) => c.id === 'react');
       check('CO1b course length = games x chosen minutes; bonus stays 30 s; a planned practice keeps its own length',
         courseSeconds(sense, stagesOf, 5) === 600 && courseSeconds(sense, stagesOf, 1) === 120 && courseSeconds(react, stagesOf, 3) === 540
-        && courseStepSec({ mode: 'quick', sec: 30 }, 5, 3) === 300 && courseStepSec(GOLD_RUSH, 5) === 30 && courseStepSec({ mode: 'quick', sec: 30 }, 0, 3) === 90);
+        && courseStepSec({ mode: 'quick', sec: 30 }, 5, 3) === 300 && courseStepSec({ mode: 'quick', sec: 30 }, 0, 3) === 90);
       const cells = new Set(COURSE_CELLS);
       check('CO2 게임 고르기 코스 칸: 코스 5개 + 가운데(퍽 대기) 6칸, 자유 연습과 커뮤니티는 칸에서 뺌', COURSE_CELLS.length === 6 && cells.has('wait') && COURSES.every((c) => cells.has(c.id)) && !cells.has('free') && !cells.has('community'));
       const kindsOk = COURSE_MODES.every((m) => ['wide', 'reaction', 'figure8', 'obstacle'].includes(modeKind(m.id)) && m.course) && modeKind('quick') === 'quick';
@@ -2077,7 +2077,7 @@
       const ch = sim('choice', true), sh = sim('shape', false);
       check('CO9 진짜 타겟: 흔들리는 자리(confident 아님)로 회색에 닿으면 감점 안 함', ch.stats.wrong === 0, JSON.stringify({ wrong: ch.stats.wrong }));
       check('CO10 모양 따라가기: 한 바퀴마다 다음 모양 (삼각형 다음 V자)', sh.stats.shapes >= 2 && SHAPES.length === 4, JSON.stringify(sh.stats));
-      check('CO11 골드 러시: 코인 모으기가 없는 코스 끝에 30초 보너스, 합계에는 안 들어감', COURSES.every((c) => { const s = courseSteps(c); return c.steps.some((x) => x.mode === 'collect') ? s.length === c.steps.length : s[s.length - 1] === GOLD_RUSH && s.length === c.steps.length + 1; }) && courseSummary([{ score: 10 }, { score: 5 }, { score: 99, bonus: true }]).total === 15 && GOLD_RUSH.sec === 30);
+      check('CO11 코스에는 그 코스에 적힌 게임만 (2026-12-22 보너스 골드 러시 뺌), 합계는 보이는 점수로', COURSES.every((c) => courseSteps(c).map((x) => x.mode).join() === c.steps.map((x) => x.mode).join()) && courseSummary([{ score: 10, shown: 30 }, { score: 5 }]).total === 35);
       // RW) 게임 요소 (2026-12-14 회의 합의): 별 3개, 콤보와 보호막, 피버는 연출만, 퍽을 오래 놓치면 자동 멈춤
       const t60 = starTargets('shuttle', 60), t120 = starTargets('shuttle', 120), te = starTargets('reaction', 30, 'easy'), tn = starTargets('reaction', 30), tc = starTargets('shuttle', 60, 'easy');
       check('RW1 별 기준: 판 길이에 비례, 쉬움은 낮게(새 화면 게임은 모두 난이도가 있음), 자유 연습은 별 없음', t60.join() === STAR_RULES.shuttle.t.join() && t120[0] === t60[0] * 2 && te[2] < tn[2] && tc[2] < t60[2] && starTargets('free', 60) === null, JSON.stringify({ t60, t120, te, tn, tc }));
@@ -2628,7 +2628,7 @@
       // SC2 같은 실력(분당 원점수가 같음)이면 시간·난이도에 따라 커지고, 5분·어려움도 500점대 (600 아래). 아케이드 원점수에는 난이도 배율이 들어 있다
       const perMin = { arcade: 200, obstacle: 1000, wide: 239, quick: 390 };
       // 2026-12-19: 새 게임 화면(v2_ 키)은 시안 점수를 그대로 보인다 (배율 1, 시간만큼 커짐). 시간과 난이도 비율 규칙은 예전 키(퍽 피하기)에만
-      const v2ok = ['arcade', 'wide', 'quick'].every((id) => [60, 180, 300].every((s) => scoreScale(rankKey(id, s)) === 1));
+      const v2ok = [['arcade', 1], ['wide', 3], ['quick', 2]].every(([id, k]) => [60, 180, 300].every((s) => scoreScale(rankKey(id, s)) === k)); // 보이는 점수 배수 (2026-12-22 V1_SCALE)
       const rows = {}; let mono = true, top = 0;
       for (const [id, r] of Object.entries(perMin)) {
         if (rankKey(id, 60).startsWith('v2_')) continue;

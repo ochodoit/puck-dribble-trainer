@@ -6,21 +6,23 @@
 //  - 지난달 = 지난달 마지막 날까지의 최고. 기준의 3배(300)를 넘는 기록은 이상한 기록으로 보고 뺀다
 //  - 코스 안에서 한 판도 들어간다 (main.js recordPlay). 보통 난이도, 일반(투명 아님) 판만
 import { dayKey, keyInfo } from './activity.js';
+import { V1_SCALE } from './game.js';
 
 /**
  * 오각형 꼭짓점 순서 (위에서부터 시계 방향). mode = 대표 게임(추천과 랭킹 위치), key = 대표 랭킹 키, games = 이 능력에 드는 게임
- * R = 시작 목표선 (능력치 100): 1분, 보통 난이도에서 별 3개가 되는 점수 (2026-12-20 별 기준을 1/3로 낮춘 뒤 play/v1 에서 잰 값).
+ * R = 시작 목표선 (능력치 100): 1분, 보통 난이도에서 별 3개가 되는 점수 = 화면에 보이는 100점 (2026-12-22 부터 모든 게임이 같다, game.js V1_SCALE).
  * 가설 숫자라 한 나이대 한 게임 기록이 30명쯤 모이면 실제 상위 10% 로 바꾼다 (12/16 규칙 3절)
  */
+const vis = (...ids) => Object.fromEntries(ids.map((id) => [id, 100 / V1_SCALE[id]])); // 보이는 100점의 원점수
 export const ABILITIES = [
-  { id: 'speed', name: '스피드', mode: 'quick', key: 'v2_quick@60', games: { quick: 57, shuttle: 44 } },
-  { id: 'react', name: '반응', mode: 'reaction', key: 'v2_reaction@60', games: { reaction: 207, signal: 64, choice: 180 } },
-  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'v2_figure8@60', games: { figure8: 57, figure8v: 74, shape: 57 } },
-  { id: 'wide', name: '와이드', mode: 'wide', key: 'v2_wide@60', games: { wide: 35, widths: 32, n2w: 40 } },
-  { id: 'sense', name: '센스', mode: 'arcade', key: 'v2_arcade@60', games: { arcade: 72, collect: 223 } },
+  { id: 'speed', name: '스피드', mode: 'quick', key: 'v2_quick@60', games: vis('quick', 'shuttle') },
+  { id: 'react', name: '반응', mode: 'reaction', key: 'v2_reaction@60', games: vis('reaction', 'signal', 'choice') },
+  { id: 'control', name: '컨트롤', mode: 'figure8', key: 'v2_figure8@60', games: vis('figure8', 'figure8v', 'shape') },
+  { id: 'wide', name: '와이드', mode: 'wide', key: 'v2_wide@60', games: vis('wide', 'widths', 'n2w') },
+  { id: 'sense', name: '센스', mode: 'arcade', key: 'v2_arcade@60', games: vis('arcade', 'collect') },
 ];
-/** 이 값을 넘는 능력치는 이상한 기록으로 보고 뺀다 (기준의 3배) */
-export const ABILITY_MAX_SANE = 300;
+/** 이 값을 넘는 능력치는 이상한 기록으로 보고 뺀다. 300 이었는데 잘하는 어른의 진짜 기록(1분 350~560점)까지 버려 9배로 올렸다 (2026-12-22) */
+export const ABILITY_MAX_SANE = 900;
 export const ABILITY_MIN_GROUP = 5;
 export const TOP_SHARE = 0.1;
 

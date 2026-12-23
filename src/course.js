@@ -19,8 +19,8 @@ export const findCourse = (id) => COURSES.find((c) => c.id === id) || null;
  * 주지 않으면 계획한 기본 길이 (오늘의 연습): stagesOf(modeId) = 그 게임의 훈련 수 (없으면 1)
  */
 export const courseSeconds = (c, stagesOf = () => 1, minutes = 0) => (minutes ? c.steps.length * minutes * 60 : c.steps.reduce((s, st) => s + st.sec * (stagesOf(st.mode) || 1), 0));
-/** 코스 안 게임 하나의 전체 길이(초): 고른 시간 그대로. 골드 러시 보너스는 30초 그대로, minutes 가 0(오늘의 연습)이면 계획 길이 x 훈련 수 */
-export const courseStepSec = (st, minutes = 0, stages = 1) => (st.bonus ? st.sec : minutes ? minutes * 60 : st.sec * stages);
+/** 코스 안 게임 하나의 전체 길이(초): 고른 시간 그대로. minutes 가 0(오늘의 연습)이면 계획 길이 x 훈련 수 */
+export const courseStepSec = (st, minutes = 0, stages = 1) => (minutes ? minutes * 60 : st.sec * stages);
 
 /**
  * 게임 고르기 코스 칸 (2026-12-14 운영자 요청): 코스 6개를 육각형 꼭짓점 자리에 (위 = 스피드, 오른쪽 위 = 반응, 오른쪽 아래 = 컨트롤,
@@ -31,15 +31,12 @@ export const COURSE_CELLS = ['speed', 'sense', 'react', 'wait', 'control', 'wide
 
 /** 코스 결과 요약: 게임별 점수와 합계 */
 export function courseSummary(results) {
-  const main = results.filter((r) => !r.bonus); // 골드 러시 보너스는 합계와 별에서 뺀다
-  const total = main.reduce((s, r) => s + (Number(r.score) || 0), 0);
-  return { total, games: main.length };
+  const total = results.reduce((s, r) => s + (Number(r.shown ?? r.score) || 0), 0);
+  return { total, games: results.length };
 }
 
-/** 골드 러시 (2026-12-14 회의 합의): 코스 끝에 붙는 30초 보너스. 코인 모으기를 그대로 쓰고, 합계와 별에는 넣지 않는다 (즐거운 마무리) */
-export const GOLD_RUSH = { mode: 'collect', sec: 30, bonus: true };
-/** 코스에서 실제로 할 게임들: 코인 모으기가 이미 있는 코스(센스)는 보너스 없이 */
-export const courseSteps = (def) => (def.steps.some((s) => s.mode === GOLD_RUSH.mode) ? def.steps.slice() : [...def.steps, GOLD_RUSH]);
+/** 코스에서 할 게임: 그 코스에 적힌 게임만, 적힌 차례로 (2026-12-22 운영자: 스피드 코스 끝에 코인 모으기 보너스가 나와 다른 코스 게임이 섞인 것으로 보였다. 보너스 '골드 러시'를 뺌) */
+export const courseSteps = (def) => def.steps.slice();
 
 /**
  * 게임 고르기 가운데의 작은 능력치 그림(오각형, SVG). res: computeAbilities 결과 (없으면 빈 그림).

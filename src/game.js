@@ -103,6 +103,12 @@ export const rankKey = (modeId, seconds, invisible = false, level = 'normal') =>
  * 그래서 예전에 플레이한 기록도 보일 때 같은 기준으로 낮춰지거나 높여진다.
  * 기본 배율은 베타 랭킹의 실제 상위 기록으로 맞췄다 (아케이드 1분 200~365, 퍽 피하기 1분 935~1010, 와이드 1분 158~239, 8자 10~28, 반응 타겟 5~42)
  */
+/**
+ * 새 화면 13게임의 보이는 점수 (2026-12-22 운영자: 게임끼리 점수대를 맞추기). 보이는 점수 = 게임 화면 원점수 × 정수 배수.
+ * 자동 조종 1분이 123~559점으로 벌어져 있던 것을 배수로 350~560점에 모았다. 1분, 보통에서 40, 70, 100점이 별 1, 2, 3개 (tools/make-v1.mjs STAR_AT)
+ * 저장하고 비교하는 것은 원점수 그대로라 예전 기록과 순위가 그대로다. 시간과 난이도마다 랭킹은 따로
+ */
+export const V1_SCALE = { arcade: 1, collect: 1, reaction: 1, choice: 1, quick: 2, shuttle: 2, n2w: 2, figure8v: 2, widths: 3, wide: 3, figure8: 3, shape: 3, signal: 3 };
 export const SCORE_TIME = { 60: 1, 180: 2.1, 300: 2.9 };
 export const SCORE_LEVEL = { easy: 1, normal: 1.15, hard: 1.3 };
 // 게임별 기본 배율: 1분(시간이 정해진 게임은 한 판)·쉬움(난이도 없는 게임과 8자·반응 타겟은 보통) 원점수 1점 -> 보이는 점수
@@ -111,6 +117,8 @@ const LEGACY_QUICK_SCALE = 4; // 예전 퀵 핸즈(20초 한 판, 시간 없는 
 
 /** 랭킹 키(rankKey)의 점수 배율. 모르는 키·자유 연습은 1 */
 export function scoreScale(key) {
+  const v2 = /^v2_([a-z0-9]+)@/.exec(String(key || ''));
+  if (v2) return V1_SCALE[v2[1]] || 1;
   const m = /^([a-z0-9]+)(?:@(\d+))?(-inv)?(?:-(easy|hard))?$/.exec(String(key || ''));
   if (!m) return 1;
   const id = m[1], sec = m[2] ? Number(m[2]) : 0, lv = m[4] || 'normal';
@@ -1149,9 +1157,10 @@ export class Game {
     if (this.v1) { // 새 화면 게임: 화면이 넘겨준 점수와 결과 카드 줄 (중지하면 그때까지)
       const v = this.v1Result || { score: 0, stars: 0, items: [] };
       r.score = this.score = Math.max(0, Math.round(v.score) || 0);
-      r.items = [['점수', r.score], ...v.items.filter(([k]) => k && k !== '점수')];
+      const shown = shownScore(r.rankKey, r.score);
+      r.items = [['점수', shown], ...v.items.filter(([k]) => k && k !== '점수')];
       r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점' };
-      r.shown = r.score;
+      r.shown = shown;
       if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.moved = this.tracker.distance; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }
       return r;
     }

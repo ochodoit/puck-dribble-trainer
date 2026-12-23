@@ -12,7 +12,7 @@ import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD, liveSep, liveWindow, liveFlags }
 import { regSizeWindow, regSizePush, REG_SIZE_NOTE, REG_SIZE_HINT } from './reg-size.js';
 import { Game, MODES, PLAY_MINUTES, V1_MODES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore, findMode, modeKind, modeLevel, scoreScale, FEVER_S, COLLECT_COIN, COLLECT_HIT, DECOY_PENALTY } from './game.js';
 import { COIN_POINTS as ARCADE_COIN, HIT_PENALTY as ARCADE_HIT, TOUCH_POINTS as ARCADE_TOUCH, SCORE_MULT as ARCADE_MULT } from './arcade.js';
-import { GOLD_RUSH, courseSteps } from './course.js';
+import { courseSteps } from './course.js';
 import { playBadge, playLevelUp, mountPlayerArt, setLevelProgress, playTrainGain } from './art2.js';
 import { findCourse, courseSeconds, courseStepSec, courseSummary, hexMini } from './course.js';
 import { loadAbilities } from './ability.js';
@@ -137,7 +137,6 @@ const INVITE_KEY = 'puck-trainer.invite.v1';
 const TEAM_KEY = 'puck-trainer.team-link.v1';
 // 게임 고르기 안내 (renderModeList -> paintPickHint 가 init() 안에서 쓴다)
 const PICK_HINT = '퍽으로 고를 때는 게임 칸 가운데에 2초, 옆 카드에 두면 넘어가요';
-const PICK_HINT_CENTER = '퍽으로 고를 때는 가운데 ‘퍽 대기’ 칸을 지나 게임 칸에 2초, 옆 카드에 두면 넘어가요';
 // 설정 창의 슬라이더 (바닥 밝기·채도는 뺐다: 영역을 네 모서리로 정한 뒤로는 인식에 쓰이지 않는다)
 const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'puckTransparency'];
 
@@ -251,7 +250,11 @@ async function setupAuth() {
   $('#btn-me').addEventListener('click', openMe);
   $('#btn-me-splash').addEventListener('click', openMe);
   els.btnRank.addEventListener('click', () => (ITCH ? openSite('play/?rank=players') : openRank()));
-  $$('#rank-view button').forEach((b) => b.addEventListener('click', () => { setRankView(b.dataset.rankView); (app.rankView === 'teams' ? renderTeamRank : renderRank)(); }));
+  $$('#rank-view button').forEach((b) => b.addEventListener('click', () => { setRankView(b.dataset.rankView === 'teams' ? 'teams' : 'home'); (app.rankView === 'teams' ? renderTeamRank : renderRankHome)(); }));
+  $('#rank-back').addEventListener('click', () => { setRankView('home'); renderRankHome(); });
+  $('#rank-cards').addEventListener('click', (e) => { const b = e.target.closest('[data-rank-game]'); if (b) openRank(b.dataset.rankGame, 'players', true); });
+  $('#rank-last').addEventListener('click', (e) => { if (e.target.closest('button') && app.lastResult) openRank(app.lastResult.mode.id); });
+  $('#rank-play').addEventListener('click', () => { const m = findMode(els.rankMode.value); if (!m) return; close(els.panelRank); if (m.timed) { settings.playMinutes = Number($('#rank-time').value) / 60 || 1; } if (m.levels) { settings.difficulty = $('#rank-level').value; game.difficulty = settings.difficulty; } persist(); pickSingleGame(m); });
   [els.rankMode, els.rankAge, els.rankScope, $('#rank-time'), $('#rank-variant'), $('#rank-level')].forEach((e) => e.addEventListener('change', () => renderRank()));
   // 운영자: 랭킹 기록 지우기 (욕설 같은 별명·이상한 기록을 첫 화면 1위판·랭킹에서 내림)
   els.rankBody.addEventListener('click', async (e) => {
@@ -700,22 +703,52 @@ function rankFilters() {
 }
 
 /** 랭킹 창: modeId 게임으로 맞춰 연다. view 'teams' 면 이번 달 팀 순위부터 */
-async function openRank(modeId, view = 'players') {
+async function openRank(modeId, view = 'players', base = false) {
   if (modeId) els.rankMode.value = modeId;
-  else if (game.mode.id !== 'free') els.rankMode.value = game.mode.id;
-  $('#rank-time').value = String(game.playSeconds);
-  $('#rank-variant').value = settings.invisible ? 'inv' : '';
-  $('#rank-level').value = settings.difficulty;
-  setRankView(view);
+  // base: 내 등수의 줄을 눌러 왔을 때는 그 줄과 같은 조건(1분, 보통, 퍽 보임)으로. 결과 창에서 오면 방금 한 조건으로
+  $('#rank-time').value = base ? '60' : String([60, 180, 300].includes(game.playSeconds) ? game.playSeconds : 60);
+  $('#rank-variant').value = !base && settings.invisible ? 'inv' : '';
+  $('#rank-level').value = base ? 'normal' : settings.difficulty;
+  els.rankAge.value = ''; els.rankScope.value = 'all';
+  $('.rank-more').open = false;
+  setRankView(view === 'teams' ? 'teams' : modeId ? 'players' : 'home');
   open(els.panelRank);
-  await (app.rankView === 'teams' ? renderTeamRank() : renderRank());
+  await (app.rankView === 'teams' ? renderTeamRank() : app.rankView === 'home' ? renderRankHome() : renderRank());
 }
 
-/** 랭킹 창 보기: 'players' (선수 순위) · 'teams' (이번 달 팀 순위) */
+/**
+ * 내 등수 (2026-12-22 운영자: 아이는 게임마다 자기 점수가 몇 등인지, 방금 한 게임이 몇 등인지 궁금하다. ChatGPT, 제미나이와 같은 결론):
+ * 고르는 상자 여섯 개 대신 게임 5개의 내 점수와 등수를 바로. 등수보다 점수와 별을 크게. 한 번 읽은 등수는 1분 동안 다시 읽지 않는다
+ */
+var rankCache = new Map(); // 랭킹 키 -> { at, me }
+async function renderRankHome() {
+  const u = app.account?.current(), local = loadScores(), list = MODES.filter((m) => m.id !== 'free' && m.id !== 'obstacle');
+  const cell = (m, me, state) => {
+    const key = rankKey(m.id, 60, false, 'normal'), raw = me ? me.score : local[key], pts = raw === undefined ? null : shownScore(key, raw);
+    const rank = me ? `<b>${num(me.rank)}등</b><small>${num(me.total)}명 중</small>` : state === 'load' ? '<small>찾는 중</small>' : pts === null ? '<b class="first">첫 도전</b>' : `<small>${u ? '아직 순위 없음' : '로그인하면 등수'}</small>`;
+    return `<li><button type="button" data-rank-game="${m.id}">${drillSvg(m.id)}<span class="rc-name"><b>${esc(m.name)}</b><span class="card-stars" data-n="${bestStars(m.id, 'normal')}"></span></span><span class="rc-pts">${pts === null ? '' : `<b>${pts}</b><small>점</small>`}</span><span class="rc-rank">${rank}</span></button></li>`;
+  };
+  const paint = (got) => { $('#rank-cards').innerHTML = list.map((m) => cell(m, got?.[m.id], got ? '' : u ? 'load' : '')).join(''); $$('#rank-cards .card-stars').forEach((el) => renderCardStars(el, Number(el.dataset.n))); };
+  const r = app.lastResult, lastBox = $('#rank-last'), fresh = r && r.mode?.id !== 'free' && !r.mode?.course && r.reason !== 'manual' && !r.trial;
+  lastBox.classList.toggle('hidden', !fresh);
+  if (fresh) lastBox.innerHTML = `<span><small>방금 한 게임</small><b>${esc(r.mode.name)}</b></span><span class="rl-pts"><b>${num(r.shown ?? r.score)}</b><small>점</small></span><button type="button" class="btn btn-ghost">순위표 보기</button>`;
+  paint(null);
+  if (!u) return;
+  const tok = app.rankTok = (app.rankTok || 0) + 1, got = {};
+  await Promise.all(list.map(async (m) => {
+    const key = rankKey(m.id, 60, false, 'normal'), hit = rankCache.get(key);
+    if (hit && Date.now() - hit.at < 60000) { got[m.id] = hit.me; return; }
+    try { const me = await app.account.myRank(key, {}); rankCache.set(key, { at: Date.now(), me }); got[m.id] = me; } catch { /* 못 읽은 줄은 기기의 기록만 */ }
+  }));
+  if (tok === app.rankTok) paint(got);
+}
+
+/** 랭킹 창 보기: 'home' (내 등수) · 'players' (한 게임의 순위표) · 'teams' (이번 달 팀 순위) */
 function setRankView(view) {
-  app.rankView = view === 'teams' ? 'teams' : 'players';
-  $$('#rank-view button').forEach((b) => { const on = b.dataset.rankView === app.rankView; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
-  $('#rank-players').classList.toggle('hidden', app.rankView === 'teams');
+  app.rankView = ['teams', 'home'].includes(view) ? view : 'players';
+  $('#rank-home').classList.toggle('hidden', app.rankView !== 'home');
+  $$('#rank-view button').forEach((b) => { const on = (b.dataset.rankView === 'teams') === (app.rankView === 'teams'); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  $('#rank-players').classList.toggle('hidden', app.rankView !== 'players');
   $('#rank-teams').classList.toggle('hidden', app.rankView !== 'teams');
 }
 
@@ -794,6 +827,7 @@ async function renderTeamRank() {
 async function renderRank() {
   if (!app.account) return;
   const rm = MODES.find((m) => m.id === els.rankMode.value);
+  $('#rank-game-name').textContent = rm?.name || '';
   $('#rank-time').classList.toggle('hidden', !rm?.timed);
   $('#rank-level').classList.toggle('hidden', !rm?.levels);
   // 시간제 모드는 시간별, 투명 모드는 따로, 난이도가 있는 모드(아케이드·퍽 피하기)는 난이도별로 따로
@@ -807,9 +841,9 @@ async function renderRank() {
     const rows = await app.account.leaderboard(mode, rankFilters(), 100);
     els.rankBody.innerHTML = rows.length ? rows.map((r) => `<tr class="${u && r.uid === u.id ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}">
       <td>${r.rank}</td><td>${esc(adm ? r.nick : shownNick(r.nick, tr('선수')))}${r.number != null ? ` <span class="jersey">${jerseyLabel(r.number)}</span>` : ''}</td><td>${esc(adm ? r.team : shownNick(r.team, ''))}</td><td>${esc(countryLabel(r.country))}</td><td>${esc(r.ageGroup)}</td><td>${shownScore(mode, num(r.score))}${adm ? ` <button type="button" class="btn btn-ghost btn-del" data-del-score="${esc(r.uid)}" data-nick="${esc(r.nick)}">삭제</button>` : ''}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="muted">아직 기록이 없습니다. 게임을 끝까지 플레이하면 등록됩니다.</td></tr>';
+      : '<tr><td colspan="6" class="muted rank-empty">아직 기록이 없어요. 첫 1등에 도전해 보세요!</td></tr>';
     const me = u ? await app.account.myRank(mode, rankFilters()) : null;
-    els.rankMe.textContent = u ? (me ? `내 순위: ${me.rank}위 / ${me.total}명 (최고 ${shownScore(mode, me.score)}점)` : '이 조건에 내 기록이 없습니다') : '로그인하면 내 순위가 표시됩니다';
+    els.rankMe.textContent = u ? (me ? `내 등수: ${me.total}명 중 ${me.rank}등 (최고 ${shownScore(mode, me.score)}점)` : '아직 내 기록이 없어요. 한 판 하면 여기에 올라가요') : '로그인하면 내 등수가 보여요';
   } catch (err) {
     els.rankBody.innerHTML = `<tr><td colspan="6" class="error">랭킹을 불러오지 못했습니다: ${esc(err.message || err)}</td></tr>`;
   }
@@ -830,6 +864,7 @@ async function submitResult(result) {
   try {
     const key = result.rankKey || result.mode.id;
     const { best, improved } = await app.account.submitScore(key, result.score);
+    rankCache.delete(key);
     const all = await app.account.myRank(key, {});
     const age = await app.account.myRank(key, { ageGroup: u.ageGroup });
     const parts = [];
@@ -871,7 +906,7 @@ async function renderGuestNotice(result, lapsed = false) {
   } else {
     // 2026-12-05: 가입 코드 없이 누구나 무료 — 결과 화면에서 바로 가입 (인스타 DM 으로 코드를 받는 단계 없음)
     app.guestResult = result;
-    if (r) html.push(`<p class="guest-rank"><b>이 점수면 지금 전체 ${r.rank}위예요</b></p>`);
+    if (r && result.starInfo?.stars > 0) html.push(`<p class="guest-rank"><b>이 점수면 지금 전체 ${r.rank}위예요</b></p>`); // 0점에는 순위를 말하지 않는다
     html.push('<p>무료로 가입하면 이 기록부터 랭킹에 올라가요. 가입 코드는 필요 없어요.</p>');
     html.push('<div class="guest-dm"><button type="button" class="btn btn-primary" id="guest-join">기록 남기고 랭킹에 올리기</button></div>');
     html.push('<p class="muted">어린이는 보호자와 함께 가입해 주세요</p>');
@@ -1688,7 +1723,6 @@ function bindUI() {
   bindSplashBack();
   $('#quick-redo').addEventListener('click', () => { app.quick = null; beginAreaSetup(); });
   $('#quick-go').addEventListener('click', () => endQuickCheck(false));
-  $('#btn-handoff-go').addEventListener('click', () => { close($('#panel-handoff')); openModeAfterStart(); });
   paintSplashStart();
   // 2026-12-19: 게임에 집중하게 체험 시작과 시작 단추에서 전체 화면으로 (주소창, 탭, 즐겨찾기 줄이 사라진다. Esc 나 전체 화면 단추로 나옴)
   $('#btn-mouse').addEventListener('click', () => { enterFullscreen(); startMouse(); });
@@ -1721,12 +1755,14 @@ function bindUI() {
   $('#setup-touch').addEventListener('click', () => { quietCalibReset(); $('#setup-help').textContent = ''; beginCalibration(app.setup === 'stick' ? 'stick' : 'puck'); });
   // 오래 못 잡을 때 나오는 '나중에 하기': Esc 와 같다 (퍽은 건너뛰고 게임 고르기로, 스틱은 건너뛰고 끝. 무엇이 달라지는지는 토스트로 알린다)
   $('#setup-later').addEventListener('click', () => cancelAutoCalibration());
+  $('#setup-ways').addEventListener('click', () => openWays(!$('#setup-bar').classList.contains('ways')));
   $('#test-repuck').addEventListener('click', () => beginPuckSetup());
   $('#test-restick').addEventListener('click', () => beginStickSetup());
   $('#test-area').addEventListener('click', () => beginAreaSetup());
   // 자동 맞추기: 지금 영상으로 허용 오차를 다시 (설정 창의 '지금 영상으로 자동 맞추기'와 같다). 바뀐 값으로 색 구분을 처음부터 다시 본다
   $('#test-tune').addEventListener('click', () => { tuneNow(); if (app.test) { app.test.live.reset(); app.test.sep = null; app.test.ready = false; paintTest(); } });
   $('#test-go').addEventListener('click', () => goFromTest());
+  $('#test-more').addEventListener('click', (e) => { const on = $('#test-bar').classList.toggle('redo-open'); e.currentTarget.setAttribute('aria-expanded', String(on)); });
   $('#test-skip').addEventListener('click', () => {
     // 움직여 보기를 건너뛰어도, 영역 모양만으로 카메라가 너무 낮아 보이면 알려 준다
     const pc = checkPlacement();
@@ -1750,6 +1786,7 @@ function bindUI() {
   }));
   $('#btn-mode-community').hidden = !!ITCH; // itch.io 판에는 커뮤니티가 없다
   $('#btn-mode-community').addEventListener('click', () => { close(els.panelMode); community?.open(); });
+  $('#btn-mode-settings').addEventListener('click', () => els.btnSettings.click());
   els.invisibleToggle.addEventListener('change', () => {
     if (game.running) game.stop('manual');
     settings.invisible = els.invisibleToggle.checked; persist();
@@ -1759,11 +1796,16 @@ function bindUI() {
   });
   $('#set-autoStart').addEventListener('change', (e) => { settings.autoStart = e.target.checked; app.idleHold = 0; persist(); });
   $('#set-reverseDepth').addEventListener('change', (e) => { settings.reverseDepth = e.target.checked; applyDepthDirection(); persist(); });
-  $$('.btn-close').forEach((b) => b.addEventListener('click', () => close($('#' + b.dataset.close))));
+  $$('.btn-close').forEach((b) => b.addEventListener('click', () => { close($('#' + b.dataset.close)); setTimeout(backToPicker, 0); }));
 
+  // 고르기 창 아래 한 줄: 지금 시간과 난이도. 누르면 펼친다 (2026-12-23)
+  $('#btn-opt').addEventListener('click', () => setOptOpen(!optOpen()));
+  $('#opt-done').addEventListener('click', () => { setOptOpen(false); $('#btn-opt').focus({ preventScroll: true }); });
+  els.panelMode.addEventListener('pointerdown', (e) => { if (optOpen() && !e.target.closest('.opt-foot')) setOptOpen(false); }); // 바깥을 누르면 접는다
   // 모드/대결
   els.versusToggle.addEventListener('change', () => {
     els.versusNames.classList.toggle('hidden', !els.versusToggle.checked);
+    paintOptNow();
   });
   els.p1.addEventListener('change', () => { settings.p1 = els.p1.value.trim() || '플레이어 1'; saveSettings(settings); });
   els.p2.addEventListener('change', () => { settings.p2 = els.p2.value.trim() || '플레이어 2'; saveSettings(settings); });
@@ -1796,7 +1838,7 @@ function bindUI() {
   // 인식 점검 카드: 설정 창에서 다시 보기 · [이대로 시작] · [바꾸고 다시 점검] (조명·퍽·테이프를 바꾼 뒤 2/3 퍽 등록부터)
   $('#btn-sepcheck').addEventListener('click', () => {
     if (app.sepCheck) showSepCheck(app.sepCheck, { verdict: app.sepCheck.verdict });
-    else toast('시작 준비(3/3 움직여 보기)를 마치면 볼 수 있어요', 3500);
+    else toast('시작 준비(4/4 움직여 보기)를 마치면 볼 수 있어요', 3500);
   });
   $('#sc-go').addEventListener('click', () => {
     close($('#panel-sepcheck'));
@@ -1880,7 +1922,7 @@ function bindUI() {
       case 'm': case 'M': renderModeList(); open(els.panelMode); break;
       case 'a': case 'A': if (app.setup && app.setup !== 'area') beginAreaSetup(); else toggleAreaEdit(); break;
       case 'd': case 'D': settings.debug = !settings.debug; els.debug.classList.toggle('hidden', !settings.debug); persist(); break; // 개발용 (게임 중에는 숨김)
-      case 'Escape': if (app.dailyPop) { closeDailyPop(); break; } closeAllPanels(); if (app.calibTarget) endPick(); else if (app.calib.manual) cancelAutoCalibration('자동 지정 취소'); else if (app.setup === 'test') { if (app.test?.done) goFromTest(); else finishSetup(); } break;
+      case 'Escape': if (app.dailyPop) { closeDailyPop(); break; } if (optOpen()) { setOptOpen(false); break; } if (!els.panelMode.classList.contains('hidden')) break; closeAllPanels(); if (app.calibTarget) endPick(); else if (app.calib.manual) cancelAutoCalibration('자동 지정 취소'); else if (app.setup === 'test') { if (app.test?.done) goFromTest(); else finishSetup(); } break;
     }
   });
 }
@@ -1895,6 +1937,15 @@ const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-ca
 function optionPanelOpen() { return OPTION_PANELS.some((id) => !document.getElementById(id).classList.contains('hidden')); }
 
 function closeAllPanels() { $$('.modal').forEach(close); }
+/**
+ * 창을 닫으면 게임 고르기로 (2026-12-22 운영자: 고르기 창이 메인이다. '이번 주'를 닫았더니 아케이드 판이 나왔다).
+ * 게임 중, 시작 준비와 등록 중, 코스와 오늘의 연습을 이어 하는 중에는 하던 화면 그대로. 다른 창이 떠 있어도 그대로
+ */
+function backToPicker() {
+  if (window.__puckNoBack || !app.started || game.running || app.setup || app.areaEditing || app.calibTarget || app.calib.manual || app.course || app.practice || app.versus) return;
+  if ($$('.modal').some((p) => !p.classList.contains('hidden'))) return;
+  renderModeList(); open(els.panelMode);
+}
 
 /** 전체 화면으로 (이미 전체 화면이거나 설치한 앱이면 그대로). 누른 순간에만 되므로 단추 눌림에서 부른다 */
 function enterFullscreen() {
@@ -2152,7 +2203,7 @@ function onRemoteMessage(m) {
 
 window.addEventListener('pagehide', () => { if (remote) remote.host.close(); });
 
-// =============== 시작 준비: 1/3 영역 → 2/3 퍽 등록 → 3/3 움직여 보기 → 모드 선택 ===============
+// =============== 시작 준비: 1/3 영역 → 2/3 퍽 등록 → 4/4 움직여 보기 → 모드 선택 ===============
 // 준비 중에는 HUD·아래 버튼·인식 칩을 숨기고, 맨 위 한 줄 막대만 안내한다 (휴대폰에서 화면을 가리지 않게)
 function setSetup(step) {
   app.setup = step;
@@ -2201,12 +2252,15 @@ function beginStickSetup() {
 }
 
 /** 2/3 막대: 퍽 단계와 스틱 단계의 제목·안내·단추. 등록하기를 누르기 전에는 놓고 누르라는 안내, 누른 뒤에는 3초 */
+function openWays(on) { $('#setup-bar').classList.toggle('ways', on); $('#setup-ways').setAttribute('aria-expanded', String(on)); }
+const stickHint = () => (app.setupGo ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 등록하기를 누르고 스틱 날(테이프)을 원에 놓으세요');
 function paintSetupBar() {
+  openWays(false);
   const stick = app.setup === 'stick', go = app.setupGo;
-  $('#setup-title').textContent = stick ? '2 / 3 스틱 등록' : '2 / 3 퍽 등록';
+  $('#setup-title').textContent = stick ? '3 / 4 스틱 등록' : '2 / 4 퍽 등록';
   $('#setup-hint').textContent = stick
-    ? (go ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 날(테이프)을 가운데 원에 놓고 스틱 등록하기를 누르세요')
-    : (go ? '퍽을 원 안에 그대로 3초' : '퍽을 가운데 원에 놓고 퍽 등록하기를 누르세요');
+    ? stickHint()
+    : (go ? '퍽을 원 안에 그대로 3초' : '퍽 등록하기를 누르고 퍽을 원에 놓으세요');
   $('#setup-go').textContent = stick ? '스틱 등록하기' : '퍽 등록하기';
   $('#setup-go').classList.toggle('hidden', go);
   $('#setup-back').classList.toggle('hidden', stick);
@@ -2251,7 +2305,7 @@ function startSetupCount() {
 
 function showSetupHelp() {
   const stick = app.setup === 'stick';
-  app.setupHelp = true;
+  app.setupHelp = true; openWays(true); // 막혔을 때는 다른 길을 모두 펼친다
   $('#setup-help').textContent = stick
     ? '스틱 날이 잘 안 잡히나요? 테이프 감은 날을 원 한가운데에 눕혀 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 테이프를 손가락으로 누르세요.'
     : '퍽이 잘 안 잡히나요? 불을 더 밝게 켜고 퍽을 원 한가운데에 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 퍽을 손가락으로 누르세요.';
@@ -2259,7 +2313,8 @@ function showSetupHelp() {
   $('#setup-later').classList.toggle('hidden', !$('#setup-skip').classList.contains('hidden'));
 }
 
-// 3/3 움직여 보기: 바닥 네 모서리 근처의 표적에 퍽을 가져가 끝까지 잘 잡히는지 확인
+// 4/4 움직여 보기: 바닥 네 모서리 근처의 표적에 퍽을 가져가 끝까지 잘 잡히는지 확인
+const TEST_NEXT = '노란 원으로 퍽을 옮겨 보세요';
 const TEST_TARGETS = [[0.15, 0.15], [0.85, 0.15], [0.85, 0.85], [0.15, 0.85]];
 const TEST_R = 0.13; // 표적 반지름 (바닥 좌표)
 function beginTestSetup() {
@@ -2274,12 +2329,14 @@ function beginTestSetup() {
     size: regSizeWindow(), sizeBad: null }; // 등록 크기 검사 (src/reg-size.js): 움직이는 퍽 3초의 크기가 등록과 2배 넘게 다르면 퍽 다시 등록 안내
   // 한 번 다 돌았으면(스틱 다시, 퍽 다시 등록 뒤) 네 모서리를 또 돌지 않고 바로 색 확인으로
   if (app.testDone) { for (const g of app.test.targets) g.hit = true; app.test.done = true; app.test.note = app.testDone.note || ''; }
-  $('#test-hint').textContent = app.test.done ? TEST_HINT.fix : '퍽을 네 모서리 표적에';
+  $('#test-hint').textContent = app.test.done ? TEST_HINT.ok : TEST_NEXT;
   paintTest();
 }
 
 /** 3/3 막대의 할 일 한 줄 */
-const TEST_HINT = { go: '시작하기를 누르거나 퍽을 가운데 원에 3초', fix: '아래 안내대로 고친 뒤 시작하기' };
+const TEST_HINT = { go: '잘 보여요! 퍽을 가운데 원에 3초 두면 게임이 시작돼요', ok: '잘했어요! 이제 시작할 수 있어요', fix: '거의 다 됐어요. 하나만 고치면 더 잘 보여요' };
+/** 3/3 을 다 돈 뒤의 한 줄: 고칠 까닭이 분명할 때만(색이 비슷함, 바닥이나 물건을 퍽으로 봄) 고치라고 하고, 나머지는 성공이다 (2026-12-22) */
+const testDoneHint = (t) => (t.ready ? TEST_HINT.go : t.sep?.grade === 'bad' ? TEST_HINT.fix : TEST_HINT.ok);
 
 /**
  * 카메라 위치 점검 결과 -> 안내 글 (모드 창 위 안내).
@@ -2308,9 +2365,11 @@ function paintTest() {
   const go = $('#test-go');
   go.classList.toggle('hidden', !t.done);
   $('#test-skip').classList.toggle('hidden', t.done);
-  go.textContent = t.ready ? '시작하기' : '그래도 시작';
-  go.classList.toggle('btn-primary', t.ready);
-  go.classList.toggle('btn-ghost', !t.ready);
+  const bad = t.sep?.grade === 'bad' || !!t.sizeBad; // 고칠 까닭이 분명할 때만 '그래도 시작' (테두리 단추). 아니면 노란 시작하기
+  go.textContent = bad ? '그래도 시작' : '시작하기';
+  go.classList.toggle('btn-primary', !bad);
+  go.classList.toggle('btn-ghost', bad);
+  $('#test-bar').classList.toggle('done', !!t.done);
   // 실시간 색 구분 한 줄과, 원인에 맞는 해결 단추 강조
   const sep = t.sep, line = $('#sep-live');
   const text = sep ? (t.done && sep.grade === 'good' && t.note ? `${sep.text}. ${t.note}` : sep.text) : '';
@@ -2329,18 +2388,18 @@ function updateLiveSep(t, res, seen) {
   const ready = sep.grade === 'good';
   if (sep.key === t.sep?.key && ready === t.ready) return;
   t.sep = sep; t.ready = ready;
-  if (t.done) $('#test-hint').textContent = ready ? TEST_HINT.go : TEST_HINT.fix;
+  if (t.done) $('#test-hint').textContent = testDoneHint(t);
   paintTest();
 }
 
 /** 3/3 끝: 시작하기(단추, 또는 퍽을 가운데 원에 3초), 그래도 시작, Esc. 게임 고르기 창을 열고 카메라 위치와 자동 맞춤 결과를 알린다 */
-function goFromTest() {
+function goFromTest(auto = false) {
   const d = app.testDone;
   app.testDone = null;
   quietCalibReset(); setSetup(null);
   if (!d) { openModeAfterStart(); return; }
   const msg = d.advice || '';
-  showHandoff(`${msg}${msg && d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `${msg ? '. ' : ''}${d.tuneNote}` : ''}`);
+  showHandoff(`${msg}${msg && d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `${msg ? '. ' : ''}${d.tuneNote}` : ''}`, auto);
   paintSplashStart();
 }
 
@@ -2389,13 +2448,13 @@ function updateSetupTest(dt, now) {
     t.note = first && first.grade === 'bad' && (first.key === 'light' || first.key === 'clutter') ? first.note : '';
     app.testDone = { advice, tuneNote, check, note: t.note };
     t.done = true; t.hold = 0; t.live.reset(); t.sep = null; t.ready = false; // 자동 맞춤으로 바뀐 허용 오차로 다시 본다
-    $('#test-hint').textContent = TEST_HINT.fix;
+    $('#test-hint').textContent = TEST_HINT.ok;
     updateLiveSep(t, res, seen);
     paintTest();
     return;
   }
   const farLost = t.meas.farFrames > 40 && t.meas.farMissed / t.meas.farFrames > 0.35 && t.lastV != null && t.lastV < 0.35;
-  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요. 카메라를 더 높이' : '퍽이 안 보여요. 퍽 다시 등록') : t.sizeBad ? REG_SIZE_HINT : '퍽을 네 모서리 표적에';
+  const hint = t.lostFor > 1.2 ? (farLost ? '먼 쪽에서 자꾸 놓쳐요. 카메라를 더 높이' : '퍽이 안 보여요. 퍽 다시 등록') : t.sizeBad ? REG_SIZE_HINT : TEST_NEXT;
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
 
@@ -2421,8 +2480,8 @@ function finishSetup() {
 function updateTestDone(t, dt, seen) {
   const inCenter = seen && t.ready && Math.hypot(tracker.pos.x - 0.5, tracker.pos.y - 0.5) < t.r * 0.8;
   t.hold = inCenter ? t.hold + dt : Math.max(0, t.hold - dt * 2);
-  if (t.hold >= 3) { sfx.target(); goFromTest(); return; }
-  const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.sizeBad ? REG_SIZE_HINT : t.ready ? TEST_HINT.go : TEST_HINT.fix;
+  if (t.hold >= 3) { sfx.target(); goFromTest(true); return; } // 이미 퍽을 잡고 있으니 게임 화면에서 또 기다리지 않는다
+  const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.sizeBad ? REG_SIZE_HINT : testDoneHint(t);
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
 
@@ -2468,11 +2527,10 @@ function showSepCheck(check, { after = false, verdict = null } = {}) {
 /**
  * 시작 준비가 끝나면: 바로 게임으로 가지 않고 모드 창을 연다 (게임 종류·시간 선택). 고른 뒤 원 안 안내가 이어진다.
  * 이때 퍽은 마지막 표적(바닥 모서리) 자리에 있어 커서가 모서리 카드(아케이드 등) 위에 놓이므로,
- * 퍽으로 고르기는 가운데 칸(퍽 대기)에 한 번 둔 뒤에야 켠다 (modeNeedCenter) — 아케이드가 저절로 골라져 시작되지 않게
+ * 창이 열릴 때 퍽이 올라가 있던 칸은 한 번 벗어난 뒤에야 고른다 (updateModeChoice blocked). 가운데 원은 2026-12-22 에 뺐다 (화면 가운데를 가려서)
  */
 function openModeAfterStart() {
   app.afterStart = true;
-  app.modeNeedCenter = true;
   renderModeList();
   open(els.panelMode);
   // 다시 온 화면의 '오늘의 연습 시작'으로 카메라를 켰으면 게임 고르기 대신 바로 연습 (몸풀기부터)
@@ -2567,11 +2625,18 @@ function endQuickCheck(ok) {
   if (ok) toast('준비 확인 끝. 게임을 고르세요', 4000);
 }
 /** 처음 준비를 마치면: 아이에게 넘기기 한 장 (부모님 화면). [게임 고르기]로 닫으면 퍽으로 고르는 게임 고르기 창 */
-function showHandoff(msg) {
-  const p = $('#panel-handoff'); if (!p) { openModeAfterStart(); if (msg) toast(msg, 6000); return; }
-  $('#handoff-note').textContent = msg || '';
-  $('#handoff-note').classList.toggle('hidden', !msg);
-  open(p);
+function firstGame() { return game.mode.id === 'free' ? findMode('arcade') : game.mode; }
+/** 준비를 막 마쳤다: 고르거나 누를 것 없이 첫 게임의 대기 화면으로. 퍽을 파란 원에 3초 두면 시작한다 (2026-12-22: '준비 끝' 창까지 시작을 세 번 눌러야 했다) */
+function showHandoff(msg, auto = false) {
+  app.afterStart = true;
+  pickSingleGame(firstGame());
+  if (auto) { // 원에 3초 둔 사람: 규칙을 잠깐 보여 주고 3, 2, 1 로 바로 시작 (시작을 두 번 하지 않게, 2026-12-22)
+    toast('준비 끝! 곧 시작해요', 2600);
+    setTimeout(() => { if (app.afterStart !== null && !game.running && !app.setup && [...document.querySelectorAll('.panel.modal')].every((x) => x.classList.contains('hidden'))) startRun(); }, 3200);
+    return;
+  }
+  toast('준비 끝! 이제 아이 차례예요. 주변을 한 번 봐 주세요', 5000);
+  if (msg) setTimeout(() => { if (!game.running) toast(msg, 6000); }, 5200);
 }
 async function startCamera(quick = false) {
   sfx.unlock();
@@ -2677,7 +2742,7 @@ async function populateCameras() {
   const devices = await camera.listDevices();
   els.selCamera.innerHTML = '';
   const def = document.createElement('option');
-  def.value = ''; def.textContent = '기본(후면)';
+  def.value = ''; def.textContent = matchMedia('(pointer: coarse)').matches ? '기본(후면)' : '기본 카메라';
   els.selCamera.appendChild(def);
   devices.forEach((d, i) => {
     const o = document.createElement('option');
@@ -2857,12 +2922,11 @@ function loop(raw) {
   updateCourseUI();
   const modeOpen = !els.panelMode.classList.contains('hidden');
   if (!modeOpen && app.modePick) { app.modePick = null; $('#mode-cursor').classList.add('hidden'); }
-  if (!modeOpen) app.modeNeedCenter = false; // 시작 준비 직후의 '가운데 칸 먼저'는 그 모드 창에서만
   if (app.calib.manual) updateAutoCalibration(dt);
   else if (app.setup === 'test') updateSetupTest(dt, now);
   else if (app.setup === 'quick') updateQuickCheck(dt);
   else if (!els.panelCommunity.classList.contains('hidden')) pauseIdle(); // 글을 읽고 쓰는 동안은 핸즈프리 시작을 멈춘다
-  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden') || !$('#panel-handoff').classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장, 넘기기 한 장: 퍽으로 시작하지 않는다
+  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장, 넘기기 한 장: 퍽으로 시작하지 않는다
   else if (!els.panelResult.classList.contains('hidden')) updateResultChoice(dt);
   else if (modeOpen) updateModeChoice(dt);
   else if (game.mode.id === 'free' && !game.running && app.started && !app.areaEditing && !app.calibTarget) updateCourseIdle(dt);
@@ -2886,7 +2950,7 @@ function loop(raw) {
 var V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 const v1 = { el: null, name: '', sig: '', ptr: null };
 /**
- * 세로 화면 (2026-12-20 기반): 아이패드를 세로로 세우면 판을 세로로 길게 키우는 게임. 지금은 아케이드 하나 (퍽이 위에서 내려오는 긴 판).
+ * 세로 화면 (2026-12-20 기반): 아이패드를 세로로 세우면 화면 전체를 쓰는 게임. 지금은 아케이드 하나 (2026-12-23: 레일은 가로와 같은 길이, 위 빈 곳에는 큰 점수와 다음 별까지 막대).
  * 바닥 영역은 카메라 영상에서 정한 것이라 화면을 돌려도 다시 등록하지 않는다 (퍽 자리 u, v 는 화면 모양과 상관없음).
  * 게임 화면이 세로를 받으면 run.js 의 orient('portrait') 로 알려 주고, 판 맞춤은 각 화면의 resize (look.js place) 가 한다.
  * 새 게임을 세로로 열려면: 그 화면이 좁은 판에서도 점수판과 판이 보이는지 보고 여기에 이름을 더한다
@@ -2949,7 +3013,7 @@ function v1Frame() {
   // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
   if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
   w.paused = !!(game.running && game.lostPaused);
-  w.alpha?.(game.running ? renderer.puckAlpha : Math.max(0.15, renderer.puckAlpha)); // 내 퍽 투명도: 막대를 움직이면 바로. 기다리는 동안은 100%여도 시작 원을 찾게 아주 흐리게는 남긴다
+  w.alpha?.(renderer.puckAlpha); // 내 퍽 투명도: 막대를 움직이면 바로. 100%면 기다리는 동안에도 하나도 안 보인다 (2026-12-22 운영자: 감으로. 시작 원은 퍽이 들어오면 차오른다)
   paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
   const p = puckView.pos; // 두 번째 눈까지 확인한 최종 자리 (2026-12-22: 12/19 새 화면을 넣을 때 1차 추적기의 tracker.pos 를 이어, 바로잡은 자리가 게임에 안 갔다)
@@ -3110,7 +3174,6 @@ function updateResultChoice(dt) {
  * 모드 선택 화면을 퍽으로 고르기: 퍽의 (좌우, 앞뒤) 위치를 카드 목록 위의 빨간 커서로 옮기고,
  * 카드 안쪽에 2초 머물면 그 모드를 선택한다(테두리 근처는 어느 카드도 아님). 창이 열릴 때 커서가 올라가 있던 카드는 한 번 벗어났다가 다시 와야 한다
  * (결과 화면에서 퍽을 오른쪽에 둔 채 넘어왔을 때 엉뚱한 카드가 바로 선택되는 것을 방지).
- * 시작 준비 직후(modeNeedCenter)에는 퍽을 가운데 칸(퍽 대기)에 한 번 둔 뒤에야 고른다 (가운데 칸이 빨갛게 표시되고 안내가 바뀜)
  */
 /**
  * 모드 창 제목 옆 '퍽으로 고를 때는…' 안내: 카메라로 퍽을 보고 있을 때만. 카메라 없이 체험(마우스·손가락)·카메라 켜기 전에는
@@ -3120,8 +3183,7 @@ function paintPickHint() {
   const hintEl = $('#mode-pick-hint');
   hintEl.classList.toggle('hidden', !settings.autoStart || !!app.mouseMode || !app.started);
   els.modeList.classList.toggle('puck-pick', !hintEl.classList.contains('hidden')); // 옆 카드 이름표의 '퍽을 두면 넘어가요'도 퍽으로 고를 때만
-  const hintKey = app.modeNeedCenter ? 'center' : 'card';
-  if (hintEl.dataset.k !== hintKey) { hintEl.dataset.k = hintKey; hintEl.textContent = app.modeNeedCenter ? PICK_HINT_CENTER : PICK_HINT; }
+  if (!hintEl.dataset.k) { hintEl.dataset.k = 'card'; hintEl.textContent = PICK_HINT; }
 }
 /**
  * 퍽으로 넘기는 중 표시 (2026-12-20 운영자 요청: 화살표에 갖다 대면 옆 칸으로 간다는 것을 한눈에).
@@ -3163,19 +3225,17 @@ function updateModeChoice(dt) {
   const c = app.calib; c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset();
   $('#btn-replace-puck').classList.add('hidden');
   const cursor = $('#mode-cursor');
-  const enabled = settings.autoStart && !app.dailyPop; // 연습, 미션, 이번 주 상자가 떠 있는 동안은 뒤의 게임을 퍽으로 고르지 않는다
-  const waitCell = $('#mode-list .mode-wait');
+  const whole = pickWhole(), opts = optOpen(); // 시간과 난이도 상자가 펴져 있으면 그 안의 단추만 (큰 화면은 마우스로)
+  const enabled = settings.autoStart && !app.dailyPop && (whole || !opts); // 연습, 미션, 이번 주 상자가 떠 있는 동안은 뒤의 게임을 퍽으로 고르지 않는다
   paintPickHint();
-  waitCell?.classList.toggle('need', enabled && !!app.modeNeedCenter);
   if (!app.modePick) app.modePick = { key: null, hold: 0, tick: -1, armAt: performance.now() + 800, blocked: undefined };
   const mp = app.modePick;
   // 휴대폰(좁거나 낮은 화면): 퍽 커서가 게임 고르기 창 전체를 오가고, 보기 전환과 시간, 난이도, 커뮤니티 단추도 퍽으로 고른다 (2026-12-14 운영자 요청).
   // 큰 화면은 예전처럼 카드 칸 안에서만 (카드를 크게 고르기 쉽게)
-  const whole = pickWhole();
-  const extra = whole ? $$('#btn-mode-community, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
+  const extra = whole ? $$(opts ? '#time-seg button:not(.active), #level-seg button:not(.active), #opt-done' : '#btn-mode-community, #btn-mode-settings, #btn-mode-card, #btn-opt, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
   // 넘기기 칸(화살표, 옆 카드, 아래 능력 줄)이 앞쪽: 넘긴 뒤에도 같은 번호라 퍽을 화살표에 두고 있으면 계속 넘어간다
-  const nav = $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
-  const cards = [...nav, ...$$('#mode-list .deck-card.cur .deck-game, #mode-list .deck-card.cur .course-go'), ...extra];
+  const nav = opts ? [] : $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
+  const cards = opts ? extra : [...nav, ...$$('#mode-list .deck-card.cur .deck-game, #mode-list .deck-card.cur .course-go'), ...extra];
   const tracked = enabled && tracker.state === 'tracked' && !!tracker.pos;
   let idx = null;
   if (tracked) {
@@ -3188,9 +3248,8 @@ function updateModeChoice(dt) {
     idx = hit >= 0 ? hit : null;
     if (mp.blocked === undefined) mp.blocked = idx;               // 열릴 때 올라가 있던 카드
     else if (mp.blocked !== null && idx !== mp.blocked) mp.blocked = null; // 한 번 벗어나면 해제
-    if (app.modeNeedCenter && waitCell && inCardCore(waitCell.getBoundingClientRect(), cx, cy)) app.modeNeedCenter = false; // 가운데 칸에 왔으면 이제 고를 수 있음
   } else cursor.classList.add('hidden');
-  const armed = performance.now() >= mp.armAt && (!app.modeNeedCenter || (idx !== null && idx < nav.length)); // 2026-12-20: 넘기기(화살표, 옆 카드, 능력 줄)는 가운데를 지나지 않아도 바로. 게임 고르기만 가운데 먼저
+  const armed = performance.now() >= mp.armAt;
   const key = tracked && armed && idx !== null && (idx !== mp.blocked || idx < nav.length) ? idx : null; // 넘기기는 열릴 때 올라가 있던 칸이어도 바로 (넘어가는 것은 실수여도 해가 없고 숫자로 보인다)
   const holdS = mp.key !== null && mp.key !== undefined && mp.key < nav.length ? NAV_HOLD_S : CHOICE_HOLD_S;
   const fire = stepDwell(mp, key, dt, holdS, enabled && !tracked); // 잠깐 놓치면 진행 유지
@@ -3413,7 +3472,7 @@ function updateIdleCircle(dt) {
 // =============== 인식 자동 맞춤 (src/autotune.js) ===============
 // 집마다 카메라·각도·조명·퍽·바닥 색이 달라, 등록한 뒤 '인식 세부 조정'을 손으로 다시 만지지 않아도 되게
 //  - 퍽·스틱 등록 때: 물체 자신의 색 퍼짐(need)과 지금 영상의 바닥·그림자·얼룩을 보고 색 허용 오차
-//  - 3/3 움직여 보기 끝: 네 모서리에서 잰 퍽 색으로 허용 오차를 다시, 먼 쪽 퍽 크기·기기 속도로 인식 해상도, 영상 잡음으로 카메라 프레임
+//  - 4/4 움직여 보기 끝: 네 모서리에서 잰 퍽 색으로 허용 오차를 다시, 먼 쪽 퍽 크기·기기 속도로 인식 해상도, 영상 잡음으로 카메라 프레임
 
 /** 등록한 물체 자리와 그 둘레(그림자·바닥과 섞인 테두리): 영역 확인에서 뺀다 (처리 px) */
 const objectZone = (x, y, area) => ({ x, y, r: Math.max(6, 2.6 * Math.sqrt(Math.max(1, area) / Math.PI)) });
@@ -3471,7 +3530,7 @@ function applyProcWidth(pw) {
 }
 
 /**
- * 3/3 움직여 보기를 마치면: 네 모서리에서 잰 퍽 색으로 허용 오차를 다시, 먼 쪽 퍽 크기로 인식 해상도, 영상 잡음으로 카메라 프레임.
+ * 4/4 움직여 보기를 마치면: 네 모서리에서 잰 퍽 색으로 허용 오차를 다시, 먼 쪽 퍽 크기로 인식 해상도, 영상 잡음으로 카메라 프레임.
  * meas: app.test.meas. 반환: 안내 글 조각 (바꾼 것이 없으면 '')
  */
 function autoTuneAfterTest(meas) {
@@ -3637,7 +3696,7 @@ function updateHud(force) {
   const courseOn = game.mode.id === 'free' && game.course.points.length > 0;
   $('.hud-right .hud-label').textContent = courseOn ? '사이클' : '점수';
   els.hudLives.classList.toggle('info', courseOn || !!game.mode.stages || !!app.course);
-  if (app.course) { const c = app.course, main = c.steps.filter((s) => !s.bonus).length; els.hudLives.textContent = c.steps[c.i]?.bonus ? `${c.def.name} 보너스: 골드 러시` : `${c.def.name} ${c.i + 1}/${main}`; } // 훈련 n/m 은 게임 이름 밑(hud-stage)
+  if (app.course) { const c = app.course, main = c.steps.length; els.hudLives.textContent = `${c.def.name} ${c.i + 1}/${main}`; } // 훈련 n/m 은 게임 이름 밑(hud-stage)
   if (courseOn) {
     const lt = (game.running && game.stats.lapTimes) || [];
     els.hudScore.textContent = `${game.running ? game.stats.laps || 0 : 0}/${game.course.cycles}`;
@@ -3753,13 +3812,14 @@ game.beforeStop = () => { if (!game.v1Result) v1StopResult(); };
 game.onEnd = (result) => {
   // 별 (체험 모드와 대결은 보여 주기만 하고 보관하지 않음)
   result.starInfo = resultStars(result);
+  if (result.starInfo && result.reason !== 'manual' && !app.mouseMode && !isUnreliable(result)) { try { result.starInfo.firstEver = !localStorage.getItem('puck-trainer.first-done'); localStorage.setItem('puck-trainer.first-done', '1'); } catch {} } // 이 기기에서 처음 끝낸 한 판
   if (result.starInfo) result.starInfo.save = app.mouseMode || app.versus ? { best: result.starInfo.stars, before: 0, gained: 0, demo: true } : saveStars(result.mode.id, result.level, result.starInfo.stars);
   endGhost(result);
   if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0 }, app.course ? 7000 : 5200);
   app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
-  if (app.course && !app.course.steps[app.course.i]?.bonus && !isUnreliable(result)) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
+  if (app.course && !isUnreliable(result)) recordPlay(result, true); // 코스 판도 훈련 시간과 능력치에 (골드 러시 보너스는 빼고)
   // 녹화 마무리와 저장은 코스 판, 일시 정지 창의 다시 시작에서도 (2026-12-20: 코스로 한 판은 자동 저장 폴더에 안 들어갔다)
   try { trackVisionQuality(result); } catch (e) { app.lastQuality = null; console.warn('vision log', e); } // 결과 화면의 '인식이 이상했어요'가 쓸 요약을 먼저 (실패해도 결과는 그대로)
   if (app.course && courseStepEnd(result)) { announceMissions(result.missions, 6600); announceGrowth(result.growth, result.missions?.length ? 8300 : 6600); return; } // 코스 중간: 다음 게임 안내(6초)가 끝난 뒤에
@@ -3903,22 +3963,24 @@ function playMissions(r) {
 /** 새로 해낸 미션: 별과 기록 소리 다음에 알림과 소리 */
 function announceMissions(list, delay = 500) {
   if (!list || !list.length) return;
-  setTimeout(() => softToast(`오늘의 미션 완료! ${list.join(', ')}`, 3600, () => sfx.missionDone?.()), delay);
+  setTimeout(() => softToast(`오늘의 미션 ${list.length}개 완료: ${list.join(', ')}`, 3600, () => sfx.missionDone?.()), delay);
 }
 /**
- * 게임 고르기 위 상태 상자 넷 (2026-12-20 다시 짬): 오늘의 연습, 오늘의 미션, 이번 주, 내 선수 카드.
+ * 게임 고르기 위 상태 상자 셋 (2026-12-20 다시 짬): 오늘의 연습, 오늘의 미션, 이번 주. 내 선수 카드는 제목 줄 (2026-12-22).
  * 앞의 셋은 누르면 화면 위에 큰 상자(#daily-pop)가 뜬다: 연습 길이 15, 30, 45, 60분 / 내 미션 3개 / 도장 7칸과 1주일 목표
  */
 function renderDailyStrip() {
   const el = $('#daily-strip'); if (!el) return;
   const d = loadDaily(), n = d.done.filter(Boolean).length, s = weekSummary(loadWeekLog());
-  const chip = (cls, pop, name, val) => `<button type="button" class="dc-chip${cls}" ${pop ? `data-pop="${pop}" aria-haspopup="dialog"` : 'data-open-card'}>${name} <b>${val}</b></button>`;
+  const chip = (cls, pop, name, val) => `<button type="button" class="dc-chip${cls}" data-pop="${pop}" aria-haspopup="dialog">${name} <b>${val}</b></button>`;
+  $('#btn-mode-card b').textContent = tr(levelOf(curXp()).lv.name);
   const dots = weekStamps(loadWeekLog()).map((x) => `<i class="dc-dot${x.stamp ? ' on' : ''}"></i>`).join('');
   el.className = 'daily-strip dc';
-  el.innerHTML = chip(' go', 'plan', '오늘의 연습', `${defaultMinutes(myAgeGroup())}분`)
+  el.innerHTML = chip(' go', 'plan', '오늘의 연습', `${planMin()}분`)
     + chip('', 'mission', '오늘의 미션', `${n}/3`)
     + chip('', 'week', '이번 주', `${s.stamps}/${s.goal}번</b><span class="dc-dots" aria-hidden="true">${dots}</span><b hidden>`)
-    + chip(' ink', '', '내 선수 카드', esc(levelOf(curXp()).lv.name));
+    + `<button type="button" class="dc-chip" data-chip-rank>랭킹 <b>내 등수</b></button>`;
+  el.querySelector('[data-chip-rank]').addEventListener('click', () => els.btnRank.click());
   el.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => openDailyPop(b.dataset.pop)));
   if (app.dailyPop) paintDailyPop();
 }
@@ -3938,15 +4000,18 @@ function paintDailyPop() {
   const html = { plan: planPopHtml, mission: missionPopHtml, week: weekPopHtml }[app.dailyPop]();
   card.innerHTML = `<header><h3 id="dp-title">${html.title}</h3><button type="button" class="dp-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>${html.body}`;
   card.querySelector('.dp-x').addEventListener('click', closeDailyPop);
-  card.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => { closeDailyPop(); startPractice(Number(b.dataset.min)); }));
+  card.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => { app.planMin = Number(b.dataset.min); paintDailyPop(); renderDailyStrip(); card.querySelector('.dp-go')?.focus({ preventScroll: true }); }));
+  card.querySelector('.dp-go')?.addEventListener('click', () => { const m = planMin(); closeDailyPop(); startPractice(m); });
   card.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => { setGoal(Number(b.dataset.goal)); renderDailyStrip(); card.querySelector('[data-goal][aria-pressed="true"]')?.focus({ preventScroll: true }); }));
   card.querySelector('.dp-parent')?.addEventListener('click', () => { closeDailyPop(); close(els.panelMode); openWeek(false); });
 }
-/** 오늘은 몇 분 할까요: 누르면 몸풀기부터 바로 시작 */
+/** 고른 연습 길이 (고르기 전에는 나이에 맞춘 추천) */
+function planMin() { return app.planMin || defaultMinutes(myAgeGroup()); }
+/** 오늘은 몇 분 할까요: 시간을 고르고 [시작하기]를 눌러야 시작 (2026-12-22 운영자: 시간만 눌렀는데 바로 시작돼 당황했다) */
 function planPopHtml() {
   const rec = defaultMinutes(myAgeGroup()), weak = planWeakest();
-  const opts = PLAN_LENGTHS.map((m) => `<button type="button" class="dp-opt${m === rec ? ' rec' : ''}" data-min="${m}"><b>${m}분</b><small>코스 ${planCourses(planFor(m, weak, courseEst))}개</small>${m === rec ? '<i>추천</i>' : ''}</button>`).join('');
-  return { title: '오늘은 몇 분 할까요?', body: `<div class="dp-opts">${opts}</div><p class="dp-note">몸풀기부터 시작해요. 15분마다 1분 쉬어요.</p>` };
+  const opts = PLAN_LENGTHS.map((m) => `<button type="button" class="dp-opt${m === planMin() ? ' rec' : ''}" data-min="${m}" aria-pressed="${m === planMin()}"><b>${m}분</b><small>코스 ${planCourses(planFor(m, weak, courseEst))}개</small>${m === rec ? '<i>추천</i>' : ''}</button>`).join('');
+  return { title: '오늘은 몇 분 할까요?', body: `<div class="dp-opts">${opts}</div><button type="button" class="dp-go">시작하기</button><p class="dp-note">몸풀기부터 시작해요. 15분마다 1분 쉬어요.</p>` };
 }
 /** 오늘의 미션 3개: 사람(계정, 손님은 기기)마다 다르다 (daily.js) */
 function missionPopHtml() {
@@ -4043,7 +4108,7 @@ function stopPractice() {
   const b = app.breakState; if (b) clearInterval(b.timer);
   app.breakState = null; close(els.panelBreak);
   app.practice = null; app.course = null; restorePlayTime(); updateHud();
-  toast('오늘의 연습을 멈췄어요');
+  backToPicker(); toast('오늘의 연습을 멈췄어요');
 }
 /** 연습 기록 한 줄 (이 기기). 오늘 처음 도장을 받으면 앞의 알림이 끝난 뒤 알려 준다 */
 function noteActivity(a, delay = 0) {
@@ -4197,7 +4262,7 @@ function starRowHtml(si, modeId, k = 1) {
   const top = settings.difficulty === 'hard' ? '다음 목표: 내 최고 기록 넘기' : '다음 목표: 어려움에서 별 3개';
   const next = `<span class="star-next">${n < 3 ? nextFromText(starText(n + 1), Math.ceil(t[n] * k), k === 1 ? modeUnit(modeId) : '점') : tr(top)}</span>`;
   const gain = sv.gained > 0 ? `<em class="star-gain">새 별 +${sv.gained}</em>` : '';
-  return `<div class="stat full star-result" data-stars="${n}" ><div class="stars">${stars}</div><small>${STAR_WORDS[n]}</small>${gain}${next}</div>`;
+  return `<div class="stat full star-result" data-stars="${n}" ><div class="stars">${stars}</div><small>${n === 0 && si.firstEver ? '첫 게임 성공!' : STAR_WORDS[n]}</small>${gain}${next}</div>`;
 }
 const modeUnit = (id) => ({ wide: '번', quick: '번', shuttle: '번', widths: '번', n2w: '번', tempo: '박자' })[id] || '점';
 /** 별 소리: 화면의 도장 시간에 맞춰 하나씩 (0개면 부드러운 소리 하나) */
@@ -4612,16 +4677,13 @@ function restorePlayTime() { game.overrideSec = 0; game.playSeconds = settings.p
  */
 function courseStepEnd(result) {
   const c = app.course;
-  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; return true; }
-  const bonus = !!c.steps[c.i]?.bonus;
-  c.results.push({ mode: result.mode, score: result.score, items: result.items, trackRate: result.trackRate, stars: bonus ? null : result.starInfo?.stars ?? null, bonus });
+  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; setTimeout(backToPicker, 0); return true; }
+  c.results.push({ mode: result.mode, score: result.score, shown: result.shown ?? result.score, items: result.items, trackRate: result.trackRate, stars: result.starInfo?.stars ?? null });
   if (c.i + 1 < c.steps.length) {
     c.i++;
     applyCourseStep();
     const st = result.starInfo ? `${starText(result.starInfo.stars)} ` : '';
-    const main = c.steps.filter((s) => !s.bonus).length;
-    if (c.steps[c.i].bonus) { toast(`${st}${c.i}/${main} 끝, ${result.score}점. 보너스! 골드 러시 ${GOLD_RUSH.sec}초, 코인을 모아요. 퍽을 가운데 원에 3초`, 6500); setTimeout(() => sfx.feverStart?.(), 1400); }
-    else toast(`${st}${c.i}/${main} 끝, ${result.score}점. 다음: ${game.mode.name}. 퍽을 가운데 원에 3초`, 6000);
+    toast(`${st}${c.i}/${c.steps.length} 끝, ${result.shown ?? result.score}점. 다음: ${game.mode.name}. 퍽을 가운데 원에 3초`, 6000);
     if (result.starInfo) playStarSounds(result.starInfo.stars);
     return true;
   }
@@ -4633,18 +4695,17 @@ function courseStepEnd(result) {
 }
 function showCourseResult(c) {
   const sum = courseSummary(c.results);
-  const mainRes = c.results.filter((r) => !r.bonus), rush = c.results.find((r) => r.bonus);
+  const mainRes = c.results;
   const got = mainRes.reduce((s, r) => s + (r.stars || 0), 0), max = mainRes.length * 3;
   const cg = app.mouseMode ? { train: { id: c.def.id, plus: Math.max(1, got) }, demo: true } : growth({ courseDone: c.def.id, courseStars: got, ability: c.def.id });
   const ab = ABILITIES.find((a) => a.id === cg?.train?.id);
   // 완주 화면 (2026-12-20 다시 짬): 도장과 별 한 줄, 그 아래 훈련 포인트와 코스 합계 두 칸, 맨 아래 게임마다 한 칸
   const tg = ab ? `<div class="cr-cell train-gain"><b class="tg-name">${ab.id.toUpperCase()}</b><b class="tg-plus">+${cg.train.plus}</b><span class="tg-text"><small>${esc(ab.name)} 훈련 포인트${cg.demo ? ' (체험은 저장 안 됨)' : ''}</small>${!cg.demo && app.account?.current() ? `<small class="tg-ab">${esc(ab.name)} 능력치에도 들어가요</small>` : ''}</span></div>` : '';
   const tr0 = c.results.map((r) => r.trackRate).filter((x) => x != null);
-  const cells = mainRes.map((r) => `<div class="cr-game"><small>${esc(tr(r.mode.name))}</small><b>${r.stars != null ? `<span class="mini-stars" aria-label="별 ${r.stars}개">${starText(r.stars)}</span>` : ''}<span class="cr-num">${r.score}</span></b></div>`);
+  const cells = mainRes.map((r) => `<div class="cr-game"><small>${esc(tr(r.mode.name))}</small><b>${r.stars != null ? `<span class="mini-stars" aria-label="별 ${r.stars}개">${starText(r.stars)}</span>` : ''}<span class="cr-num">${r.shown}</span></b></div>`);
   if (tr0.length) cells.push(`<div class="cr-game cr-track"><small>퍽 추적률</small><b><span class="cr-num">${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</span></b></div>`);
   const body = [`<div class="stat full star-result course-stamp" data-stars="${got}"><div class="stamp" aria-label="완주"></div><div class="cr-stars"><small>모은 별</small><b class="star-sum" data-got="${got}" data-max="${max}" aria-label="별 ${max}개 중 ${got}개"><span class="cr-star" aria-hidden="true">★</span> ${got} / ${max}</b></div></div>`,
     `<div class="stat full cr-sum${tg ? '' : ' one'}">${tg}<div class="cr-cell cr-total"><small>${esc(tr(c.def.name))} 합계</small><b class="cr-num">${sum.total}</b></div></div>`];
-  if (rush) body.push(`<div class="stat full gold-rush"><small>보너스 골드 러시 (합계에는 안 들어가요)</small><b>${rush.score}</b></div>`);
   body.push(`<div class="stat full cr-games" style="--n:${cells.length}">${cells.join('')}</div>`);
   els.resultTitle.textContent = `${c.def.name} 완주`;
   els.resultBody.innerHTML = body.join('');
@@ -4683,6 +4744,21 @@ function pickSingleGame(m) {
   app.afterStart = false;
   showPicked();
 }
+/** 고르기 창의 게임 한 줄 설명: 이름만으로는 무엇을 하는지 몰랐다 (2026-12-22) */
+var GAME_WHAT; function gameWhat(id) { GAME_WHAT ||= { quick: '구석 박스 안에서 빠르게', shuttle: '좁게 왔다 갔다', reaction: '켜진 원으로 빨리', signal: '신호가 켜지면 출발', choice: '진짜 표적만 골라요', figure8: '콘 두 개를 8자로', figure8v: '위아래로 길게 8자', shape: '점을 따라 모양 그리기', widths: '네 가지 폭을 차례로', n2w: '좁게, 넓게 번갈아', wide: '끝에서 끝까지 넓게', arcade: '코인은 줍고 빨간 퍽은 피해요', collect: '튕기는 코인을 모아요' }; return GAME_WHAT[id] || ''; }
+function optOpen() { return !$('#opt-pop').classList.contains('hidden'); }
+/** 고르기 창의 시간, 난이도, 투명 모드, 2인 대결 상자를 펴고 접기 */
+function setOptOpen(on) {
+  if (optOpen() === on) return;
+  $('#opt-pop').classList.toggle('hidden', !on);
+  $('#btn-opt').setAttribute('aria-expanded', String(on));
+  app.modePick = null; // 퍽으로 고르던 칸 번호가 바뀐다
+}
+/** 접힌 줄에 지금 고른 값: 켜 둔 투명 모드와 2인 대결도 보인다 */
+function paintOptNow() {
+  const lv = { easy: '쉬움', normal: '보통', hard: '어려움' }[settings.difficulty] || '보통';
+  $('#opt-now').innerHTML = `<span><i>시간</i> <b>${settings.playMinutes}분</b></span><span><i>난이도</i> <b>${lv}</b></span>${settings.invisible ? '<span><b>투명 모드</b></span>' : ''}${els.versusToggle.checked ? '<span><b>2인 대결</b></span>' : ''}`;
+}
 function renderModeList() {
   const scores = loadScores();
   paintPickHint();
@@ -4695,6 +4771,7 @@ function renderModeList() {
   $$('#time-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.min) === settings.playMinutes));
   $$('#level-seg button').forEach((b) => b.classList.toggle('active', b.dataset.level === settings.difficulty));
   els.invisibleToggle.checked = settings.invisible;
+  paintOptNow();
   const res = app.abilityRes, played = !!res?.list?.some((x) => x.value != null);
   const weak = played ? res.weakest?.id : null; // 기록이 하나도 없으면 약한 능력을 표시하지 않는다
   const weakLabel = played && res.weakest?.value == null ? '아직 안 해 본 능력' : '가장 약한 능력';
@@ -4714,8 +4791,8 @@ function renderModeList() {
       const bs = bestStars(m.id, settings.difficulty, starAll); // 이 난이도에서 모은 별
       const key = rankKey(m.id, game.playSeconds, settings.invisible, settings.difficulty);
       const time = m.timed ? timeLabel(m, settings.playMinutes * 60) : V1_MODES.has(m.id) ? '1분' : m.duration ? `${m.duration}초` : '자유'; // 새 화면의 반응 타겟, 8자는 늘 1분 판 (카드가 30초, 45초라 적혀 어긋났다)
-      const best = scores[key] !== undefined ? `<span class="best">최고 ${shownScore(key, scores[key])}</span>` : '';
-      return `<button type="button" class="mode-card deck-game" data-mode="${m.id}"${tab}>${drillSvg(m.id)}<b>${m.name}</b><span class="dk-meta"><span class="card-stars" data-n="${bs}">${starText(bs)}</span><span class="time">${time}</span></span>${best}</button>`;
+      const best = scores[key] !== undefined ? `<span class="best">최고 ${shownScore(key, scores[key])}</span>` : '<span class="best">첫 도전</span>'; // 기록이 없어도 한 줄을 차지해 그림과 글이 옆 게임과 나란하다 (2026-12-22)
+      return `<button type="button" class="mode-card deck-game" data-mode="${m.id}"${tab}>${drillSvg(m.id)}<b>${m.name}<small class="dk-what">${gameWhat(m.id)}</small></b><span class="dk-meta"><span class="card-stars" data-n="${bs}">${starText(bs)}</span><span class="time">${time}</span></span>${best}</button>`;
     }).join('');
     const card = document.createElement('article');
     card.className = `deck-card ${off === 0 ? 'cur' : Math.abs(off) === 1 ? 'side' : 'far'}${ab.id === weak ? ' weak' : ''}`;
@@ -4741,16 +4818,15 @@ function renderModeList() {
   const pager = document.createElement('nav'); pager.className = 'deck-pager'; pager.setAttribute('aria-label', '능력 고르기');
   pager.innerHTML = ABILITIES.map((ab, i) => `<button type="button" class="${i === cur ? 'sel' : ''}" data-i="${i}" aria-pressed="${i === cur}">${abilityEmblem(ab.id)}<span>${ab.name}</span></button>`).join('');
   pager.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setDeck(Number(b.dataset.i))));
-  // 시작 준비 직후 퍽을 먼저 둘 가운데 원 (modeNeedCenter 동안만 보인다)
-  const center = document.createElement('div'); center.className = 'mode-wait mode-center'; center.setAttribute('aria-hidden', 'true'); center.innerHTML = '<i></i>';
-  els.modeList.append(deck, pager, center);
+  els.modeList.append(deck, pager);
   paintCardStars();
   els.p1.value = tr(settings.p1); els.p2.value = tr(settings.p2);
 }
 
 // =============== 영역 (원근 사다리꼴) ===============
 // 처음 틀(초기화): 화면 가운데 아래쪽의 사다리꼴 (뒤쪽 좁게, 앞쪽 넓게). 여기서 네 모서리를 끌어 실제 바닥에 맞춘다
-function defaultQuad() { return [[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]; }
+// 세운 휴대폰은 위쪽을 안내 막대가 덮어 뒤쪽 손잡이를 못 잡았다: 조금 아래에서 시작 (2026-12-22)
+function defaultQuad() { return matchMedia('(orientation: portrait) and (max-width: 700px)').matches ? [[0.2, 0.42], [0.8, 0.42], [0.9, 0.78], [0.1, 0.78]] : [[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]; }
 
 /** 영역 편집 시작: 저장된 틀이 있으면 그대로 (화면 끝에 붙어 있어도), 없으면 처음 틀 */
 function toggleAreaEdit() {
@@ -4839,7 +4915,7 @@ function cancelAutoCalibration(msg) {
     finishSetup(); toast('퍽은 나중에 등록해도 돼요. 게임을 고른 뒤 원에 퍽을 3초', 4000); return;
   }
   if (app.setup === 'stick') {
-    if (settings.stickModel) { beginTestSetup(); return; } // 등록된 스틱을 그대로 쓰고 3/3 움직여 보기
+    if (settings.stickModel) { beginTestSetup(); return; } // 등록된 스틱을 그대로 쓰고 4/4 움직여 보기
     // 화면에는 건너뛰기 단추가 없다 (Esc 로만): 스틱 없이 준비를 마치면 자루를 퍽으로 헷갈릴 수 있다고 알린다
     finishSetup(); toast('스틱은 나중에 등록해도 돼요. 퍽 색 자루를 퍽으로 헷갈릴 수 있어요 (게임 고르기 › 퍽과 스틱 등록)', 5000); return;
   }
@@ -4857,11 +4933,16 @@ function backToModeAfterCalib() {
   renderModeList(); open(els.panelMode);
 }
 
+/** 스틱 등록 원 안의 물체가 방금 등록한 퍽인가: 색이 퍽과 거의 같고 크기도 퍽만 할 때 (퍽과 같은 색 테이프를 감은 날은 퍽보다 훨씬 커서 걸리지 않는다) */
+function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.area > 0 && colorsTooClose(s, puck) && s.area > puck.area * 0.5 && s.area < puck.area * 1.5); }
 function updateAutoCalibration(dt) {
   const c = app.calib;
   c.circle = vision.calibCircle(1, c.target);
+  const sample = c.wait && c.target !== 'stick' ? null : vision.autoCalibSample(c.target);
+  const wasIn = !!c.puckIn; c.puckIn = c.target === 'stick' && isPuckNotStick(sample, settings.puckModel);
+  if (wasIn !== c.puckIn && app.setup === 'stick') { $('#setup-hint').textContent = c.puckIn ? '먼저 퍽을 원 밖으로 빼세요' : stickHint(); } // 위 글과 원 위 글이 다른 말을 하지 않게
   if (c.wait) { c.hold = 0; c.status = 'none'; c.sample = null; return; } // 등록하기를 누르기 전
-  const sample = vision.autoCalibSample(c.target);
+  if (c.puckIn) { autoCal.reset(); c.hold = 0; c.status = 'puck_in'; c.sample = null; return; } // 퍽을 빼면 이어서 센다
   const done = autoCal.update(sample, dt);
   c.hold = autoCal.hold; c.status = autoCal.status; c.sample = autoCal.sample;
   if (!done) return;
@@ -4937,7 +5018,7 @@ function onViewTap(e) {
   const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
   persist(); refreshCalibUI();
   if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
-  if (app.setup === 'stick' && target === 'stick') { if (!app.mouseMode) track('stick_registered'); beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 3/3 움직여 보기로
+  if (app.setup === 'stick' && target === 'stick') { if (!app.mouseMode) track('stick_registered'); beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 4/4 움직여 보기로
   if (warnColorClash(target) || warnTune(tuned, target)) return;
   toast(boosted ? '퍽 색 지정 완료. 퍽이 작게 보여 인식 해상도를 400으로 올렸어요' : `${target === 'puck' ? '퍽' : '스틱'} 색 지정 완료`, boosted ? 3500 : undefined);
 }
@@ -5186,7 +5267,7 @@ function applyDepthDirection() {
 function persist() { saveSettings(settings); }
 
 // =============== 유틸 ===============
-function open(panel) { if (panel === els.panelMode && app.dailyPop) closeDailyPop(); panel.classList.remove('hidden'); els.toast.classList.add('hidden'); setMoreOpen(false); } // 창을 열면 떠 있던 안내(토스트)와 더 보기 목록은 치운다
+function open(panel) { if (panel === els.panelMode) setOptOpen(false); if (panel === els.panelMode && app.dailyPop) closeDailyPop(); panel.classList.remove('hidden'); els.toast.classList.add('hidden'); setMoreOpen(false); } // 창을 열면 떠 있던 안내(토스트)와 더 보기 목록은 치운다
 /** 아래 단추 줄의 더 보기 목록 열고 닫기 (#controls.more-open, 단추의 aria-expanded) */
 function setMoreOpen(on) {
   const b = document.getElementById('btn-more');
@@ -5205,7 +5286,11 @@ let toastTimer = 0;
  */
 function softToast(msg, ms, sound) {
   if (performance.now() - (app.hardToastAt || -1e9) < 2500) return;
-  sound?.(); toast(msg, ms, true);
+  if (['#panel-rank', '#panel-settings', '#panel-card'].some((q) => $(q) && !$(q).classList.contains('hidden'))) return; // 랭킹, 설정, 선수 카드를 보는 동안에는 글과 막대를 가리지 않는다 (배지는 선수 카드에 남는다)
+  sound?.();
+  // 결과 창이 떠 있으면 말풍선 대신 창 안 한 줄로: 점수, 닫기, 아래 단추를 가리지 않는다 (2026-12-22)
+  if (!els.panelResult.classList.contains('hidden')) { const p = document.createElement('p'); p.className = 'result-news'; p.setAttribute('role', 'status'); p.textContent = msg; els.resultBody.before(p); return; }
+  toast(msg, ms, true);
 }
 function toast(msg, ms = 2600, soft = false) {
   if (!soft) app.hardToastAt = performance.now();

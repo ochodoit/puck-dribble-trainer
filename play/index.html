@@ -168,6 +168,8 @@
            카메라 준비와 한 판을 마친 기기는 #sp-back (환영 띠, 오늘의 연습, 미션, 이번 주). main.js paintSplashStart 가 고른다 -->
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
+        <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
+        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>카메라는 TV 위나 삼각대에. 바닥이 다 보이게 아래로 기울여요</figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -177,8 +179,9 @@
           <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/en/" data-lang="en" lang="en">English version →</a></p>
           <p class="sp-eyebrow" data-ugc>Ready to play</p>
           <h2 id="ready-h" class="ready-h">집에서 시작하는 하키 연습</h2>
-          <p class="ready-sub"><span>퍽과 스틱만 준비해 주세요.</span> <span>처음 한 번은 보호자가 1분만 함께해요.</span></p>
-          <p class="sp-how"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span>카메라가 바닥의 퍽과 스틱 날을 알아보고 게임을 움직여요.</span></p>
+          <p class="ready-sub"><span>퍽이나 공, 스틱, 바닥을 비출 카메라가 있으면 돼요.</span> <span>처음 한 번만 보호자가 함께 맞추면, 다음부터는 바로 시작해요.</span></p>
+          <ol class="sp-steps"><li>바닥 맞추기</li><li>퍽 등록</li><li>스틱 등록</li><li>움직여 보기</li></ol>
+          <p class="sp-place">카메라는 1~1.5m 높이에서 바닥만 비춰요. 얼굴은 나오지 않아도 돼요. 주변 물건은 치워 주세요.</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -194,11 +197,15 @@
             <b id="invite-title"></b>
             <span id="invite-sub"></span>
           </div>
+          <details class="camera-note">
+            <summary>게임 중 카메라 영상은 저장하거나 서버로 보내지 않아요 <span class="more">자세히</span></summary>
+            <p>영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고 바로 버려요. 휴대폰을 카메라로 연결해도 영상은 암호화된 연결로 두 기기 사이를 직접 오가요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면(게임 판 부분만, 낮은 화질, 30일이 지나면 삭제). 만 14세 미만은 보호자 동의가 있어야 켤 수 있어요.</p>
+          </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
-            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">이 기기 카메라로 시작</b><small>노트북 카메라나 웹캠, 이 태블릿 카메라</small></button>
+            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">이 기기 카메라로 시작</b><small>카메라를 써도 되는지 물으면 허용을 눌러 주세요</small></button>
             <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">카메라는 다른 기기로 사용하기</b><small>휴대폰이나 패드로 QR을 찍어 연결해요</small></button></div>
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">카메라는 다른 기기로 사용하기</b><small>노트북 카메라가 얼굴만 볼 때 좋아요. QR로 휴대폰을 연결해요</small></button></div>
           </div>
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
           <div id="trial-start" class="trial-start">
@@ -207,10 +214,6 @@
           </div>
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>게임 중 카메라 영상은 저장하거나 서버로 보내지 않아요 <span class="more">자세히</span></summary>
-            <p>영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고 바로 버려요. 휴대폰을 카메라로 연결해도 영상은 암호화된 연결로 두 기기 사이를 직접 오가요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면(게임 판 부분만, 낮은 화질, 30일이 지나면 삭제). 만 14세 미만은 보호자 동의가 있어야 켤 수 있어요.</p>
-          </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>카메라 선택 <select id="diag-camera"></select></label>
@@ -332,10 +335,11 @@
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">이 물체로 퍽 교체 (3초)</button>
 
       <!-- 영역 편집 바 -->
-      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
+      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 바닥 맞추기</b>
-        <span class="area-hint">네 모서리를 끌어 바닥에 맞추세요</span>
+        <b id="area-step" class="setup-step hidden">1 / 4 바닥 맞추기</b>
+        <span class="area-hint">네 점을 끌어 퍽을 굴릴 바닥에 맞추세요</span>
+        <span class="area-tip">매트가 없어도 돼요. 조금 달라도 괜찮아요</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">초기화</button>
           <button id="area-done" class="btn btn-primary">완료</button>
@@ -345,8 +349,8 @@
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
       <div id="setup-bar" class="area-bar hidden">
-        <b id="setup-title" class="setup-step">2 / 3 퍽 등록</b>
-        <span id="setup-hint" class="area-hint">퍽을 가운데 원에 놓고 퍽 등록하기를 누르세요</span>
+        <b id="setup-title" class="setup-step">2 / 4 퍽 등록</b>
+        <span id="setup-hint" class="area-hint">퍽 등록하기를 누르고 퍽을 원에 놓으세요</span>
         <div class="area-actions">
           <button id="setup-go" class="btn btn-primary">퍽 등록하기</button>
           <button id="setup-back" class="btn btn-ghost">바닥 다시</button>
@@ -354,6 +358,7 @@
           <button id="setup-touch" class="btn btn-ghost">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
           <button id="setup-later" class="btn btn-ghost hidden">나중에 하기</button>
+          <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">다른 방법</button>
         </div>
         <span class="bar-break"></span>
         <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
@@ -369,19 +374,20 @@
         </div>
       </div>
       <div id="test-bar" class="area-bar hidden">
-        <b class="setup-step">3 / 3 움직여 보기</b>
+        <b class="setup-step">4 / 4 움직여 보기</b>
         <span id="test-hint" class="area-hint">퍽을 네 모서리 표적에</span>
         <b id="test-count" class="test-count">0 / 4</b>
         <!-- 실시간 색 구분 (src/sep-check.js liveSep): 잘 나뉘는지, 아니면 원인과 할 일 한 줄. 원인에 맞는 해결 단추는 진하게 (.fix) -->
         <span class="bar-break"></span>
         <p id="sep-live" class="sep-live" role="status" aria-live="polite" data-grade="wait"></p>
         <div class="area-actions">
-          <button id="test-repuck" class="btn btn-ghost">퍽 다시</button>
-          <button id="test-restick" class="btn btn-ghost">스틱 다시</button>
-          <button id="test-tune" class="btn btn-ghost">자동 맞추기</button>
-          <button id="test-area" class="btn btn-ghost">바닥 다시</button>
           <button id="test-skip" class="btn btn-ghost">건너뛰기</button>
           <button id="test-go" class="btn btn-ghost hidden">그래도 시작</button>
+          <button id="test-repuck" class="btn btn-ghost redo">퍽 다시</button>
+          <button id="test-restick" class="btn btn-ghost redo">스틱 다시</button>
+          <button id="test-tune" class="btn btn-ghost redo">자동 맞추기</button>
+          <button id="test-area" class="btn btn-ghost redo">바닥 다시</button>
+          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">다시 맞추기</button>
         </div>
       </div>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
@@ -421,7 +427,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>게임 고르기</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">커뮤니티</button><button class="btn btn-ghost btn-close btn-to-game" data-close="panel-mode">게임 화면으로</button></span></header>
+        <header class="mode-head"><h2>게임 고르기</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">커뮤니티</button><button type="button" id="btn-mode-settings" class="btn btn-ghost">설정</button><button type="button" id="btn-mode-card" class="btn btn-ghost mode-card-btn" data-open-card><span>내 선수 카드</span> <b data-ugc></b></button></span></header>
         <p class="pick-hint"><b class="pick-main">해 보고 싶은 게임을 누르세요</b> <span id="mode-pick-hint" class="muted hidden">퍽으로 고를 때는 게임 칸 가운데에 2초, 옆 카드에 두면 넘어가요</span></p>
         <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
         <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
@@ -429,8 +435,10 @@
         <div id="daily-strip" class="daily-strip" aria-label="오늘의 미션"></div>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
-        <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
+        <!-- 시간, 난이도, 투명 모드, 2인 대결: 지금 고른 값만 한 줄로 보이고, 누르면 위로 펼쳐진다 (2026-12-23 운영자 결정, 전에는 늘 펼쳐 둠) -->
         <div class="mode-foot opt-foot">
+          <button type="button" id="btn-opt" class="opt-sum" aria-expanded="false" aria-controls="opt-pop"><span id="opt-now" class="opt-now"></span><b class="opt-go">바꾸기</b></button>
+          <div id="opt-pop" class="opt-pop hidden" role="group" aria-label="시간과 난이도 바꾸기">
           <div class="opt-box"><b aria-hidden="true">시간</b>
             <div id="time-seg" class="opt-seg" role="group" aria-label="게임 시간">
               <!-- 단위만 따로 번역: 한국어 1분, 영어 1M -->
@@ -455,6 +463,8 @@
             <input id="p2-name" type="text" maxlength="10" placeholder="플레이어 2" value="플레이어 2" />
           </div>
           <p class="muted rank-note">랭킹은 게임 시간과 난이도별로 따로 매겨요. 자유 연습은 어려울수록 점수가 조금 더 커요.</p>
+          <button type="button" id="opt-done" class="opt-done">완료</button>
+          </div>
         </div>
       </div>
       <!-- 오늘의 연습, 미션, 이번 주를 누르면 위에 뜨는 상자 (main.js openDailyPop) -->
@@ -474,9 +484,9 @@
           </label>
           <label class="switch"><input type="checkbox" id="set-mirror" checked /><span>좌우 반전(거울 모드)</span></label>
           <label class="switch"><input type="checkbox" id="set-sound" checked /><span>효과음</span></label>
-          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>핸즈프리 시작 (퍽을 원 안에 3초)</span></label>
+          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>퍽을 원에 3초 두면 저절로 시작</span></label>
           <label class="switch"><input type="checkbox" id="set-reverseDepth" /><span>위아래 반대로 (와이드 드리블 제외)</span></label>
-          <label>조작 대상
+          <label>무엇을 따라갈까요
             <select id="set-controller">
               <option value="puck">퍽</option>
               <option value="stick">스틱 블레이드 (퍽 없이 연습)</option>
@@ -502,7 +512,7 @@
         <details class="settings-adv">
           <summary>인식 세부 조정 (퍽이 잘 안 잡힐 때만)</summary>
           <div class="settings-grid">
-            <p class="adv-intro">퍽과 스틱을 등록하고 3/3 움직여 보기를 마치면 이 집의 바닥, 조명, 카메라에 맞춰 아래 값이 자동으로 정해져요. 미리보기의 빨강은 퍽, 초록은 스틱이에요. 퍽만 빨가면 그대로 두세요.</p>
+            <p class="adv-intro">퍽과 스틱을 등록하고 4/4 움직여 보기를 마치면 이 집의 바닥, 조명, 카메라에 맞춰 아래 값이 자동으로 정해져요. 미리보기의 빨강은 퍽, 초록은 스틱이에요. 퍽만 빨가면 그대로 두세요.</p>
             <!-- 인식 자동 맞춤 (src/autotune.js): 지금 영상으로 허용 오차를 다시 맞춘다. 조명을 바꿨을 때 등 -->
             <div class="tune-row"><button type="button" id="btn-tune-now" class="btn">지금 영상으로 자동 맞추기</button><button type="button" id="btn-sepcheck" class="btn btn-ghost">인식 점검 다시 보기</button><small class="hint" id="tune-status"></small></div>
             <!-- 인식 미리보기: 인식에 쓰는 영상 위에 퍽·스틱으로 잡힌 픽셀을 칠한다 (설정 창 안에서만 — 게임 화면은 가리지 않음) -->
@@ -521,7 +531,7 @@
                 <option value="320">높음 (320px)</option>
                 <option value="400">최고 (400px, 퍽이 작게 보일 때)</option>
               </select>
-              <small class="hint">3/3 움직여 보기를 마치면 먼 쪽 퍽이 보이는 크기와 기기 속도에 맞춰 자동으로 정해져요. 높을수록 작은 퍽도 잡지만 처리가 무거워져요</small>
+              <small class="hint">4/4 움직여 보기를 마치면 먼 쪽 퍽이 보이는 크기와 기기 속도에 맞춰 자동으로 정해져요. 높을수록 작은 퍽도 잡지만 처리가 무거워져요</small>
               <small class="hint">게임 판이 화면보다 작으면 판만 잘라 그만큼 더 촘촘히 읽어요 (최대 3배)</small>
               <small class="hint" id="proc-live"></small>
             </label>
@@ -531,7 +541,7 @@
                 <option value="60">항상 60fps</option>
                 <option value="30">항상 30fps (어두운 곳)</option>
               </select>
-              <small class="hint">자동: 기기와 Wi-Fi 상태에 맞추고, 3/3 움직여 보기 때 화면이 어둡고 자글거리면 30fps로 찍어요 (노출이 길어져 잡음이 줄어요)</small>
+              <small class="hint">자동: 기기와 Wi-Fi 상태에 맞추고, 4/4 움직여 보기 때 화면이 어둡고 자글거리면 30fps로 찍어요 (노출이 길어져 잡음이 줄어요)</small>
             </label>
           </div>
         </details>
@@ -618,7 +628,7 @@
         <header><h2>랭킹</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">닫기</button></header>
         <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
         <div id="rank-view" class="seg rank-view" role="group" aria-label="랭킹 종류">
-          <button type="button" data-rank-view="players" class="active" aria-pressed="true">선수 순위</button>
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">내 등수</button>
           <button type="button" data-rank-view="teams" aria-pressed="false">이번 달 팀 순위</button>
         </div>
         <div id="rank-teams" class="hidden">
@@ -632,27 +642,37 @@
           </form>
           <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>팀</th><th>뛴 선수</th><th>점수</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
         </div>
+        <!-- 내 등수 (2026-12-22): 방금 한 판과 게임 5개의 내 등수. 줄을 누르면 그 게임 순위표 -->
+        <div id="rank-home">
+          <div id="rank-last" class="rank-last hidden"></div>
+          <ul id="rank-cards" class="rank-cards"></ul>
+          <p class="muted rank-note">1분, 보통 난이도 기준이에요. 게임을 누르면 순위표가 나와요.</p>
+        </div>
         <div id="rank-players">
-        <div class="rank-filters">
-          <select id="rank-mode"></select>
+        <div class="rank-board-head"><button type="button" id="rank-back" class="btn btn-ghost">‹ 내 등수</button><h3 id="rank-game-name"></h3><button type="button" id="rank-play" class="btn btn-primary">이 게임 하기</button></div>
+        <div class="rank-filters rank-filters-main">
           <select id="rank-time" aria-label="게임 시간"></select>
           <select id="rank-level" aria-label="난이도">
             <option value="easy">쉬움</option>
             <option value="normal">보통</option>
             <option value="hard">어려움</option>
           </select>
+        </div>
+        <p id="rank-me" class="rank-me-line"></p>
+        <details class="rank-more"><summary>다른 게임, 투명 모드, 나이, 지역으로 보기</summary>
+        <div class="rank-filters">
+          <select id="rank-mode" aria-label="게임"></select>
           <select id="rank-variant" aria-label="일반 또는 투명 모드">
             <option value="">퍽 보이는 모드</option>
             <option value="inv">투명 모드</option>
           </select>
-          <select id="rank-age"><option value="">전체 연령</option></select>
-          <select id="rank-scope">
+          <select id="rank-age" aria-label="연령"><option value="">전체 연령</option></select>
+          <select id="rank-scope" aria-label="지역">
             <option value="all">전 세계</option>
             <option value="country">내 국가</option>
             <option value="team">내 팀</option>
           </select>
-        </div>
-        <p id="rank-me" class="muted"></p>
+        </div></details>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>별명</th><th>팀</th><th>국가</th><th>연령</th><th>점수</th></tr></thead><tbody id="rank-body"></tbody></table></div>
         </div>
       </div>
@@ -670,17 +690,6 @@
     </div>
     <!-- 준비 끝, 아이에게 넘기기 (2026-12-20 부모 준비 모드): 처음 준비(바닥, 퍽, 스틱, 네 모서리)를 다 돌고 시작하면 한 번.
          다음부터는 시작 화면의 '지난 준비로 시작'이 몇 초 확인만 한다 -->
-    <div id="panel-handoff" class="panel modal hidden">
-      <div class="modal-card handoff-card">
-        <header><h2>준비 끝! 이제 아이에게 넘겨 주세요</h2></header>
-        <ul class="handoff-list">
-          <li>퍽을 바닥 가운데에 두고, 퍽을 옮겨 게임을 고를 수 있어요.</li>
-          <li>주변에 사람이나 깨질 물건이 없는지 한 번 봐 주세요.</li>
-          <li>다음부터는 시작 화면에서 '지난 준비로 시작'을 누르면 몇 초면 돼요.</li>
-        </ul>
-        <p id="handoff-note" class="handoff-note muted hidden"></p>
-        <div class="handoff-btns"><button type="button" id="btn-handoff-go" class="btn btn-primary">게임 고르기</button></div>
-      </div>
     </div>
     <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
     <div id="panel-pause" class="panel modal hidden">

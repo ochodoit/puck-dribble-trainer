@@ -77,9 +77,8 @@ async function go(d){if(dir)return;dir=d;const ok=!still.matches&&await prep();r
  draw();root.classList.add('run');root.classList.remove('done');last=performance.now();requestAnimationFrame(tick)}
 const imgs=Promise.all([$('#room').decode(),$('#rink').decode()]);
 // 작은 단추는 그림만 바꾼다. 게임으로 가는 것은 노란 단추 하나이고, 전환 중에도 자리가 바뀌지 않는다
-// 노란 단추 글자: 방이면 '게임 준비하기', 링크장이면 '게임 시작하기' (2026-12-21 운영자). 가는 곳은 같다
-const go1=$('#start'),lb=go1&&go1.querySelector('.lb');
-const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.textContent=on?btn.dataset.back:btn.dataset.go;if(lb)lb.textContent=on?go1.dataset.rink:go1.dataset.room};
+// 노란 단추는 늘 '게임 시작하기' (2026-12-22 운영자: 준비하기와 시작하기로 두 번 누르는 느낌이라 하나로). 한 번에 플레이로 간다
+const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.textContent=on?btn.dataset.back:btn.dataset.go};
 btn.onclick=()=>{touched=true;clearTimeout(wait);clearTimeout(back);const d=root.classList.contains('on')?-1:1;imgs.then(()=>go(d),()=>go(d))};
 // 누르지 않고 내리면 저절로 링크가 된다 (다음 장면이 같은 경기장이라 이어짐). 한 번만
 addEventListener('scroll',()=>{if(scrollY>=innerHeight*.12)self()},{passive:true});

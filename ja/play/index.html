@@ -168,6 +168,8 @@
            카메라 준비와 한 판을 마친 기기는 #sp-back (환영 띠, 오늘의 연습, 미션, 이번 주). main.js paintSplashStart 가 고른다 -->
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
+        <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
+        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>カメラはテレビの上か三脚に。床全体が見えるよう下に傾けます</figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -177,8 +179,9 @@
           <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
           <p class="sp-eyebrow" data-ugc>Ready to play</p>
           <h2 id="ready-h" class="ready-h">おうちで始めるホッケー練習</h2>
-          <p class="ready-sub"><span>パックとスティックだけ用意してください。</span> <span>最初の1回だけ、保護者が1分ほど一緒に準備します。</span></p>
-          <p class="sp-how"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span>カメラが床のパックとスティックのブレードを見つけて、ゲームを動かします。</span></p>
+          <p class="ready-sub"><span>パックかボール、スティック、床を映すカメラがあれば始められます。</span> <span>最初の1回だけ保護者が一緒に合わせれば、次からはすぐに始められます。</span></p>
+          <ol class="sp-steps"><li>床に合わせる</li><li>パック登録</li><li>スティック登録</li><li>動作チェック</li></ol>
+          <p class="sp-place">カメラは高さ1〜1.5mから床だけを映します。顔が映る必要はありません。まわりの物は片づけてください。</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -194,11 +197,15 @@
             <b id="invite-title"></b>
             <span id="invite-sub"></span>
           </div>
+          <details class="camera-note">
+            <summary>プレー中のカメラ映像は保存せず、サーバーにも送信しません <span class="more">詳しく</span></summary>
+            <p>映像はこの端末の中でパックの位置を見つけるためだけに使い、すぐに破棄します。スマホをカメラとして接続した場合も、映像は暗号化された通信で2台の端末の間を直接やり取りします。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです（プレーエリアの部分だけ、低画質、30日後に削除）。14歳未満は保護者の同意がないとオンにできません。</p>
+          </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
-            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">この端末のカメラで始める</b><small>ノートPCのカメラやWebカメラ、このタブレットのカメラ</small></button>
+            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">この端末のカメラで始める</b><small>カメラの使用を聞かれたら「許可」を押してください</small></button>
             <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">カメラは別の端末を使う</b><small>スマホやタブレットでQRを読み取って接続します</small></button></div>
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">カメラは別の端末を使う</b><small>ノートPCのカメラが顔しか映らないときに。QRでスマホをつなぎます</small></button></div>
           </div>
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
           <div id="trial-start" class="trial-start">
@@ -207,10 +214,6 @@
           </div>
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>プレー中のカメラ映像は保存せず、サーバーにも送信しません <span class="more">詳しく</span></summary>
-            <p>映像はこの端末の中でパックの位置を見つけるためだけに使い、すぐに破棄します。スマホをカメラとして接続した場合も、映像は暗号化された通信で2台の端末の間を直接やり取りします。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです（プレーエリアの部分だけ、低画質、30日後に削除）。14歳未満は保護者の同意がないとオンにできません。</p>
-          </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>カメラを選択 <select id="diag-camera"></select></label>
@@ -332,10 +335,11 @@
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">この物をパックにする（3秒）</button>
 
       <!-- 영역 편집 바 -->
-      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
+      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 床に合わせる</b>
-        <span class="area-hint">4つの角をドラッグして床に合わせてください</span>
+        <b id="area-step" class="setup-step hidden">1 / 4 床に合わせる</b>
+        <span class="area-hint">4つの点を動かして、パックを使う床に合わせてください</span>
+        <span class="area-tip">マットがなくても大丈夫。少しずれても平気です</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">リセット</button>
           <button id="area-done" class="btn btn-primary">完了</button>
@@ -345,8 +349,8 @@
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
       <div id="setup-bar" class="area-bar hidden">
-        <b id="setup-title" class="setup-step">2 / 3 パック登録</b>
-        <span id="setup-hint" class="area-hint">パックを真ん中の円に置いて「パックを登録」を押してください</span>
+        <b id="setup-title" class="setup-step">2 / 4 パック登録</b>
+        <span id="setup-hint" class="area-hint">「パックを登録」を押して、パックを円に置いてください</span>
         <div class="area-actions">
           <button id="setup-go" class="btn btn-primary">パックを登録</button>
           <button id="setup-back" class="btn btn-ghost">床をやり直す</button>
@@ -354,6 +358,7 @@
           <button id="setup-touch" class="btn btn-ghost">タップで指定</button>
           <button id="setup-skip" class="btn btn-ghost hidden">登録済みのパックを使う</button>
           <button id="setup-later" class="btn btn-ghost hidden">あとで登録する</button>
+          <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">ほかの方法</button>
         </div>
         <span class="bar-break"></span>
         <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
@@ -369,19 +374,20 @@
         </div>
       </div>
       <div id="test-bar" class="area-bar hidden">
-        <b class="setup-step">3 / 3 動作チェック</b>
+        <b class="setup-step">4 / 4 動作チェック</b>
         <span id="test-hint" class="area-hint">パックを4つの角のターゲットへ</span>
         <b id="test-count" class="test-count">0 / 4</b>
         <!-- 실시간 색 구분 (src/sep-check.js liveSep): 잘 나뉘는지, 아니면 원인과 할 일 한 줄. 원인에 맞는 해결 단추는 진하게 (.fix) -->
         <span class="bar-break"></span>
         <p id="sep-live" class="sep-live" role="status" aria-live="polite" data-grade="wait"></p>
         <div class="area-actions">
-          <button id="test-repuck" class="btn btn-ghost">パックをやり直す</button>
-          <button id="test-restick" class="btn btn-ghost">スティックをやり直す</button>
-          <button id="test-tune" class="btn btn-ghost">自動調整</button>
-          <button id="test-area" class="btn btn-ghost">床をやり直す</button>
           <button id="test-skip" class="btn btn-ghost">スキップ</button>
           <button id="test-go" class="btn btn-ghost hidden">それでもスタート</button>
+          <button id="test-repuck" class="btn btn-ghost redo">パックをやり直す</button>
+          <button id="test-restick" class="btn btn-ghost redo">スティックをやり直す</button>
+          <button id="test-tune" class="btn btn-ghost redo">自動調整</button>
+          <button id="test-area" class="btn btn-ghost redo">床をやり直す</button>
+          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">やり直す</button>
         </div>
       </div>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
@@ -421,7 +427,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>ゲームを選ぶ</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">コミュニティ</button><button class="btn btn-ghost btn-close btn-to-game" data-close="panel-mode">ゲーム画面へ</button></span></header>
+        <header class="mode-head"><h2>ゲームを選ぶ</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">コミュニティ</button><button type="button" id="btn-mode-settings" class="btn btn-ghost">設定</button><button type="button" id="btn-mode-card" class="btn btn-ghost mode-card-btn" data-open-card><span>マイ選手カード</span> <b data-ugc></b></button></span></header>
         <p class="pick-hint"><b class="pick-main">遊びたいゲームを押してください</b> <span id="mode-pick-hint" class="muted hidden">パックで選ぶときは、ゲームの真ん中に2秒。横のカードに置くとめくれます</span></p>
         <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
         <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
@@ -429,8 +435,10 @@
         <div id="daily-strip" class="daily-strip" aria-label="今日のミッション"></div>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
-        <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
+        <!-- 시간, 난이도, 투명 모드, 2인 대결: 지금 고른 값만 한 줄로 보이고, 누르면 위로 펼쳐진다 (2026-12-23 운영자 결정, 전에는 늘 펼쳐 둠) -->
         <div class="mode-foot opt-foot">
+          <button type="button" id="btn-opt" class="opt-sum" aria-expanded="false" aria-controls="opt-pop"><span id="opt-now" class="opt-now"></span><b class="opt-go">変更する</b></button>
+          <div id="opt-pop" class="opt-pop hidden" role="group" aria-label="時間と難易度を変更">
           <div class="opt-box"><b aria-hidden="true">時間</b>
             <div id="time-seg" class="opt-seg" role="group" aria-label="ゲーム時間">
               <!-- 단위만 따로 번역: 한국어 1분, 영어 1M -->
@@ -455,6 +463,8 @@
             <input id="p2-name" type="text" maxlength="10" placeholder="プレーヤー2" value="플레이어 2" />
           </div>
           <p class="muted rank-note">ランキングはゲーム時間と難易度ごとに別々です。フリー練習はむずかしいほど点数が少し高くなります。</p>
+          <button type="button" id="opt-done" class="opt-done">完了</button>
+          </div>
         </div>
       </div>
       <!-- 오늘의 연습, 미션, 이번 주를 누르면 위에 뜨는 상자 (main.js openDailyPop) -->
@@ -474,9 +484,9 @@
           </label>
           <label class="switch"><input type="checkbox" id="set-mirror" checked /><span>左右反転（ミラーモード）</span></label>
           <label class="switch"><input type="checkbox" id="set-sound" checked /><span>効果音</span></label>
-          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>ハンズフリースタート（パックを円の中に3秒）</span></label>
+          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>パックを円に3秒置くと自動で始まる</span></label>
           <label class="switch"><input type="checkbox" id="set-reverseDepth" /><span>上下を反対に（ワイドドリブル以外）</span></label>
-          <label>操作するもの
+          <label>何を追いかけますか
             <select id="set-controller">
               <option value="puck">パック</option>
               <option value="stick">スティックのブレード（パックなしで練習）</option>
@@ -618,7 +628,7 @@
         <header><h2>ランキング</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">閉じる</button></header>
         <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
         <div id="rank-view" class="seg rank-view" role="group" aria-label="ランキングの種類">
-          <button type="button" data-rank-view="players" class="active" aria-pressed="true">選手</button>
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">自分の順位</button>
           <button type="button" data-rank-view="teams" aria-pressed="false">今月のチーム</button>
         </div>
         <div id="rank-teams" class="hidden">
@@ -632,27 +642,37 @@
           </form>
           <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>チーム</th><th>プレー人数</th><th>スコア</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
         </div>
+        <!-- 내 등수 (2026-12-22): 방금 한 판과 게임 5개의 내 등수. 줄을 누르면 그 게임 순위표 -->
+        <div id="rank-home">
+          <div id="rank-last" class="rank-last hidden"></div>
+          <ul id="rank-cards" class="rank-cards"></ul>
+          <p class="muted rank-note">1分、ふつうの記録です。ゲームを押すとランキング表が出ます。</p>
+        </div>
         <div id="rank-players">
-        <div class="rank-filters">
-          <select id="rank-mode"></select>
+        <div class="rank-board-head"><button type="button" id="rank-back" class="btn btn-ghost">‹ 自分の順位</button><h3 id="rank-game-name"></h3><button type="button" id="rank-play" class="btn btn-primary">このゲームをする</button></div>
+        <div class="rank-filters rank-filters-main">
           <select id="rank-time" aria-label="ゲーム時間"></select>
           <select id="rank-level" aria-label="難易度">
             <option value="easy">かんたん</option>
             <option value="normal">ふつう</option>
             <option value="hard">むずかしい</option>
           </select>
+        </div>
+        <p id="rank-me" class="rank-me-line"></p>
+        <details class="rank-more"><summary>ほかのゲーム、透明モード、年齢、地域で見る</summary>
+        <div class="rank-filters">
+          <select id="rank-mode" aria-label="ゲーム"></select>
           <select id="rank-variant" aria-label="通常または透明モード">
             <option value="">パック表示</option>
             <option value="inv">透明モード</option>
           </select>
-          <select id="rank-age"><option value="">全年代</option></select>
-          <select id="rank-scope">
+          <select id="rank-age" aria-label="年代"><option value="">全年代</option></select>
+          <select id="rank-scope" aria-label="地域">
             <option value="all">全世界</option>
             <option value="country">自分の国</option>
             <option value="team">自分のチーム</option>
           </select>
-        </div>
-        <p id="rank-me" class="muted"></p>
+        </div></details>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>ニックネーム</th><th>チーム</th><th>国</th><th>年代</th><th>スコア</th></tr></thead><tbody id="rank-body"></tbody></table></div>
         </div>
       </div>
@@ -670,17 +690,6 @@
     </div>
     <!-- 준비 끝, 아이에게 넘기기 (2026-12-20 부모 준비 모드): 처음 준비(바닥, 퍽, 스틱, 네 모서리)를 다 돌고 시작하면 한 번.
          다음부터는 시작 화면의 '지난 준비로 시작'이 몇 초 확인만 한다 -->
-    <div id="panel-handoff" class="panel modal hidden">
-      <div class="modal-card handoff-card">
-        <header><h2>準備完了! お子さんに渡してください</h2></header>
-        <ul class="handoff-list">
-          <li>パックを床の真ん中に置き、パックを動かしてゲームを選べます。</li>
-          <li>周りに人や壊れやすい物がないか確認してください。</li>
-          <li>次からはスタート画面で「前回の準備で始める」を押せば数秒で済みます。</li>
-        </ul>
-        <p id="handoff-note" class="handoff-note muted hidden"></p>
-        <div class="handoff-btns"><button type="button" id="btn-handoff-go" class="btn btn-primary">ゲームを選ぶ</button></div>
-      </div>
     </div>
     <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
     <div id="panel-pause" class="panel modal hidden">

@@ -168,6 +168,8 @@
            카메라 준비와 한 판을 마친 기기는 #sp-back (환영 띠, 오늘의 연습, 미션, 이번 주). main.js paintSplashStart 가 고른다 -->
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
+        <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
+        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>Put the camera on the TV or a tripod and tilt it down so it sees the whole floor</figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -177,8 +179,9 @@
           <p id="lang-hint" class="lang-hint hidden" data-ugc><a href="/" data-lang="ko" lang="ko">한국어로 보기 →</a></p>
           <p class="sp-eyebrow" data-ugc>Ready to play</p>
           <h2 id="ready-h" class="ready-h">Hockey practice, right at home</h2>
-          <p class="ready-sub"><span>All you need is a puck and a stick.</span> <span>The first time, a parent helps for about a minute.</span></p>
-          <p class="sp-how"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path d="M13 18h5l2.4-3.5h7.2L30 18h5v15H13z"/><circle cx="24" cy="25" r="4.6"/></svg><span>The camera spots the puck and your stick blade on the floor and drives the game.</span></p>
+          <p class="ready-sub"><span>You need a puck or ball, a stick, and a camera that can see the floor.</span> <span>A parent helps set up once. After that, you start right away.</span></p>
+          <ol class="sp-steps"><li>Fit the floor</li><li>Register puck</li><li>Stick</li><li>Test move</li></ol>
+          <p class="sp-place">The camera only faces the floor, from 1 to 1.5 m up. Faces do not need to be in view. Please clear the area.</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -194,11 +197,15 @@
             <b id="invite-title"></b>
             <span id="invite-sub"></span>
           </div>
+          <details class="camera-note">
+            <summary>Camera video is not saved or sent to a server during play <span class="more">Details</span></summary>
+            <p>The video is used on this device only to find the puck, then thrown away. If you use your phone as the camera, the video goes directly between the two devices over an encrypted connection. One exception: a recognition error clip that a member with clip sending turned on sends from the results screen (play area only, low quality, deleted after 30 days). Kids under 14 need a parent’s consent to turn it on.</p>
+          </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
-            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">Start with this device's camera</b><small>Laptop camera, webcam, or this tablet's camera</small></button>
+            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">Start with this device's camera</b><small>When asked to use the camera, press Allow</small></button>
             <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
-            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">Use another device as the camera</b><small>Scan a QR code with a phone or tablet to connect</small></button></div>
+            <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">Use another device as the camera</b><small>Good when a laptop camera only sees your face. Connect a phone by QR</small></button></div>
           </div>
           <!-- 카메라 없이 해 보기 (마우스나 손가락): 첫 화면에 글자 링크로 늘 (2026-12-21) -->
           <div id="trial-start" class="trial-start">
@@ -207,10 +214,6 @@
           </div>
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
                예외 하나: 장면 보내기에 동의한 회원이 결과 화면에서 직접 보낸 인식 오류 장면: src/clip-report.js). 한 줄 + 자세히(펼치기) -->
-          <details class="camera-note">
-            <summary>Camera video is not saved or sent to a server during play <span class="more">Details</span></summary>
-            <p>The video is used on this device only to find the puck, then thrown away. If you use your phone as the camera, the video goes directly between the two devices over an encrypted connection. One exception: a recognition error clip that a member with clip sending turned on sends from the results screen (play area only, low quality, deleted after 30 days). Kids under 14 need a parent’s consent to turn it on.</p>
-          </details>
           <p id="splash-error" class="error hidden"></p>
           <div id="splash-diag" class="diag hidden">
             <label>Choose camera <select id="diag-camera"></select></label>
@@ -332,10 +335,11 @@
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">Use this object as the puck (3 s)</button>
 
       <!-- 영역 편집 바 -->
-      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 3/3 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
+      <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 3 Fit the floor</b>
-        <span class="area-hint">Drag the four corners onto the floor</span>
+        <b id="area-step" class="setup-step hidden">1 / 4 Fit the floor</b>
+        <span class="area-hint">Drag the four dots onto the floor where the puck will move</span>
+        <span class="area-tip">No mat needed. It does not have to be exact</span>
         <div class="area-actions">
           <button id="area-reset" class="btn btn-ghost">Reset</button>
           <button id="area-done" class="btn btn-primary">Done</button>
@@ -345,8 +349,8 @@
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
       <div id="setup-bar" class="area-bar hidden">
-        <b id="setup-title" class="setup-step">2 / 3 Puck</b>
-        <span id="setup-hint" class="area-hint">Place the puck in the center circle, then press Register puck</span>
+        <b id="setup-title" class="setup-step">2 / 4 Puck</b>
+        <span id="setup-hint" class="area-hint">Press Register puck, then place the puck in the circle</span>
         <div class="area-actions">
           <button id="setup-go" class="btn btn-primary">Register puck</button>
           <button id="setup-back" class="btn btn-ghost">Redo floor</button>
@@ -354,6 +358,7 @@
           <button id="setup-touch" class="btn btn-ghost">Set by tap</button>
           <button id="setup-skip" class="btn btn-ghost hidden">Use registered puck</button>
           <button id="setup-later" class="btn btn-ghost hidden">Do it later</button>
+          <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">Other ways</button>
         </div>
         <span class="bar-break"></span>
         <p id="setup-help" class="setup-help" role="status" aria-live="polite"></p>
@@ -369,19 +374,20 @@
         </div>
       </div>
       <div id="test-bar" class="area-bar hidden">
-        <b class="setup-step">3 / 3 Test move</b>
+        <b class="setup-step">4 / 4 Test move</b>
         <span id="test-hint" class="area-hint">Take the puck to the four corner targets</span>
         <b id="test-count" class="test-count">0 / 4</b>
         <!-- 실시간 색 구분 (src/sep-check.js liveSep): 잘 나뉘는지, 아니면 원인과 할 일 한 줄. 원인에 맞는 해결 단추는 진하게 (.fix) -->
         <span class="bar-break"></span>
         <p id="sep-live" class="sep-live" role="status" aria-live="polite" data-grade="wait"></p>
         <div class="area-actions">
-          <button id="test-repuck" class="btn btn-ghost">Redo puck</button>
-          <button id="test-restick" class="btn btn-ghost">Redo stick</button>
-          <button id="test-tune" class="btn btn-ghost">Auto-tune</button>
-          <button id="test-area" class="btn btn-ghost">Redo floor</button>
           <button id="test-skip" class="btn btn-ghost">Skip</button>
           <button id="test-go" class="btn btn-ghost hidden">Start anyway</button>
+          <button id="test-repuck" class="btn btn-ghost redo">Redo puck</button>
+          <button id="test-restick" class="btn btn-ghost redo">Redo stick</button>
+          <button id="test-tune" class="btn btn-ghost redo">Auto-tune</button>
+          <button id="test-area" class="btn btn-ghost redo">Redo floor</button>
+          <button id="test-more" type="button" class="btn btn-ghost" aria-expanded="false">Set up again</button>
         </div>
       </div>
       <!-- 세로 휴대폰: 가로로 돌리라는 안내 (화면을 가리지 않는 작은 띠) -->
@@ -421,7 +427,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>Pick a game</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">Community</button><button class="btn btn-ghost btn-close btn-to-game" data-close="panel-mode">To the game</button></span></header>
+        <header class="mode-head"><h2>Pick a game</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost">Community</button><button type="button" id="btn-mode-settings" class="btn btn-ghost">Settings</button><button type="button" id="btn-mode-card" class="btn btn-ghost mode-card-btn" data-open-card><span>My player card</span> <b data-ugc></b></button></span></header>
         <p class="pick-hint"><b class="pick-main">Tap the game you want to play</b> <span id="mode-pick-hint" class="muted hidden">With the puck: hold it in the middle of a game for 2 s, or on a side card to flip to it</span></p>
         <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
         <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
@@ -429,8 +435,10 @@
         <div id="daily-strip" class="daily-strip" aria-label="Today's missions"></div>
         <i id="mode-cursor" class="pick-cursor hidden" aria-hidden="true"></i>
         <div id="mode-list" class="mode-list"></div>
-        <!-- 시간과 난이도: 카드를 먼저 보고 고르게 카드 아래 줄에 -->
+        <!-- 시간, 난이도, 투명 모드, 2인 대결: 지금 고른 값만 한 줄로 보이고, 누르면 위로 펼쳐진다 (2026-12-23 운영자 결정, 전에는 늘 펼쳐 둠) -->
         <div class="mode-foot opt-foot">
+          <button type="button" id="btn-opt" class="opt-sum" aria-expanded="false" aria-controls="opt-pop"><span id="opt-now" class="opt-now"></span><b class="opt-go">Change</b></button>
+          <div id="opt-pop" class="opt-pop hidden" role="group" aria-label="Change time and level">
           <div class="opt-box"><b aria-hidden="true">Time</b>
             <div id="time-seg" class="opt-seg" role="group" aria-label="Game time">
               <!-- 단위만 따로 번역: 한국어 1분, 영어 1M -->
@@ -455,6 +463,8 @@
             <input id="p2-name" type="text" maxlength="10" placeholder="Player 2" value="플레이어 2" />
           </div>
           <p class="muted rank-note">Separate rankings per game time and difficulty. In Free Practice, harder levels score a bit more.</p>
+          <button type="button" id="opt-done" class="opt-done">Done</button>
+          </div>
         </div>
       </div>
       <!-- 오늘의 연습, 미션, 이번 주를 누르면 위에 뜨는 상자 (main.js openDailyPop) -->
@@ -474,9 +484,9 @@
           </label>
           <label class="switch"><input type="checkbox" id="set-mirror" checked /><span>Mirror left/right</span></label>
           <label class="switch"><input type="checkbox" id="set-sound" checked /><span>Sound effects</span></label>
-          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>Hands-free start (puck in the circle for 3 s)</span></label>
+          <label class="switch"><input type="checkbox" id="set-autoStart" checked /><span>Start by itself when the puck rests in the circle for 3 s</span></label>
           <label class="switch"><input type="checkbox" id="set-reverseDepth" /><span>Reverse up/down (all but Wide Dribble)</span></label>
-          <label>Control with
+          <label>What to follow
             <select id="set-controller">
               <option value="puck">Puck</option>
               <option value="stick">Stick blade (practice without a puck)</option>
@@ -618,7 +628,7 @@
         <header><h2>Ranking</h2><button class="btn btn-ghost btn-close" data-close="panel-rank">Close</button></header>
         <!-- 선수 순위 · 이번 달 팀 순위 (src/team-rank.js). 주소 /play/?rank=teams 로 열면 팀 순위부터 -->
         <div id="rank-view" class="seg rank-view" role="group" aria-label="Ranking type">
-          <button type="button" data-rank-view="players" class="active" aria-pressed="true">Players</button>
+          <button type="button" data-rank-view="players" class="active" aria-pressed="true">My rank</button>
           <button type="button" data-rank-view="teams" aria-pressed="false">Teams this month</button>
         </div>
         <div id="rank-teams" class="hidden">
@@ -632,27 +642,37 @@
           </form>
           <div class="rank-table-wrap"><table class="rank-table rank-team-table"><thead><tr><th>#</th><th>Team</th><th>Played</th><th>Score</th></tr></thead><tbody id="rank-team-body"></tbody></table></div>
         </div>
+        <!-- 내 등수 (2026-12-22): 방금 한 판과 게임 5개의 내 등수. 줄을 누르면 그 게임 순위표 -->
+        <div id="rank-home">
+          <div id="rank-last" class="rank-last hidden"></div>
+          <ul id="rank-cards" class="rank-cards"></ul>
+          <p class="muted rank-note">Based on 1 minute, Normal. Tap a game to see its leaderboard.</p>
+        </div>
         <div id="rank-players">
-        <div class="rank-filters">
-          <select id="rank-mode"></select>
+        <div class="rank-board-head"><button type="button" id="rank-back" class="btn btn-ghost">‹ My rank</button><h3 id="rank-game-name"></h3><button type="button" id="rank-play" class="btn btn-primary">Play this game</button></div>
+        <div class="rank-filters rank-filters-main">
           <select id="rank-time" aria-label="Game time"></select>
           <select id="rank-level" aria-label="Difficulty">
             <option value="easy">Easy</option>
             <option value="normal">Normal</option>
             <option value="hard">Hard</option>
           </select>
+        </div>
+        <p id="rank-me" class="rank-me-line"></p>
+        <details class="rank-more"><summary>Other games, Invisible mode, age or region</summary>
+        <div class="rank-filters">
+          <select id="rank-mode" aria-label="Game"></select>
           <select id="rank-variant" aria-label="Normal or invisible mode">
             <option value="">Visible puck</option>
             <option value="inv">Invisible mode</option>
           </select>
-          <select id="rank-age"><option value="">All ages</option></select>
-          <select id="rank-scope">
+          <select id="rank-age" aria-label="Age group"><option value="">All ages</option></select>
+          <select id="rank-scope" aria-label="Region">
             <option value="all">Worldwide</option>
             <option value="country">My country</option>
             <option value="team">My team</option>
           </select>
-        </div>
-        <p id="rank-me" class="muted"></p>
+        </div></details>
         <div class="rank-table-wrap"><table class="rank-table rank-board"><thead><tr><th>#</th><th>Nickname</th><th>Team</th><th>Country</th><th>Age group</th><th>Score</th></tr></thead><tbody id="rank-body"></tbody></table></div>
         </div>
       </div>
@@ -670,17 +690,6 @@
     </div>
     <!-- 준비 끝, 아이에게 넘기기 (2026-12-20 부모 준비 모드): 처음 준비(바닥, 퍽, 스틱, 네 모서리)를 다 돌고 시작하면 한 번.
          다음부터는 시작 화면의 '지난 준비로 시작'이 몇 초 확인만 한다 -->
-    <div id="panel-handoff" class="panel modal hidden">
-      <div class="modal-card handoff-card">
-        <header><h2>All set! Now hand it over to your child</h2></header>
-        <ul class="handoff-list">
-          <li>Put the puck in the middle of the floor. Your child picks a game by moving the puck.</li>
-          <li>Check that no people or breakable things are nearby.</li>
-          <li>Next time, press 'Start with last setup' on the start screen and it takes a few seconds.</li>
-        </ul>
-        <p id="handoff-note" class="handoff-note muted hidden"></p>
-        <div class="handoff-btns"><button type="button" id="btn-handoff-go" class="btn btn-primary">Pick a game</button></div>
-      </div>
     </div>
     <!-- 일시 정지 (2026-12-19): 게임 중 일시 정지를 누르면 뜬다. 계속하기는 하던 판을 그대로 이어서 -->
     <div id="panel-pause" class="panel modal hidden">

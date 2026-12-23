@@ -8771,7 +8771,24 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 .dp-goals button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
 .dp-parent { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
 
-/* ---------- 게임 고르기 아래 줄: 접지 않고 늘 보이는 상자 (2026-12-20). 고르면 파랑 ---------- */
+/* ---------- 게임 고르기 아래 줄: 지금 시간과 난이도 한 줄, 누르면 위로 펼친다 (2026-12-23). 고르면 파랑 ---------- */
+#panel-mode .mode-foot.opt-foot { position: relative; }
+.opt-sum { display: inline-flex; align-items: center; gap: 18px; min-height: 50px; padding: 0 8px 0 20px; border: 1.5px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font: 700 17px/1.2 var(--display); cursor: pointer; }
+.opt-sum:hover, .opt-sum.hover { background: var(--paper-2); }
+.opt-now { display: inline-flex; flex-wrap: wrap; gap: 2px 18px; }
+.opt-now i { font-style: normal; font-weight: 600; color: var(--ink-soft); }
+.opt-now b { font-weight: 900; }
+.opt-go { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 800; font-size: 15.5px; white-space: nowrap; }
+.opt-pop { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 6; box-sizing: border-box; width: min(560px, 100%); display: grid; gap: 14px; padding: 20px; border: 1.5px solid var(--ink); border-radius: 18px; background: #fff; box-shadow: 0 18px 44px rgba(11, 27, 51, 0.32); }
+.opt-pop.hidden { display: none; }
+.opt-pop .opt-box > b { flex: 0 0 64px; }
+.opt-pop .opt-seg, .opt-pop .opt-checks { flex: 1; }
+.opt-pop .opt-seg button, .opt-pop .opt-check { flex: 1; justify-content: center; }
+.opt-pop .versus-names input { flex: 1; min-width: 0; width: auto; }
+.opt-done { min-height: 48px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: 800 17px/1.2 var(--display); cursor: pointer; }
+.opt-done:hover, .opt-done.hover { background: var(--blue); }
+@media (max-width: 600px) { .opt-pop { padding: 14px; gap: 10px; } .opt-sum { width: 100%; justify-content: space-between; min-height: 48px; padding-left: 14px; font-size: 16px; } .opt-now { gap: 2px 14px; } }
+@media (max-height: 520px) and (orientation: landscape) { .opt-pop { padding: 10px 14px; gap: 7px; } .opt-sum { min-height: 44px; font-size: 15px; } .opt-go { min-height: 34px; } .opt-done { min-height: 44px; } }
 #panel-mode .modal-card > .mode-foot.opt-foot { grid-column: 1 / -1 !important; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 28px; margin: 0; padding: 12px 0 0; border-top: 1.5px solid #CBD8E5; }
 .opt-box { display: flex; align-items: center; gap: 12px; }
 .opt-box > b { font: 900 17px/1.2 var(--display); white-space: nowrap; }
@@ -8784,7 +8801,7 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
 .opt-check { display: inline-flex; align-items: center; gap: 9px; font-size: 15.5px; }
 .opt-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
 .opt-check:has(input:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
-#panel-mode .opt-foot .rank-note { flex: 1 1 100%; margin: 0; }
+#panel-mode .opt-foot .rank-note { margin: 0; }
 @media (max-width: 600px), (max-height: 720px) { #panel-mode .opt-foot .rank-note { display: none; } }
 .opt-foot .versus-names { display: flex; gap: 8px; margin: 0; }
 .opt-foot .versus-names input { width: 150px; min-height: 46px; }
@@ -8870,3 +8887,321 @@ html:lang(ja) #level-seg button { padding-inline: 4px; letter-spacing: -0.02em; 
   #panel-mode .deck .deck-game .time { line-height: 1.1; }
   html[lang="ja"] #panel-mode .deck .deck-game b { white-space: nowrap; font-size: clamp(10.5px, 3.3vw, 15px); }
 }
+
+/* =====================================================================
+   게임 고르기 다시 (2026-12-22 밤, 운영자): 카드 안 게임을 가로로 긴 줄로 (그림 왼쪽, 글 오른쪽). 세로로 긴 칸은 위아래가 비었다.
+   그림은 모든 게임이 같은 크기와 테두리, 옆 카드는 더 흐리게, 제목 줄에 커뮤니티와 설정과 내 선수 카드
+   ===================================================================== */
+#panel-mode .deck-card.side { opacity: 0.26; }
+#panel-mode .mode-card-btn { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#panel-mode .mode-card-btn b { color: var(--yellow); font-family: var(--display); font-weight: 900; margin-left: 4px; }
+#panel-mode .mode-card-btn.hover, #panel-mode .mode-card-btn:hover { background: #1B3357; color: var(--paper); }
+@media (min-height: 521px) and (orientation: landscape) {
+  #panel-mode .deck { --cw: min(600px, 50%); }
+  #panel-mode .dk-games { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); gap: 10px; padding: 14px 14px 6px; }
+  #panel-mode .deck .deck-game { position: relative; display: grid; grid-template-columns: var(--art) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr); column-gap: 20px; row-gap: 5px; align-items: center; justify-items: start; padding: 8px 18px 8px 12px; --art: clamp(104px, 19vmin, 184px); }
+  #panel-mode .deck .deck-game .drill { grid-column: 1; grid-row: 1 / 6; align-self: center; width: var(--art); height: calc(var(--art) * 0.625); max-height: 100%; flex: none; }
+  #panel-mode .deck .deck-game b { grid-column: 2; grid-row: 2; font-size: clamp(17px, 2.7vmin, 24px); }
+  #panel-mode .deck .deck-game .dk-meta { grid-column: 2; grid-row: 3; justify-content: flex-start; gap: 12px; flex-wrap: nowrap; }
+  #panel-mode .deck .deck-game .time { font-size: 14px; }
+  #panel-mode .deck .deck-game .best { grid-column: 2; grid-row: 4; justify-self: start; font-size: 13.5px; }
+}
+/* 노트북과 아이패드 가로 (높이 940 아래): 게임 하나가 한 줄. 그림, 이름, 오른쪽에 별과 시간과 최고 점수 */
+@media (min-height: 521px) and (max-height: 940px) and (orientation: landscape) {
+  #panel-mode .dk-head { padding: 9px 16px; }
+  #panel-mode .dk-head .ab-emblem { width: 40px; }
+  #panel-mode .dk-title b { font-size: 26px; }
+  #panel-mode .dk-title small { margin-top: 1px; }
+  #panel-mode .dk-tip { display: none; }
+  #panel-mode .dk-foot { gap: 6px; padding: 4px 14px 12px; }
+  #panel-mode .dk-games { gap: 7px; padding: 10px 14px 4px; }
+  #panel-mode .deck .deck-game { grid-template-columns: var(--art) minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); row-gap: 1px; column-gap: 16px; padding: 3px 16px 3px 8px; --art: clamp(74px, 11.5vh, 108px); }
+  #panel-mode .deck .deck-game .drill { grid-row: 1 / 5; }
+  #panel-mode .deck .deck-game b { grid-column: 2; grid-row: 1 / 5; align-self: center; font-size: clamp(17px, 2.5vh, 22px); }
+  #panel-mode .deck .deck-game .dk-meta { grid-column: 3; grid-row: 2; justify-self: end; }
+  #panel-mode .deck .deck-game .best { grid-column: 3; grid-row: 3; justify-self: end; font-size: 12.5px; }
+}
+@media (min-height: 521px) and (max-height: 700px) and (orientation: landscape) {
+  #panel-mode .dk-title small { display: none; }
+  #panel-mode .deck .deck-game .best { display: none; }
+}
+.dp-go { display: block; width: 100%; min-height: 56px; margin: 14px 0 0; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow); color: var(--ink); font: 800 18px/1.2 var(--sans); cursor: pointer; }
+.dp-go:hover { background: #FFD65C; }
+@media (max-width: 600px) {
+  #panel-mode .mode-head h2 { font-size: 22px; white-space: nowrap; }
+  #panel-mode .mode-head-btns { gap: 5px; flex-wrap: nowrap; }
+  #panel-mode .mode-head-btns .btn { padding: 4px 10px; min-height: 44px; font-size: 12.5px; line-height: 1.15; white-space: nowrap; }
+  #panel-mode .mode-card-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+  #panel-mode .mode-card-btn b { margin: 0; font-size: 13px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #panel-mode #daily-strip.daily-strip.dc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 랭킹 다시 (2026-12-22): 내 등수가 먼저. 게임 한 줄 = 그림, 이름과 별, 점수, 등수 */
+.rank-last { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; margin: 0 0 12px; padding: 12px 16px; border-radius: 18px; background: var(--ink); color: var(--paper); }
+.rank-last.hidden { display: none; }
+.rank-last > span { display: flex; flex-direction: column; }
+.rank-last small { font-size: 13px; opacity: 0.86; }
+.rank-last b { font-family: var(--display); font-weight: 900; font-size: 20px; }
+.rank-last .rl-pts { flex-direction: row; align-items: baseline; gap: 3px; margin-left: auto; color: var(--yellow); }
+.rank-last .rl-pts b { font-size: 30px; }
+.rank-last .btn { min-height: 44px; }
+.rank-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rank-cards button { width: 100%; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto 92px; align-items: center; gap: 6px 16px; min-height: 68px; padding: 7px 16px 7px 8px; border: var(--line) solid var(--ink); border-radius: 16px; background: var(--paper); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.rank-cards button:hover { background: var(--paper-2); box-shadow: inset 0 0 0 1.5px var(--blue); }
+.rank-cards .drill { width: 84px; height: 53px; display: block; }
+.rank-cards .rc-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rank-cards .rc-name b { font-family: var(--display); font-weight: 900; font-size: 18px; line-height: 1.15; }
+.rank-cards .rc-pts { white-space: nowrap; text-align: right; }
+.rank-cards .rc-pts b { font-family: var(--display); font-weight: 900; font-size: 26px; }
+.rank-cards .rc-pts small { font-size: 13px; margin-left: 2px; }
+.rank-cards .rc-rank { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.rank-cards .rc-rank b { font-size: 20px; font-weight: 800; color: var(--blue); }
+.rank-cards .rc-rank b.first { font-size: 15px; }
+.rank-cards .rc-rank small { font-size: 12.5px; color: var(--ink-soft); text-align: right; }
+.rank-board-head { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.rank-board-head h3 { margin: 0; flex: 1; font-family: var(--display); font-weight: 900; font-size: 24px; }
+.rank-board-head .btn { min-height: 44px; }
+.rank-filters.rank-filters-main { grid-template-columns: repeat(2, minmax(0, 220px)); }
+.rank-me-line { margin: 0 0 10px; font-weight: 700; font-size: 16px; color: var(--blue); }
+.rank-more { margin: 0 0 12px; }
+.rank-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
+.rank-board td.rank-empty { text-align: center; padding: 26px 10px; font-size: 16px; font-weight: 700; color: var(--ink); }
+@media (max-width: 600px) {
+  .rank-cards button { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 12px 7px 7px; }
+  .rank-cards .drill { width: 60px; height: 38px; grid-row: 1 / 3; }
+  .rank-cards .rc-name { grid-row: 1 / 3; }
+  .rank-cards .rc-name b { font-size: 16px; }
+  .rank-cards .rc-pts { grid-column: 3; } .rank-cards .rc-pts b { font-size: 21px; }
+  .rank-cards .rc-rank { grid-column: 3; flex-direction: row; gap: 5px; align-items: baseline; justify-content: flex-end; } .rank-cards .rc-rank b { font-size: 16px; }
+  .rank-board-head { flex-wrap: wrap; } .rank-board-head h3 { order: 3; flex: 1 0 100%; }
+  .rank-board-head #rank-play { margin-left: auto; }
+}
+@media (max-width: 600px) {
+  .dp-opt { padding-top: 24px !important; }
+  .dp-opt > i { top: 6px !important; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #panel-mode #daily-strip.daily-strip.dc { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.handoff-first { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); font-weight: 800; }
+.handoff-first b { font-family: var(--display); font-weight: 900; margin-left: 4px; }
+.handoff-first:hover { background: #FFD65C; color: var(--ink); }
+/* 시작 준비 막대 다시 (2026-12-22 밤): 처음 온 사람이 지금 할 일 하나와 눌러야 할 단추 하나를 바로 알게.
+   어두운 판 위에 큰 안내 글, 눌러야 할 단추는 노랑 하나, 나머지(다시, 나중에)는 밑줄 글자로 물러난다 */
+.area-bar { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(980px, calc(100% - 16px)); padding: 12px 20px 10px; border-radius: 20px; background: rgba(11, 27, 51, 0.9); gap: 4px 12px; }
+.area-bar .setup-step { font-size: 15px; padding: 4px 12px; border-radius: 99px; background: #1666C5; text-shadow: none; }
+.area-bar .setup-step::after { display: none; }
+.area-bar .area-hint { font-size: clamp(18px, 2.7vmin, 26px); font-weight: 800; text-shadow: none; }
+.area-bar .area-actions { margin-top: 6px; gap: 4px 10px; align-items: center; }
+.area-bar .btn.btn-primary, #test-go.btn { min-height: 54px; padding: 8px 30px; font-size: 18px; font-weight: 800; background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+.area-bar .btn.btn-ghost:not(#test-go):not(.fix) { min-height: 44px; padding: 8px 10px; background: transparent; border-color: transparent; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.area-bar .btn.btn-ghost:not(#test-go):not(.fix):hover { background: rgba(255, 255, 255, 0.12); }
+.area-bar .sep-live { background: transparent; padding: 4px 6px; font-size: clamp(15px, 2.1vmin, 19px); }
+@media (max-width: 600px) {
+  .area-bar { width: calc(100% - 16px); padding: 12px 12px 8px; }
+  .area-bar .area-hint { flex-basis: 100%; text-align: center; font-size: 19px; text-wrap: balance; }
+  .area-bar .area-actions { gap: 2px 2px; }
+  .area-bar .btn.btn-primary, #test-go.btn { flex-basis: 100%; }
+}
+@media (max-height: 500px) and (orientation: landscape) { .area-bar { padding: 6px 14px 4px; } .area-bar .area-actions { margin-top: 0; } .area-bar .btn.btn-primary, #test-go.btn { min-height: 44px; } }
+.handoff-btns { gap: 10px; flex-wrap: wrap; }
+/* 창이 떠 있을 때 알림은 위쪽에: 아래에 뜨면 결과 창의 '한 번 더'와 '게임 고르기'를 가렸다 */
+body:has(.panel.modal:not(.hidden)) .toast { bottom: auto; top: calc(var(--safe-top) + 10px); }
+.area-bar .btn.fix { background: #1666C5; border-color: #1666C5; color: #FFFFFF; }
+
+/* 움직여 보기 막대: 다시 맞추는 단추 네 개는 '다시 맞추기'를 눌러야 나온다. 고칠 까닭이 있으면 그 단추 하나만 파랗게 (2026-12-22) */
+#test-bar .redo:not(.fix) { display: none; }
+#test-bar.redo-open .redo { display: inline-flex; align-items: center; }
+/* 플레이 첫 화면: 앞으로 할 일 셋, 카메라 자리, 안심 문구 */
+.sp-steps { display: flex; flex-wrap: wrap; gap: 6px 8px; max-width: 540px; margin: 16px 0 0; padding: 0; list-style: none; counter-reset: sp; }
+.sp-steps li { counter-increment: sp; display: inline-flex; align-items: center; gap: 7px; font: 700 15px/1.3 var(--sans); color: var(--ink); }
+.sp-steps li::before { content: counter(sp); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1666C5; color: #fff; font-size: 14px; }
+.sp-steps li:not(:last-child)::after { content: ""; width: 14px; border-top: 2px solid #9DB7D6; margin-left: 1px; }
+.sp-place { max-width: 520px; margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+.camera-note { margin-top: 10px; font-size: 15px; color: var(--ink); }
+.camera-note summary { font-weight: 700; }
+.camera-note summary::before { content: ""; flex: none; width: 16px; height: 20px; margin-right: 8px; background: #1666C5; -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat;
+  --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath d='M3 8V5a5 5 0 0110 0v3h1.5v11h-13V8zm2.4 0h5.2V5a2.6 2.6 0 00-5.2 0z'/%3E%3C/svg%3E"); }
+.sp-btns { margin-top: 12px; }
+/* 결과 창에서는 알림이 제목도 아래 단추도 가리지 않게 단추 줄 바로 위 */
+body:has(#panel-result:not(.hidden)) .toast { top: auto; bottom: calc(var(--safe-bottom) + 128px); }
+body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast { top: auto; bottom: calc(var(--safe-bottom) + 14px); }
+/* 퍽으로 고르지 않을 때(손가락, 마우스)는 두 단추 글자를 가운데로 */
+.choice.no-puck .choice-opt { align-items: center; text-align: center; }
+.choice.no-puck { grid-template-columns: 1fr 1fr; }
+.choice.no-puck .choice-track { display: none; }
+
+.result-news { margin: 8px 0 0; padding: 10px 14px; border-radius: 12px; background: #E8F1FB; color: var(--ink); font-size: 15px; font-weight: 700; text-align: center; animation: rnews 0.3s ease-out; }
+@keyframes rnews { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) and (max-width: 700px) {
+  /* 휴대폰 플레이 첫 화면: 사진을 줄여 시작 카드 둘이 첫 화면에 들어오게 */
+  .sp-art { height: 88px; min-height: 0; }
+  .ready { padding-top: 14px; }
+  .ready-sub { margin-top: 6px; }
+  .ready-sub span:first-child { display: none; }
+  .sp-steps { margin-top: 10px; gap: 4px 6px; justify-content: space-between; }
+  .sp-steps li { font-size: 13.5px; gap: 5px; }
+  .sp-steps li::before { width: 21px; height: 21px; font-size: 12.5px; }
+  .sp-steps li:not(:last-child)::after { display: none; }
+  .sp-place { margin-top: 8px; font-size: 14px; }
+  .camera-note { margin-top: 4px; font-size: 14px; }
+  .sp-btns { margin-top: 6px; }
+  /* 준비 막대: 끝난 뒤 '다시 맞추기'가 카메라 그림을 덮지 않게 판정 줄을 줄인다 */
+  #test-bar .sep-live[data-grade="good"] { display: none; }
+}
+
+/* 고르기 창 옆 이름표: 퍽을 화살표에 올렸을 때만 나와 5초를 센다. 늘 떠 있으면 화살표와 겹쳐 보이고 옆 카드 글을 덮었다 (2026-12-22) */
+#panel-mode .dk-go { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+#panel-mode .dk-go.going { opacity: 1; }
+#panel-mode .deck-arrow:not(.hover):not(.going)::before { display: none; }
+#panel-result .choice { box-shadow: 0 28px 0 var(--paper), 0 -10px 14px -6px rgba(255, 255, 255, 0.95); }
+
+/* 준비 막대: 다른 방법은 접어 둔다 */
+#setup-bar:not(.ways) :is(#setup-back, #setup-repuck, #setup-touch, #setup-later) { display: none; }
+#setup-bar.ways #setup-ways { display: none; }
+.area-bar .area-tip { flex-basis: 100%; text-align: center; color: #CFE0F5; font-size: 15px; font-weight: 500; }
+#panel-mode .deck .deck-game b .dk-what { display: block; margin-top: 3px; font: 500 14px/1.35 var(--sans); letter-spacing: 0; color: var(--ink-soft); white-space: normal; }
+@media (max-width: 600px), (max-height: 620px) { #panel-mode .deck .deck-game b .dk-what { display: none; } }
+/* 결과: 다음 행동은 노랑 (다른 화면의 큰 단추와 같게) */
+.choice-opt.left:not(.hidden) { background: var(--yellow); color: var(--ink); }
+.choice-opt.left small { color: rgba(11, 27, 51, 0.75); }
+/* '가로로 돌리면' 안내: 시작 원을 가리므로 5초만 보이고 사라진다 */
+.rotate-hint { animation: rhint 0.4s 5s forwards; }
+@keyframes rhint { to { opacity: 0; visibility: hidden; } }
+@media (orientation: portrait) and (max-width: 700px) { .sp-steps { display: grid; grid-template-columns: auto auto auto; } .sp-steps li { align-items: flex-start; line-height: 1.35; word-break: keep-all; } }
+/* 눕힌 휴대폰: 준비 막대가 위쪽 표적과 손잡이를 가렸다. 한 줄로 낮추고 판정 줄은 잘못됐을 때만 (2026-12-22) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .area-bar { flex-wrap: nowrap; top: 4px; padding: 3px 12px; gap: 10px; max-width: calc(100% - 12px); }
+  .area-bar .area-hint { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .area-bar .setup-step { font-size: 13px; }
+  .area-bar .area-actions { flex: none; flex-wrap: nowrap; margin: 0; }
+  .area-bar .btn.btn-primary, #test-go.btn { min-height: 40px; padding: 4px 18px; font-size: 16px; }
+  .area-bar .btn.btn-ghost:not(#test-go):not(.fix) { min-height: 40px; padding: 4px 6px; font-size: 14px; }
+  .area-bar .area-tip, .area-bar .bar-break, #test-bar .sep-live[data-grade="good"], #test-bar .sep-live[data-grade="wait"] { display: none; }
+  .area-bar:has(.setup-help:not(:empty)), .area-bar:has(.sep-live[data-grade="bad"]) { flex-wrap: wrap; }
+}
+/* 세운 휴대폰에서 게임을 기다리는 동안: 알림이 판 아래쪽 시작 원을 덮지 않게 화면 맨 아래로 */
+@media (orientation: portrait) and (max-width: 700px) { body:not(:has(.panel.modal:not(.hidden))) #app:not(.playing):not(.setting-up):not(.area-editing) .toast { bottom: calc(var(--safe-bottom) + 8px); } }
+
+/* 플레이 첫 화면의 카메라 자리 그림 */
+.sp-cam { position: relative; z-index: 2; grid-column: 2; grid-row: 1; align-self: start; justify-self: end; width: min(300px, 40%); margin: 22px 22px 0 0; padding: 12px 14px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 12px 30px rgba(11, 27, 51, 0.18); }
+.sp-cam svg { display: block; width: 100%; height: auto; }
+.sp-cam figcaption { margin-top: 8px; font: 700 14.5px/1.4 var(--sans); color: var(--ink); text-align: center; word-break: keep-all; text-wrap: balance; }
+#splash.is-back .sp-cam, .itch .sp-cam { display: none; }
+@media (max-height: 520px) and (orientation: landscape) { .sp-cam { display: none; } }
+@media (orientation: portrait) { .sp-stage { position: relative; } .sp-cam { position: absolute; top: 14px; right: 14px; margin: 0; width: 250px; } }
+@media (orientation: portrait) and (max-width: 700px) {
+  .sp-art { display: none; }
+  .sp-cam { position: static; display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 12px; width: auto; margin: 10px 18px 0; padding: 8px 12px; box-shadow: none; background: #EEF4FA; border-radius: 14px; }
+  .sp-cam figcaption { margin: 0; text-align: left; font-size: 14px; }
+  .sp-place { display: none; }
+}
+.rank-last { justify-content: space-between; }
+.rank-last .rl-pts { margin-left: auto; }
+
+/* 게임을 기다리는 화면: 카메라 전환 단추가 규칙 상자를 덮지 않게, 알림은 시작 원 바로 위에 */
+#app:not(.setting-up):not(.area-editing):has(iframe) .btn-flip { display: none; }
+@media (orientation: portrait) and (max-width: 700px) { body:not(:has(.panel.modal:not(.hidden))) #app:not(.playing):not(.setting-up):not(.area-editing) .toast { bottom: calc(var(--controls-h, 200px) + 118px); } }
+/* 결과의 숫자 두 칸은 창 폭을 고르게 나눈다 (왼쪽에 몰려 오른쪽이 비었다) */
+@media (min-width: 601px) { #panel-result .result-body:has(> .stat:not(.full)) { grid-template-columns: repeat(6, 1fr); } #panel-result .result-body > .stat:not(.full):not(.hero) { grid-column: span 3; } }
+
+/* 단계가 넷 (2026-12-22): 퍽과 스틱이 둘 다 2/3 이라 얼마나 남았는지 몰랐다. 표적 수(0 / 4)는 단계 수와 헷갈려 화면 읽기 프로그램에만 */
+#test-bar .test-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: portrait) and (max-width: 700px) { .sp-steps { grid-template-columns: repeat(4, auto); } .sp-steps li { font-size: 13px; gap: 4px; } }
+/* 손가락으로 누르는 단추는 44px 이상 (2026-12-22 단추 하나씩 누르기 시험에서 작은 것만) */
+#panel-settings .lang-seg button, #panel-rank .seg button, #panel-community .seg button, #panel-community .tab, #panel-community [role="tab"] { min-height: 44px; }
+#panel-settings .switch, #panel-settings label.switch { min-height: 44px; }
+.opt-check input, #panel-settings .switch input { width: 24px; height: 24px; }
+.panel.modal > .modal-card > header .btn-close { min-height: 44px; }
+
+.rank-last > span:empty { display: none; }
+@media (orientation: portrait) and (max-width: 700px) and (min-height: 660px) { .sp-place { display: block; margin-top: 6px; font-size: 13.5px; } .sp-place { line-height: 1.4; } }
+/* 남색 줄 위의 '순위표 보기'가 남색 글자라 안 보였다 */
+.rank-last .btn.btn-ghost { background: transparent; border-color: #FFFFFF; color: #FFFFFF; }
+@media (max-width: 600px) { .rank-last { flex-wrap: nowrap; gap: 10px; } .rank-last .btn { flex: none; padding: 6px 14px; font-size: 14px; } }
+/* 영어와 일본어 태블릿 가로: 아래 단추 줄이 화면 옆으로 넘쳤다. 전체 단추 줄을 두 줄로 */
+@media (min-width: 901px) and (max-width: 1280px) {
+  html:is(:lang(en), :lang(ja)) #controls { flex-wrap: wrap; row-gap: 4px; }
+  html:is(:lang(en), :lang(ja)) #controls .more-wrap { flex-basis: 100%; justify-content: center; }
+  html:is(:lang(en), :lang(ja)) #controls .more-menu.tools-row { border-left: 0; padding: 0; margin: 0; }
+  html:is(:lang(en), :lang(ja)) #controls .tools-row .btn.tool { min-height: 48px; padding: 2px 8px; }
+}
+/* 2026-12-23: 눕힌 휴대폰에서 게임 이름이 그림에 눌려 잘리던 것, 영어와 일본어 휴대폰에서 제목과 아래 단추 줄이 넘치던 것 */
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel-mode .daily-strip.dc .dc-chip .dc-dots { display: none !important; }
+  /* ChatGPT 와 정한 배치: 칩 한 줄(네 칸), 코스 시작은 카드 머리줄로, 게임은 PC 처럼 가로 줄로 쌓기, 옆 카드 대신 화살표만. 이름을 줄이지 않는다 */
+  #panel-mode #daily-strip.daily-strip.dc { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0; }
+  html #panel-mode #daily-strip .dc-chip { flex-direction: row; justify-content: center; gap: 0 6px; min-width: 0; min-height: 44px; padding: 2px 6px; font-size: 12px; line-height: 1.15; white-space: normal; flex-wrap: wrap; overflow-wrap: normal; text-align: center; }
+  html #panel-mode #daily-strip .dc-chip b { font-size: 13.5px; }
+  #panel-mode .deck { --cw: calc(100% - 120px); --arrow: 46px; }
+  #panel-mode .deck-card.side, #panel-mode .dk-go { visibility: hidden; }
+  #panel-mode .deck-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 50px minmax(0, 1fr); border-radius: 16px; top: 0; bottom: 4px; }
+  #panel-mode .dk-head { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0 12px; justify-content: flex-start; }
+  #panel-mode .dk-head .dk-n, #panel-mode .dk-head .dk-weak { display: none; }
+  #panel-mode .dk-foot { grid-column: 2; grid-row: 1; z-index: 1; flex-direction: row; align-items: center; gap: 12px; padding: 0 6px 0 0; color: #fff; }
+  #panel-mode .dk-sum .dk-bar { display: none; }
+  #panel-mode .course-go { height: 44px; padding: 0 18px; white-space: nowrap; }
+  #panel-mode .course-go small { display: inline; margin-left: 6px; }
+  #panel-mode .dk-games { grid-column: 1 / -1; grid-row: 2; grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); gap: 0; padding: 0; }
+  #panel-mode .deck .deck-game { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 2px 14px 2px 10px; border: 0; border-radius: 0; }
+  #panel-mode .deck .deck-game + .deck-game { border-top: 1.5px solid #CBD8E5; }
+  #panel-mode .deck .deck-game .drill { grid-column: 1; grid-row: 1; width: 58px; height: calc(100% - 4px); max-height: 38px; }
+  #panel-mode .deck .deck-game b { grid-column: 2; grid-row: 1; font-size: 16px; line-height: 1.15; white-space: normal; overflow: visible; }
+  #panel-mode .deck .deck-game .dk-meta { grid-column: 3; grid-row: 1; flex-wrap: nowrap; gap: 10px; }
+  #panel-mode .deck .deck-game .time { font-size: 13px; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  /* 낮은 휴대폰: 위아래 여백을 줄여 세 게임이 모두 44px 이상 */
+  #panel-mode .modal-card { padding-block: 4px !important; }
+  #panel-mode .modal-card > .mode-foot.opt-foot { padding-top: 3px !important; }
+  #panel-mode #mode-list.mode-list.deck-view { padding-top: 2px; }
+}
+/* 주소줄이 있는 눕힌 휴대폰 (331px 안팎): 칩 줄 높이를 0 으로 두던 옛 규칙 때문에 카드가 칩을 덮었다. 칩을 보이고 카드 머리줄을 낮춘다 */
+@media (max-height: 350px) and (orientation: landscape) {
+  #panel-mode .modal-card { grid-template-rows: auto auto minmax(0, 1fr) auto !important; padding-block: 2px !important; }
+  #panel-mode #daily-strip.daily-strip.dc { height: auto; min-height: 44px; margin: 0; }
+  #panel-mode #mode-list.mode-list.deck-view { margin-top: 0; padding-top: 1px; }
+  #panel-mode .deck-card { grid-template-rows: 44px minmax(0, 1fr); bottom: 1px; }
+  #panel-mode .modal-card > .mode-foot.opt-foot { padding-top: 1px !important; }
+}
+/* 더 낮으면(320px 이하) 자리가 없어 칩 줄은 숨긴다: 게임 줄 44px 이 먼저 */
+@media (max-height: 326px) and (orientation: landscape) { #panel-mode #daily-strip.daily-strip.dc { display: none !important; } }
+@media (max-width: 600px) {
+  html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head { grid-column: 1 / -1; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+  html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head > h2 { flex: 1 1 0; min-width: 0; margin: 0; font-size: 16px; line-height: 1.2; white-space: normal; overflow-wrap: normal; }
+  html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head::before, html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head::after { display: none; }
+  html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head > .mode-head-btns { flex: none; width: auto; margin: 0; }
+  html:lang(ja) #panel-mode .modal-card > .mode-head > h2 { word-break: normal; font-size: 15px; }
+  html:is(:lang(en), :lang(ja)) #panel-mode .modal-card > .mode-head .btn { padding-inline: 7px; }
+  html:is(:lang(en), :lang(ja)) #controls .more-menu.tools-row { width: 100%; }
+  html:is(:lang(en), :lang(ja)) #controls .more-menu.tools-row .btn.tool { flex: 1 1 0; min-width: 0; padding-inline: 2px; font-size: 11px; justify-content: flex-start; }
+  html:is(:lang(en), :lang(ja)) #controls .more-menu.tools-row .btn.tool span { white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+  .opt-pop .opt-box > b { flex-basis: 52px; }
+  html:lang(ja) #panel-mode .opt-pop .opt-seg button { padding: 0; font-size: min(14px, 3.4vw); }
+}
+@media (max-width: 380px) {
+  html:lang(en) #panel-mode .modal-card > .mode-head > h2 { font-size: 14px; }
+  html:lang(en) #panel-mode .modal-card > .mode-head .btn { padding-inline: 5px; font-size: 11.5px; letter-spacing: -0.02em; }
+}
+@media (max-height: 520px) and (orientation: landscape) { #panel-mode .deck-card > .dk-head { height: 100%; align-self: stretch; box-sizing: border-box; } }
+@media (max-height: 520px) and (max-width: 600px) and (orientation: landscape) { #panel-mode .course-go small { display: none; } }
+@media (max-height: 326px) and (orientation: landscape) { #panel-mode .deck-card { grid-template-rows: 48px minmax(0, 1fr); } }
+/* 결과: 별과 점수를 휴대폰에서도 나란히. 가입 안내(지금 몇 위)가 아래 단추에 가려 안 보였다 (2026-12-23 채점에서 찾음) */
+@media (max-width: 600px) {
+  #panel-result .result-hero.two { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 0 8px; padding: 2px 0 10px; }
+  #panel-result .result-hero.two > .star-result { grid-column: 1; grid-row: 1; gap: 4px; }
+  #panel-result .result-hero.two > .hero-score { grid-column: 2; grid-row: 1; }
+  #panel-result .result-hero.two > .star-result > small { font-size: 21px; margin-top: 2px; }
+  #panel-result .result-hero.two .stars i, #panel-result .result-hero.two .stars i .pdt-star { width: 32px; height: 32px; }
+  #panel-result .result-hero.two .hero-score b { font-size: 54px; }
+  #panel-result .result-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #panel-result .result-body > .stat:not(.full) { padding-block: 6px; }
+  #panel-result .result-body > .stat:not(.full) b { font-size: 24px; }
+  #panel-result .result-news { padding: 7px 10px; font-size: 14px; }
+  #panel-result .result-guest { margin-top: 6px; padding: 9px 12px; }
+  #panel-result .result-guest p { margin-bottom: 4px; }
+  #panel-result .choice { margin-top: 8px; }
+}
+@media (min-width: 601px) and (max-height: 820px) { #panel-result .result-hero { padding: 2px 0 6px; } #panel-result .result-guest { margin-top: 8px; } }

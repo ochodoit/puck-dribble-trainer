@@ -304,3 +304,29 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 @media(max-aspect-ratio:1/1){.nav-solid:not(.past) .home-page .top{background:#0B1B33f5;color:#fff}.nav-solid:not(.past) .home-page .top .brand span{color:#FFC72C}}
 /* 2026-12-22 학부모 안심 한 줄: 카메라 설치 설명 아래, 본문보다 작고 굵게 (색은 본문 그대로) */
 #setup .two p.cam-safe{font-size:16px!important;font-weight:600;margin-top:.9em;max-width:34em}
+
+/* 첫 화면 그림 위 작은 카드 (2026-12-22 밤, 세 AI 채점): 바닥의 진짜 공과 화면 속 퍽이 같이 움직이는 것을 3초 안에 보여 준다 */
+#link{position:absolute;z-index:4;right:var(--pad);bottom:82px;width:clamp(230px,21vw,340px);padding:10px 10px 12px;border-radius:18px;background:#fff;color:var(--navy);box-shadow:0 14px 34px #0B1B3340}
+.lk{display:block;border-radius:11px;overflow:hidden}
+.lk-tv,.lk-fl{position:relative;display:block;height:clamp(58px,5.4vw,86px)}
+.lk-tv{background:linear-gradient(90deg,#8DB8E8 0 16%,#0000 16% 84%,#8DB8E8 84%),#F1F6FB;border:5px solid #0B1B33;border-radius:11px}
+.lk-fl{background:linear-gradient(#a9693f,#c68452);margin-top:6px;border-radius:0 0 11px 11px}
+.lk i{position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px;border-radius:50%;animation:lk 2.6s ease-in-out infinite alternate}
+.lk-tv i{background:#0B1B33}.lk-fl i{background:radial-gradient(circle at 35% 30%,#ff9a4d,#f0641e);width:24px;height:24px;margin:-12px}
+.lk-tv i::after{content:"";position:absolute;left:50%;top:22px;height:clamp(46px,4.6vw,74px);border-left:2.5px dashed #1666C5}
+.lk-tv{z-index:1}.lk{overflow:visible}
+@keyframes lk{from{left:14%}to{left:86%}}
+@media(prefers-reduced-motion:reduce){.lk i{animation:none}}
+#link p{margin:10px 4px 0!important;max-width:none!important;font-size:clamp(15px,1.15vw,19px)!important;line-height:1.35!important;font-weight:700;text-align:center;word-break:keep-all}
+#link p span{display:block}
+@media(max-aspect-ratio:1/1){#link{right:auto;left:12px;bottom:14px;width:136px;padding:6px 6px 8px;border-radius:14px}.lk-tv,.lk-fl{height:36px}.lk-tv{border-width:4px}.lk i{width:13px;height:13px;margin:-6.5px}.lk-fl i{width:16px;height:16px;margin:-8px}.lk-tv i::after{top:14px;height:32px;border-left-width:2px}#link p{font-size:13px!important;margin:6px 0 0!important}}
+@media(max-height:500px) and (orientation:landscape){#link{display:none}}
+
+.act .by{font-weight:600}
+#end .note{display:block;width:fit-content;margin-inline:auto!important;padding:6px 14px;border-radius:99px;background:#ffffffe6;margin-top:12px!important}
+
+
+@media(min-aspect-ratio:1/1){#link{width:clamp(250px,25vw,400px)}.lk-tv,.lk-fl{height:clamp(64px,6.4vw,104px)}.lk-tv i::after{height:clamp(52px,5.6vw,90px)}}
+
+@media(max-width:600px){#txt{padding-bottom:12px}}
+

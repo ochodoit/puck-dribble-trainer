@@ -25,7 +25,7 @@ export function wz(z) {
 }
 
 // hud: 중계 그래픽 자리. top 위 가운데, bottom 아래 자막, corner 왼쪽 위, jumbo 경기장 전광판
-const F1 = { look: 'f1', hud: 'split', premium: true, far: { U: 0.48, Dh: 0.33, beta: 0 }, farTall: { U: 1.5, Dh: 1.45, beta: 0 }, fit: [1.03, -0.97], fog: 'top' };
+const F1 = { look: 'f1', hud: 'split', premium: true, far: { U: 0.48, Dh: 0.33, beta: 0 }, fit: [1.03, -0.97], fog: 'top' };
 export const LOOKS = {
   v1: { ...F1, name: '아케이드 1차 완성', mode: 'mix' },
 };
@@ -390,7 +390,7 @@ export class View {
 
   use(key, game) {
     this.key = key; this.look = LOOKS[key]; this.game = game;
-    const L = this.look; F = (this.tall && L.farTall) || L.far || null; game.far = F ? F.U : 0; game.far0 = L.far ? L.far.U : 0;
+    const L = this.look; F = L.far || null; game.far = F ? F.U : 0;
     const s = this.scene = new THREE.Scene();
     if (L.premium) {
       s.background = null; s.environment = this.env; s.environmentIntensity = 0.55; // 바탕은 페이지의 어두운 조명 그라데이션
@@ -439,7 +439,7 @@ export class View {
       pts.push([sx * (0.5 + e), -0.022, HALF + e + 0.012]);
       if (!F) pts.push([sx * (0.5 + e), hy, -HALF - e]);
     }
-    if (F && !this.tall) pts.push([0, 0, -HALF - F.U]); // 세로: 먼 끝은 맞춤에서 빼고 화면 위로 넘긴다
+    if (F) pts.push([0, 0, -HALF - F.U]);
     if (this.jumboPts) pts.push(...this.jumboPts);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const [x, y, z] of pts) {
@@ -452,16 +452,7 @@ export class View {
     cam.left = -hh * a; cam.right = hh * a; cam.top = cy + hh; cam.bottom = cy - hh;
     cam.updateProjectionMatrix();
     // 먼 끝(수평선)의 화면 높이를 CSS 로 알려 줌 (안개 띠 자리)
-    if (F) { const [k, z2] = wz(-HALF - F.U); const q = new THREE.Vector3(0, 0, z2).project(cam); this.canvas.parentElement.style.setProperty('--hz', ((1 - q.y) / 2 * 100).toFixed(2) + '%'); }
-  }
-
-  /** 세로 화면 (run.js orient): 레일 길이가 바뀌면 판을 다시 만든다 */
-  setTall(on) {
-    on = !!on;
-    if (this.tall === on || !this.game) return;
-    const old = this.game.far; this.tall = on;
-    this.use(this.key, this.game);
-    this.game.fillRail?.(old);
+    if (F) { const [k, z2] = wz(-HALF - F.U); const q = new THREE.Vector3(0, 0, z2).project(cam); this.canvas.parentElement.style.setProperty('--rt', ((1 - q.y) / 2 * this.canvas.clientHeight).toFixed(1) + 'px'); this.canvas.parentElement.style.setProperty('--hz', ((1 - q.y) / 2 * 100).toFixed(2) + '%'); }
   }
 
   pointer(cx, cy) {

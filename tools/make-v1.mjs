@@ -3,9 +3,10 @@
 // 결과: play/v1/<이름>/ — 게임 화면만 남긴 index.html, 실제 게임이 퍽 자리와 시작, 끝을 넘겨주는 run.js
 // three.js 는 CDN 대신 src/vendor/three (사이트 보안 규칙이 바깥 스크립트를 막아서)
 // 쓰는 법: node tools/make-v1.mjs ["H:/내 드라이브/퍽 드리블 디자인 보관/2026-12-화면-예시안"]
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { V1_SCALE } from '../src/game.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = process.argv[2] || 'H:/내 드라이브/퍽 드리블 디자인 보관/2026-12-화면-예시안';
@@ -35,9 +36,9 @@ function stageHtml(html) {
 const EMBED_CSS = `
 /* 안내 카드는 늘 위쪽, 얼음판 안에 (2026-12-19 운영자: 판 테두리에 걸쳐 있어 자리가 애매했다) */
 html #stage .intro,html #stage .intro.top{top:19.5%;bottom:auto}
-@container (max-width:640px){html #stage .intro,html #stage .intro.top{top:21%}}
+@container (max-width:640px){html #stage .intro,html #stage .intro.top{top:17%;font-size:13.5px;flex-direction:column;gap:.5em;padding:.8em .9em;width:90%}html #stage .intro .dm{width:9em}html #stage .intro .dm~.ix .ic{display:flex}html #stage .intro .ix{flex:none}}
 /* 카드가 가운데 원을 덮지 않게: 글자를 조금 줄이고 글 칸을 넓혀 줄 수를 줄인다 (노트북 크기에서 카드 아래가 원에 닿았다) */
-@container (min-width:641px){html #stage .intro{font-size:clamp(9.5px,1.14cqw,15px)}html #stage .intro .ix{flex-basis:39em}}
+@container (min-width:641px){html #stage .intro{font-size:clamp(11px,1.42cqw,22px)}html #stage .intro .ix{flex-basis:39em}}
 /* 불꽃 때 연속 칸의 x2 는 숫자 옆에 나란히 (칸 오른쪽에 떠 있어 숫자와 겹치던 것, 2026-12-19) */
 #stage .sb.cast .combo .x2{position:static;transform:none;flex:none}
 /* 점수, 시간 칸: 글자만큼 늘어난다 (4:49, 1230 이 칸 밖으로 넘치지 않게) */
@@ -56,6 +57,35 @@ html #stage .vig{display:none}
 .stage{width:min(100vw,calc(100vh * 16 / 9));max-height:100vh;border-radius:0;box-shadow:none;cursor:none}
 html:not(.demo) #end{display:none!important}
 html[data-orient=portrait] .stage{width:100vw;height:100vh;max-height:none;aspect-ratio:auto} /* 세로 판 (2026-12-20): 16:9 상자 대신 화면 전체, 판 맞춤은 look.js place 가 가로 폭에 */
+/* 세로 위쪽 (예시 3 '별까지 얼마나', 2026-12-23): --hz 는 판 먼 끝의 높이(%). 그 위 빈 곳에 이름과 시간, 큰 점수, 별 막대 */
+.goal,.sb.cast .pu{display:none}
+html[data-orient=portrait] #stage canvas{-webkit-mask-image:linear-gradient(transparent var(--rt),#000 calc(var(--rt) + 56px));mask-image:linear-gradient(transparent var(--rt),#000 calc(var(--rt) + 56px))}
+html[data-orient=portrait] #stage .fog,html[data-orient=portrait] #stage .hzl{display:none}
+html[data-orient=portrait] #stage .sb.cast{top:14px;left:3%;right:3%;font-size:clamp(10.5px,calc(var(--rt) * .036),17px)}
+html[data-orient=portrait] #stage .sb.cast>.nm{position:static;transform:none;order:-1;width:auto;min-width:0;max-width:none;height:3.4em;padding:0 1em!important;border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-orient=portrait] #stage .sb.cast>.nm span{font-size:1.5em}
+html[data-orient=portrait] #stage .sb.cast .dots{display:none}
+html[data-orient=portrait] #stage .sb.cast>.tm{height:3.4em}
+html[data-orient=portrait] #stage .sb.cast>.sc{position:absolute;left:0;right:0;justify-self:stretch;top:calc(var(--rt) * .24 - 14px);width:auto!important;min-width:0!important;height:auto;padding:0!important;justify-content:center;align-items:baseline;gap:.12em;background:none;border:0;box-shadow:none;overflow:visible;font-size:min(26cqw,calc(var(--rt) * .4))}
+html[data-orient=portrait] #stage .sb.cast>.sc small{display:none}
+html[data-orient=portrait] #stage .sb.cast>.sc b{font-size:1em;line-height:1}
+html[data-orient=portrait] #stage .sb.cast .pu{display:inline;font:800 .18em/1 "Noto Sans KR",sans-serif;color:#fff}
+html[data-orient=portrait] .goal{display:block;position:absolute;left:9%;right:9%;top:calc(var(--rt) * .75);pointer-events:none;text-align:center;color:#fff;font:800 clamp(15px,calc(var(--rt) * .055),26px)/1.2 "Noto Sans KR",sans-serif}
+.goal .gb{position:relative;height:clamp(12px,calc(var(--rt) * .05),24px);border-radius:99px;background:#0a1830;border:2px solid #3a5f94}
+.goal .gb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#1666c5;transition:width .25s ease-out}
+.goal svg{position:absolute;top:50%;width:clamp(28px,calc(var(--rt) * .105),50px);transform:translate(-50%,-54%);fill:#0a1830;stroke:#8fa6c4;stroke-width:1.8;stroke-linejoin:round}
+.goal svg.on{fill:var(--yellow);stroke:var(--yellow)}
+.goal p{margin:clamp(9px,calc(var(--rt) * .045),20px) 0 0}
+.goal b{color:var(--yellow)}
+/* 시작 전에는 그 자리에 할 일 안내 카드만 */
+html[data-orient=portrait] #stage[data-phase=ready] .goal,html[data-orient=portrait] #stage[data-phase=ready] .sb.cast>.sc{visibility:hidden}
+html[data-orient=portrait] #stage .intro,html[data-orient=portrait] #stage .intro.top{top:calc(14px + clamp(10.5px,calc(var(--rt) * .036),17px) * 3.4 + 12px)}
+html[data-orient=portrait] #stage .intro{font-size:clamp(13.5px,calc(var(--rt) * .042),20px)}
+@container (min-width:641px){html[data-orient=portrait] #stage .intro .ix{flex-basis:26em}}
+html[data-orient=portrait] #stage .count{top:calc(var(--rt) + (100% - var(--rt)) * .42)}
+html[data-orient=portrait] #stage .up{top:calc(var(--rt) + (100% - var(--rt)) * .4)}
+@media(prefers-reduced-motion:reduce){.goal .gb i{transition:none}}
+
 html.demo .stage{cursor:crosshair}
 /* 홈 체험 상자(?demo=1): 누르기 전에는 멈춘 첫 화면 위에 막과 가운데 '체험하기' 단추 (2026-12-21 운영자: 카드를 골라도 저절로 시작하지 않게) */
 .dgate{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(7,18,42,.42);cursor:pointer}
@@ -68,6 +98,9 @@ html.demo .stage{cursor:crosshair}
 /* 단추와 안내는 아래쪽에: 가운데면 작은 상자(휴대폰)와 큰 화면에서 게임 설명 카드를 덮었다 (2026-12-22 사이트 시험) */
 .dgate{justify-content:flex-end;padding-bottom:max(10px,7vh)}
 .dgate p{margin:0;font:600 14px/1.3 "Noto Sans KR",system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+/* 체험 상자는 작아서 규칙 상자를 작게 (크게 키운 것은 진짜 게임 화면만, 2026-12-22) */
+@container (min-width:641px){html.demo #stage .intro{font-size:clamp(9.5px,1.14cqw,15px)!important}}
+@container (max-width:640px){html.demo #stage .intro,html.demo #stage .intro.top{top:21%!important;font-size:9.5px!important;flex-direction:row!important;gap:.6em!important;width:94%!important;padding:.55em .7em .6em!important}html.demo #stage .intro .dm{width:6.6em!important}html.demo #stage .intro .dm~.ix .ic{display:none!important}html.demo #stage .intro .ix{flex:1 1 0!important}}
 html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두는 단계를 건너뛴다 */
 /* 좁은 화면(체험 상자, 휴대폰)에서도 게임 이름은 점수, 남은 시간과 같은 줄 가운데에 (2026-12-21 운영자: 점수 줄 아래로 내려가 얼음판 위끝에 걸쳐 애매했다) */
 /* 영어, 일본어 게임 이름이 길면 이름 칸이 글자만큼 늘어난다 (2026-12-22: リアクションターゲット 가 칸 밖으로 잘렸다) */
@@ -75,40 +108,49 @@ html.demo #stage .intro .is{display:none} /* 체험에서는 시작 원에 두�
 @container (max-width:640px){html #stage .sb.cast>.nm{top:0;height:3em;width:auto;max-width:44%;padding:0 .8em!important}}@container (max-width:480px){html.demo #stage .sb.cast>.nm{display:none}}
 `;
 
-// 세로 화면에서 레일 길게 (2026-12-20): 아이패드를 세로로 세우면 판 위쪽 빈 곳까지 먼 얼음을 늘려 날아오는 퍽을 더 일찍 본다.
-// look: farTall 로 다시 만들고(setTall), 판 맞춤은 폭에만 (먼 끝은 화면 위로 넘어가 안개 속으로).
-// game: 레일이 길어진 만큼 비어 보이지 않게 그 사이를 미리 채운다 (fillRail). 처음 퍽이 내 쪽에 닿는 때는 가로와 같다
-const TALL_LOOK = {
+// 세로 화면 (2026-12-23 운영자가 예시 3 '별까지 얼마나'를 고름): 레일은 가로와 같은 길이로 두고, 위 빈 곳에 큰 점수와 다음 별까지 막대.
+// 자리는 판의 먼 끝 높이(--hz, look.js place)에 맞춰 커지고 작아진다. 전에는 레일을 화면 위까지 늘렸다 (farTall, fillRail)
+const GOAL_RUN = {
   arcade: [
-    ["far: { U: 0.48, Dh: 0.33, beta: 0 },", "far: { U: 0.48, Dh: 0.33, beta: 0 }, farTall: { U: 1.5, Dh: 1.45, beta: 0 },"],
-    ["const L = this.look; F = L.far || null; game.far = F ? F.U : 0;", "const L = this.look; F = (this.tall && L.farTall) || L.far || null; game.far = F ? F.U : 0; game.far0 = L.far ? L.far.U : 0;"],
-    ["    if (F) pts.push([0, 0, -HALF - F.U]);", "    if (F && !this.tall) pts.push([0, 0, -HALF - F.U]); // 세로: 먼 끝은 맞춤에서 빼고 화면 위로 넘긴다"],
-    ["  pointer(cx, cy) {", `  /** 세로 화면 (run.js orient): 레일 길이가 바뀌면 판을 다시 만든다 */
-  setTall(on) {
-    on = !!on;
-    if (this.tall === on || !this.game) return;
-    const old = this.game.far; this.tall = on;
-    this.use(this.key, this.game);
-    this.game.fillRail?.(old);
-  }
+    ["  view.jumbo(game.score * SHOW_K, tm, game.level);", "  view.jumbo(game.score * SHOW_K, tm, game.level);\n  goalBar();"],
+    ["const introTick = ", `// 세로 화면 위쪽: 큰 점수 아래 별 막대. 별 자리는 판 길이에 맞춘 점수 (끝 = 별 3개)
+const goalEl = document.createElement('div');
+goalEl.className = 'goal';
+goalEl.innerHTML = '<div class="gb"><i></i>' + STARS.map((x) => '<svg viewBox="0 0 24 24" aria-hidden="true" style="left:' + (x / STARS[2]) * 100 + '%"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.6 7L12 17.6l-6.4 3.6 1.6-7L1.8 9.4l7.2-.8z"/></svg>').join('') + '</div><p><span></span> <b></b></p>';
+$('stage').appendChild(goalEl);
+{ const u = document.createElement('i'); u.className = 'pu'; u.textContent = '점'; $('sc').after(u); }
+let goalSig = '';
+function goalBar() {
+  $('stage').dataset.phase = game.phase;
+  const s = game.score * SHOW_K, at = STARS.map((x) => Math.ceil((x * game.dur) / 60 - 1e-6)), n = at.filter((x) => s >= x).length;
+  const sig = s + ':' + game.dur;
+  if (sig === goalSig) return;
+  goalSig = sig;
+  goalEl.querySelector('.gb i').style.width = Math.max(0, Math.min(100, (s / at[2]) * 100)) + '%';
+  goalEl.querySelectorAll('svg').forEach((e, i) => e.classList.toggle('on', i < n));
+  goalEl.querySelector('span').textContent = n >= 3 ? '별 3개 달성!' : '다음 별까지';
+  goalEl.querySelector('b').textContent = n >= 3 ? '' : at[n] - s + '점';
+}
 
-  pointer(cx, cy) {`],
+const introTick = `],
   ],
 };
-const TALL_GAME = {
-  arcade: [
-    ["  spawn() {", `  /** 레일이 길어졌을 때 (세로 화면): 늘어난 구간에 그동안 나왔을 퍽을 미리 놓는다. 줄어들면 너무 먼 퍽은 뺀다 */
-  fillRail(oldFar) {
-    if (this.phase !== 'play' && this.phase !== 'count') return;
-    if (this.far < oldFar) { this.items = this.items.filter((o) => o.z > -HALF - 0.03 - this.far); return; }
-    if (this.phase !== 'play') return; // 카운트다운 중이면 시작할 때 채운다
-    const T = (this.far - oldFar) / Math.max(0.05, this.v);
-    for (let a = this.gap * Math.random(); a < T; a += this.gap * rand(0.8, 1.2)) { this.spawn(); this.items[this.items.length - 1].z += this.v * a; }
-  }
 
-  spawn() {`],
-    ["this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작');", "this.phase = 'play'; this.t = 0; this.emit('start', 0, ZONE_TOP - 0.08, '시작'); if (this.far0 != null && this.far > this.far0) this.fillRail(this.far0);"],
-  ],
+// 보이는 점수 배수와 별 기준 (2026-12-22, src/game.js V1_SCALE 과 같은 값): 1분에 보이는 점수 40, 70, 100 이 별 1, 2, 3개. 모든 게임이 같다
+const MODE_OF = { arcade: 'arcade', coinrun: 'collect', quickhands: 'quick', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', fig8: 'figure8', fig8v: 'figure8v', shape: 'shape' };
+const STAR_AT = [40, 70, 100];
+const kOf = (name) => { const k = V1_SCALE[MODE_OF[name]]; if (!k) throw new Error(`${name}: V1_SCALE 없음`); return k; };
+/** 점수판, 안내 카드, 결과 카드의 숫자를 보이는 점수로. 떠오르는 +1 은 API 의 emit 에서 */
+const showScore = (run, name) => {
+  const k = kOf(name), must = (a, b) => { if (!run.includes(a)) throw new Error(`${name}: 점수 자리 없음: ${a}`); run = run.split(a).join(b); };
+  must("$('sc').textContent = game.score;", "$('sc').textContent = game.score * SHOW_K;");
+  must('view.jumbo(game.score,', 'view.jumbo(game.score * SHOW_K,');
+  must("$('es').textContent = game.score;", "$('es').textContent = game.score * SHOW_K;");
+  // 결과 카드의 '내 최고'와 '별까지 N점 더' (홈 체험 상자에 보인다)
+  run = run.replace(/^.*\$\('best'\)\.textContent = game\.score.*$/m, (l) => l.replaceAll('game.score', '(game.score * SHOW_K)')).replace('best = Math.max(best, game.score);', 'best = Math.max(best, game.score * SHOW_K);');
+  must('개까지 ${need}${unit} 더!', "개까지 ${need * (k === 'score' ? SHOW_K : 1)}${unit} 더!");
+  if (k > 1) run = run.replace(/(\["[a-z0-9]+", ")([+-]?)(\d+)(~(\d+))?(점)?(")/g, (_, a, s, n, r, m, u, z) => a + s + n * k + (r ? '~' + m * k : '') + (u || '') + z);
+  return `const SHOW_K = ${k}; // 보이는 점수 = 원점수 x SHOW_K\n` + run;
 };
 
 const API = (unit, name) => `
@@ -122,20 +164,9 @@ let want = 0;
 {
   const reset0 = game.reset.bind(game);
   game.reset = (again) => { reset0(again); ${unit ? '' : 'if (want) game.dur = want;'} };
-  // 별 기준은 시안 길이(D0) 기준: 길이가 다르면 점수와 횟수를 그 길이로 바꿔 본다
-  const stars0 = game.stars.bind(game);
-  // 별 기준을 임시로 1/3 (2026-12-20 운영자 결정): 시안 기준은 마우스로 잰 숫자라 실제 퍽으로는 첫 판이 늘 별 0개였다.
-  // 실제 기록이 게임마다 30명쯤 모이면 그 숫자로 다시 맞춘다 (docs/score-system-2026-12-19.md). 데모(홈 체험 상자)는 시안 그대로
-  const EASE = DEMO ? 1 : 3;
-  game.stars = () => {
-    const k = (D0 / game.dur) * EASE;
-    if (Math.abs(k - 1) < 1e-6) return stars0();
-    const s = game.score, t = game.touches;
-    game.score = s * k; if (t != null) game.touches = t * k;
-    const n = stars0();
-    game.score = s; game.touches = t;
-    return n;
-  };
+  // 별: 보이는 점수를 1분으로 바꿔 어느 게임이나 같은 기준 (2026-12-22). 실제 기록이 게임마다 30명쯤 모이면 다시 맞춘다
+  game.stars = () => { const s = (game.score * SHOW_K * 60) / game.dur; return ${JSON.stringify(STAR_AT)}.filter((x) => s >= x - 1e-6).length; };
+  if (SHOW_K > 1) { const emit0 = game.emit.bind(game); game.emit = (type, x, z, text) => emit0(type, x, z, /^[+-]\\d+$/.test(text) ? text[0] + text.slice(1) * SHOW_K : text); }
 }
 window.v1 = {
   name: '${name}', game, view, paused: false,
@@ -190,7 +221,7 @@ window.v1 = {
   /** 화면 방향 (2026-12-20 기반): 'portrait' 이면 <html data-orient="portrait">. 판 맞춤은 view.resize (화면 크기를 보고 place). 세로 전용 모양은 각 화면 CSS 에서 [data-orient=portrait] 로 */
   orient(o) {
     document.documentElement.dataset.orient = o === 'portrait' ? 'portrait' : 'landscape';
-    try { if (view.setTall) { view.setTall(o === 'portrait'); view.meAlpha = undefined; } view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
+    try { view.resize(); } catch { /* 크기 0 이면 다음 resize 에 */ }
   },
   /** 내 퍽 표시 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정 (2026-12-20). 재질은 내 퍽 것만 따로 복사해 바꾼다 */
   alpha(a) {
@@ -262,10 +293,9 @@ const LEVEL_EDITS = {
 for (const [name, unit] of Object.entries(GAMES)) {
   const from = join(SRC, `${name}-v1-2026-12-18`);
   const to = join(ROOT, 'play', 'v1', name);
-  if (existsSync(to)) rmSync(to, { recursive: true });
   mkdirSync(to, { recursive: true });
   // assets: 한 단계 폴더 (구글 드라이브 경로에서 cpSync 가 node 를 죽여서 파일마다 복사)
-  if (existsSync(join(from, 'assets'))) { mkdirSync(join(to, 'assets')); for (const f of readdirSync(join(from, 'assets'))) copyFileSync(join(from, 'assets', f), join(to, 'assets', f)); }
+  if (existsSync(join(from, 'assets'))) { mkdirSync(join(to, 'assets'), { recursive: true }); for (const f of readdirSync(join(from, 'assets'))) copyFileSync(join(from, 'assets', f), join(to, 'assets', f)); }
   // game.js: 시간 변수를 바꿀 수 있게
   let game = fixImports(readFileSync(join(from, 'game.js'), 'utf8'));
   // 난이도 (2026-12-19): 주소의 ?lv=easy|normal|hard 로 목표 크기와 퍽 속도를 정한다 (바꾸면 화면을 다시 불러온다)
@@ -279,15 +309,12 @@ for (const [name, unit] of Object.entries(GAMES)) {
     if (!re.test(game)) throw new Error(`${name}: ${unit} 없음`);
     game = game.replace(re, '$1let $2') + `\nexport const __unit = { get: () => ${unit}, set: (s) => { ${unit} = s; } };\n`;
   }
-  for (const [from_, to_] of TALL_GAME[name] || []) {
-    if (!game.includes(from_)) throw new Error(`${name}: 세로 자리 없음: ${from_}`);
-    game = game.split(from_).join(to_);
-  }
   writeFileSync(join(to, 'game.js'), game);
   let look = fixImports(readFileSync(join(from, 'look.js'), 'utf8'));
-  for (const [from_, to_] of TALL_LOOK[name] || []) {
-    if (!look.includes(from_)) throw new Error(`${name}: 세로 자리 없음: ${from_}`);
-    look = look.split(from_).join(to_);
+  if (GOAL_RUN[name]) { // 판 먼 끝의 높이(px)를 CSS 에 (--rt: 세로 화면 위쪽 자리)
+    const hz = "this.canvas.parentElement.style.setProperty('--hz',";
+    if (look.split(hz).length !== 2) throw new Error(`${name}: --hz 자리 없음`);
+    look = look.replace(hz, () => "this.canvas.parentElement.style.setProperty('--rt', ((1 - q.y) / 2 * this.canvas.clientHeight).toFixed(1) + 'px'); " + hz);
   }
   // 화면의 한 점이 앞뒤 자리 z 에서 판의 어디인지 (run.js point)
   if (look.split('p.x /= sAt(p.z); return p;').length !== 2) throw new Error(`${name}: look.js pointer 를 못 찾음`);
@@ -306,6 +333,12 @@ for (const [name, unit] of Object.entries(GAMES)) {
       // 남은 시간: 늘 분:초 (289 -> 4:49, 50 -> 0:50. 칸이 넘치지 않고 표기가 하나로)
       .replace("$('tm').textContent = tm;", "$('tm').textContent = Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0');")
     + API(unit, name);
+  run = showScore(run, name);
+  for (const [from_, to_] of GOAL_RUN[name] || []) {
+    if (run.split(from_).length !== 2) throw new Error(`${name}: 별 막대 자리 없음: ${from_}`);
+    run = run.replace(from_, () => to_);
+  }
+  if (GOAL_RUN[name]) run = `const STARS = ${JSON.stringify(STAR_AT)}; // 1분에 별 1, 2, 3개가 되는 점수\n` + run;
   writeFileSync(join(to, 'run.js'), run);
   // index.html: 게임 화면만
   const html = readFileSync(join(from, 'index.html'), 'utf8');

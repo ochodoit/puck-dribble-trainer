@@ -1746,6 +1746,7 @@ function bindUI() {
   els.btnCalib.addEventListener('click', () => { refreshCalibUI(); open(els.panelCalib); });
   els.btnFloorLock.addEventListener('click', toggleAreaEdit);
   $('#area-done').addEventListener('click', () => endAreaEdit());
+  $('#area-remote').addEventListener('click', openRemote);
   $('#area-reset').addEventListener('click', () => { settings.manualQuad = defaultQuad(); positionHandles(); persist(); });
   // 시작 준비 2/3·3/3 막대의 버튼
   $('#setup-back').addEventListener('click', () => beginAreaSetup());
@@ -2142,7 +2143,9 @@ async function onRemoteStream(stream) {
     }
     applyMirror();
     layout();
-    if (app.started) { toast('휴대폰 카메라가 다시 연결되었습니다'); return; }
+    // 바닥 맞추기에서 '바닥이 안 보여요'로 온 사람: 이 기기 카메라 대신 휴대폰 영상으로 네 점부터 다시 (2026-12-23)
+    if (app.started && app.setup === 'area') { close($('#panel-remote')); settings.mirror = true; $('#set-mirror').checked = true; applyMirror(); settings.manualQuad = defaultQuad(); positionHandles(); persist(); paintAreaHelp(); return; }
+    if (app.started) { close($('#panel-remote')); toast('휴대폰 카메라가 다시 연결되었습니다'); return; }
     close($('#panel-remote'));
     els.splash.classList.add('hidden');
     $('#splash-diag').classList.add('hidden');
@@ -2239,6 +2242,7 @@ function beginAreaSetup() {
   if (app.calib.manual) quietCalibReset();
   app.testDone = null; // 바닥을 다시 잡으면 카메라 위치 점검(네 모서리)도 다시
   setSetup('area');
+  paintAreaHelp();
   if (!app.areaEditing) toggleAreaEdit();
 }
 
@@ -2649,8 +2653,9 @@ function showHandoff(msg, auto = false) {
   app.afterStart = true;
   pickSingleGame(firstGame());
   if (auto) { // 원에 3초 둔 사람: 규칙을 잠깐 보여 주고 3, 2, 1 로 바로 시작 (시작을 두 번 하지 않게, 2026-12-22)
+    app.autoFirst = true; $('#app').classList.add('auto-first'); // 방금 원에 3초 뒀으니 원에 두라는 글과 아래 단추 줄은 감춘다 (2026-12-23)
     toast('준비 끝! 곧 시작해요', 2600);
-    setTimeout(() => { if (app.afterStart !== null && !game.running && !app.setup && [...document.querySelectorAll('.panel.modal')].every((x) => x.classList.contains('hidden'))) startRun(); }, 3200);
+    setTimeout(() => { app.autoFirst = false; $('#app').classList.remove('auto-first'); if (app.afterStart !== null && !game.running && !app.setup && [...document.querySelectorAll('.panel.modal')].every((x) => x.classList.contains('hidden'))) startRun(); }, 3200);
     return;
   }
   toast('준비 끝! 이제 아이 차례예요. 주변을 한 번 봐 주세요', 5000);
@@ -3031,6 +3036,7 @@ function v1Frame() {
   // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
   if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
   w.paused = !!(game.running && game.lostPaused);
+  w.auto?.(!!app.autoFirst);
   w.alpha?.(renderer.puckAlpha); // 내 퍽 투명도: 막대를 움직이면 바로. 100%면 기다리는 동안에도 하나도 안 보인다 (2026-12-22 운영자: 감으로. 시작 원은 퍽이 들어오면 차오른다)
   paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
@@ -3830,6 +3836,8 @@ game.beforeStop = () => { if (!game.v1Result) v1StopResult(); };
 game.onEnd = (result) => {
   // 별 (체험 모드와 대결은 보여 주기만 하고 보관하지 않음)
   result.starInfo = resultStars(result);
+  deckToLast(); // 어느 길로 결과 창을 나가든 방금 한 게임의 카드로
+  if (result.reason !== 'manual') app.playedOnce = true; // 체험도 한 판이면 고르기 창을 모두 보인다
   if (result.starInfo && result.reason !== 'manual' && !app.mouseMode && !isUnreliable(result)) { try { result.starInfo.firstEver = !localStorage.getItem('puck-trainer.first-done'); localStorage.setItem('puck-trainer.first-done', '1'); } catch {} } // 이 기기에서 처음 끝낸 한 판
   if (result.starInfo) result.starInfo.save = app.mouseMode || app.versus ? { best: result.starInfo.stars, before: 0, gained: 0, demo: true } : saveStars(result.mode.id, result.level, result.starInfo.stars);
   endGhost(result);
@@ -3992,7 +4000,7 @@ function renderDailyStrip() {
   const d = loadDaily(), n = d.done.filter(Boolean).length, s = weekSummary(loadWeekLog());
   const chip = (cls, pop, name, val) => `<button type="button" class="dc-chip${cls}" data-pop="${pop}" aria-haspopup="dialog">${name} <b>${val}</b></button>`;
   $('#btn-mode-card b').textContent = tr(levelOf(curXp()).lv.name);
-  const dots = weekStamps(loadWeekLog()).map((x) => `<i class="dc-dot${x.stamp ? ' on' : ''}"></i>`).join('');
+  const dots = Array.from({ length: s.goal }, (_, i) => `<i class="dc-dot${i < s.stamps ? ' on' : ''}"></i>`).join(''); // 요일 7칸이 아니라 목표 횟수만큼 (2026-12-23: 0/2번 옆에 7칸이라 무엇을 세는지 몰랐다)
   el.className = 'daily-strip dc';
   el.innerHTML = chip(' go', 'plan', '오늘의 연습', `${planMin()}분`)
     + chip('', 'mission', '오늘의 미션', `${n}/3`)
@@ -4635,6 +4643,10 @@ function timeLabel(m, seconds) {
 // 예전의 [능력별 훈련 | 게임 따로 하기] 두 화면을 하나로 합쳤다
 const DECK_KEY = 'puck-trainer.pickAbility.v1';
 app.deckIdx = (() => { try { const i = ABILITIES.findIndex((a) => a.id === localStorage.getItem(DECK_KEY)); return i >= 0 ? i : null; } catch { return null; } })(); // 처음엔 가장 약한 능력 (renderModeList)
+/** 방금 한 게임이 든 능력 카드로 연다 (코스는 그 코스의 카드) */
+function deckToLast() { const i = ABILITIES.findIndex((a) => game.mode.id in a.games); if (i >= 0) app.deckIdx = i; }
+/** 아직 한 판도 끝내지 않은 손님: 고르기 창에 지금 필요한 것만 (오늘의 연습, 랭킹, 설정) */
+function isNewbie() { try { return !window.__puckNoNewbie && !app.playedOnce && !app.account?.current() && !localStorage.getItem('puck-trainer.first-done') && !Object.keys(loadScores() || {}).length; } catch { return false; } }
 /** i 번째 능력 카드로 (끝에서 넘기면 처음으로 돈다) */
 function setDeck(i) {
   const n = ABILITIES.length;
@@ -4780,6 +4792,7 @@ function paintOptNow() {
 function renderModeList() {
   const scores = loadScores();
   paintPickHint();
+  els.panelMode.classList.toggle('newbie', isNewbie());
   loadMyHex();
   els.modeList.innerHTML = '';
   els.modeList.classList.remove('course-grid', 'game-grid');
@@ -4847,7 +4860,10 @@ function renderModeList() {
 function defaultQuad() { return matchMedia('(orientation: portrait) and (max-width: 700px)').matches ? [[0.2, 0.42], [0.8, 0.42], [0.9, 0.78], [0.1, 0.78]] : [[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]; }
 
 /** 영역 편집 시작: 저장된 틀이 있으면 그대로 (화면 끝에 붙어 있어도), 없으면 처음 틀 */
+/** 바닥 맞추기: 이 기기 카메라로 바닥이 안 보일 때(노트북이 얼굴만 비춤) 휴대폰 카메라로 바꾸는 길. 이미 휴대폰 카메라거나 이 기기가 휴대폰이면 없다 */
+function paintAreaHelp() { $('#area-remote').classList.toggle('hidden', app.setup !== 'area' || !!app.remoteMode || !!ITCH || !matchMedia('(pointer: fine)').matches); }
 function toggleAreaEdit() {
+  paintAreaHelp();
   if (app.areaEditing) { endAreaEdit(); return; }
   if (game.running) game.stop('manual');
   closeAllPanels();

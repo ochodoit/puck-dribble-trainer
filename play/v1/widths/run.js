@@ -263,6 +263,8 @@ window.v1 = {
       });
     });
   },
+  /** 준비를 마치고 저절로 시작하는 첫 판: '원에 두면 시작' 줄을 감춘다 (2026-12-23) */
+  auto(on) { document.documentElement.toggleAttribute('data-auto', !!on); },
   async sound(on) {
     try { if (on && !ac) { ac = new AudioContext(); loadWav(); } if (ac) await ac.resume(); soundOn = !!on && !!ac; } catch { soundOn = false; }
   },

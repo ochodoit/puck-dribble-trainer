@@ -79,7 +79,18 @@
       </div>
     </section>
 
-    <section id="games" data-see="03_games" aria-labelledby="games-h">
+    <section id="setup">
+      <div class="in two" data-see="03_camera">
+        <div><h2><span>카메라는 1~1.5m 높이에</span></h2><p>삼각대나 선반, TV 위에 올리고 바닥을 향해 기울이세요. 처음 한 번만, 화면 속 네 점을 퍽을 움직일 바닥에 맞추면 돼요.</p><p class="cam-safe">게임 중 영상은 이 기기 안에서 퍽을 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요.</p><a class="more" href="/guide/">준비 방법 자세히 보기</a></div>
+        <div id="view" data-v="high">
+          <div class="cam"><img class="high" data-src="/img/home/view1m.webp" data-srcset="/img/home/view1m-900.webp 900w, /img/home/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="1m 위에서 본 바닥. 공과 스틱 날이 쉽게 구별된다" width="1600" height="1000"><img class="low" data-src="/img/home/viewfloor.webp" data-srcset="/img/home/viewfloor-900.webp 900w, /img/home/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="바닥에서 본 장면. 공이 스틱 날 뒤에 가려 있다" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">카메라가 보는 화면 (예시 그림)</span></div>
+          <div class="seg" role="group" aria-label="카메라 높이"><button type="button" aria-pressed="true" data-v="high">1m 위에서</button><button type="button" aria-pressed="false" data-v="low">바닥에서</button></div>
+          <p class="high">위에서 보면 공과 스틱 날이 따로 보이고, 거리도 알 수 있어요.</p><p class="low">바닥에서 보면 공이 스틱 날 뒤에 숨고, 거리를 알기 어려워요.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="games" data-see="04_games" aria-labelledby="games-h">
       <img id="arena" src="/img/home/arena.webp" srcset="/img/home/arena-1000.webp 1000w, /img/home/arena-1400.webp 1400w, /img/home/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
       <div class="gh"><h2 id="games-h">14가지 게임, 5개 코스</h2><p>카드를 고르고 카메라 없이 체험해 보세요.</p></div>
       <div id="real"><div class="tv" data-pts="점" data-laps="바퀴"><img data-src="/img/home/ko/s-quick.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-shuttle.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-reaction.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-signal.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-choice.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-figure8.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-figure8v.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-shape.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-widths.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-n2w.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-wide.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-arcade.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-collect.webp" alt="" width="1040" height="650"><img data-src="/img/home/ko/s-free.webp" alt="" width="1040" height="650"><div class="try"><canvas data-try-canvas tabindex="0" aria-label="카메라 없이 게임 체험하기: 마우스나 손가락으로 퍽을 움직여요"></canvas><div class="try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div><button type="button" class="try-go" data-try-start><span class="pill"><i aria-hidden="true"></i>체험하기</span><small>마우스나 손가락으로 움직여요.</small></button><div class="try-end" data-try-end hidden><p data-try-final></p><p class="try-zero" data-try-zero hidden>검은 퍽을 누른 채 끌어 보세요.</p><p class="try-ask">이제 진짜 퍽으로 해 볼까요?</p><a class="play2 go" data-cta="demo" href="/play/">게임 시작하기</a><button type="button" data-try-again>한 번 더</button></div><div data-try-modes hidden></div></div></div><div class="say"><span class="lbl">실제 게임 화면</span><h3></h3><p></p><small></small><a class="play1" data-cta="card" href="/play/">게임 시작하기</a></div></div>
@@ -100,17 +111,6 @@
         <li data-c="sense" data-m="collect" data-href="/play/?course=sense" data-go="카메라로 센스 코스 하기" data-in="센스 코스"><img data-src="/img/home/g-collect-500.webp" data-srcset="/img/home/g-collect-350.webp 350w, /img/home/g-collect-500.webp 500w, /img/home/g-collect.webp 700w" sizes="(max-width:600px) 160px, 232px" alt="" width="700" height="1050" draggable="false"><div class="info"><h3>코인 모으기</h3><div class="more-in"><p>천천히 오는 빨간 퍽을 피하며 코인을 모아요.</p><small>빈 공간 찾기</small></div></div></li>
         <li data-c="free" data-m="free" data-href="/play/" data-go="카메라로 자유 연습 하기" data-in="내 마음대로"><img data-src="/img/home/g-free-500.webp" data-srcset="/img/home/g-free-350.webp 350w, /img/home/g-free-500.webp 500w, /img/home/g-free.webp 700w" sizes="(max-width:600px) 160px, 232px" alt="" width="700" height="1050" draggable="false"><div class="info"><h3>자유 연습</h3><div class="more-in"><p>원하는 곳에 번호를 놓아 나만의 코스를 만들고, 한 바퀴마다 시간을 재요.</p><small>코치님께 배운 연습을 그대로</small></div></div></li>
       </ul></div>
-    </section>
-
-    <section id="setup">
-      <div class="in two" data-see="04_camera">
-        <div><h2><span>카메라는 1~1.5m 높이에</span></h2><p>삼각대나 선반, TV 위에 올리고 바닥을 향해 기울이세요. 처음 한 번만, 화면 속 네 점을 퍽을 움직일 바닥에 맞추면 돼요.</p><p class="cam-safe">게임 중 영상은 이 기기 안에서 퍽을 찾는 데만 쓰고, 저장하거나 서버로 보내지 않아요.</p><a class="more" href="/guide/">준비 방법 자세히 보기</a></div>
-        <div id="view" data-v="high">
-          <div class="cam"><img class="high" data-src="/img/home/view1m.webp" data-srcset="/img/home/view1m-900.webp 900w, /img/home/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="1m 위에서 본 바닥. 공과 스틱 날이 쉽게 구별된다" width="1600" height="1000"><img class="low" data-src="/img/home/viewfloor.webp" data-srcset="/img/home/viewfloor-900.webp 900w, /img/home/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="바닥에서 본 장면. 공이 스틱 날 뒤에 가려 있다" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">카메라가 보는 화면 (예시 그림)</span></div>
-          <div class="seg" role="group" aria-label="카메라 높이"><button type="button" aria-pressed="true" data-v="high">1m 위에서</button><button type="button" aria-pressed="false" data-v="low">바닥에서</button></div>
-          <p class="high">위에서 보면 공과 스틱 날이 따로 보이고, 거리도 알 수 있어요.</p><p class="low">바닥에서 보면 공이 스틱 날 뒤에 숨고, 거리를 알기 어려워요.</p>
-        </div>
-      </div>
     </section>
 
     <section id="plan" data-see="05_courses" aria-labelledby="plan-h">

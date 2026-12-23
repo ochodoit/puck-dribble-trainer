@@ -617,6 +617,7 @@ export class Renderer {
 
   /** 가운데 원 UI */
   _drawCalib(ctx, calib, toC, sx, unit, fs, hair, idleHold) {
+    if (calib.reg) fs *= ctx.canvas.width > ctx.canvas.height ? 1.7 : 1.25; // 저절로 등록할 때는 바닥에 서서 읽는다: 크게 (2026-12-23)
     const c = calib.circle;
     const [cx, cy] = toC(c.x, c.y); const r = c.r * sx;
     const starting = calib.status === 'puck';

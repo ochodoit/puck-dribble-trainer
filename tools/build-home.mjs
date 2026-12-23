@@ -66,18 +66,8 @@ export function homeTop(lang, { esc, pathOf }) {
       </div>
     </section>
 
-    <section id="games" data-see="03_games" aria-labelledby="games-h">
-      <img id="arena" src="${IMG}/arena.webp" srcset="${IMG}/arena-1000.webp 1000w, ${IMG}/arena-1400.webp 1400w, ${IMG}/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
-      <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2><p>${esc(t.gamesP)}</p></div>
-      <div id="real"><div class="tv" data-pts="${esc(HUB[lang].tryPts)}" data-laps="${esc(HUB[lang].tryLaps)}">${HOME_ORDER.map(([id]) => `<img data-src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650">`).join('')}${tvTry(lang, t, esc, play)}</div><div class="say"><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><small></small><a class="play1" data-cta="card" href="${play}">${esc(t.play)}</a></div></div>
-      <div id="dock"><button id="prev" type="button" aria-label="${esc(t.prev)}"></button><button id="next" type="button" aria-label="${esc(t.next)}"></button>
-      <ul id="ring" tabindex="0" aria-label="${esc(t.ring)}">
-${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-href="${play}${c === 'free' ? '' : CHALLENGE.has(id) ? `?ch=${id}.60.normal` : `?course=${c}`}" data-go="${esc(c === 'free' || CHALLENGE.has(id) ? t.playGame.replace('{0}', name(id)) : t.playCourse.replace('{0}', t.course[c][0]))}" data-in="${esc(c === 'free' ? t.noCourse : t.inCourse.replace('{0}', t.course[c][0]))}">${art(id, ' draggable="false"', '(max-width:600px) 160px, 232px')}<div class="info"><h3>${esc(name(id))}</h3><div class="more-in"><p>${esc(what(id)[0])}</p><small>${esc(t.builds.replace('{0}', what(id)[1]))}</small></div></div></li>`).join('\n')}
-      </ul></div>
-    </section>
-
     <section id="setup">
-      <div class="in two" data-see="04_camera">
+      <div class="in two" data-see="03_camera">
         <div><h2>${t.camH.split('|').map((x) => `<span>${esc(x)}</span>`).join('')}</h2><p>${esc(t.camP)}</p><p class="cam-safe">${esc(t.camSafe)}</p><a class="more" href="${pathOf(lang, 'guide')}">${esc(t.camMore)}</a></div>
         <div id="view" data-v="high">
           <div class="cam"><img class="high" data-src="${IMG}/view1m.webp" data-srcset="${IMG}/view1m-900.webp 900w, ${IMG}/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="${esc(t.camHighAlt)}" width="1600" height="1000"><img class="low" data-src="${IMG}/viewfloor.webp" data-srcset="${IMG}/viewfloor-900.webp 900w, ${IMG}/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="${esc(t.camLowAlt)}" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">${esc(t.camTag)}</span></div>
@@ -85,6 +75,16 @@ ${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-hre
           <p class="high">${esc(t.camHigh)}</p><p class="low">${esc(t.camLow)}</p>
         </div>
       </div>
+    </section>
+
+    <section id="games" data-see="04_games" aria-labelledby="games-h">
+      <img id="arena" src="${IMG}/arena.webp" srcset="${IMG}/arena-1000.webp 1000w, ${IMG}/arena-1400.webp 1400w, ${IMG}/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
+      <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2><p>${esc(t.gamesP)}</p></div>
+      <div id="real"><div class="tv" data-pts="${esc(HUB[lang].tryPts)}" data-laps="${esc(HUB[lang].tryLaps)}">${HOME_ORDER.map(([id]) => `<img data-src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650">`).join('')}${tvTry(lang, t, esc, play)}</div><div class="say"><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><small></small><a class="play1" data-cta="card" href="${play}">${esc(t.play)}</a></div></div>
+      <div id="dock"><button id="prev" type="button" aria-label="${esc(t.prev)}"></button><button id="next" type="button" aria-label="${esc(t.next)}"></button>
+      <ul id="ring" tabindex="0" aria-label="${esc(t.ring)}">
+${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-href="${play}${c === 'free' ? '' : CHALLENGE.has(id) ? `?ch=${id}.60.normal` : `?course=${c}`}" data-go="${esc(c === 'free' || CHALLENGE.has(id) ? t.playGame.replace('{0}', name(id)) : t.playCourse.replace('{0}', t.course[c][0]))}" data-in="${esc(c === 'free' ? t.noCourse : t.inCourse.replace('{0}', t.course[c][0]))}">${art(id, ' draggable="false"', '(max-width:600px) 160px, 232px')}<div class="info"><h3>${esc(name(id))}</h3><div class="more-in"><p>${esc(what(id)[0])}</p><small>${esc(t.builds.replace('{0}', what(id)[1]))}</small></div></div></li>`).join('\n')}
+      </ul></div>
     </section>
 
     <section id="plan" data-see="05_courses" aria-labelledby="plan-h">

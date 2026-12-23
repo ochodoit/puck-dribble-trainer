@@ -169,7 +169,7 @@
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
         <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
-        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>카메라는 TV 위나 삼각대에. 바닥이 다 보이게 아래로 기울여요</figcaption></figure>
+        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>TV 위나 삼각대(높이 1~1.5m)에 두고, 연습할 바닥 전체가 보이게 기울여요</figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -181,7 +181,6 @@
           <h2 id="ready-h" class="ready-h">집에서 시작하는 하키 연습</h2>
           <p class="ready-sub"><span>퍽이나 공, 스틱, 바닥을 비출 카메라가 있으면 돼요.</span> <span>처음 한 번만 보호자가 함께 맞추면, 다음부터는 바로 시작해요.</span></p>
           <ol class="sp-steps"><li>바닥 맞추기</li><li>퍽 등록</li><li>스틱 등록</li><li>움직여 보기</li></ol>
-          <p class="sp-place">카메라는 1~1.5m 높이에서 바닥만 비춰요. 얼굴은 나오지 않아도 돼요. 주변 물건은 치워 주세요.</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -198,7 +197,7 @@
             <span id="invite-sub"></span>
           </div>
           <details class="camera-note">
-            <summary>게임 중 카메라 영상은 저장하거나 서버로 보내지 않아요 <span class="more">자세히</span></summary>
+            <summary><span>게임 중 영상은 저장하거나 서버로 보내지 않아요. 얼굴은 나오지 않아도 돼요</span> <span class="more">자세히</span></summary>
             <p>영상은 이 기기 안에서 퍽 위치를 찾는 데만 쓰고 바로 버려요. 휴대폰을 카메라로 연결해도 영상은 암호화된 연결로 두 기기 사이를 직접 오가요. 예외는 하나예요: 장면 보내기를 켠 회원이 결과 화면에서 직접 보낸 인식 오류 장면(게임 판 부분만, 낮은 화질, 30일이 지나면 삭제). 만 14세 미만은 보호자 동의가 있어야 켤 수 있어요.</p>
           </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
@@ -338,13 +337,16 @@
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
         <b id="area-step" class="setup-step hidden">1 / 4 바닥 맞추기</b>
-        <span class="area-hint">네 점을 끌어 퍽을 굴릴 바닥에 맞추세요</span>
-        <span class="area-tip">매트가 없어도 돼요. 조금 달라도 괜찮아요</span>
+        <span class="area-hint"><span>바닥이 다 보이나요?</span> <span>네 점을 끌어 퍽을 굴릴 바닥에 맞추세요</span></span>
+        <span class="area-tip">매트가 없어도 돼요. 조금 달라도 괜찮아요. 주변 물건은 치워 주세요</span>
         <div class="area-actions">
+          <button id="area-remote" class="btn btn-ghost hidden">바닥이 안 보여요</button>
           <button id="area-reset" class="btn btn-ghost">초기화</button>
           <button id="area-done" class="btn btn-primary">완료</button>
         </div>
       </div>
+      <!-- 바닥 맞추기 예시: 네 점을 바닥 모서리에 맞춘 모습 (2026-12-23). 시작 준비 1/4 에서만 -->
+      <figure id="area-eg" class="area-eg" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g fill="#fff" stroke="#1666C5" stroke-width="4"><circle cx="46" cy="24" r="6"/><circle cx="114" cy="24" r="6"/><circle cx="142" cy="78" r="6"/><circle cx="18" cy="78" r="6"/></g><circle cx="82" cy="54" r="5" fill="#0B1B33"/></svg><figcaption>이렇게 맞춰요</figcaption></figure>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->

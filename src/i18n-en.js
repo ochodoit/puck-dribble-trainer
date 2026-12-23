@@ -2252,4 +2252,10 @@ export const EN = {
   "저절로 이어서": "Do it automatically",
   "퍽을 원 밖으로": "Move the puck out",
   "천천히 놓아도 돼요": "Take your time",
+  "바닥이 다 보이나요?": "Can you see the whole floor?",
+  "매트가 없어도 돼요. 조금 달라도 괜찮아요. 주변 물건은 치워 주세요": "No mat needed, and close is fine. Clear the area around you",
+  "바닥이 안 보여요": "I can’t see the floor",
+  "TV 위나 삼각대(높이 1~1.5m)에 두고, 연습할 바닥 전체가 보이게 기울여요": "Put the camera on the TV or a tripod (1 to 1.5 m high) and tilt it until the whole practice floor is in view",
+  "게임 중 영상은 저장하거나 서버로 보내지 않아요. 얼굴은 나오지 않아도 돼요": "Game video is never saved or sent to a server. Your face doesn’t need to be in view",
+  "이렇게 맞춰요": "Like this",
 };

@@ -76,7 +76,18 @@
       </div>
     </section>
 
-    <section id="games" data-see="03_games" aria-labelledby="games-h">
+    <section id="setup">
+      <div class="in two" data-see="03_camera">
+        <div><h2><span>カメラは高さ</span><span>1〜1.5mに</span></h2><p>三脚や棚、テレビの上に置いて、床に向けて傾けます。プレーエリアの四隅を床に合わせるのは、最初の一度だけです。</p><p class="cam-safe">プレー中の映像は端末の中でパックを見つけるためだけに使い、保存もサーバーへの送信もしません。</p><a class="more" href="/ja/guide/">準備のしかたを詳しく見る</a></div>
+        <div id="view" data-v="high">
+          <div class="cam"><img class="high" data-src="/img/home/view1m.webp" data-srcset="/img/home/view1m-900.webp 900w, /img/home/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="高さ1mから見た床。ボールとブレードが見分けやすい" width="1600" height="1000"><img class="low" data-src="/img/home/viewfloor.webp" data-srcset="/img/home/viewfloor-900.webp 900w, /img/home/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="床から見た場面。ボールがブレードの後ろに隠れている" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">カメラの映像（イメージ）</span></div>
+          <div class="seg" role="group" aria-label="カメラの高さ"><button type="button" aria-pressed="true" data-v="high">1mの高さから</button><button type="button" aria-pressed="false" data-v="low">床から</button></div>
+          <p class="high">上から見ると、ボールとブレードを見分けやすく、手前と奥の違いもわかります。</p><p class="low">床から見ると、ボールがブレードに隠れ、手前と奥の違いもわかりません。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="games" data-see="04_games" aria-labelledby="games-h">
       <img id="arena" src="/img/home/arena.webp" srcset="/img/home/arena-1000.webp 1000w, /img/home/arena-1400.webp 1400w, /img/home/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
       <div class="gh"><h2 id="games-h">14のゲーム、5つのコース</h2><p>カードを選んで、カメラなしで遊べます。</p></div>
       <div id="real"><div class="tv" data-pts="点" data-laps="周"><img data-src="/img/home/ja/s-quick.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-shuttle.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-reaction.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-signal.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-choice.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-figure8.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-figure8v.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-shape.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-widths.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-n2w.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-wide.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-arcade.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-collect.webp" alt="" width="1040" height="650"><img data-src="/img/home/ja/s-free.webp" alt="" width="1040" height="650"><div class="try"><canvas data-try-canvas tabindex="0" aria-label="カメラなしでゲームをお試し：マウスや指でパックを動かせます"></canvas><div class="try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div><button type="button" class="try-go" data-try-start><span class="pill"><i aria-hidden="true"></i>体験する</span><small>マウスや指で動かします。</small></button><div class="try-end" data-try-end hidden><p data-try-final></p><p class="try-zero" data-try-zero hidden>黒いパックを押したまま動かしてみてください。</p><p class="try-ask">次は本物のパックでやってみませんか？</p><a class="play2 go" data-cta="demo" href="/ja/play/">ゲームをはじめる</a><button type="button" data-try-again>もう一回</button></div><div data-try-modes hidden></div></div></div><div class="say"><span class="lbl">実際のゲーム画面</span><h3></h3><p></p><small></small><a class="play1" data-cta="card" href="/ja/play/">ゲームをはじめる</a></div></div>
@@ -97,17 +108,6 @@
         <li data-c="sense" data-m="collect" data-href="/ja/play/?course=sense" data-go="カメラでセンスコースをプレー" data-in="センスコース"><img data-src="/img/home/g-collect-500.webp" data-srcset="/img/home/g-collect-350.webp 350w, /img/home/g-collect-500.webp 500w, /img/home/g-collect.webp 700w" sizes="(max-width:600px) 160px, 232px" alt="" width="700" height="1050" draggable="false"><div class="info"><h3>コイン集め</h3><div class="more-in"><p>ゆっくり来る赤いパックをよけながらコインを集めます。</p><small>スペースを見つける力</small></div></div></li>
         <li data-c="free" data-m="free" data-href="/ja/play/" data-go="カメラでフリー練習をプレー" data-in="自分だけのドリル"><img data-src="/img/home/g-free-500.webp" data-srcset="/img/home/g-free-350.webp 350w, /img/home/g-free-500.webp 500w, /img/home/g-free.webp 700w" sizes="(max-width:600px) 160px, 232px" alt="" width="700" height="1050" draggable="false"><div class="info"><h3>フリー練習</h3><div class="more-in"><p>番号を置いて自分のコースを作り、1周ごとにタイムを計ります。</p><small>コーチに教わったドリルの練習にも</small></div></div></li>
       </ul></div>
-    </section>
-
-    <section id="setup">
-      <div class="in two" data-see="04_camera">
-        <div><h2><span>カメラは高さ</span><span>1〜1.5mに</span></h2><p>三脚や棚、テレビの上に置いて、床に向けて傾けます。プレーエリアの四隅を床に合わせるのは、最初の一度だけです。</p><p class="cam-safe">プレー中の映像は端末の中でパックを見つけるためだけに使い、保存もサーバーへの送信もしません。</p><a class="more" href="/ja/guide/">準備のしかたを詳しく見る</a></div>
-        <div id="view" data-v="high">
-          <div class="cam"><img class="high" data-src="/img/home/view1m.webp" data-srcset="/img/home/view1m-900.webp 900w, /img/home/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="高さ1mから見た床。ボールとブレードが見分けやすい" width="1600" height="1000"><img class="low" data-src="/img/home/viewfloor.webp" data-srcset="/img/home/viewfloor-900.webp 900w, /img/home/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="床から見た場面。ボールがブレードの後ろに隠れている" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">カメラの映像（イメージ）</span></div>
-          <div class="seg" role="group" aria-label="カメラの高さ"><button type="button" aria-pressed="true" data-v="high">1mの高さから</button><button type="button" aria-pressed="false" data-v="low">床から</button></div>
-          <p class="high">上から見ると、ボールとブレードを見分けやすく、手前と奥の違いもわかります。</p><p class="low">床から見ると、ボールがブレードに隠れ、手前と奥の違いもわかりません。</p>
-        </div>
-      </div>
     </section>
 
     <section id="plan" data-see="05_courses" aria-labelledby="plan-h">

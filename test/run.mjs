@@ -32,6 +32,7 @@ const newCtx = async (opts) => {
   await c.addInitScript(() => { try { if (!localStorage.getItem('puck-trainer.pickAbility.v1')) localStorage.setItem('puck-trainer.pickAbility.v1', 'speed'); } catch { /* about:blank */ } });
   // 새 게임 화면(play/v1, 2026-12-19)은 3D 라 그래픽 카드 없는 시험 브라우저에서 불러오는 데 수십 초가 걸린다: 예전 시험들은 끄고(예전 판 화면으로 게임 규칙을 본다),
   // 새 화면은 끝의 'v1 screens' 시험이 따로 본다
+  if (!opts?.newbie) await c.addInitScript(() => { window.__puckNoNewbie = true; }); // 처음 온 사람의 줄인 고르기 창은 따로 시험한다
   if (!opts?.v1) await c.addInitScript(() => { window.__puckNoV1 = true; });
   if (!opts?.back) await c.addInitScript(() => { window.__puckNoBack = true; }); // 창을 닫으면 게임 고르기로 돌아가는 것은 따로 시험한다 (끝의 '고르기 창이 메인')
   if (!opts?.lineBreaks) await c.addInitScript(() => { window.__puckNoLineBreak = true; }); // 글자를 그대로 비교하는 시험들: 줄내림(src/linebreak.js)은 끄고, 줄내림 시험에서만 켠다
@@ -224,7 +225,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.keyboard.press('Escape');
   await page.waitForSelector('#panel-mode:not(.hidden)');
   const setupOk = await page.evaluate(() => window.__puckTrainer.app.setup === null && document.querySelector('#setup-bar').classList.contains('hidden') && !document.querySelector('#app').classList.contains('setting-up'))
-    && setupUi.cls && setupUi.hud === 'none' && setupUi.ctl === 'none' && setupUi.btns === 'area-reset,area-done' && setupUi.mode === 'manual' && setupUi.quad === JSON.stringify([[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]);
+    && setupUi.cls && setupUi.hud === 'none' && setupUi.ctl === 'none' && setupUi.btns === 'area-remote,area-reset,area-done' && setupUi.mode === 'manual' && setupUi.quad === JSON.stringify([[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]);
   console.log(`${setupOk ? 'PASS' : 'FAIL'} start setup: area (drag + reset only, starting frame, HUD hidden) -> puck registration -> mode window (${JSON.stringify(setupUi)})`);
   if (!setupOk) failed = true;
   await page.evaluate(() => document.querySelector('#panel-mode').classList.add('hidden'));
@@ -1609,7 +1610,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     initSeen((n, p) => log.push([n, p && p.seconds]));
     const names = [...document.querySelectorAll('[data-see]')].map((e) => e.dataset.see);
     await wait(5600);
-    document.querySelector('[data-see="03_games"]').scrollIntoView(); await wait(1700);
+    document.querySelector('[data-see="04_games"]').scrollIntoView(); await wait(1700);
     window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pagehide'));
     const first = log.map((x) => x[0]); document.querySelector('[data-see="05_courses"]').scrollIntoView(); await wait(1700);
     const a = document.querySelector('#start'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click(); window.dispatchEvent(new Event('pagehide'));
@@ -1620,7 +1621,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const course = await pg.evaluate(() => document.querySelector('#ring li[data-href*="course="]')?.dataset.href || '');
   const pg2 = await ctx.newPage(); pg2.on('pageerror', (e) => errs.push(e.message)); await pg2.goto(`${base}${course}`); await pg2.waitForTimeout(1500);
   const card = await pg2.evaluate(() => document.body.innerText.includes('코스'));
-  const ok = r.names.length === 11 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_03_games') && r.first.filter((n) => n === 'leave_03_games').length === 1
+  const ok = r.names.length === 11 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_04_games') && r.first.filter((n) => n === 'leave_04_games').length === 1
     && r.all.includes('see_05_courses') && !r.all.includes('leave_05_courses') && live && /\/play\/\?course=/.test(course) && card && !errs.length;
   console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 11곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
   if (!ok) failed = true;
@@ -2336,9 +2337,25 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await c.close();
 }
 
+// ---- 처음 온 사람의 고르기 창 (2026-12-23): 오늘의 연습, 랭킹, 설정만. 한 판 뒤에는 모두, 방금 한 게임의 카드로 ----
+{
+  const c = await newCtx({ viewport: { width: 1180, height: 820 }, newbie: true, back: true }), p = await c.newPage();
+  await p.goto(`${base}/play/`); await p.waitForFunction(() => window.__puckTrainer?.account);
+  await p.evaluate(() => { window.__puckTrainer.settings.autoStart = false; document.querySelector('#btn-mouse').click(); }); await p.waitForSelector('#panel-mode:not(.hidden)');
+  const seen = () => p.evaluate(() => ({ list: ['#btn-mode-settings', '[data-pop="plan"]', '[data-chip-rank]', '#btn-mode-community', '#btn-mode-card', '[data-pop="mission"]', '[data-pop="week"]'].map((q) => !!document.querySelector(q)?.offsetParent), dots: document.querySelectorAll('.dc-dot').length, card: document.querySelector('.deck-card.cur .dk-title b').textContent }));
+  const first = await seen();
+  await p.evaluate(async () => { document.querySelector('#mode-list .deck-pager button[data-i="4"]').click(); document.querySelector('.deck-card.cur .deck-game[data-mode="arcade"]').click(); document.querySelector('#mode-list .deck-pager button[data-i="0"]').click(); document.querySelector('#btn-start').click(); const g = window.__puckTrainer.game; for (let q = 0; q < 80 && !g.running; q++) await new Promise((z) => setTimeout(z, 25)); g.stop('time'); });
+  await p.waitForSelector('#panel-result:not(.hidden)'); await p.evaluate(() => document.querySelector('[data-close="panel-result"]').click()); await p.waitForSelector('#panel-mode:not(.hidden)');
+  const then = await seen();
+  const okNew = first.list.join() === 'true,true,true,false,false,false,false' && then.list.every(Boolean) && then.dots === 2 && then.card === '센스';
+  console.log(`${okNew ? 'PASS' : 'FAIL'} a newcomer's picker shows only practice, ranking and settings; after one game everything shows, on the card of the game just played, with one dot per weekly goal (${JSON.stringify({ first, then })})`); if (!okNew) failed = true;
+  await c.close();
+}
+
 // ---- 고르기 창이 메인 (2026-12-22): 창을 닫으면 게임 고르기로, 코스에는 카드에 적힌 게임만, 오늘의 연습은 시작하기를 눌러야, 퍽 투명도 100 ----
 {
   const c = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1180, height: 820 } });
+  await c.addInitScript(() => { window.__puckNoNewbie = true; });
   await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
   const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(`${base}/play/`);

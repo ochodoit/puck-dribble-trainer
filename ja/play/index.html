@@ -169,7 +169,7 @@
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
         <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
-        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>カメラはテレビの上か三脚に。床全体が見えるよう下に傾けます</figcaption></figure>
+        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>カメラはテレビの上か三脚（高さ1～1.5m）に置き、練習する床全体が見えるように傾けます</figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -181,7 +181,6 @@
           <h2 id="ready-h" class="ready-h">おうちで始めるホッケー練習</h2>
           <p class="ready-sub"><span>パックかボール、スティック、床を映すカメラがあれば始められます。</span> <span>最初の1回だけ保護者が一緒に合わせれば、次からはすぐに始められます。</span></p>
           <ol class="sp-steps"><li>床に合わせる</li><li>パック登録</li><li>スティック登録</li><li>動作チェック</li></ol>
-          <p class="sp-place">カメラは高さ1〜1.5mから床だけを映します。顔が映る必要はありません。まわりの物は片づけてください。</p>
           <!-- 도전 링크(?ch=모드.초.난이도.점수: 공유 카드, 이번 달 챌린지, 칼럼)로 들어왔을 때 -->
           <div id="challenge-card" class="invite-card challenge-card hidden" role="status">
             <b id="challenge-title"></b>
@@ -198,7 +197,7 @@
             <span id="invite-sub"></span>
           </div>
           <details class="camera-note">
-            <summary>プレー中のカメラ映像は保存せず、サーバーにも送信しません <span class="more">詳しく</span></summary>
+            <summary><span>ゲーム中の映像は保存も、サーバーへの送信もしません。顔は映らなくて大丈夫です</span> <span class="more">詳しく</span></summary>
             <p>映像はこの端末の中でパックの位置を見つけるためだけに使い、すぐに破棄します。スマホをカメラとして接続した場合も、映像は暗号化された通信で2台の端末の間を直接やり取りします。例外はひとつ：「クリップ送信」をオンにした会員が、結果画面から自分で送った認識エラーのクリップです（プレーエリアの部分だけ、低画質、30日後に削除）。14歳未満は保護者の同意がないとオンにできません。</p>
           </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
@@ -338,13 +337,16 @@
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
         <b id="area-step" class="setup-step hidden">1 / 4 床に合わせる</b>
-        <span class="area-hint">4つの点を動かして、パックを使う床に合わせてください</span>
-        <span class="area-tip">マットがなくても大丈夫。少しずれても平気です</span>
+        <span class="area-hint"><span>床が全部見えますか？</span> <span>4つの点を動かして、パックを使う床に合わせてください</span></span>
+        <span class="area-tip">マットがなくても、少しずれていても大丈夫。まわりの物は片づけてください</span>
         <div class="area-actions">
+          <button id="area-remote" class="btn btn-ghost hidden">床が見えません</button>
           <button id="area-reset" class="btn btn-ghost">リセット</button>
           <button id="area-done" class="btn btn-primary">完了</button>
         </div>
       </div>
+      <!-- 바닥 맞추기 예시: 네 점을 바닥 모서리에 맞춘 모습 (2026-12-23). 시작 준비 1/4 에서만 -->
+      <figure id="area-eg" class="area-eg" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g fill="#fff" stroke="#1666C5" stroke-width="4"><circle cx="46" cy="24" r="6"/><circle cx="114" cy="24" r="6"/><circle cx="142" cy="78" r="6"/><circle cx="18" cy="78" r="6"/></g><circle cx="82" cy="54" r="5" fill="#0B1B33"/></svg><figcaption>このように合わせます</figcaption></figure>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->

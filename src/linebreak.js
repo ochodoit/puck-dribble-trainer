@@ -59,6 +59,7 @@ function textBlocks(root, display) {
 
 /** 2) 짧은 안내를 문장마다 .snt 로 감싼다 */
 function sentences(el, display) {
+  if (el.querySelector(':scope > button, :scope > .go, :scope > .btn')) return; // 단추가 나란히 있는 줄은 글이 아니다
   if (el.closest(SKIP) || el.matches(NO_SENTENCE) || el.closest('.snt')) return;
   if (!BLOCKISH.has(display(el)) || el.querySelector(':scope > .snt')) return;
   const a = el.closest('a');
@@ -119,7 +120,9 @@ function sentences(el, display) {
   el.replaceChildren(frag);
 }
 
-let observer = null;
+let observer = null, waiting = false;
+/** 이 사이트의 CSS 를 다 읽었나 (다 읽히기 전에는 link.sheet 가 없다) */
+const styled = () => document.readyState === 'complete' || [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet);
 const pending = new Set();
 let timer = 0;
 
@@ -135,6 +138,8 @@ function run(root) {
 export function initLineBreaks() {
   if (typeof document === 'undefined' || observer) return;
   if (window.__puckNoLineBreak) return; // 앱 테스트(test/run.mjs)는 글자를 그대로 비교하므로 끈다. 줄내림 자체는 그 안의 따로 된 시험에서
+  // 아이폰은 모듈 코드가 CSS 보다 먼저 돌 때가 있다: 그때는 단추 줄(.act)도 보통 글로 보여 단추 둘을 문장처럼 묶어 버렸다 (2026-12-23)
+  if (!styled()) { if (!waiting) { waiting = true; addEventListener('load', () => { waiting = false; initLineBreaks(); }, { once: true }); } return; }
   run(document.body);
   observer = new MutationObserver((recs) => {
     if (!isKo()) return;

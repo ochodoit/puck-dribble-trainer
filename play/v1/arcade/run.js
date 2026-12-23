@@ -193,7 +193,7 @@ requestAnimationFrame(loop);
 // ---------- /play/ 와 이어 주기 (make-v1.mjs 가 붙임) ----------
 import * as G from './game.js';
 // 손을 떼도 저절로 움직이지 않는다. 홈 체험 상자(2026-12-21부터)는 준비 화면에서 퍽을 시작 원에 놓아 두는 것만
-{ const ap0 = game.autopilot.bind(game); game.autopilot = DEMO ? () => { if (game.phase === 'ready' || game.phase === 'count') ap0(); } : () => {}; }
+{ const ap0 = game.autopilot.bind(game); game.autopilot = DEMO ? (dt) => { if (game.phase === 'ready' || game.phase === 'count') ap0(dt); } : () => {}; } // dt 를 빼먹어 퍽 자리가 NaN 이 되고 퍽이 사라졌다 (2026-12-23)
 
 const D0 = game.dur;
 let want = 0;

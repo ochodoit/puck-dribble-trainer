@@ -33,7 +33,7 @@ const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shu
 // 글 읽기를 방해하지 않게 자동 움직임은 data-calm 초 뒤에 멈춘다. 끝난 화면의 단추는 tools/build-hub.mjs tasteBox
 /** 돌려주는 show(게임 id): 그 게임을 보여 준다 (홈의 게임 카드가 쓴다, src/home-tv.js).
  *  still: 저절로 움직이지 않고 첫 장면에서 멈춰 ‘체험하기’를 기다린다 (홈, 2026-12-21 운영자) */
-export function initDemo(root, { topFor, onEnd, still = false } = {}) {
+export function initDemo(root, { topFor, onEnd, still = false, rest = null } = {}) {
   const canvas = root.querySelector('canvas[data-try-canvas]');
   if (!canvas?.getContext) return;
   const $ = (s) => root.querySelector(s);
@@ -159,7 +159,10 @@ export function initDemo(root, { topFor, onEnd, still = false } = {}) {
     v1Load();
     return true;
   }
-  function v1Load() { if (v1f && v1want && onScreen && v1f.getAttribute('src') !== v1want) v1f.setAttribute('src', v1want); }
+  async function v1Load() {
+    await rest?.(); // 홈: 스크롤이 멈춘 뒤에
+    if (v1f && v1want && onScreen && v1f.getAttribute('src') !== v1want) v1f.setAttribute('src', v1want);
+  }
 
   function begin(id, as) {
     if (v1Show(id)) { // 새 화면: 시작, 점수, 끝난 화면은 그 화면 안에서

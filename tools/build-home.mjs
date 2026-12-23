@@ -30,6 +30,9 @@ const CHALLENGE = new Set(GAMES.map((g) => g.id)); // 게임 하나로 바로 �
 /** TV 위의 체험판 (src/home-tv.js 가 켠다). 시작 단추, 점수 띠, 끝난 화면 */
 const tvTry = (lang, t, esc, play) => { const u = HUB[lang]; return `<div class="try"><canvas data-try-canvas tabindex="0" aria-label="${esc(u.demoLabel)}"></canvas><div class="try-hud" data-try-hud hidden><span data-try-time></span><span data-try-say></span><span data-try-score></span></div><button type="button" class="try-go" data-try-start><span class="pill"><i aria-hidden="true"></i>${esc(t.tvTry[0])}</span><small>${esc(t.tvTry[1])}</small></button><div class="try-end" data-try-end hidden><p data-try-final></p><p class="try-zero" data-try-zero hidden>${esc(t.tvZero)}</p><p class="try-ask">${esc(t.tvAsk)}</p><a class="play2 go" data-cta="demo" href="${play}">${esc(t.play)}</a><button type="button" data-try-again>${esc(u.tryAgain)}</button></div><div data-try-modes hidden></div></div>`; };
 
+/** 무료 플레이 O, 앱 설치 X (2026-12-23 운영자: 문장보다 짧게) */
+const freeLine = (t, esc) => `<p class="ox">${t.free.map(([w, m]) => `<span>${esc(w)} <b>${esc(m)}</b></span>`).join('')}</p>`;
+
 export function homeTop(lang, { esc, pathOf }) {
   const t = HOME_TEXT[lang], play = pathOf(lang, 'play');
   const fill = (s) => s.replace('{games}', GAME_COUNT).replace('{courses}', COURSE_COUNT);
@@ -47,22 +50,21 @@ export function homeTop(lang, { esc, pathOf }) {
     <section id="hero" data-see="01_hero" aria-labelledby="hero-h">
       <div id="txt">
         <div class="st"><h1 id="hero-h">${t.roomH.split('|').map((x) => (t.roomH.includes('|') ? `<span>${esc(x)}</span>` : esc(x))).join('')}</h1><p>${t.roomP.map((x) => `<span>${esc(x)}</span>`).join(' ')}</p></div>
-        <div class="act"><a class="go" id="start" data-cta="hero" data-on="${esc(START_ON[lang])}" href="${play}"><i></i><span class="lb">${esc(t.play)}</span></a><a id="cue" href="#games">${esc(t.tryIt)}</a><span class="note">${esc(t.free)}</span><span class="note by">${esc(t.maker[0])}</span></div>
+        <div class="act"><a class="go" id="start" data-cta="hero" data-on="${esc(START_ON[lang])}" href="${play}"><i></i><span class="lb">${esc(t.play)}</span></a><a id="cue" href="#games">${esc(t.tryIt)}</a>${freeLine(t, esc)}</div>
       </div>
-      <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><div id="link"><div class="lk" aria-hidden="true"><span class="lk-tv"><i></i></span><span class="lk-fl"><i></i></span></div><p>${t.link.map((x) => `<span>${esc(x)}</span>`).join(' ')}</p></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}">${esc(t.ready)}</button></div>
+      <div id="art"><img id="room" ${wide('room')} alt="${esc(t.roomAlt)}" fetchpriority="high"><img id="rink" ${wide('rink')} alt=""><canvas id="gl"></canvas><div class="scrim s1"></div><div class="scrim s2"></div><button id="flip" type="button" data-go="${esc(t.ready)}" data-back="${esc(t.back)}">${esc(t.ready)}</button></div>
     </section>
 
     <section id="proof" data-see="01b_real" aria-labelledby="proof-h"><div class="in">
-      <h2 id="proof-h">${esc(t.proofH)}</h2><p>${esc(t.proofP)}</p>
-      <figure class="pf" role="group" aria-label="${esc(t.proofAlt)}">${['wide', 'tall'].map((k) => `<video class="pf-${k}" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" width="${k === 'wide' ? 1600 : 800}" height="${k === 'wide' ? 480 : 960}" poster="/img/home/${lang}/real-${k}.webp" data-src="/img/home/${lang}/real-${k}.mp4"></video>`).join('')}<span class="pf-a">${esc(t.proofL[0])}</span><span class="pf-b">${esc(t.proofL[1])}</span><button type="button" class="pf-btn" data-play="${esc(t.proofBtn[0])}" data-stop="${esc(t.proofBtn[1])}">${esc(t.proofBtn[1])}</button></figure>
-      <small>${esc(t.proofNote)}</small>
+      <h2 id="proof-h">${esc(t.proofH)}</h2>
+      <figure class="pf" role="group" aria-label="${esc(t.proofAlt)}">${['wide', 'tall'].map((k) => `<video class="pf-${k}" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" width="${k === 'wide' ? 1600 : 800}" height="${k === 'wide' ? 544 : 1104}" poster="/img/home/${lang}/pair-${k}.webp" data-src="/img/home/${lang}/pair-${k}.mp4"></video>`).join('')}<span class="pf-a">${esc(t.proofL[0])}</span><span class="pf-b">${esc(t.proofL[1])}</span><button type="button" class="pf-btn" data-play="${esc(t.proofBtn[0])}" data-stop="${esc(t.proofBtn[1])}">${esc(t.proofBtn[1])}</button></figure>
     </div></section>
 
     <section id="tvsec">
       <div id="tvwall" data-see="02_tv">
         <figure id="stand"><img data-src="${IMG}/${lang}/tv.webp" data-srcset="${IMG}/${lang}/tv-900.webp 1100w, ${IMG}/${lang}/tv.webp 2200w" sizes="100vw" width="2200" height="1238" alt="${esc(t.tvAlt)}"></figure>
-        <div class="in say1"><h2>${esc(t.tvH)}</h2><p>${esc(t.tvP)}</p></div>
-        <div id="fade" role="group" aria-labelledby="fade-h"><h3 id="fade-h">${esc(t.tpH)}</h3><p>${esc(t.tvP2)}</p><ol>${['0', '50', '100'].map((n) => `<li><img data-src="${IMG}/tp-${n}.webp" alt="${esc(t.tpH)} ${n}%" width="360" height="360"><span>${n}%</span></li>`).join('')}</ol><small>${esc(t.tpNote)}</small></div>
+        <div class="in say1"><h2>${esc(t.tvH)}</h2></div>
+        <div id="fade" role="group" aria-labelledby="fade-h"><h3 id="fade-h">${esc(t.tpH)}</h3><div class="tp-ice"><i class="tp-ring"></i><i class="tp-puck"></i></div><div class="tp-row"><input id="tp-r" aria-label="${esc(t.tpH)}" type="range" min="0" max="100" step="1" value="0"><output for="tp-r">0%</output></div></div>
       </div>
     </section>
 
@@ -72,25 +74,25 @@ export function homeTop(lang, { esc, pathOf }) {
         <div id="view" data-v="high">
           <div class="cam"><img class="high" data-src="${IMG}/view1m.webp" data-srcset="${IMG}/view1m-900.webp 900w, ${IMG}/view1m.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="${esc(t.camHighAlt)}" width="1600" height="1000"><img class="low" data-src="${IMG}/viewfloor.webp" data-srcset="${IMG}/viewfloor-900.webp 900w, ${IMG}/viewfloor.webp 1600w" sizes="(max-aspect-ratio:1/1) 94vw, 54vw" alt="${esc(t.camLowAlt)}" width="1600" height="1000"><svg class="high" viewBox="0 0 1600 1000" aria-hidden="true"><g fill="none" stroke-width="7"><path d="M330 440H1270L1500 930H100Z" stroke="#fff" stroke-dasharray="26 18"/><circle cx="709" cy="651" r="66" stroke="#FF3B3B" stroke-width="10"/><path d="M822 596L910 632L1012 656L1004 758L926 748L832 714L798 664Z" stroke="#35E07B" stroke-width="10" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="330" cy="440" r="15"/><circle cx="1270" cy="440" r="15"/><circle cx="1500" cy="930" r="15"/><circle cx="100" cy="930" r="15"/></g></svg><span class="tag">${esc(t.camTag)}</span></div>
           <div class="seg" role="group" aria-label="${esc(t.camLabel)}"><button type="button" aria-pressed="true" data-v="high">${esc(t.camSeg[0])}</button><button type="button" aria-pressed="false" data-v="low">${esc(t.camSeg[1])}</button></div>
-          <p class="high">${esc(t.camHigh)}</p><p class="low">${esc(t.camLow)}</p>
+          
         </div>
       </div>
     </section>
 
     <section id="games" data-see="04_games" aria-labelledby="games-h">
       <img id="arena" src="${IMG}/arena.webp" srcset="${IMG}/arena-1000.webp 1000w, ${IMG}/arena-1400.webp 1400w, ${IMG}/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
-      <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2><p>${esc(t.gamesP)}</p></div>
-      <div id="real"><div class="tv" data-pts="${esc(HUB[lang].tryPts)}" data-laps="${esc(HUB[lang].tryLaps)}">${HOME_ORDER.map(([id]) => `<img data-src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650">`).join('')}${tvTry(lang, t, esc, play)}</div><div class="say"><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><small></small><a class="play1" data-cta="card" href="${play}">${esc(t.play)}</a></div></div>
+      <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2></div>
+      <div id="real"><div class="tv" data-pts="${esc(HUB[lang].tryPts)}" data-laps="${esc(HUB[lang].tryLaps)}">${HOME_ORDER.map(([id]) => `<img data-src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650">`).join('')}${tvTry(lang, t, esc, play)}</div><div class="say"><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><a class="play1" data-cta="card" href="${play}">${esc(t.play)}</a></div></div>
       <div id="dock"><button id="prev" type="button" aria-label="${esc(t.prev)}"></button><button id="next" type="button" aria-label="${esc(t.next)}"></button>
       <ul id="ring" tabindex="0" aria-label="${esc(t.ring)}">
-${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-href="${play}${c === 'free' ? '' : CHALLENGE.has(id) ? `?ch=${id}.60.normal` : `?course=${c}`}" data-go="${esc(c === 'free' || CHALLENGE.has(id) ? t.playGame.replace('{0}', name(id)) : t.playCourse.replace('{0}', t.course[c][0]))}" data-in="${esc(c === 'free' ? t.noCourse : t.inCourse.replace('{0}', t.course[c][0]))}">${art(id, ' draggable="false"', '(max-width:600px) 160px, 232px')}<div class="info"><h3>${esc(name(id))}</h3><div class="more-in"><p>${esc(what(id)[0])}</p><small>${esc(t.builds.replace('{0}', what(id)[1]))}</small></div></div></li>`).join('\n')}
+${HOME_ORDER.map(([id, c]) => `        <li data-c="${c}" data-m="${id}" data-href="${play}${c === 'free' ? '' : CHALLENGE.has(id) ? `?ch=${id}.60.normal` : `?course=${c}`}" data-go="${esc(c === 'free' || CHALLENGE.has(id) ? t.playGame.replace('{0}', name(id)) : t.playCourse.replace('{0}', t.course[c][0]))}" data-in="${esc(c === 'free' ? t.noCourse : t.inCourse.replace('{0}', t.course[c][0]))}">${art(id, ' draggable="false"', '(max-width:600px) 160px, 232px')}<div class="info"><h3>${esc(name(id))}</h3><div class="more-in"><p>${esc(what(id)[0])}</p></div></div></li>`).join('\n')}
       </ul></div>
     </section>
 
     <section id="plan" data-see="05_courses" aria-labelledby="plan-h">
-      <div class="ch"><h2 id="plan-h">${esc(t.coursesH)}</h2><p>${esc(t.coursesP)}</p></div>
+      <div class="ch"><h2 id="plan-h">${esc(t.coursesH)}</h2></div>
       <ul id="courses">
-${COURSES.map((c) => `        <li><a data-cta="course" href="${play}?course=${c.id}"><span class="th">${c.steps.map((s) => art(s.mode)).join('')}</span><b>${esc(t.course[c.id][0])}</b><span class="ln">${esc(t.course[c.id][1])}</span><span class="gs">${c.steps.map((s) => esc(name(s.mode))).join(lang === 'ja' ? '、' : ', ')}</span></a></li>`).join('\n')}
+${COURSES.map((c) => `        <li><a data-cta="course" href="${play}?course=${c.id}"><span class="th">${c.steps.map((s) => art(s.mode)).join('')}</span><b>${esc(t.course[c.id][0])}</b><span class="ln">${esc(t.course[c.id][1])}</span></a></li>`).join('\n')}
       </ul>
     </section>
 
@@ -98,17 +100,16 @@ ${COURSES.map((c) => `        <li><a data-cta="course" href="${play}?course=${c.
       <div class="pic"><div class="plane"><img data-src="${IMG}/top.webp" data-srcset="${IMG}/top-1100.webp 1100w, ${IMG}/top.webp 1672w" sizes="(max-aspect-ratio:1/1) 112svh, 100vw" alt="${esc(t.repAlt)}" width="1672" height="941">
         <div class="scr" aria-hidden="true">${hex}<p class="ovr"><b>72</b> ${esc(t.repAll)}</p></div></div></div>
       <div class="w"><h2 id="report-h">${esc(t.repH)}</h2>
-        <p>${esc(t.repP)}</p>
         <fieldset><legend>${esc(t.repAsk)}</legend>
           <label><input type="radio" name="cmp" id="cmp-a" checked><span>${esc(t.repSeg[0])}</span></label><label><input type="radio" name="cmp" id="cmp-b"><span>${esc(t.repSeg[1])}</span></label></fieldset>
-        <div class="say"><div class="va"><p class="key"><span><i class="me"></i>${esc(t.repKey[0])}</span><span><i class="t10"></i>${esc(t.repKey[1])}</span></p><p>${esc(t.repTop)}</p></div>
-          <div class="vb"><div class="steps">${[60, 72, 81].map((v, i) => `<span class="s${i + 1}x"><b>${v}</b>${esc(t.repSteps[i])}</span>`).join('')}</div><p>${esc(t.repOwn)}</p></div></div>
+        <div class="say"><div class="va"><p class="key"><span><i class="me"></i>${esc(t.repKey[0])}</span><span><i class="t10"></i>${esc(t.repKey[1])}</span></p></div>
+          <div class="vb"><div class="steps">${[60, 72, 81].map((v, i) => `<span class="s${i + 1}x"><b>${v}</b>${esc(t.repSteps[i])}</span>`).join('')}</div></div></div>
         <small>${esc(t.repNote)}</small></div>
     </section>
 
     <section id="parents" data-see="07_parents" aria-labelledby="parents-h"><div class="in">
       <h2 id="parents-h">${esc(t.askH)}</h2>
-      <div class="asks">${[1, 0, 2, 3].map((i) => t.ask[i]).map(([q, a, more]) => `<details open><summary>${esc(q)}</summary><p>${esc(a)}${more ? ` <a href="${pathOf(lang, 'faq')}#q5">${esc(more)}</a>` : ''}</p></details>`).join('')}</div>
+      <div class="asks">${[1, 0, 2, 3].map((i) => t.ask[i]).map(([q, a, more]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}${more ? ` <a href="${pathOf(lang, 'faq')}#q5">${esc(more)}</a>` : ''}</p></details>`).join('')}</div>
       <p class="maker">${esc(t.maker[0])} <a href="${pathOf(lang, 'privacy')}#contact">${esc(t.maker[1])}</a></p>
     </div></section>
     </div>`;
@@ -117,7 +118,7 @@ ${COURSES.map((c) => `        <li><a data-cta="course" href="${play}?course=${c.
 export function homeEnd(lang, { esc, pathOf }) {
   const t = HOME_TEXT[lang];
   return `    <div class="hm">
-    <section id="end" data-see="10_end" aria-labelledby="end-h"><img src="${IMG}/half.webp" alt="" width="1800" height="1013" loading="lazy"><div><h2 id="end-h">${esc(t.endH)}</h2><p>${esc(t.endP)}</p><a class="go" data-cta="close" href="${pathOf(lang, 'play')}">${esc(UI_START[lang])}</a><p class="note">${esc(t.free)}</p></div></section>
+    <section id="end" data-see="10_end" aria-labelledby="end-h"><img src="${IMG}/half.webp" alt="" width="1800" height="1013" loading="lazy"><div><h2 id="end-h">${esc(t.endH)}</h2><a class="go" data-cta="close" href="${pathOf(lang, 'play')}">${esc(UI_START[lang])}</a>${freeLine(t, esc)}</div></section>
     </div>`;
 }
 const START_ON = { ko: 'TV에 연결해서', en: 'on a TV', ja: 'テレビで' }; // 휴대폰 첫 화면에서만 보인다 (휴대폰은 큰 화면에 이어야 하므로)

@@ -2225,12 +2225,12 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // 첫 화면: 이번 달 챌린지 설명(두 문장)은 문장마다 줄을 잡는다
-  await page.goto(`${base}/`);
-  await page.waitForFunction(() => document.querySelector('.h-week-text')?.textContent.trim().length > 0);
+  // 사용 가이드의 머리글(두 문장 이상)은 문장마다 줄을 잡는다
+  await page.goto(`${base}/guide/`);
+  await page.waitForFunction(() => document.querySelector('.lead')?.textContent.trim().length > 0);
   await page.waitForTimeout(400);
-  const hub = await page.evaluate(() => { const p = document.querySelector('.h-week-text'); return { snt: p.querySelectorAll(':scope > .snt').length, text: p.textContent.trim() }; });
-  ok(hub.snt === 2 && /\.\s/.test(hub.text), 'line breaks: the home challenge text keeps each of its two sentences together', JSON.stringify(hub));
+  const hub = await page.evaluate(() => { const p = document.querySelector('.lead'); return { snt: p.querySelectorAll(':scope > .snt').length, text: p.textContent.trim() }; });
+  ok(hub.snt >= 2 && /\.\s/.test(hub.text), 'line breaks: the guide lead keeps each of its sentences together', JSON.stringify(hub));
   // 게임 화면: 뒤에 긴 괄호가 붙은 안내는 괄호를 통째로 다음 줄로. 게임 중 영어로 바꾸면 원문으로 되돌린 뒤 번역되고(한국어가 남지 않음), 한국어로 돌아오면 다시
   await page.goto(`${base}/play/index.html`);
   await page.waitForFunction(() => window.__puckTrainer?.account);
@@ -2321,18 +2321,18 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await gl.close();
 }
 
-// ---- 홈: 실제 녹화와 게임 나란히 (2026-12-23). 보이기 전에는 받지 않고, 화면 모양에 맞는 하나만 받아 틀고, 단추로 멈춘다 ----
+// ---- 홈: 실제 녹화와 게임 나란히 (2026-12-23). 보이기 전에는 받지 않고, 화면 모양에 맞는 하나만 받아 틀고, 누르면 멈춘다 ----
 {
   const c = await browser.newContext({ locale: 'ko-KR', viewport: { width: 402, height: 690 } });
-  const p = await c.newPage(), got = []; p.on('request', (r) => { if (/real-\w+\.mp4/.test(r.url())) got.push(r.url().split('/').pop()); });
+  const p = await c.newPage(), got = []; p.on('request', (r) => { if (/pair-\w+\.mp4/.test(r.url())) got.push(r.url().split('/').pop()); });
   await p.goto(`${base}/`); await p.waitForTimeout(800); const early = got.length;
   await p.evaluate(() => document.querySelector('.pf').scrollIntoView({ block: 'center' }));
   await p.waitForFunction(() => { const v = document.querySelector('.pf-tall'); return !v.paused && v.currentTime > 0.2; }, null, { timeout: 15000 }).catch(() => {});
   const on = await p.evaluate(() => { const v = document.querySelector('.pf-tall'); return { playing: !v.paused, t: v.currentTime, muted: v.muted }; });
-  await p.click('.pf-btn'); await p.waitForTimeout(200);
+  await p.click('.pf'); await p.waitForTimeout(200);
   const off = await p.evaluate(() => document.querySelector('.pf-tall').paused);
-  const okPf = early === 0 && on.playing && on.muted && off && new Set(got).size === 1 && got[0] === 'real-tall.mp4';
-  console.log(`${okPf ? 'PASS' : 'FAIL'} home: the real floor video next to the game loads only when seen, one shape per screen, and the button stops it (${JSON.stringify({ early, on, off, got: [...new Set(got)] })})`); if (!okPf) failed = true;
+  const okPf = early === 0 && on.playing && on.muted && off && new Set(got).size === 1 && got[0] === 'pair-tall.mp4';
+  console.log(`${okPf ? 'PASS' : 'FAIL'} home: the real floor video next to the game loads only when seen, one shape per screen, and a tap stops it (${JSON.stringify({ early, on, off, got: [...new Set(got)] })})`); if (!okPf) failed = true;
   await c.close();
 }
 

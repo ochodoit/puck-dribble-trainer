@@ -58,7 +58,7 @@ function maskOf(polys,grow,soft){const c=mk(),x=c.getContext('2d',{willReadFrequ
 function plate(d,m){const o=new Uint8ClampedArray(d);for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)if(m[(y*TW+x)*4+3]>8){let e=x;while(e<TW&&m[(y*TW+e)*4+3]>8)e++;
  const l=(y*TW+Math.max(0,x-2))*4,r=(y*TW+Math.min(TW-1,e+1))*4;for(let i=x;i<e;i++){const k=(i-x+1)/(e-x+1);for(let c=0;c<3;c++)o[(y*TW+i)*4+c]=d[l+c]*(1-k)+d[r+c]*k}x=e}return o}
 // 한 번에 하면 0.5초 멈춘다. 그림마다, 일마다 잠깐씩 쉬며 나눠 한다. 여러 번 불러도 한 번만
-let prepping=null;const rest=()=>new Promise(r=>setTimeout(r));
+let prepping=null;let sT=-1e3;addEventListener('scroll',()=>{sT=performance.now()},{passive:true});const rest=async()=>{do await new Promise(r=>setTimeout(r,performance.now()-sT<250?120:0));while(performance.now()-sT<250)}; // 스크롤하는 동안에는 무거운 준비를 미룬다
 const prep=()=>prepping||=(async()=>{try{
  const src=$('#room').currentSrc.match(/-(\d+)\.webp/);TW=Math.min(innerWidth<700?900:innerWidth<innerHeight?1200:1800,+($('#room').dataset.w||src&&src[1])||W);TH=Math.round(TW*1536/2730);K=TW/W;
  gl=cv.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});if(!gl)return false;await rest();
@@ -81,7 +81,8 @@ const imgs=Promise.all([$('#room').decode(),$('#rink').decode()]);
 const btn=$('#flip'),label=()=>{const on=root.classList.contains('on');btn.textContent=on?btn.dataset.back:btn.dataset.go};
 btn.onclick=()=>{touched=true;clearTimeout(wait);clearTimeout(back);const d=root.classList.contains('on')?-1:1;imgs.then(()=>go(d),()=>go(d))};
 // 누르지 않고 내리면 저절로 링크가 된다 (다음 장면이 같은 경기장이라 이어짐). 한 번만
-addEventListener('scroll',()=>{if(scrollY>=innerHeight*.12)self()},{passive:true});
+// 휴대폰과 패드에서는 하지 않는다: 스크롤과 그림 바꾸기가 겹쳐 뚝뚝 끊겼다 (2026-12-23)
+addEventListener('scroll',()=>{if(scrollY>=innerHeight*.12){if(matchMedia('(hover:none)').matches)clearTimeout(wait);else self()}},{passive:true});
 // 첫 5초: 방을 3.2초 보여 준 뒤 저절로 링크가 된다 (움직임 줄이기면 그대로 둔다). 탭이 뒤에 있으면 보일 때부터 센다
 let wait=0,back=0;const self=()=>{if(touched)return;touched=true;clearTimeout(wait);if(!root.classList.contains('on')&&!dir)imgs.then(()=>go(1),()=>{})};
 const arm=()=>{clearTimeout(wait);if(!touched&&!document.hidden&&!still.matches)wait=setTimeout(()=>{self();

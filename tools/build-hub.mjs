@@ -119,7 +119,7 @@ export function buildHub(h) {
     const u = HUB[lang], play = pathOf(lang, 'play');
     const weekNames = Object.fromEntries(MONTHLY_MODES.map((id) => [id, gameName(lang, id)]));
     for (const id of MONTHLY_MODES) if (!u.weekTime?.[id]) throw new Error(`hub-content ${lang}.weekTime.${id} 없음`);
-    for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamHow', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
+    for (const k of ['teamTitle', 'teamNote', 'teamEmpty', 'teamFail', 'teamPlayers', 'teamMore']) if (!u[k]) throw new Error(`hub-content ${lang}.${k} 없음`);
     if (!u.teamPlayers.includes('{n}')) throw new Error(`hub-content ${lang}.teamPlayers 에 {n} 없음`);
     const reads = byLang[lang].slice(0, 3);
     const body = `${homeTop(lang, { esc, pathOf })}
@@ -130,7 +130,7 @@ export function buildHub(h) {
         <img class="h-week-art" data-week-art hidden alt="" width="350" height="525" loading="lazy">
         <div class="h-week-head"><h2 class="h-week-h" id="week-h"><span class="h-week-label">${esc(u.weekTitle)}</span> <span class="h-week-name" data-week-name></span></h2>
         <p class="h-week-time" data-week-time hidden></p></div>
-        <div><p class="h-week-what" data-week-what hidden></p><p class="h-week-text">${esc(u.weekText)}</p>
+        <div><p class="h-week-what" data-week-what hidden></p>
         <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
@@ -144,7 +144,7 @@ export function buildHub(h) {
         </div>
         <div class="h-teams" id="teams" data-teams data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
           <details class="h-ages" open><summary class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3></summary>
-          <p class="h-note">${esc(u.teamNote)} ${esc(u.teamHow)}</p>
+          <p class="h-note">${esc(u.teamNote)}</p>
           <p class="h-teams-empty" data-teams-empty hidden>${esc(u.teamEmpty)}</p>
           <p class="h-top-fail" data-teams-fail hidden>${esc(u.teamFail)}</p>
           <ol class="h-teams-list" data-teams-list hidden></ol>
@@ -154,8 +154,8 @@ export function buildHub(h) {
     </section>
     <section class="h-reads" data-see="09_articles" aria-labelledby="reads-h">
       <div class="h-in">
-        <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><p>${esc(u.readsText)}</p><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
-        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><img src="/img/columns/${lang}/${c.slug}-240.webp" alt="" width="240" height="126" loading="lazy"><b>${esc(c.card || c.h1)}</b><span>${esc(c.cardText || c.description)}</span></a></li>`).join('')}</ol>
+        <div class="h-head"><h2 id="reads-h" class="h-h2">${esc(u.readsTitle)}</h2><a class="h-more" href="${pathOf(lang, 'columns')}">${esc(u.readsMore)} →</a></div>
+        <ol class="h-read-list">${reads.map((c, i) => `<li><a href="${colPath(c)}"><img src="/img/columns/${lang}/${c.slug}-240.webp" alt="" width="240" height="126" loading="lazy"><b>${esc(c.card || c.h1)}</b></a></li>`).join('')}</ol>
       </div>
     </section>
     <div class="h-in h-local-wrap" data-local-wrap hidden>
@@ -164,9 +164,9 @@ ${localBlock(lang)}
 ${homeEnd(lang, { esc, pathOf })}
     <div class="h-in">
         <div class="h-extras">
-          <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><span>${esc(u.recording[2])}</span><em>${esc(u.recording[3])} →</em></a>
-          <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><span>${esc(u.news[1])}</span><em>${esc(u.news[2])} →</em></a>
-          <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><span>@${IG}</span><em>${esc(u.followGo)} ↗</em></a>
+          <a class="h-extra" href="${pathOf(lang, 'news')}?topic=recording"><span class="h-pill">${esc(u.recording[1])}</span><b>${esc(u.recording[0])}</b><em>${esc(u.recording[3])} →</em></a>
+          <a class="h-extra" href="${pathOf(lang, 'news')}"><b>${esc(u.news[0])}</b><em>${esc(u.news[2])} →</em></a>
+          <a class="h-extra" href="https://www.instagram.com/${IG}/" target="_blank" rel="noopener"><b>${esc(u.follow)}</b><em>${esc(u.followGo)} ↗</em></a>
         </div>
     </div>`;
     const graph = [ORG, websiteLd(lang), appLd(lang),

@@ -2,6 +2,10 @@
 // 게임 카드: 가운데가 가장 크고 양쪽으로 갈수록 작아진다. 스크롤과 무관하게 끌기, 화살표, 카드 누르기로만 움직인다
 import './home-flip.js';
 import { initTv, showGame } from './home-tv.js';
+// 화면 높이 단위(--sv)를 처음 높이로 굳힌다 (2026-12-23): 아이폰 크롬은 주소 막대가 접히고 펴질 때 화면 높이 자체가 바뀌어,
+// 구역 높이가 모두 다시 계산되며 보던 자리가 툭툭 밀렸다 (쪽 길이 779px 차이). 돌리거나 창 폭이 바뀔 때만 다시 잰다
+let lastW=0;const lockH=()=>{if(innerWidth===lastW||!(innerWidth<=600||matchMedia('(hover:none)').matches))return;lastW=innerWidth;const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:100svh';document.body.append(p);const h=p.offsetHeight||innerHeight;p.remove();document.documentElement.style.setProperty('--sv',h/100+'px');document.documentElement.classList.toggle('low',h<=720)};
+lockH();addEventListener('resize',lockH);
 const $=s=>document.querySelector(s),ring=$('#ring'),cards=[...ring.children],N=cards.length,count=$('#real .lbl');
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),touch=matchMedia('(hover:none)');
 // 그림은 가까워졌을 때만 받는다 (data-src). 처음 받는 양을 줄여 첫 화면이 빨리 뜨게
@@ -15,7 +19,7 @@ const mod=(a,n)=>((a%n)+n)%n,near=(i,p)=>mod(i-p+N/2,N)-N/2;
 // 다른 코스 카드를 어둡게: filter 대신 검은 막(.dim, home.css). 사파리는 3D 로 기운 카드에 filter 가 있으면 다시 그릴 때까지 안 그려 처음엔 가운데 카드만 보였다 (2026-12-22 아이폰)
 // 고른 카드나 마우스를 올린 카드의 게임 화면과 설명을 위 화면에 보여 준다
 const real=$('#real'),shots=[...real.querySelectorAll('img')],go=$('#real .play1');
-let seen=-1,onTv='',tvT=0;function show(c){if(c===seen)return;seen=c;if(!$('#real .tv.live')&&ringOn)load(shots[c]);count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p','small'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
+let seen=-1,onTv='',tvT=0;function show(c){if(c===seen)return;seen=c;if(!$('#real .tv.live')&&ringOn)load(shots[c]);count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
 function place(){const c=mod(Math.round(pos),N);
  if(c!==cur){cur=c}
  show(hot>=0?hot:cur);const m=cards[seen].dataset.m;if(m!==onTv){onTv=m;clearTimeout(tvT);tvT=setTimeout(()=>showGame(m),250)}
@@ -48,11 +52,10 @@ const up=e=>{if(!down)return;const d=down;down=null;ring.classList.remove('drag'
  if(moved)to=Math.round(to-Math.max(-2.4,Math.min(2.4,d.v*200/w)));
  else if(e.type==='pointerup'&&d.c){keys=true;turn(Math.round(near(cards.indexOf(d.c),Math.round(to))))}
  moved=false;kick()};
-addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',size);
-size();
+addEventListener('pointerup',up);addEventListener('pointercancel',up);let ringW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==ringW||!touch.matches){ringW=innerWidth;size()}});
+size();addEventListener('load',size); // 아이폰은 이 코드가 CSS 보다 먼저 돌 때가 있어, 다 받은 뒤 한 번 더 잰다
 document.querySelectorAll('.hm img[data-src]').forEach(e=>{if(!e.closest('#ring,#real'))nearBy.observe(e)});
 if(matchMedia('(max-width:900px)').matches)document.querySelectorAll('.h-ages').forEach(d=>{d.open=false});
-if(matchMedia('(max-width:600px)').matches)document.querySelectorAll('.asks details').forEach((d,i)=>{d.open=!i});
 initTv($('#real .tv'),cards.map(c=>({id:c.dataset.m,name:c.querySelector('h3').textContent})));
 
 // 위 메뉴, 카메라 높이 비교
@@ -60,8 +63,15 @@ const hero=$('#hero'),root=document.documentElement;
 // nav-solid: 조금이라도 내리면 (세로 화면에서는 투명한 위 메뉴 밑으로 첫 화면 글과 단추가 지나가며 겹쳤다, 2026-12-22 사이트 시험)
 const nav=()=>{root.classList.toggle('past',scrollY>hero.offsetHeight-90);root.classList.toggle('nav-solid',scrollY>4)};addEventListener('scroll',nav,{passive:true});nav();
 const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.querySelectorAll('img').forEach(load);view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});
-// 실제 녹화와 게임 나란히: 보일 때만 받아서 틀고, 벗어나면 멈춘다. 움직임을 줄여 달라고 한 사람은 단추를 눌러야 튼다
-{const pf=document.querySelector('.pf');if(pf){const vs=[...pf.querySelectorAll('video')],bt=pf.querySelector('.pf-btn');let want=!matchMedia('(prefers-reduced-motion: reduce)').matches,seen=false;
-const now=()=>vs.find(v=>getComputedStyle(v).display!=='none'),paint=()=>{bt.textContent=want?bt.dataset.stop:bt.dataset.play};
-const run=()=>{const on=now();for(const v of vs)if(v!==on||!seen||!want)v.pause();if(on&&seen&&want){if(!on.src)on.src=on.dataset.src;on.play().catch(()=>{want=false;paint()})}paint()};
-new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.35}).observe(pf);bt.addEventListener('click',()=>{want=!want;run()});addEventListener('resize',run);paint()}}
+// 실제 녹화와 게임 나란히 (2026-12-23 운영자: 단추 없이 움직이는 그림처럼). 가까워지면 받아 두고, 보이면 저절로 되풀이한다. 누르면 멈추고 다시 누르면 움직인다.
+// 전에는 스크롤로 재생과 멈춤이 겹칠 때 나는 오류(AbortError)까지 '막혔다'로 보고 꺼 버렸다. 정말 막힌 때(저전력 모드)만 다음에 화면을 만지는 순간 다시 튼다
+{const pf=$('.pf');if(pf){const vs=[...pf.querySelectorAll('video')],bt=pf.querySelector('.pf-btn');let want=!calm.matches,seen=false;
+const now=()=>vs.find(v=>getComputedStyle(v).display!=='none'),paint=()=>{bt.textContent=want?bt.dataset.stop:bt.dataset.play;pf.classList.toggle('need',!want)};
+const get=v=>{if(v&&!v.src){v.preload='auto';v.src=v.dataset.src}};
+const run=()=>{const on=now();for(const v of vs)if(v!==on||!seen||!want)v.pause();if(on&&seen&&want){get(on);on.play().catch(e=>{if(e.name==='NotAllowedError')addEventListener('touchend',run,{once:true})})}paint()};
+addEventListener('scroll',()=>{if(want)get(now())},{passive:true,once:true}); // 조금이라도 내리면 받기 시작한다 (첫 화면이 뜨는 것은 늦추지 않게)
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.15}).observe(pf);pf.addEventListener('click',()=>{want=!want;run()});matchMedia('(orientation:portrait)').addEventListener('change',run);document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()});paint()}}
+// 퍽 투명도: 막대를 밀면 퍽이 흐려진다. 퍽은 손가락이나 마우스로 끌어 볼 수 있다
+{const box=$('#fade'),r=$('#tp-r'),ice=$('.tp-ice'),out=box.querySelector('output');const set=()=>{box.style.setProperty('--o',r.value/100);out.textContent=r.value+'%'};r.addEventListener('input',set);set();
+const mv=e=>{const b=ice.getBoundingClientRect(),c=(v,m)=>Math.max(m,Math.min(1-m,v));ice.style.setProperty('--x',c((e.clientX-b.left)/b.width,.09)*100+'%');ice.style.setProperty('--y',c((e.clientY-b.top)/b.height,.17)*100+'%')};
+ice.addEventListener('pointerdown',e=>{ice.setPointerCapture(e.pointerId);mv(e)});ice.addEventListener('pointermove',e=>{if(ice.hasPointerCapture(e.pointerId))mv(e)})}

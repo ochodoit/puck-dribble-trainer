@@ -2264,4 +2264,8 @@ export const EN = {
   ": 노란 원 네 곳에 퍽을 가져가 봅니다.": ": Take the puck to the four yellow circles.",
   "스틱 날을 원 안에": "Blade in the circle",
   "연결한 뒤 1~1.5m 높이에 세워 바닥이 다 보이게 해요": "After connecting, set this phone 3 to 5 ft up with the whole floor in view",
+  "준비 끝! 하고 싶은 게임이나 코스를 골라요": "All set! Pick any game or course",
+  "잘 보여요! 퍽을 가운데 원에 3초 두면 게임 고르기가 열려요": "Looks good! Rest the puck in the center circle for 3 seconds to pick a game",
+  "잘했어요! 이제 게임을 고를 수 있어요": "Nice work! You can pick a game now",
+  "하고 싶은 게임을 누르거나, 코스 시작으로 이어서 해요": "Tap a game to play it, or start a course to play several in a row",
 };

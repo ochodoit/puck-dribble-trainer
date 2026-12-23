@@ -2365,7 +2365,7 @@ function beginTestSetup() {
 }
 
 /** 3/3 막대의 할 일 한 줄 */
-const TEST_HINT = { go: '잘 보여요! 퍽을 가운데 원에 3초 두면 게임이 시작돼요', ok: '잘했어요! 이제 시작할 수 있어요', fix: '거의 다 됐어요. 하나만 고치면 더 잘 보여요' };
+const TEST_HINT = { go: '잘 보여요! 퍽을 가운데 원에 3초 두면 게임 고르기가 열려요', ok: '잘했어요! 이제 게임을 고를 수 있어요', fix: '거의 다 됐어요. 하나만 고치면 더 잘 보여요' };
 /** 3/3 을 다 돈 뒤의 한 줄: 고칠 까닭이 분명할 때만(색이 비슷함, 바닥이나 물건을 퍽으로 봄) 고치라고 하고, 나머지는 성공이다 (2026-12-22) */
 const testDoneHint = (t) => (t.ready ? TEST_HINT.go : t.sep?.grade === 'bad' ? TEST_HINT.fix : TEST_HINT.ok);
 
@@ -2397,7 +2397,7 @@ function paintTest() {
   go.classList.toggle('hidden', !t.done);
   $('#test-skip').classList.toggle('hidden', t.done);
   const bad = t.sep?.grade === 'bad' || !!t.sizeBad; // 고칠 까닭이 분명할 때만 '그래도 시작' (테두리 단추). 아니면 노란 시작하기
-  go.textContent = bad ? '그래도 시작' : '시작하기';
+  go.textContent = bad ? '그래도 시작' : '게임 고르기';
   go.classList.toggle('btn-primary', !bad);
   go.classList.toggle('btn-ghost', bad);
   $('#test-bar').classList.toggle('done', !!t.done);
@@ -2424,13 +2424,13 @@ function updateLiveSep(t, res, seen) {
 }
 
 /** 3/3 끝: 시작하기(단추, 또는 퍽을 가운데 원에 3초), 그래도 시작, Esc. 게임 고르기 창을 열고 카메라 위치와 자동 맞춤 결과를 알린다 */
-function goFromTest(auto = false) {
+function goFromTest() {
   const d = app.testDone;
   app.testDone = null;
   quietCalibReset(); setSetup(null);
   if (!d) { openModeAfterStart(); return; }
   const msg = d.advice || '';
-  showHandoff(`${msg}${msg && d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `${msg ? '. ' : ''}${d.tuneNote}` : ''}`, auto);
+  showHandoff(`${msg}${msg && d.check?.allGood ? `. ${SEP_ALL_GOOD}` : ''}${d.tuneNote ? `${msg ? '. ' : ''}${d.tuneNote}` : ''}`);
   paintSplashStart();
 }
 
@@ -2511,7 +2511,7 @@ function finishSetup() {
 function updateTestDone(t, dt, seen) {
   const inCenter = seen && t.ready && Math.hypot(tracker.pos.x - 0.5, tracker.pos.y - 0.5) < t.r * 0.8;
   t.hold = inCenter ? t.hold + dt : Math.max(0, t.hold - dt * 2);
-  if (t.hold >= 3) { sfx.target(); goFromTest(true); return; } // 이미 퍽을 잡고 있으니 게임 화면에서 또 기다리지 않는다
+  if (t.hold >= 3) { sfx.target(); goFromTest(); return; } // 이미 퍽을 잡고 있으니 게임 화면에서 또 기다리지 않는다
   const hint = t.lostFor > 1.2 ? '퍽이 안 보여요. 퍽 다시 등록' : t.sizeBad ? REG_SIZE_HINT : testDoneHint(t);
   if ($('#test-hint').textContent !== hint) $('#test-hint').textContent = hint;
 }
@@ -2562,6 +2562,7 @@ function showSepCheck(check, { after = false, verdict = null } = {}) {
  */
 function openModeAfterStart() {
   app.afterStart = true;
+  if (isNewbie()) deckToLast(); // 처음 온 사람은 아케이드가 있는 카드부터 (가장 쉽다)
   renderModeList();
   open(els.panelMode);
   // 다시 온 화면의 '오늘의 연습 시작'으로 카메라를 켰으면 게임 고르기 대신 바로 연습 (몸풀기부터)
@@ -2655,19 +2656,13 @@ function endQuickCheck(ok) {
   openModeAfterStart();
   if (ok) toast('준비 확인 끝. 게임을 고르세요', 4000);
 }
-/** 처음 준비를 마치면: 아이에게 넘기기 한 장 (부모님 화면). [게임 고르기]로 닫으면 퍽으로 고르는 게임 고르기 창 */
-function firstGame() { return game.mode.id === 'free' ? findMode('arcade') : game.mode; }
-/** 준비를 막 마쳤다: 고르거나 누를 것 없이 첫 게임의 대기 화면으로. 퍽을 파란 원에 3초 두면 시작한다 (2026-12-22: '준비 끝' 창까지 시작을 세 번 눌러야 했다) */
-function showHandoff(msg, auto = false) {
-  app.afterStart = true;
-  pickSingleGame(firstGame());
-  if (auto) { // 원에 3초 둔 사람: 규칙을 잠깐 보여 주고 3, 2, 1 로 바로 시작 (시작을 두 번 하지 않게, 2026-12-22)
-    app.autoFirst = true; $('#app').classList.add('auto-first'); // 방금 원에 3초 뒀으니 원에 두라는 글과 아래 단추 줄은 감춘다 (2026-12-23)
-    toast('준비 끝! 곧 시작해요', 2600);
-    setTimeout(() => { app.autoFirst = false; $('#app').classList.remove('auto-first'); if (app.afterStart !== null && !game.running && !app.setup && [...document.querySelectorAll('.panel.modal')].every((x) => x.classList.contains('hidden'))) startRun(); }, 3200);
-    return;
-  }
-  toast('준비 끝! 이제 아이 차례예요. 주변을 한 번 봐 주세요', 5000);
+/**
+ * 준비를 막 마쳤다: 처음이든 다시 온 날이든 게임 고르기 창으로 (2026-12-23 운영자 결정: 바로 아케이드로 들어가지 말고,
+ * 원하는 게임이나 코스를 고르는 곳임을 알려 준다). msg: 카메라 위치와 자동 맞춤 결과
+ */
+function showHandoff(msg) {
+  openModeAfterStart();
+  toast('준비 끝! 하고 싶은 게임이나 코스를 골라요', 5000);
   if (msg) setTimeout(() => { if (!game.running) toast(msg, 6000); }, 5200);
 }
 async function startCamera(quick = false) {
@@ -3045,7 +3040,6 @@ function v1Frame() {
   // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
   if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
   w.paused = !!(game.running && game.lostPaused);
-  w.auto?.(!!app.autoFirst);
   w.alpha?.(renderer.puckAlpha); // 내 퍽 투명도: 막대를 움직이면 바로. 100%면 기다리는 동안에도 하나도 안 보인다 (2026-12-22 운영자: 감으로. 시작 원은 퍽이 들어오면 차오른다)
   paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)

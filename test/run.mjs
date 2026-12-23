@@ -1806,16 +1806,15 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await forceUV(0.16, 0.85); await tick(900);
   const dropped = await page.evaluate(() => window.__puckTrainer.app.test.hold);
   // 처음 준비를 다 돌면 '준비 끝, 아이에게 넘겨 주세요' 한 장 (2026-12-20 부모 준비 모드). [게임 고르기]로 게임 고르기 창
-  // 2026-12-22: 창을 거치지 않고 바로 첫 게임의 대기 화면. 게임 고르기 창은 아래 단추로
+  // 2026-12-23 운영자 결정: 첫 게임으로 바로 들어가지 않고 게임 고르기 창이 열린다 (게임이나 코스를 고르게)
   await page.tap('#test-go'); await tick(500);
   const firstWait = await page.evaluate(() => ({ mode: window.__puckTrainer.game.mode.id, run: window.__puckTrainer.game.running, panels: [...document.querySelectorAll('.modal:not(.hidden)')].map((x) => x.id).join(), toast: document.querySelector('#toast').textContent }));
-  ok(firstWait.mode !== 'free' && !firstWait.run && firstWait.panels === '' && /^준비 끝!/.test(firstWait.toast), 'Start after setup goes straight to the first game waiting for the puck, no extra window', JSON.stringify(firstWait));
-  await page.tap('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)', { timeout: 3000 });
+  ok(firstWait.mode !== 'free' && !firstWait.run && firstWait.panels === 'panel-mode' && /^준비 끝!/.test(firstWait.toast), 'after setup the game picker opens (only that window) with a ready message', JSON.stringify(firstWait));
   await page.evaluate(() => { window.__puckTrainer.vision.process = window.__origProcess; });
   const done = await page.evaluate(() => ({ setup: window.__puckTrainer.app.setup, cls: document.querySelector('#app').classList.contains('setting-up'), bar: document.querySelector('#test-bar').classList.contains('hidden'), check: window.__puckTrainer.app.sepCheck?.first }));
   ok(/퍽이 안 보여요/.test(lostHint) && counts.join(',') === '0 / 4,1 / 4,2 / 4,3 / 4,4 / 4' && done.setup === null && !done.cls && done.bar, 'test step: lost-puck hint, four corner targets count up, then Start opens the mode window', JSON.stringify({ lostHint, counts, done }));
   ok(bad.setup === 'test' && !bad.card && !bad.mode && bad.grade === 'bad' && /퍽과 스틱 테이프 색이 비슷해요/.test(bad.live) && bad.fix === 'test-restick' && bad.go === '그래도 시작' && !bad.primary && !bad.skip && !bad.ready
-    && good.grade === 'good' && /^잘 나뉘어요/.test(good.live) && good.go === '시작하기' && good.primary && good.fix === '' && good.hint === '잘 보여요! 퍽을 가운데 원에 3초 두면 게임이 시작돼요' && bad.hint === '거의 다 됐어요. 하나만 고치면 더 잘 보여요' && held > 1 && dropped < held && done.check === 'stick',
+    && good.grade === 'good' && /^잘 나뉘어요/.test(good.live) && good.go === '게임 고르기' && good.primary && good.fix === '' && good.hint === '잘 보여요! 퍽을 가운데 원에 3초 두면 게임 고르기가 열려요' && bad.hint === '거의 다 됐어요. 하나만 고치면 더 잘 보여요' && held > 1 && dropped < held && done.check === 'stick',
     'after 4 / 4 the setup stays on 3/3: tape like the puck = cause line + Redo stick highlighted + Start anyway; once colors separate = Nicely separated + red Start; the center circle fills while the puck sits in it', JSON.stringify({ bad, good, held, dropped }));
   // 시작 준비 직후 고르기 창: 창이 열릴 때 퍽이 올라가 있던 칸은 2초 넘게 있어도 고르지 않는다 (한 번 벗어난 뒤에야). 가운데 파란 원은 없다 (2026-12-22)
   await tick(2900);

@@ -9226,7 +9226,6 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 @media (max-width: 600px) { #panel-mode .pick-hint #mode-pick-hint, .choice-track small, .choice-opt small { font-size: 15px; } #panel-result .star-result .star-next { font-size: 13.5px; } .result-guest, .result-guest .muted { font-size: 14.5px; } }
 #app.setting-up .rotate-hint { display: none; } /* 예시 그림과 겹친다 */
 #splash .camera-note { margin-top: 12px; }
-#app.auto-first #controls, #app.auto-first .rotate-hint { visibility: hidden; }
 #app:has(#stage.v1-tall) .rotate-hint { display: none; } /* 세로를 다 쓰는 게임은 돌릴 필요가 없다 (시작 원을 덮었다) */
 @media (max-width: 600px) { #panel-result .result-guest { padding: 8px 12px; } #panel-result .result-guest, #panel-result .result-guest .muted { font-size: 13.5px; line-height: 1.35; } #panel-result .result-guest .guest-rank b { font-size: 18px; } #panel-result .result-news { margin-top: 2px; } #panel-result .result-body > .stat:not(.full) { padding-block: 3px; } }
 /* 움직여 보기: 막대가 위쪽 표적을 가렸다. 잘 나뉘면 판정 줄을 빼고, 안내와 단추를 가까이 (2026-12-23) */
@@ -9264,3 +9263,5 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 .howto-go { text-decoration: none; }
 .howto-go span { text-decoration: underline; text-underline-offset: 4px; }
 .itch .howto-go { display: none; }
+/* 처음 온 사람의 고르기 창: 무엇을 하는 곳인지 한 줄로 (2026-12-23) */
+#panel-mode.newbie .pick-hint .pick-main { display: block; font-size: clamp(17px, 1.6vw, 22px); }

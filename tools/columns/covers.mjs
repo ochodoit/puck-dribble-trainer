@@ -45,6 +45,10 @@ export const PHOTOS = {
   'ja/rule-shiai-jikan': { alt: 'リンクを区切って行う低学年の試合を、赤いひざ掛けにくるまった保護者が客席から見ている後ろ姿' },
   'ja/position-itsu-kimeru': { alt: '大きなゴーリー用レガースをつけた子どもがゴール前に立つ後ろ姿、氷の上に赤いパックが1つ' },
   'ja/puck-omosa-size': { alt: '小さい黒、青、黒の順に並んだ3つのアイスホッケーのパックと、赤いホッケーテープ' },
+  'ko/hockey-skate-size-kids': { focus: 60, alt: '나무 벤치 위에 놓인 빨간 끈의 아이 하키 스케이트와, 그 옆에서 회색 깔창을 꺼내 든 부모의 손' },
+  'ja/shogakusei-zenkoku-taikai': { focus: 80, alt: '雪の残る山あいのアイスアリーナへ、スティックと赤いホッケーバッグを持って歩く小学生3人の後ろ姿' },
+  'en/garage-hockey-setup': { focus: 60, alt: 'A home garage with a white shooting pad, four grey dryland tiles, a kid’s hockey stick and a red ball on a concrete floor' },
+  'en/hockey-tournament-packing-list': { focus: 85, alt: 'A parent and a child, seen from behind, at the open back of a car packed with hockey sticks, a cooler, a blanket and a red hockey bag in a snowy hotel lot' },
 };
 
 /** 사진 스타일 (그림 요청 끝에 붙이는 문장, 모든 표지에 같게: 브랜드 종이 #F4F1EA · 먹 #161616 · 빨강 #E03C31 하나) */

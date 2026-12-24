@@ -700,6 +700,12 @@ export class FirebaseAccountStore {
     return a;
   }
 
+  /** 보내던 기록이 서버에 닿을 때까지 기다린다 (인터넷이 끊겼으면 ms 만). 화면을 새로 열기 전에 부른다 */
+  settled(ms = 3000) {
+    const sent = (async () => { await this._actTurn; await this.F.waitForPendingWrites(this.db); })().catch(() => {});
+    return Promise.race([sent, new Promise((r) => setTimeout(r, ms))]);
+  }
+
   // ---- 운영자 (규칙이 admins/{uid} 로 다시 검사) ----
   _needAdmin() { if (!this.user?.admin) throw new Error('운영자만 할 수 있습니다'); }
   _expiry(ms) { return ms == null ? null : this.F.Timestamp.fromMillis(ms); }

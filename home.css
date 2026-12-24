@@ -361,3 +361,18 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
  #flip::after{content:"";position:absolute;right:-5px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h14l-4-4M20 15H6l4 4'/%3E%3C/svg%3E") 50%/16px no-repeat;box-shadow:0 0 0 2px #fff}
 }
 @media(prefers-reduced-motion:reduce){#flip,#flip i{transition:none!important}}
+/* 내 방 (2026-12-24, 운영자: 홈에는 내 방을 보여 주기): 제목, 방 그림, 단추 하나 */
+#myroom{background:var(--white);text-align:center;overflow:hidden}
+#myroom h2{margin:0;padding:clamp(34px,calc(var(--sv)*5.500),76px) var(--pad) clamp(18px,calc(var(--sv)*3),34px);font-size:calc(clamp(32px,min(4.4vw,calc(var(--sv)*7)),76px)*var(--k));text-wrap:balance;word-break:keep-all}
+#myroom .mr{position:relative;height:min(56.28vw,calc(var(--A)*.98));min-height:420px;background:#D9B896;overflow:hidden}
+#myroom img{display:block;width:100%;height:100%;object-fit:cover;object-position:52% 40%}
+#myroom .go{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);box-shadow:inset 0 0 0 2px var(--navy),0 10px 28px rgba(40,20,5,.42)}
+#myroom .go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){#myroom .mr{height:min(118vw,560px)}}
+/* 작은 휴대폰을 눕혔을 때와 노트북 반쪽 창: 로고가 왼쪽으로 잘리고 메뉴와 겹쳤다. 폭 320 휴대폰도 (2026-12-24) */
+@media(min-width:601px) and (max-width:735px){.home-page .top{gap:14px}.home-page .top .brand{font-size:19px}.home-page .top .links{gap:14px}.home-page .top .links .lang{margin-left:-4px}}
+@media(max-width:359px){.home-page .top .brand{font-size:18px}}
+@media(max-width:335px){.home-page .top .brand{font-size:16px}}
+@media(max-height:480px) and (max-width:735px) and (min-aspect-ratio:1/1){html:lang(ja) #hero .st h1{font-size:25px}}
+/* 아래 세 줄(소식, 인스타그램 들)은 폭이 넉넉할 때만 두 칸: 태블릿에서는 말이 두세 줄로 꺾이고 하나가 남았다 */
+@media(max-width:1000px){.home-page .h-extras{grid-template-columns:minmax(0,1fr)}}

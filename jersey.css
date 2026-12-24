@@ -1,0 +1,81 @@
+/* 내 유니폼 만들기 (2026-12-24, src/jersey-maker.js): 게임 화면의 창(#panel-jersey)과 안내 페이지(/jersey/)가 같이 쓴다 */
+.jm { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0 28px; color: #0B1B33; }
+.jm-view { position: relative; min-height: 440px; border-radius: 18px; overflow: hidden; background: #CFDFED; }
+.jm-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jm-pill { position: absolute; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 16px 0 12px; border: 2px solid #0B1B33; border-radius: 999px; background: #fff; color: #0B1B33; font: 700 15px/1.2 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; cursor: pointer; }
+.jm-mix { left: 12px; }
+.jm-flip { right: 12px; }
+.jm-pill svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jm-pill circle { fill: currentColor; stroke: none; }
+.jm-pill:active { transform: scale(0.97); }
+.jm-form { min-width: 0; }
+.jm fieldset { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+.jm legend, .jm-text label { display: block; padding: 0; font: 700 14px/1.4 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; color: #0B1B33; }
+/* 스타일 아홉: 그 스타일로 그린 작은 유니폼과 이름 */
+.jm-pt { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.jm-pt button { min-width: 0; margin: 0; padding: 5px 4px 7px; border: 2px solid #C9D6E6; border-radius: 12px; background: #fff; color: #0B1B33; font: 700 12.5px/1.2 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; cursor: pointer; }
+.jm-pt button[aria-pressed="true"] { border-color: #1666C5; background: #E8F1FB; box-shadow: inset 0 0 0 1.5px #1666C5; }
+.jm-pt canvas { display: block; width: 100%; aspect-ratio: 184 / 188; margin-bottom: 4px; }
+.jm-pt span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 어디에 칠할지 고르고(옷, 줄 1, 줄 2) 색을 누른다. 색 칸은 44px, 보이는 동그라미는 그 안에 */
+.jm-part { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 6px; padding: 4px; border-radius: 14px; background: #E6EEF6; }
+.jm-part button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 11px; background: none; color: #0B1B33; font: 700 15px/1.2 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; cursor: pointer; }
+.jm-part button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 5px rgba(11, 27, 51, 0.18); }
+.jm-part i { flex: none; width: 22px; height: 22px; border: 2px solid #0B1B33; border-radius: 50%; background: var(--c); }
+.jm-sw { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); margin-top: 4px; }
+.jm-sw button { position: relative; min-width: 0; height: 46px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.jm-sw button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -18px 0 0 -18px; border: 2px solid #0B1B33; border-radius: 50%; background: var(--c); }
+.jm-sw button[aria-pressed="true"]::before { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #1666C5; }
+.jm-text { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 18px; }
+/* 크기 막대: 작은 A 에서 큰 A 로. 누르는 높이는 44px, 손잡이는 28px */
+.jm-size { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.jm-size i { font: 900 13px/1 Poppins, system-ui, sans-serif; font-style: normal; color: #0B1B33; }
+.jm-size i:last-child { font-size: 22px; }
+.jm-text .jm-size input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; touch-action: pan-y; }
+.jm-size input::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(#1666C5, #1666C5) 0 0 / var(--p, 50%) 100% no-repeat #D3DFEC; }
+.jm-size input::-moz-range-track { height: 8px; border-radius: 99px; background: linear-gradient(#1666C5, #1666C5) 0 0 / var(--p, 50%) 100% no-repeat #D3DFEC; }
+.jm-size input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 3px solid #1666C5; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(11, 27, 51, 0.25); }
+.jm-size input::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid #1666C5; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(11, 27, 51, 0.25); }
+.jm-text input { display: block; width: 100%; height: 50px; margin: 6px 0 0; padding: 0 14px; border: 2px solid #0B1B33; border-radius: 12px; background: #fff; color: #0B1B33; font: 800 18px/1 Sansita, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; box-sizing: border-box; }
+.jm-text .jm-name { text-transform: uppercase; }
+.jm-text .jm-num { text-align: center; }
+.jm :is(button, input):focus-visible { outline: 3px solid #1666C5; outline-offset: 2px; }
+.jm-note, .jm-bad { margin: 8px 0 0; font: 500 13.5px/1.5 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; color: #56657C; }
+.jm-bad { color: #C4202A; font-weight: 700; }
+.jm-bad[hidden] { display: none; }
+html:lang(ja) body .jm-pt span { word-break: keep-all !important; }
+@media (min-width: 941px) and (min-height: 521px) { html:lang(en) .jm-pt span { font-size: 11.5px; letter-spacing: -0.02em; } } /* Two stripes, Chest band */
+.jm-acts { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-top: 16px; }
+.jm-acts .btn-ghost, .jm-acts .btn-ghost:hover { background: #fff; color: #0B1B33; }
+.jm-acts .btn { display: grid; place-items: center; min-height: 54px; margin: 0; padding: 8px 14px; font-size: 16px; font-weight: 800; text-align: center; }
+@media (min-width: 761px) and (max-width: 940px) { /* 세워 둔 아이패드: 칸이 좁고 길어 소매가 잘리지 않게, 스타일 아홉은 세 칸씩 세 줄 (다섯 칸이면 이름이 잘린다) */
+  .jm-view { position: sticky; top: var(--jm-top, 0px); align-self: start; min-height: 0; aspect-ratio: 5 / 6; }
+  .jm-pt { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jm-part button { gap: 6px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  /* 색과 무늬를 내려 보는 동안에도 유니폼은 위에 남는다 */
+  .jm { display: block; }
+  .jm-view { position: sticky; top: var(--jm-top, 0px); z-index: 2; min-height: 0; height: min(80vw, 38vh); margin-bottom: 14px; box-shadow: 0 0 0 40px #fff; clip-path: inset(-14px); }
+  .jm-pill { isolation: isolate; bottom: 3px; gap: 5px; min-height: 44px; padding: 0 11px 0 8px; border: 0; background: none; font-size: 13.5px; }
+  .jm-pill::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border: 2px solid #0B1B33; border-radius: 999px; background: #fff; }
+  .jm-pill svg { width: 19px; height: 19px; }
+  .jm-mix { left: 6px; }
+  .jm-flip { right: 6px; }
+  /* 완성은 늘 화면 아래에 보인다 (여섯 살은 내려야 있는 줄 모른다) */
+  .jm-acts { position: sticky; bottom: 0; z-index: 3; margin: 10px -14px 0; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); background: #fff; } /* 옆으로 미는 스타일 줄(.jm-pt)과 같은 폭: 줄이 옆으로 비치지 않게 */
+  /* 별명과 등번호를 적는 동안: 자판 위에 등 쪽만 크게 보이는 유니폼과 적는 칸이 같이 보이게 (jersey-maker.js) */
+  .jm.typing { padding-bottom: 60vh; }
+  .jm.typing .jm-view { height: 22vh; }
+  .jm.typing .jm-mix { display: none; }
+  .jm.typing .jm-acts { position: static; }
+}
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { /* 휴대폰: 스타일은 옆으로 밀어 본다 (눕혔을 때도. 두 줄이면 이름이 잘리고 색 고르기가 가려진다) */
+  .jm-pt { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 92px; margin: 6px -14px 0; padding: 0 14px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; scrollbar-width: none; }
+  .jm-pt::-webkit-scrollbar { display: none; }
+  .jm-pt button { scroll-snap-align: start; }
+}
+@media (max-height: 520px) and (orientation: landscape) { /* 눕힌 휴대폰: 작은 것(폭 760 이하)도 유니폼은 왼쪽, 고르는 칸은 오른쪽 */
+  .jm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 18px; }
+  .jm-view { position: sticky; top: var(--jm-top, 0px); width: 100%; min-height: 0; height: calc(100vh - 110px); margin-bottom: 0; aspect-ratio: auto; box-shadow: none; clip-path: none; }
+}

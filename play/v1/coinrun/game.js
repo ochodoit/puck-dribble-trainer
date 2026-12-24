@@ -13,6 +13,7 @@ export class Game extends BaseGame {
     this.me.z = this.tz = HALF * 0.4; this.v = this.vWant = LV_SPEED;
   }
   get inv() { return this.t < this.invUntil; }
+  get taps() { return this.coins; } // 주운 코인마다 퍽을 한 번 옮긴 것
   get rush() { return this.phase === 'play' && this.dur - this.t <= 10; }
   follow(dt) { super.follow(dt, 20); } // 부딪힐 때 쓰는 속도라 손 떨림에 덜 흔들리게
   slide(dt) { for (const o of this.items) if (o.gone) o.goneT = (o.goneT || 0) + dt; }

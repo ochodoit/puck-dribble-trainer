@@ -244,6 +244,7 @@ html { scroll-behavior: smooth; }
 
 /* 04 큰 화면 연결: 순위 카드 */
 .g-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.g-screens > li:last-child:nth-child(even) { grid-column: 1 / -1; } /* 첫 칸이 한 줄을 다 쓰므로 짝수면 마지막이 혼자 남는다 */
 .g-screen { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; border: 1.5px solid var(--ink); border-radius: 18px; background: #fff; min-width: 0; }
 .g-screen.g-first { grid-column: 1 / -1; border-color: var(--blue); border-width: 2px; background: rgba(22, 102, 197, 0.06); }
 .g-screen-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -460,7 +461,7 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
 .game, .tool, .g-steps li, .g-fig, .g-tv, .g-floors, .g-screen, .faq-quick a, .g-paths a, .col-cards a, .table-wrap { border-color: #B9CADB; }
 .col-cards a:hover, .faq-quick a:hover { border-color: var(--blue); background: var(--paper-2); }
 .games-lead { margin: 6px 0 0; color: var(--ink-soft); }
-@media (min-width: 720px) { .games.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .games.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .games.n1 { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 640px) { .games.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .games.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .games.n1 { grid-template-columns: minmax(0, 1fr); } }
 /* 게임 소개: 코스 이름과 한 줄, 그 코스의 게임 카드 */
 .course-h { margin: 34px 0 10px; font-size: 24px; scroll-margin-top: 16px; }
 .course-h small { margin-left: 8px; font: 500 15px/1.4 var(--sans); letter-spacing: 0; color: var(--ink-soft); }

@@ -46,6 +46,8 @@ export class BaseGame {
   inFace() { const f = this.face(); return Math.hypot(this.me.x - f.x, this.me.z - f.z) < f.r - this.rMe * 0.3; }
   /** 잠깐 무적 (깜빡임) */
   get inv() { return false; }
+  /** '지금까지 터치'에 더할 수 (src/comeback.js): 점수로 인정한 것만 */
+  get taps() { return this.touches; }
 
   aim(x, z, byHand) {
     this.tx = clamp(x, -0.5 + this.rMe, 0.5 - this.rMe);

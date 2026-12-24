@@ -104,7 +104,7 @@ function saveLog(v, store) {
   for (const k of keys.slice(0, Math.max(0, keys.length - 70))) delete v.days[k];
   try { store?.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 게임은 계속 */ }
 }
-/** 활동 하나 적기. a = { sec, play, course, stars, plan, train: { id, plus } }. 반환: 그날 기록과 이번에 도장을 새로 받았는지 */
+/** 활동 하나 적기. a = { sec, play, course, stars, plan, touches, train: { id, plus } }. 반환: 그날 기록과 이번에 도장을 새로 받았는지 */
 export function logActivity(a, store = globalThis.localStorage, now = Date.now()) {
   const v = loadLog(store), day = dayKey(now);
   const d = v.days[day] || { sec: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {} };
@@ -116,6 +116,7 @@ export function logActivity(a, store = globalThis.localStorage, now = Date.now()
   if (a.course) d.courses += 1;
   if (a.stars) d.stars += a.stars;
   if (a.plan) d.plans += 1;
+  if (a.touches) d.touches = (d.touches || 0) + a.touches;
   if (a.train?.id) d.train[a.train.id] = (d.train[a.train.id] || 0) + (a.train.plus || 0);
   v.days[day] = d;
   saveLog(v, store);
@@ -148,14 +149,14 @@ export function weekStamps(log, now = Date.now()) {
 /** 한 주 요약 (back=1 이면 지난주) */
 export function weekSummary(log, now = Date.now(), back = 0) {
   const keys = weekKeys(now, back);
-  const s = { days: 0, stamps: 0, min: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {}, perDay: [] };
+  const s = { days: 0, stamps: 0, min: 0, plays: 0, courses: 0, stars: 0, plans: 0, touches: 0, train: {}, perDay: [] };
   for (const k of keys) {
     const d = log.days[k];
     s.perDay.push({ day: k, min: Math.round((d?.sec || 0) / 60) });
     if (!d) continue;
     if (d.sec > 0) s.days++;
     if (d.sec >= STAMP_MIN * 60) s.stamps++;
-    s.min += d.sec / 60; s.plays += d.plays; s.courses += d.courses; s.stars += d.stars; s.plans += d.plans;
+    s.min += d.sec / 60; s.plays += d.plays; s.courses += d.courses; s.stars += d.stars; s.plans += d.plans; s.touches += d.touches || 0;
     for (const [id, p] of Object.entries(d.train || {})) s.train[id] = (s.train[id] || 0) + p;
   }
   s.min = Math.round(s.min);

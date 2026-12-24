@@ -1159,7 +1159,7 @@ export class Game {
       r.score = this.score = Math.max(0, Math.round(v.score) || 0);
       const shown = shownScore(r.rankKey, r.score);
       r.items = [['점수', shown], ...v.items.filter(([k]) => k && k !== '점수')];
-      r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점', dur: v.dur || 0 };
+      r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점', dur: v.dur || 0, touches: Math.max(0, Math.round(v.touches) || 0) };
       r.comboBest = v.combo || 0; // 미션과 배지의 콤보 (2026-12-23: 새 화면 게임은 늘 0이라 콤보 미션을 깰 수 없었다)
       r.shown = shown;
       if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.moved = this.tracker.distance; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }

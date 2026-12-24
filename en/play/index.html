@@ -210,6 +210,8 @@
           <div id="trial-start" class="trial-start">
             <button type="button" id="btn-mouse" class="link-btn sp-trial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 014 0v5m0-1a2 2 0 014 0v3m0-1a2 2 0 014 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.4L4.5 14a2 2 0 013.3-2.2L9 13"/></svg><span>Try it without a camera</span></button>
             <a class="link-btn sp-trial howto-go" href="/en/howto/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9v6l5-3z"/></svg><span>How to set up, in pictures</span></a>
+            <!-- 카메라가 없어도, 휴대폰에서도 할 수 있는 것: 내 방에서 유니폼 만들기 (2026-12-24, src/room.js) -->
+            <button type="button" id="btn-start-room" class="link-btn sp-trial room-go" data-open-room="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.800V20h12V9.800M10 20v-5.500h4V20"/></svg><span>Decorate my room</span></button>
             <p class="trial-start-note hidden">Use your mouse or finger. Scores aren’t saved</p>
           </div>
           <!-- 2026-12-21: 아래 남색 띠를 지우며(운영자) 카드 밑 작은 글로 옮김 (ChatGPT 협의: 카메라를 켜기 직전이라 보호자가 볼 수 있게). 카메라 영상 처리 안내: FAQ·비교 페이지·llms.txt 의 개인정보 설명과 같은 내용 (영상은 기기 안에서만, 저장·전송 없음.
@@ -226,9 +228,14 @@
         </section>
         <!-- 다시 온 기기 (카메라 준비와 한 판을 마침): 아이가 바로 시작하는 화면 -->
         <section id="sp-back" class="sp-back hidden" aria-labelledby="back-h">
-          <div class="sp-wel"><p id="back-hello" class="sp-hello">Good to see you again</p><h2 id="back-h">Let's play hockey today!</h2></div>
+          <div class="sp-wel">
+            <div class="sp-wel-t"><p id="back-hello" class="sp-hello">Good to see you again</p><h2 id="back-h">Let's play hockey today!</h2><p id="back-touch" class="tw sp-touch"></p></div>
+            <button type="button" class="sp-room" data-open-room="back"><canvas id="back-jersey" width="400" height="320" aria-hidden="true"></canvas><span>My room</span></button>
+          </div>
           <div class="sp-main">
             <div class="sp-col">
+              <!-- 지난번 끝낼 때 아이가 고른 게임 (main.js openFinish): 있으면 이것이 노란 주 단추, '오늘의 연습 시작'은 흰색 (ChatGPT 와 합의: 스스로 고른 것이 첫 행동으로) -->
+              <div id="back-pick" class="sp-pick hidden"><button type="button" id="btn-back-next" class="sp-wide go"></button><button type="button" id="btn-back-other" class="sp-wide"><span>Another game</span></button></div>
               <div class="sp-box sp-today">
                 <h3>Today's practice <small id="back-plan-note"></small></h3>
                 <div id="back-mins" class="sp-mins" role="radiogroup" aria-label="Practice time"></div>
@@ -433,7 +440,7 @@
     <!-- 모드 선택 -->
     <div id="panel-mode" class="panel modal hidden">
       <div class="modal-card">
-        <header class="mode-head"><h2>Pick a game</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost mh-tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/></svg><span>Community</span></button><button type="button" id="btn-mode-settings" class="btn btn-ghost mh-tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" id="btn-mode-card" class="btn btn-ghost mode-card-btn" data-open-card><span>My player card</span> <b data-ugc></b></button></span></header>
+        <header class="mode-head"><h2>Pick a game</h2><span class="mode-head-btns"><button type="button" id="btn-mode-community" class="btn btn-ghost mh-tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/></svg><span>Community</span></button><button type="button" id="btn-mode-settings" class="btn btn-ghost mh-tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" id="btn-mode-room" class="btn btn-ghost mode-card-btn" data-open-room="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.800V20h12V9.800M10 20v-5.500h4V20"/></svg><span>My room</span> <b data-ugc></b></button><button type="button" id="btn-mode-card" class="btn btn-ghost mode-card-btn" data-open-card><span>My record</span></button></span></header>
         <p class="pick-hint"><b class="pick-main">Tap a game to play it, or start a course to play several in a row</b> <span id="mode-pick-hint" class="muted hidden">With the puck: hold it in the middle of a game for 2 s, or on a side card to flip to it</span></p>
         <!-- 능력 카드 넘기기 (2026-12-14 예시안 B): 능력별 훈련과 게임 따로 하기를 한 화면으로 합쳐 보기 전환 단추는 없앴다 -->
         <!-- 오늘의 미션 3개와 이번 주 훈련한 날 (2026-12-14 회의 합의, 연속 기록을 끊어서 벌주지 않음) -->
@@ -706,6 +713,19 @@
       </div>
     </div>
     <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->
+    <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생기고 이 기기에만 저장 -->
+    <div id="panel-room" class="panel modal hidden">
+      <div class="modal-card">
+        <header><h2>My room</h2><p class="rm-sum"><b><span>Collected</span> <em></em></b><span class="rm-bar"><i></i></span></p><button class="btn btn-ghost btn-close" data-close="panel-room">Close</button></header>
+        <div id="room-view" class="room-view"></div>
+      </div>
+    </div>
+    <div id="panel-wins" class="panel modal hidden">
+      <div class="modal-card wins-card">
+        <header><h2>Trophies and medals</h2><button class="btn btn-ghost btn-close" data-close="panel-wins">Close</button></header>
+        <div id="wins-body"></div>
+      </div>
+    </div>
     <div id="panel-week" class="panel modal hidden">
       <div class="modal-card week-card">
         <header><h2 id="week-title">This week's practice</h2><button class="btn btn-ghost btn-close" data-close="panel-week">Close</button></header>
@@ -716,11 +736,24 @@
       </div>
     </div>
 
+    <!-- 오늘은 여기까지 (2026-12-24, main.js openFinish): 결과 창의 끝내기, 오늘의 연습을 마쳤을 때. 오늘 한 것, 지금까지 터치, 늘었으면 한 줄, 다음에 할 게임 하나 -->
+    <div id="panel-finish" class="panel modal hidden">
+      <div class="modal-card finish-card">
+        <header><h2 id="finish-title">That's it for today!</h2><button class="btn btn-ghost btn-close" data-close="panel-finish">Close</button></header>
+        <div id="finish-body"></div>
+        <h3 id="finish-q" class="fn-q">What do you want to play first next time?</h3>
+        <div id="finish-next" class="fn-next" role="radiogroup" aria-labelledby="finish-q"></div>
+        <p id="finish-msg" class="fn-msg" role="status"></p>
+        <button type="button" id="btn-finish" class="btn btn-primary fn-go">Done</button>
+        <p class="fn-parent"><b>For parents</b> <button type="button" id="btn-finish-week" class="link-btn">See this week</button> <button type="button" id="btn-finish-cal" class="link-btn">Add the next practice to a calendar</button></p>
+      </div>
+    </div>
+
     <!-- 결과 -->
-    <!-- 내 선수 카드 (2026-12-14 회의 합의): 레벨(노력), 능력치 오각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
+    <!-- 내 기록 = 선수 카드 (2026-12-14 회의 합의, 12-24 이름을 방의 단추와 맞춤): 레벨(노력), 능력치 오각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
     <div id="panel-card" class="panel modal hidden">
       <div class="modal-card player-card-modal">
-        <header><h2>My player card</h2><button class="btn btn-ghost btn-close" data-close="panel-card">Close</button></header>
+        <header><h2>My record</h2><button class="btn btn-ghost btn-close" data-close="panel-card">Close</button></header>
         <div id="player-card" class="player-card"></div>
         <h3 class="pc-sub">Badges</h3>
         <div id="pc-badges" class="pc-badges"></div>
@@ -729,9 +762,17 @@
       </div>
     </div>
 
+    <!-- 내 유니폼 만들기 (2026-12-24, src/jersey-maker.js): 이 기기에만 저장. 주소 /jersey/ 의 안내 페이지와 같은 것. 선수 카드 위에 뜨므로 카드 다음에 둔다 -->
+    <div id="panel-jersey" class="panel modal hidden">
+      <div class="modal-card jm-card">
+        <header><h2>Make my jersey</h2><button class="btn btn-ghost btn-close" data-close="panel-jersey">Close</button></header>
+        <div id="jersey-maker" class="jm"></div>
+      </div>
+    </div>
+
     <div id="panel-result" class="panel modal hidden">
       <div class="modal-card">
-        <header><h2 id="result-title">Result</h2><button class="btn btn-ghost btn-close" data-close="panel-result">Close</button></header>
+        <header><h2 id="result-title">Result</h2><span class="rs-btns"><button type="button" id="btn-result-finish" class="btn btn-ghost">Done for today</button><button class="btn btn-ghost btn-close" data-close="panel-result">Close</button></span></header>
         <div id="result-body" class="result-body"></div>
         <!-- 최고 기록과 순위는 바로 보이게, 그 아래 한 번 더와 게임 고르기 -->
         <p id="result-rank" class="result-rank hidden"></p>

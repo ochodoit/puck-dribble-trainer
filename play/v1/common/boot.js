@@ -176,7 +176,7 @@ export function boot(cfg) {
       if (game.tz !== p.z) game.aim(p.xAt(game.tz), p.z, true);
     },
     /** 결과: 점수, 별, 결과 줄 (이름은 한국어 그대로: 실제 게임 결과 창이 자기 사전으로 바꾼다) */
-    result() { return { score: game.score, stars: game.stars(), items: items(), dur: game.dur, targets: game.targets(), combo: game.bestCombo }; },
+    result() { return { score: game.score, stars: game.stars(), items: items(), dur: game.dur, targets: game.targets(), combo: game.bestCombo, touches: game.taps }; },
     /** 화면 방향: 'portrait' 이면 <html data-orient="portrait">. 세로 전용 모양은 screen.css 의 [data-orient=portrait] */
     orient(o) { document.documentElement.dataset.orient = o === 'portrait' ? 'portrait' : 'landscape'; view.resize(); },
     /** 내 퍽 농도 (1 또렷이, 0 안 보임): 실제 게임의 퍽 투명도 설정. 재질은 내 퍽 것만 따로 */

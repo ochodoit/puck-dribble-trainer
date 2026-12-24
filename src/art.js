@@ -710,6 +710,14 @@ export function renderStamp(el) {
 
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', '코스 완주');
+
+  // 다른 언어로 바뀐 글자(Complete)가 도장 틀을 넘지 않게 (2026-12-24)
+  requestAnimationFrame(() => {
+    const t = el.querySelector('text'), w = t?.getComputedTextLength?.() || 0;
+    if (w <= 78) return;
+    const size = (29 * 78) / w;
+    t.setAttribute('letter-spacing', '0'); t.setAttribute('font-size', size.toFixed(1)); t.setAttribute('y', (34 + size * 0.35).toFixed(1));
+  });
 }
 
 // 콤보 HUD

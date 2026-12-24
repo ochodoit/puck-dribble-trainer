@@ -86,15 +86,16 @@ const made = existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) :
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: COVER, deviceScaleFactor: 1 });
 /** 지금 화면을 WebP 로 (Playwright 화면 찍기는 png·jpeg 만이라 브라우저 캔버스로 다시 저장) */
-const toWebp = (png, q) => page.evaluate(async ([b64, quality]) => {
+const toWebp = (png, q, width = 0) => page.evaluate(async ([b64, quality, w]) => {
   const img = new Image();
   img.src = `data:image/png;base64,${b64}`;
   await img.decode();
   const cv = document.createElement('canvas');
-  cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-  cv.getContext('2d').drawImage(img, 0, 0);
+  cv.width = w || img.naturalWidth; cv.height = Math.round((cv.width * img.naturalHeight) / img.naturalWidth);
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, cv.width, cv.height);
   return cv.toDataURL('image/webp', quality).split(',')[1];
-}, [png.toString('base64'), q]);
+}, [png.toString('base64'), q, width]);
 
 const missing = [];
 for (const c of list) {
@@ -108,6 +109,8 @@ for (const c of list) {
     await page.evaluate(() => document.querySelector('img').decode());
     const png = await page.screenshot({ type: 'png' });
     writeFileSync(webpFile, Buffer.from(await toWebp(png, 0.86), 'base64'));
+    // 홈 읽을거리의 작은 그림 240×126 (빠지면 홈에서 깨진다: site-check IMG1)
+    writeFileSync(new URL(coverPath(c, 'webp').slice(1).replace('.webp', '-240.webp'), root), Buffer.from(await toWebp(png, 0.8, 240), 'base64'));
   } else if (!existsSync(webpFile) || !PHOTOS[key]) { missing.push(key); continue; }
   // 2) 공유 그림(png): 흰 칸 제목 + 사진
   const focus = PHOTOS[key]?.focus ?? 62;

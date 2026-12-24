@@ -8241,6 +8241,24 @@ html #panel-mode #daily-strip .dc-chip.go, html #panel-mode #daily-strip .dc-chi
 .fn-got img { width: 58px; height: 58px; object-fit: contain; }
 .fn-got img + img { margin-left: -14px; }
 .fn-room em { margin-left: auto; font-style: normal; color: var(--blue); white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
+.fn-go { scroll-margin-block: 14px; }
+@media (min-width: 601px) { html[lang="ja"] .fn-next b { font-size: min(17px, 2.15vw); } } /* リアクションターゲット 가 칸 밖으로 나가지 않게 */
+@media (min-width: 601px) and (max-height: 700px) { /* 노트북의 낮은 창과 눕힌 휴대폰: 게임 세 개와 '다 했어요'가 되도록 한눈에 */
+  .fn-day, .fn-stamp { margin-bottom: 8px; }
+  .finish-card .tw { padding: 8px 0; }
+  .fn-room { padding-block: 5px; }
+  .fn-got img { width: 46px; height: 46px; }
+  .fn-q { margin-bottom: 8px; padding-top: 10px; }
+  .fn-next .drill { height: 72px; margin-bottom: 4px; }
+  .fn-next button { padding-block: 8px 10px; }
+  .fn-msg { margin: 6px 0; }
+}
+@media (min-width: 601px) and (max-height: 520px) {
+  .fn-day span { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+  .fn-day b { font-size: 22px; }
+  .fn-stamps { padding: 0; }
+  .fn-next .drill { height: 56px; }
+}
 .result-news.got { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .result-news.got img { width: 44px; height: 44px; object-fit: contain; }
 .mode-card-btn > svg { width: 21px; height: 21px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
@@ -8292,7 +8310,13 @@ html[lang="ja"] #splash .sp-wel h2 { word-break: keep-all; } /* 사전의 빈칸
 .trial-start { margin-top: 6px; }
 .sp-trial { min-height: 44px; }
 .jm-card .btn-primary { background: var(--yellow); color: var(--ink); }
-@media (max-width: 760px) { #panel-jersey > .modal-card.jm-card { padding-bottom: 0 !important; } } /* 아래에 붙은 완성 줄 밑으로 칸이 비치지 않게 */
+#panel-jersey > .modal-card.jm-card { padding-bottom: 0 !important; } /* 아래에 붙은 완성 줄 밑으로 칸이 비치지 않게 */
+@media (min-width: 761px) { /* 화면이 낮은 노트북에서도 유니폼과 아래 단추 둘은 늘 보인다. 가운데 칸만 굴러간다 */
+  .jm-card { scroll-padding-block: 84px 92px; }
+  .jm-card .jm-view { margin-bottom: 16px; }
+  .jm-card .jm-acts { position: sticky; bottom: 0; z-index: 3; margin-top: 6px; padding: 10px 0 16px; background: #fff; }
+}
+@media (min-width: 761px) and (min-height: 521px) { .jm-card .jm-view { position: sticky; top: var(--jm-top); min-height: 0; max-height: calc(100vh - 140px); } }
 @media (max-width: 960px) { .sp-pick .go { gap: 10px; padding: 0 12px 0 8px; } .sp-pick .go .drill { width: 68px; } .sp-pick .go .sp-ic { display: none; } .sp-pick #btn-back-other { padding: 0 16px; font-size: 16px; } }
 @media (max-width: 700px), (orientation: portrait) {
   .sp-wel { gap: 14px; padding: 16px 18px; }

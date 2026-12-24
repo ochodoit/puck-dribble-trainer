@@ -4379,6 +4379,7 @@ function initComeback() {
     const off = b.getAttribute('aria-checked') === 'true'; // 다시 누르면 고르지 않은 것으로
     $$('#finish-next [data-next]').forEach((x) => x.setAttribute('aria-checked', String(x === b && !off)));
     saveNext(off ? null : b.dataset.next); app.pickedNow = !off; sfx.uiConfirm?.(); paintFinishMsg();
+    if (!off) $('#btn-finish').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); // 낮은 화면(눕힌 휴대폰)에서는 '다 했어요'가 아래에 숨어 있다. 이미 보이면 움직이지 않는다
     if (!off) track('next_pick', { mode: b.dataset.next, why: app.nextList?.find((x) => x.id === b.dataset.next)?.why });
   });
   $('#btn-finish').addEventListener('click', async (e) => {

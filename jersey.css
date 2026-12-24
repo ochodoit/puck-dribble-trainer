@@ -61,14 +61,14 @@
   .jm-pt::-webkit-scrollbar { display: none; }
   .jm-pt button { scroll-snap-align: start; }
   /* 완성은 늘 화면 아래에 보인다 (여섯 살은 내려야 있는 줄 모른다) */
-  .jm-acts { position: sticky; bottom: 0; z-index: 3; margin: 10px -4px 0; padding: 10px 4px calc(env(safe-area-inset-bottom) + 12px); background: #fff; }
+  .jm-acts { position: sticky; bottom: 0; z-index: 3; margin: 10px -14px 0; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); background: #fff; } /* 옆으로 미는 스타일 줄(.jm-pt)과 같은 폭: 줄이 옆으로 비치지 않게 */
   /* 별명과 등번호를 적는 동안: 자판 위에 등 쪽만 크게 보이는 유니폼과 적는 칸이 같이 보이게 (jersey-maker.js) */
   .jm.typing { padding-bottom: 60vh; }
   .jm.typing .jm-view { height: 22vh; }
   .jm.typing .jm-mix { display: none; }
   .jm.typing .jm-acts { position: static; }
 }
-@media (max-height: 520px) and (orientation: landscape) {
-  .jm { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 18px; }
-  .jm-view { position: sticky; top: var(--jm-top, 0px); width: 100%; min-height: 0; height: calc(100vh - 110px); aspect-ratio: auto; }
+@media (max-height: 520px) and (orientation: landscape) { /* 눕힌 휴대폰: 작은 것(폭 760 이하)도 유니폼은 왼쪽, 고르는 칸은 오른쪽 */
+  .jm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 18px; }
+  .jm-view { position: sticky; top: var(--jm-top, 0px); width: 100%; min-height: 0; height: calc(100vh - 110px); margin-bottom: 0; aspect-ratio: auto; box-shadow: none; clip-path: none; }
 }

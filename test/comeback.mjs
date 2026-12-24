@@ -219,6 +219,8 @@ const startBack = async (p, btn) => { await p.click(btn); await p.waitForFunctio
 }
 for (const [lang, path, word] of [['ko-KR', '/jersey/', '내 방에 걸기'], ['en-US', '/en/jersey/', 'Hang it in my room'], ['ja-JP', '/ja/jersey/', '部屋にかざる']]) { // 안내 페이지
   const p = await open(path, { lang, vp: { width: 360, height: 740 }, phone: true }); await p.waitForFunction(() => document.querySelector('.jm-cv')?.width > 300); await p.waitForTimeout(400);
+  const peek = await p.evaluate(async () => { const bar = document.querySelector('.jm-acts'), row = document.querySelector('.jm-pt'), out = []; for (let y = 0; y < 900; y += 40) { scrollTo(0, y); await new Promise(requestAnimationFrame); const r = bar.getBoundingClientRect(); for (const x of [10, innerWidth - 10]) if (row.contains(document.elementFromPoint(x, r.top + r.height / 2))) out.push([x, y]); } scrollTo(0, 0); return out; });
+  check(`CB52 ${path}: nothing shows beside the bar at the bottom`, peek.length === 0, peek);
   await p.tap('.jm-part [data-part="trim"]'); await p.tap('.jm-sw [data-v="red"]'); await p.fill('.jm-num', '19'); await p.waitForTimeout(250);
   const v = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, go: document.querySelector('.jm-go').textContent, href: document.querySelector('.jm-go').getAttribute('href'), ko: /[가-힣]/.test(document.querySelector('main').innerText), sw: getComputedStyle(document.querySelector('.jm-sw button'), '::before').backgroundColor })), j = await item(p, 'jersey');
   await p.tap('.jm-go'); await p.waitForSelector('#panel-room:not(.hidden) .rm-scene'); v.hung = await p.evaluate(() => !document.querySelector('.rm-uni').classList.contains('none'));
@@ -270,6 +272,17 @@ for (const [lang, path] of [['ko-KR', '/'], ['en-US', '/en/'], ['ja-JP', '/ja/']
   await p.waitForFunction(() => { const i = document.querySelector('#myroom img'); return i.complete && i.naturalWidth > 300; }, null, { timeout: 15000 }); await top(); await p.waitForTimeout(200);
   const v = await p.evaluate(() => { const s = document.querySelector('#myroom'), g = s.querySelector('.go'), r = g.getBoundingClientRect(); return { href: g.getAttribute('href'), h: Math.round(r.height), seen: r.top > 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, pic: s.querySelector('img').currentSrc.split('/').slice(-2).join('/'), alt: s.querySelector('img').alt.length > 30, over: document.documentElement.scrollWidth - innerWidth }; });
   check(`RM15 ${path} ${name}: the home page shows the finished room, and its button is in the same view and opens the room`, v.href === `${path}play/#room` && v.h >= 44 && v.seen && v.pic.startsWith(`${path === '/' ? 'ko' : path.slice(1, 3)}/room-mine`) && v.alt && v.over <= 0, v); await p.context().close();
+}
+for (const [name, lang, vp, phone] of [['laptop window', 'ko-KR', { width: 1366, height: 650 }, false], ['phone on its side', 'ja-JP', { width: 844, height: 390 }, true], ['small phone on its side', 'ko-KR', { width: 667, height: 375 }, true]]) { // 낮은 화면: 단추가 잘리거나 서로 가리지 않는다 (2026-12-24 배포 뒤에 찾은 것)
+  const p = await open(`${lang === 'ja-JP' ? '/ja' : ''}/play/#room`, { store: READY, lang, vp, phone }); await p.waitForSelector('#panel-room:not(.hidden) .rm-scene'); await p.waitForTimeout(600);
+  const hit = await p.evaluate(() => { const b = [...document.querySelectorAll('.rm-dot')].map((x) => [x.className, x.getBoundingClientRect()]); return b.flatMap(([n, a], i) => b.slice(i + 1).filter(([, c]) => a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2).map(([m]) => `${n} / ${m}`)); });
+  check(`RM17 ${name}: the five round buttons do not cover each other`, hit.length === 0, hit);
+  await press(p, '.rm-dot.shirt'); await p.waitForSelector('#panel-jersey:not(.hidden) .jm-cv'); await p.waitForTimeout(300);
+  const cut = await p.evaluate(() => { const c = document.querySelector('.jm-card').getBoundingClientRect(), end = Math.min(c.bottom, innerHeight); return ['.jm-go', '.jm-save', '.jm-mix', '.jm-flip', '.jm-pt button'].filter((q) => { const b = document.querySelector(`#panel-jersey ${q}`).getBoundingClientRect(); return b.bottom > end || b.top < c.top; }); });
+  check(`CB50 ${name}: the jersey, the styles and the buttons below are in view without scrolling`, cut.length === 0, cut);
+  await finishRound(p, 'quick', 92, 41); await p.waitForTimeout(150); await press(p, '#btn-result-finish'); await p.waitForSelector('#panel-finish:not(.hidden)'); await press(p, '#finish-next [data-next]'); await p.waitForTimeout(800);
+  const left = await p.evaluate(() => Math.round(Math.min(document.querySelector('.finish-card').getBoundingClientRect().bottom, innerHeight) - document.querySelector('#btn-finish').getBoundingClientRect().bottom));
+  check(`CB51 ${name}: once the next game is picked, the done button is in view`, left >= 8, left); await p.context().close();
 }
 check('CB99 no errors on any of these screens', errors.length === 0, [...new Set(errors)].slice(0, 5));
 await browser.close(); server.close();

@@ -195,7 +195,7 @@ html { scroll-behavior: smooth; }
 .art .t-small { font-size: 11px; fill: var(--ink-soft); }
 .art .t-red { font-weight: 700; font-size: 12px; fill: var(--blue); }
 .art .t-num { font-weight: 600; font-size: 12.5px; }
-.art .t-inv { fill: var(--paper); }
+
 .ico { width: 40px; height: 40px; flex: none; }
 
 /* 01 한눈에 보기: 4단계 + 꼭 지킬 3가지 */
@@ -334,15 +334,7 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
 .btn[disabled] { opacity: 0.5; cursor: default; }
 .muted { color: var(--ink-soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); margin: 10px 0 0; }
-.hub-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
-.hub-art, .hub-video { margin: 18px 0 0; }
-.hub-art img, .hub-video video { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 18px; border: 1.5px solid var(--ink); background: var(--paper-2); }
-.hub-art img { mix-blend-mode: multiply; background: transparent; border: 0; max-width: min(520px, 100%); }
-.hub-art figcaption, .hub-video figcaption { font-size: 13.5px; color: var(--ink-soft); margin-top: 6px; }
-.hub-week { border: 1.5px solid var(--ink); border-radius: 18px; padding: 4px 20px 14px; background: var(--paper-2); margin-top: 22px; }
-.hub-week h2 { margin-top: 14px; }
-.hub-week [data-week-name] { color: var(--blue); }
+
 .col-cards { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .col-cards li { margin: 0; }
 .col-cards a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: 16px; text-decoration: none; background: #fff; }
@@ -353,11 +345,9 @@ button.btn { font: inherit; font-weight: 600; cursor: pointer; }
 .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
 .tool { border: 1.5px solid var(--ink); border-radius: 18px; padding: 16px 18px; background: #fff; min-width: 0; }
 .tool .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--ink); color: var(--paper); }
-.tool-recording .tag { background: var(--paper-2); color: var(--ink); }
+
 .tool h3 { font-family: var(--display); font-size: 22px; margin: 10px 0 4px; }
-.tool-notify summary { list-style: none; display: inline-block; cursor: pointer; }
-.tool-notify summary::-webkit-details-marker { display: none; }
-.tool-notify[open] summary { margin-bottom: 12px; }
+
 .hub-local, .hub-news { border-top: 1.5px solid var(--ink); margin-top: 26px; }
 .local-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0; }
 .area-pick { display: flex; gap: 8px; align-items: center; font-size: 14.5px; }
@@ -382,9 +372,7 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 .news-form .btn { align-self: flex-start; }
 .news-done { color: #1d6b3a; font-weight: 600; margin: 0; }
 .news-error { color: var(--red); font-weight: 600; margin: 0; }
-.news-alt { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; margin-top: 8px; }
-.news-alt p { margin: 4px 0; }
-.start-links { columns: 2 240px; }
+
 /* 칼럼 글 */
 .column h1 { font-size: clamp(30px, 5.6vw, 44px); }
 .col-meta { font-size: 13.5px; color: var(--ink-soft); margin: -4px 0 12px; }
@@ -450,7 +438,6 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 .column .faq h3 { font-size: 17.5px; margin: 14px 0 4px; }
 .sources ol { font-size: 14px; color: var(--ink-soft); }
 .related { margin-top: 10px; }
-@media (max-width: 520px) { .hub-cta .btn { flex: 1 1 auto; text-align: center; } }
 
 /* ===== 링크 컨셉 (2026-12-16): 머리와 바닥은 화면 끝까지 남색 띠 (게임 화면 위 띠와 같은 색) ===== */
 html:lang(en) :is(h1, h2):not(.faq h2) { font-style: italic; font-weight: 800; letter-spacing: 0; word-spacing: 0.06em; }

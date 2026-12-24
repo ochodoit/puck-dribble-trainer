@@ -32,12 +32,6 @@ export function prevMonthKey(mk) {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }
 
-/** 능력치에 쓰는 기록인지: 그 게임의 새 화면(v2_) 보통 난이도, 일반 모드 */
-export function isStatKey(key, modeId) {
-  const k = keyInfo(key);
-  return k.modeId === modeId && k.level === 'normal' && !k.invisible && k.v2;
-}
-
 /** 한 기록 -> 그 게임 능력치 (1분으로 맞춰서 R 과 비교). 모르는 게임이나 이상한 기록은 null */
 export function gameStat(key, score) {
   const k = keyInfo(key);

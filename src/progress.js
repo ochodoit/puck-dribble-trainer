@@ -115,5 +115,5 @@ export function saveLocker(choice, store = globalThis.localStorage) { try { stor
 /** OVR(종합)은 다섯 능력이 모두 실제 기록으로 잴 수 있을 때만 (아니면 null: 화면에 숫자를 보이지 않는다) */
 export function ovrIfEnough(res) {
   const list = res?.list || [];
-  return list.length === 6 && list.every((x) => x.value != null) ? Math.round(res.ovr) : null;
+  return list.length > 0 && list.every((x) => x.value != null) ? Math.round(res.ovr) : null;
 }

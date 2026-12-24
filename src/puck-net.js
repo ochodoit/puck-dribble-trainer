@@ -3,7 +3,21 @@
 // 입력: 퍽 반지름이 4칸이 되게 줄인 지도 7장. 출력: 4칸마다 [점수, dx, dy]. 가중치는 puck-net-weights.js (손 정답 영상으로 학습)
 const CH = 7; // 0 퍽색 닮음, 1 바닥 대비 밝기, 2 스틱색 닮음, 3 빈 바닥과 차이, 4 바닥색과 차이, 5 판 안, 6 앞 영상과 차이
 const colorKey = (c) => { const Y = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b; return [Y, c.r - Y, c.g - Y, c.b - Y]; };
-const likeness = (d) => 255 * Math.exp(-(d / 35) * (d / 35));
+const FAR = 35 * 35 * Math.log(256); // 이보다 먼 색은 닮음이 0 (바이트로 내림)
+/** 색 거리의 제곱 -> 닮음 0~255 */
+const likeness = (e) => { if (e > FAR) return 0; const t = Math.sqrt(e) / 35; return 255 * Math.exp(-t * t); };
+/** N 칸을 M 칸으로 줄일 때 읽을 자리: 칸마다 n 번, 앞 칸 a, 뒤 칸 b, 섞는 비율 f. 크기가 그대로면 다시 셈하지 않는다 */
+function sampleAxis(N, M, n, s) {
+  const a = new Int32Array(M * n), b = new Int32Array(M * n), f = new Float64Array(M * n);
+  for (let i = 0; i < M; i++) {
+    const c = (i + 0.5) * N / M - 0.5;
+    for (let k = 0; k < n; k++) {
+      const X = c + ((k + 0.5) / n - 0.5) * s, x0 = X < 0 ? 0 : X > N - 1 ? N - 1 : X | 0, q = i * n + k;
+      a[q] = x0; b[q] = x0 < N - 1 ? x0 + 1 : x0; f[q] = Math.max(0, Math.min(1, X - x0));
+    }
+  }
+  return { a, b, f };
+}
 
 /** 장면 지도 만들기 (학습할 때와 똑같은 셈이어야 한다: 값을 바꾸면 망도 다시 학습해야 함) */
 export class SceneMap {
@@ -19,39 +33,37 @@ export class SceneMap {
     }
     const { out, prev, cur, rgb, base } = this, pk = colorKey(puckModel), sk = stickModel ? colorKey(stickModel) : null;
     // 바닥색: 판 전체의 가운뎃값
-    const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let count = 0;
-    for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const p = (y * W + x) * 4; hist[0][d[p]]++; hist[1][d[p + 1]]++; hist[2][d[p + 2]]++; count++; }
+    const hist = this.hist ||= [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)], [hr, hg, hb] = hist; hr.fill(0); hg.fill(0); hb.fill(0); let count = 0;
+    for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const p = (y * W + x) * 4; hr[d[p]]++; hg[d[p + 1]]++; hb[d[p + 2]]++; count++; }
     const mid = hist.map((q) => { let a = 0, i = 0; for (; i < 256; i++) { a += q[i]; if (a > count / 2) break; } return i; });
     this.mid = { r: mid[0], g: mid[1], b: mid[2] }; const fk = colorKey(this.mid), floorY = Math.max(30, fk[0]);
     const by = bg && bg.y && bg.y.length === W * H ? bg.y : null, un = by ? bg.unknown : null;
-    const n = Math.max(1, Math.min(3, Math.round(s)));
+    const n = Math.max(1, Math.min(3, Math.round(s))), m = n * n, sig = `${W},${H},${w},${h},${s}`;
+    if (this.sig !== sig) { this.sig = sig; this.ax = sampleAxis(W, w, n, s); this.ay = sampleAxis(H, h, n, s); }
+    const { a: xa, b: xb, f: xf } = this.ax, { a: ya, b: yb, f: yf } = this.ay, [p0, p1, p2, p3] = pk, [s0, s1, s2, s3] = sk || [0, 0, 0, 0], [f0, f1, f2, f3] = fk, hasPrev = this.hasPrev;
     for (let j = 0, q = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, q += CH, o++) {
-      const cx = (i + 0.5) * W / w - 0.5, cy = (j + 0.5) * H / h - 0.5;
-      let r = 0, g = 0, b = 0, B = 0, skip = 0, m = 0;
-      for (let a = 0; a < n; a++) for (let c = 0; c < n; c++) {
-        const X = cx + ((a + 0.5) / n - 0.5) * s, Y = cy + ((c + 0.5) / n - 0.5) * s;
-        const x0 = X < 0 ? 0 : X > W - 1 ? W - 1 : X | 0, y0 = Y < 0 ? 0 : Y > H - 1 ? H - 1 : Y | 0;
-        const x1 = x0 < W - 1 ? x0 + 1 : x0, y1 = y0 < H - 1 ? y0 + 1 : y0;
-        const fx = Math.max(0, Math.min(1, X - x0)), fy = Math.max(0, Math.min(1, Y - y0));
-        const i0 = (y0 * W + x0) * 4, i1 = (y0 * W + x1) * 4, i2 = (y1 * W + x0) * 4, i3 = (y1 * W + x1) * 4;
-        const w0 = (1 - fx) * (1 - fy), w1 = fx * (1 - fy), w2 = (1 - fx) * fy, w3 = fx * fy;
-        r += d[i0] * w0 + d[i1] * w1 + d[i2] * w2 + d[i3] * w3;
-        g += d[i0 + 1] * w0 + d[i1 + 1] * w1 + d[i2 + 1] * w2 + d[i3 + 1] * w3;
-        b += d[i0 + 2] * w0 + d[i1 + 2] * w1 + d[i2 + 2] * w2 + d[i3 + 2] * w3;
-        if (by) { const k = i0 >> 2; if (un[k]) skip++; else B += by[k]; }
-        m++;
+      let r = 0, g = 0, b = 0, B = 0, skip = 0;
+      for (let k = i * n; k < i * n + n; k++) {
+        const x0 = xa[k], x1 = xb[k], fx = xf[k];
+        for (let l = j * n; l < j * n + n; l++) {
+          const r0 = ya[l] * W, r1 = yb[l] * W, fy = yf[l], at = r0 + x0, i0 = at * 4, i1 = (r0 + x1) * 4, i2 = (r1 + x0) * 4, i3 = (r1 + x1) * 4;
+          const w0 = (1 - fx) * (1 - fy), w1 = fx * (1 - fy), w2 = (1 - fx) * fy, w3 = fx * fy;
+          r += d[i0] * w0 + d[i1] * w1 + d[i2] * w2 + d[i3] * w3;
+          g += d[i0 + 1] * w0 + d[i1 + 1] * w1 + d[i2 + 1] * w2 + d[i3 + 1] * w3;
+          b += d[i0 + 2] * w0 + d[i1 + 2] * w1 + d[i2 + 2] * w2 + d[i3 + 2] * w3;
+          if (by !== null) { if (un[at]) skip++; else B += by[at]; }
+        }
       }
       r /= m; g /= m; b /= m;
-      const Y = 0.299 * r + 0.587 * g + 0.114 * b, a1 = r - Y, a2 = g - Y, a3 = b - Y;
-      const dist = (k) => Math.sqrt(0.25 * (Y - k[0]) * (Y - k[0]) + (a1 - k[1]) * (a1 - k[1]) + (a2 - k[2]) * (a2 - k[2]) + (a3 - k[3]) * (a3 - k[3]));
-      cur[o] = Y; rgb[o * 3] = r; rgb[o * 3 + 1] = g; rgb[o * 3 + 2] = b; base[o] = by && skip < m ? B / (m - skip) : 0; // 날 찾기(blade.js)가 같이 쓴다
-      out[q] = likeness(dist(pk));
+      const Y = 0.299 * r + 0.587 * g + 0.114 * b, a1 = r - Y, a2 = g - Y, a3 = b - Y, floor = by !== null && skip < m ? B / (m - skip) : -1;
+      cur[o] = Y; rgb[o * 3] = r; rgb[o * 3 + 1] = g; rgb[o * 3 + 2] = b; base[o] = floor < 0 ? 0 : floor; // 날 찾기(blade.js)가 같이 쓴다
+      out[q] = likeness(0.25 * (Y - p0) * (Y - p0) + (a1 - p1) * (a1 - p1) + (a2 - p2) * (a2 - p2) + (a3 - p3) * (a3 - p3));
       out[q + 1] = Math.min(255, 170 * Y / floorY);
-      out[q + 2] = sk ? likeness(dist(sk)) : 0;
-      out[q + 3] = by && skip < m ? Math.min(255, 4 * Math.abs((2 * r + 5 * g + b) / 8 - B / (m - skip))) : 128;
-      out[q + 4] = Math.min(255, 2.5 * dist(fk));
+      out[q + 2] = sk ? likeness(0.25 * (Y - s0) * (Y - s0) + (a1 - s1) * (a1 - s1) + (a2 - s2) * (a2 - s2) + (a3 - s3) * (a3 - s3)) : 0;
+      out[q + 3] = floor < 0 ? 128 : Math.min(255, 4 * Math.abs((2 * r + 5 * g + b) / 8 - floor));
+      out[q + 4] = Math.min(255, 2.5 * Math.sqrt(0.25 * (Y - f0) * (Y - f0) + (a1 - f1) * (a1 - f1) + (a2 - f2) * (a2 - f2) + (a3 - f3) * (a3 - f3)));
       out[q + 5] = 255;
-      out[q + 6] = this.hasPrev ? Math.min(255, 4 * Math.abs(Y - prev[o])) : 0;
+      out[q + 6] = hasPrev ? Math.min(255, 4 * Math.abs(Y - prev[o])) : 0;
     }
     this.prev = cur; this.cur = prev; this.hasPrev = true;
     return this;

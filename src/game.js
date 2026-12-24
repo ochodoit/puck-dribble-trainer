@@ -83,7 +83,7 @@ export const modeLevel = (modeId, level) => ((findMode(modeId)?.levels || V1_MOD
 /**
  * 새 게임 화면(1차 완성 시안, play/v1/)으로 하는 게임 (2026-12-19 운영자 결정: 시안 규칙대로, 랭킹은 새로).
  * 규칙과 점수가 달라져 랭킹 키는 v2_ 로 새로 시작한다 (예: v2_arcade@60). 판 길이가 정해진 게임은 늘 @초를 붙인다.
- * 난이도(2026-12-19 밤): 쉬움은 목표 1.2배, 퍽 0.85배 속도, 어려움은 목표 0.85배, 퍽 1.15배 속도 (tools/make-v1.mjs LEVEL_EDITS).
+ * 난이도(2026-12-19 밤): 쉬움은 목표 1.2배, 퍽 0.85배 속도, 어려움은 목표 0.85배, 퍽 1.15배 속도 (play/v1/common/rules.js LV_SIZE, LV_SPEED).
  * 랭킹은 예전처럼 쉬움, 어려움만 꼬리(-easy, -hard)로 따로 모은다. 점수 배율은 없다 (게임 화면 점수 그대로).
  */
 export const V1_MODES = new Set(['arcade', 'collect', 'quick', 'shuttle', 'widths', 'n2w', 'wide', 'reaction', 'signal', 'choice', 'figure8', 'figure8v', 'shape']);
@@ -105,7 +105,7 @@ export const rankKey = (modeId, seconds, invisible = false, level = 'normal') =>
  */
 /**
  * 새 화면 13게임의 보이는 점수 (2026-12-22 운영자: 게임끼리 점수대를 맞추기). 보이는 점수 = 게임 화면 원점수 × 정수 배수.
- * 자동 조종 1분이 123~559점으로 벌어져 있던 것을 배수로 350~560점에 모았다. 1분, 보통에서 40, 70, 100점이 별 1, 2, 3개 (tools/make-v1.mjs STAR_AT)
+ * 자동 조종 1분이 123~559점으로 벌어져 있던 것을 배수로 350~560점에 모았다. 1분, 보통에서 40, 70, 100점이 별 1, 2, 3개 (play/v1/common/rules.js STARS)
  * 저장하고 비교하는 것은 원점수 그대로라 예전 기록과 순위가 그대로다. 시간과 난이도마다 랭킹은 따로
  */
 export const V1_SCALE = { arcade: 1, collect: 1, reaction: 1, choice: 1, quick: 2, shuttle: 2, n2w: 2, figure8v: 2, widths: 3, wide: 3, figure8: 3, shape: 3, signal: 3 };
@@ -1159,7 +1159,8 @@ export class Game {
       r.score = this.score = Math.max(0, Math.round(v.score) || 0);
       const shown = shownScore(r.rankKey, r.score);
       r.items = [['점수', shown], ...v.items.filter(([k]) => k && k !== '점수')];
-      r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점' };
+      r.v1 = { stars: v.stars, targets: v.targets || null, unit: v.unit || '점', dur: v.dur || 0 };
+      r.comboBest = v.combo || 0; // 미션과 배지의 콤보 (2026-12-23: 새 화면 게임은 늘 0이라 콤보 미션을 깰 수 없었다)
       r.shown = shown;
       if (this.tracker?.frames) { r.trackRate = this.tracker.trackRate; r.moved = this.tracker.distance; r.items.push(['퍽 추적률', `${Math.round(r.trackRate * 100)}%`]); }
       return r;

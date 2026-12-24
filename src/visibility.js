@@ -27,7 +27,6 @@ export const VIS_AIS = [['chatgpt', 'ChatGPT'], ['claude', 'Claude'], ['gemini',
 export const VIS_AUTO_HOUR = 7;
 /** AI 답변: 추천 목록에 나옴 · 이름으로 물으면 앎 · 안 나옴 · 로그인해야 답함 · 확인 못 함 */
 export const VIS_AI_RESULT = { recommended: '추천에 나옴', mentioned: '이름으로 물으면 앎', absent: '안 나옴', login: '로그인 필요', unknown: '확인 못 함' };
-const CONSOLES = ['google', 'bing', 'naver', 'daum'];
 
 const num = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const txt = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');

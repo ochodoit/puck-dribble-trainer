@@ -780,12 +780,6 @@ export function renderCombo(el, count, protectedNow = false) {
 //
 // setFever(document.querySelector('.hud'), true);
 
-export function setFever(hud, active) {
-  if (!hud) return;
-
-  hud.classList.toggle('fever', !!active);
-}
-
 // 기존 7초 피버의 남은 비율 표시
 //
 // remainingSeconds에는 남은 초를 전달
@@ -872,57 +866,8 @@ export function renderGhost(
 // mountMissionCheck(el);
 // setMissionDone(el, true);
 
-export function mountMissionCheck(el) {
-  if (!el || el.querySelector('.pdt-check')) return;
-
-  el.insertAdjacentHTML('afterbegin', ART.check);
-}
-
-export function setMissionDone(el, done) {
-  if (!el) return;
-
-  mountMissionCheck(el);
-
-  el.classList.toggle('done', !!done);
-
-  if (el.getAttribute('role') === 'checkbox') {
-    el.setAttribute('aria-checked', String(!!done));
-  }
-
-  el.dataset.completed = String(!!done);
-}
-
 // HUD의 다음 별 목표
 //
 // renderStarGoal(el, 2, 3);
 // renderStarGoal(el, 3, 0);
 
-export function renderStarGoal(el, count, remaining) {
-  if (!el) return;
-
-  const n = clampCount(count);
-  const left = clampCount(remaining, 999999);
-
-  const key = `${n}:${left}`;
-
-  if (el.dataset.goalKey === key) return;
-
-  el.dataset.goalKey = key;
-
-  el.innerHTML = `
-    <span class="card-stars"></span>
-    <span class="pdt-goal-text"></span>
-  `;
-
-  renderCardStars(el.querySelector('.card-stars'), n);
-
-  const message = el.querySelector('.pdt-goal-text');
-
-  message.textContent = n >= 3
-    ? '별 3개 달성!'
-    : left > 0
-      ? `${left}번만 더!`
-      : '다음 별에 도전!';
-
-  el.classList.toggle('is-complete', n >= 3);
-}

@@ -130,6 +130,7 @@ export class CrossCheck {
 
 const SLOW_MS = 12;   // 한 장에 평균 이만큼 넘게 걸리는 기기에서는 끈다 (게임이 끊기는 것보다 낫다)
 const SLOW_FRAMES = 90;
+const WARM_FRAMES = 10;
 
 export class SecondEye {
   constructor({ net = null, wasm = true } = {}) { this.net = net; this.wasm = wasm; this.map = new SceneMap(); this.blade = new Blade(); this.shot = null; this.off = false; this.ms = 0; this.frames = 0; this.R = 0; this.want = null; this.bladeSeen = null; this.switches = 0; this.rest = null; }
@@ -167,7 +168,8 @@ export class SecondEye {
     if (this.off || !roi || !m || !(model?.area > 0)) return tracker;
     const t0 = performance.now();
     try { this.net = this.net || new PuckNet(loadWeights(), { wasm: this.wasm }); } catch (e) { this.off = true; console.warn('second eye', e); return tracker; }
-    const before = this.shot?.result === result ? this.shot.ms : 0; if (!before) this.look(vision, result, settings, now);
+    const looked = this.shot?.result === result; if (!looked) this.look(vision, result, settings, now); // 한 장에 한 번만 (시계가 거친 사파리에서 두 번 보면 움직임이 지워졌다)
+    const before = looked ? this.shot.ms : 0;
     const R = Math.sqrt(model.area / Math.PI), { map, toPx, toCell } = this.shot;
     if (R !== this.R) { this.R = R; this.hyp = new Hypotheses(R); this.cross = new CrossCheck(R); this.state = new PuckState(R); }
     const net = this.net.run(map.out, map.w, map.h);
@@ -213,7 +215,8 @@ export class SecondEye {
   }
 
   _pace(ms) {
+    if (++this.frames <= WARM_FRAMES) return; // 처음 몇 장은 준비하느라 느리다: 셈에 넣으면 괜찮은 기기에서도 꺼졌다 (2026-12-23)
     this.ms = this.ms ? this.ms + (ms - this.ms) * 0.05 : ms;
-    if (++this.frames > SLOW_FRAMES && this.ms > SLOW_MS) this.off = true;
+    if (this.frames > SLOW_FRAMES && this.ms > SLOW_MS) this.off = true;
   }
 }

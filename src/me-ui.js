@@ -145,7 +145,7 @@ export function initMe(deps) {
       await app.account.updateProfile({ country: sel.value, team: $('#me-team').value, age: $('#me-age').value, number: $('#me-number').value, stick: view.editStick || undefined,
         guardian: !!$('#me-guardian')?.checked, ...(under14 ? { teamShow: !!$('#me-teamshow')?.checked } : {}) });
       // 팀을 비공개로 바꿨으면 예전에 쓴 내 랭킹 문서에서도 지운다 (내가 기록한 게임만)
-      app.account.tidyPublic?.(Object.keys(view.act?.totals || {})).catch(() => {});
+      app.account.tidyPublic?.([...KEYS, ...Object.keys(view.act?.recent || {})]).catch(() => {}); // 2026-12-23: 누적 기록의 칸 이름(games, sec)을 넘겨 랭킹 문서를 하나도 찾지 못했다
       $('#me-edit').classList.add('hidden');
       deps.refreshAuthUI();
       renderProfile();

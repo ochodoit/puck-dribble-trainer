@@ -1286,7 +1286,6 @@ export const EN = {
   '응원 {0#}': 'Cheers {0}',
   '가입 {0}': 'Joined {0}',
   // 회원가입 스틱 · 8자 방향(게임 화면) · 일시정지 · 운영자 삭제
-  '스틱': 'Stick',
   '레프트 (L)': 'Left (L)',
   '라이트 (R)': 'Right (R)',
   '레프트': 'Left',
@@ -1300,7 +1299,6 @@ export const EN = {
   '그대로 두세요 ({0#})': 'Keep it there ({0})',
   '일시정지: 창을 닫으면 이어서 합니다': 'Paused: close the window to continue',
   '지금 비밀번호와 새 비밀번호를 입력하세요': 'Enter your current and new password',
-  '삭제': 'Delete',
   '지우면 되돌릴 수 없습니다. 지울까요?': 'This cannot be undone. Delete it?',
   '회원의 가입 정보와 의견을 지웁니다': "Deletes this member's sign-up info and feedback",
   '로그인 계정은 Firebase 콘솔(Authentication)에서 따로 지워야 같은 별명으로 다시 가입할 수 있습니다': 'To reuse the same nickname, also delete the login account in the Firebase console (Authentication)',
@@ -2264,6 +2262,7 @@ export const EN = {
   ": 노란 원 네 곳에 퍽을 가져가 봅니다.": ": Take the puck to the four yellow circles.",
   "스틱 날을 원 안에": "Blade in the circle",
   "연결한 뒤 1~1.5m 높이에 세워 바닥이 다 보이게 해요": "After connecting, set this phone 3 to 5 ft up with the whole floor in view",
+  "다시 불러오기": "Try again",
   "준비 끝! 하고 싶은 게임이나 코스를 골라요": "All set! Pick any game or course",
   "잘 보여요! 퍽을 가운데 원에 3초 두면 게임 고르기가 열려요": "Looks good! Rest the puck in the center circle for 3 seconds to pick a game",
   "잘했어요! 이제 게임을 고를 수 있어요": "Nice work! You can pick a game now",

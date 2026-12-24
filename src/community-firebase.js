@@ -5,7 +5,7 @@ import {
   buildPost, boardOf, betterRecord, STARTER_POSTS, arrangePosts, bragKey, canRecordOn,
   scoreBoardOf, scoreOutcome, scoreRejected, scoreRow,
 } from './community.js';
-import { writePublic, publicAuthor } from './account.js';
+import { publicAuthor } from './account.js';
 
 const LIST_LIMIT = 60;
 export const RECORD_LIMIT = 100; // 글 하나의 도전 기록은 상위 100개까지만 읽는다 (+ 내 기록)
@@ -115,12 +115,12 @@ export class FirebaseCommunityStore {
     if (post.type === 'record') {
       const old = await this._myBrags(user, bragKey(post));
       if (old.length) {
-        await writePublic((d) => this.F.updateDoc(this.F.doc(this.db, 'posts', old[0].id), d), { ...fields, age: this.F.deleteField(), number: this.F.deleteField(), ...(fields.team ? {} : { team: this.F.deleteField() }) }, user.age);
+        await this.F.updateDoc(this.F.doc(this.db, 'posts', old[0].id), { ...fields, age: this.F.deleteField(), number: this.F.deleteField(), ...(fields.team ? {} : { team: this.F.deleteField() }) });
         await Promise.all(old.slice(1).map((p) => this.F.deleteDoc(this.F.doc(this.db, 'posts', p.id)))); // 예전 중복 글 정리
         return { ...old[0], ...post, id: old[0].id, replaced: true };
       }
     }
-    const ref = await writePublic((d) => this.F.addDoc(this.F.collection(this.db, 'posts'), d), fields, user.age);
+    const ref = await this.F.addDoc(this.F.collection(this.db, 'posts'), fields);
     return { ...post, id: ref.id };
   }
 
@@ -172,7 +172,7 @@ export class FirebaseCommunityStore {
     const improved = !mine || Math.round(score) > mine.score;
     if (improved) {
       const { age, ...row } = scoreRow(user, score); // 공개 도전 기록에는 정확한 나이를 쓰지 않는다
-      await writePublic((d) => this.F.setDoc(this.F.doc(this.db, 'posts', id, 'records', user.id), d), row, user.age);
+      await this.F.setDoc(this.F.doc(this.db, 'posts', id, 'records', user.id), row);
       p.records = p.records.filter((r) => r.uid !== user.id).concat(row);
     }
     return scoreOutcome(p, user, Math.round(score), before, improved);

@@ -24,16 +24,18 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const GAMES = COURSES.flatMap((c) => c.steps.map((s) => s.mode)); // 코스 순서대로 13개
 const STAGE_SEC = 4; // 판 하나의 길이 (여러 판짜리는 판 수만큼)
-const browser = await chromium.launch();
-const context = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1280, height: 760 } });
-await context.addInitScript(() => { try { localStorage.setItem('puck-trainer.pickAbility.v1', 'speed'); } catch { /* 없음 */ } });
-await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-await context.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
-await context.route(/gstatic\.com\/firebasejs|google-analytics|googletagmanager/, (r) => r.abort());
+const only = process.argv[2]?.split(','); // node test/all-games.mjs wide,arcade 처럼 고른 게임만
 
 let failed = false;
 const rows = [];
-for (const id of GAMES) {
+for (const id of GAMES.filter((g) => !only || only.includes(g))) {
+  // 게임마다 새 브라우저: 그래픽 카드 없이 몇 분을 이어 그리면 시험 브라우저가 죽는다 (2026-12-24, 고치기 전 코드도 같은 자리에서)
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1280, height: 760 } });
+  await context.addInitScript(() => { try { localStorage.setItem('puck-trainer.pickAbility.v1', 'speed'); } catch { /* 없음 */ } });
+  await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await context.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
+  await context.route(/gstatic\.com\/firebasejs|google-analytics|googletagmanager/, (r) => r.abort());
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -69,19 +71,8 @@ for (const id of GAMES) {
     while (Date.now() - t0 < 150000) { // 헤드리스 화면은 그림이 느려 아케이드 시계(한 장 최대 0.05초)가 천천히 간다
       const done = await page.evaluate(() => !window.__puckTrainer.game.running && !!window.__end);
       if (done) break;
-      const holding = await page.evaluate(() => { const g = window.__puckTrainer.game; return g.f8Hold ? g.f8Hold.t : g.wide && g.wide.hold != null ? g.wide.hold : null; });
-      if (holding != null) {
-        // 판 위를 5x5 칸으로 0.35초씩 가리켜 보고, 세기가 올라가는 칸에서 멈춘다
-        let found = false;
-        for (let gy = 0; gy < 5 && !found; gy++) for (let gx = 0; gx < 5 && !found; gx++) {
-          const px = vb.x + vb.width * (0.1 + gx * 0.2), py = vb.y + vb.height * (0.1 + gy * 0.2);
-          await page.mouse.move(px, py); await page.mouse.move(px + 2, py + 1); await page.waitForTimeout(350);
-          const t = await page.evaluate(() => { const g = window.__puckTrainer.game; return g.f8Hold ? g.f8Hold.t : g.wide?.hold ?? null; });
-          if (t === null || t > 0) { found = true; for (let i = 0; i < 40 && await page.evaluate(() => { const g = window.__puckTrainer.game; return !!g.f8Hold || g.wide?.hold != null; }); i++) { await page.mouse.move(px + (i % 2), py); await page.waitForTimeout(100); } }
-        }
-        row.held = (row.held || 0) + 1;
-        continue;
-      }
+      // 와이드 드리블: 훈련 사이에는 가운데 원에서 1.5초 쉰다
+      if (await page.evaluate(() => !!window.__v1.el?.contentWindow?.v1?.game.holdOn)) { await page.mouse.move(vb.x + vb.width / 2 + (k++ % 2), vb.y + vb.height * 0.5); await page.waitForTimeout(100); row.held = (row.held || 0) + 1; continue; }
       const a = k * 0.35, ph = Math.floor(k / 40) % 3;
       const [u, v] = ph === 0 ? [0.5, 0.55] : ph === 1 ? [0.5 + 0.3 * Math.cos(a), 0.55 + 0.25 * Math.sin(a)] : [0.5 + 0.35 * Math.sin(a), 0.6];
       await page.mouse.move(vb.x + vb.width * u, vb.y + vb.height * v); moved++;
@@ -98,9 +89,8 @@ for (const id of GAMES) {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id}: 끝까지 (${row.end?.reason ?? '-'}, ${row.ms ?? '-'}ms) 화면 ${row.v1 ?? '없음'}, 결과 "${row.body}"${row.err ? ` 오류 ${row.err}` : ''}${errors.length ? ` 콘솔 ${errors.slice(0, 2).join(' | ')}` : ''}`);
   if (!ok) failed = true;
   rows.push(row);
-  await page.close();
+  await browser.close();
 }
-console.log(`${failed ? 'FAIL' : 'PASS'} all-games: ${rows.filter((r) => r.end?.reason === 'time' && r.result).length}/${GAMES.length} 게임을 끝까지 하고 결과 창을 봄`);
-await browser.close();
+console.log(`${failed ? 'FAIL' : 'PASS'} all-games: ${rows.filter((r) => r.end?.reason === 'time' && r.result).length}/${rows.length} 게임을 끝까지 하고 결과 창을 봄`);
 server.close();
 process.exit(failed ? 1 : 0);

@@ -2,7 +2,7 @@
 //   node tools/build-itch.mjs  → dist/itch/ 폴더와 dist/puck-dribble-trainer-itch.zip (dist/ 는 저장소에 올리지 않음)
 // 만든 뒤 늘 묶음을 검사한다 (주소가 묶음 밖을 가리키거나 온라인 설정이 남아 있으면 종료 코드 1).
 //
-// 손님 판 = 가입, 로그인, 랭킹, 커뮤니티 없이 7가지 게임만 (src/edition.js 의 ITCH 를 true 로, firebase-config.js 를 null 로).
+// 손님 판 = 가입, 로그인, 랭킹, 커뮤니티 없이 게임만 (src/edition.js 의 ITCH 를 true 로, firebase-config.js 를 null 로).
 // 기록은 그 기기에만 남고, 랭킹과 가입은 공식 사이트로 안내한다 (src/main.js setupItch, style.css 의 .itch).
 //
 // itch.io 는 묶음을 html-classic.itch.zone/html/<번호>/ 아래에 풀어 틀(iframe) 안에서 띄운다. 그래서
@@ -155,6 +155,10 @@ export async function checkBundle(dir = OUT) {
       if (!has.has(target)) problems.push(`${f}: 묶음에 없는 모듈 (${m[1]})`);
     }
   }
+  for (const f of files.filter((x) => /^play\/v1\/.*\.html$/.test(x))) {
+    for (const m of (await readFile(join(dir, ...f.split('/')), 'utf8')).matchAll(/\b(?:href|src)="([^"]*)"/g)) if (!/^https:/.test(m[1]) && !has.has(posix.normalize(posix.join(posix.dirname(f), m[1])))) problems.push(`${f}: 묶음에 없는 파일 (${m[1]})`);
+  }
+  if (!has.has('play/v1/arcade/index.html')) problems.push('play/v1 게임 화면이 없음');
   const edition = has.has('src/edition.js') ? await readFile(join(dir, 'src/edition.js'), 'utf8') : '';
   if (!/^export const ITCH = true;$/m.test(edition)) problems.push('src/edition.js: ITCH 가 true 가 아님');
   const fb = has.has('src/firebase-config.js') ? await readFile(join(dir, 'src/firebase-config.js'), 'utf8') : '';
@@ -185,6 +189,7 @@ export async function buildItch() {
     }
     await put(`src/${f}`, data);
   }
+  for (const f of await listFiles(join(ROOT, 'play/v1'))) await put(`play/v1/${f}`, await readFile(join(ROOT, 'play/v1', ...f.split('/')))); // 게임 화면 13개 (2026-12-23: 빠져 있어 게임 이름만 뜨고 멈췄다)
   const names = await listFiles(OUT);
   const entries = [];
   for (const name of names) entries.push({ name, data: await readFile(join(OUT, ...name.split('/'))) });

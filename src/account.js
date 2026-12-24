@@ -51,8 +51,6 @@ export function ageGroupOf(age) {
 }
 
 export const NICK_RE = /^[\p{L}\p{N}_\-. ]{2,12}$/u;
-/** 예전 계정의 비밀번호 (별명 + 숫자 6자리로 가입하던 때). 새 가입에는 쓰지 않는다 */
-export const PIN_RE = /^\d{6}$/;
 
 // ---------- 로그인 아이디 · 비밀번호 ----------
 // 로그인은 아이디 + 비밀번호, 랭킹에 보이는 이름은 별명 (셋 다 따로). 별명은 공개되므로 로그인에 쓰지 않는다.
@@ -96,19 +94,6 @@ export function validateStrongPassword(pw) {
   if (s.length < STRONG_PW_MIN || s.length > 64) return '새 비밀번호는 12~64자';
   if (/^(.)\1*$/.test(s) || /^(0123456789|1234567890)/.test(s)) return '너무 쉬운 비밀번호입니다';
   return null;
-}
-
-/**
- * 공개 문서(랭킹·글·도전 기록) 쓰기: 정확한 나이 없이 쓴다 (화면·규칙은 나이대만 씀).
- * 예전 규칙(공개 문서의 나이 칸이 프로필 나이와 같아야 함)이 아직 게시돼 있으면 거절되므로, 그때만 나이를 넣어 한 번 더 쓴다.
- * 새 규칙(firestore.rules 의 ageOk)을 게시하면 되풀이는 일어나지 않는다. write(data) -> Promise, age = 내 프로필 나이
- */
-export async function writePublic(write, data, age) {
-  try { return await write(data); }
-  catch (e) {
-    if (e?.code !== 'permission-denied' || !Number.isInteger(age)) throw e;
-    return write({ ...data, age });
-  }
 }
 
 /**

@@ -335,7 +335,6 @@ export async function checkRanks() {
 
   // ===== 보안: 공개 문서에 정확한 나이를 쓰지 않음 (예전 규칙이 남아 있으면 그때만 나이를 넣어 다시 씀) · 커뮤니티 읽기 제한 =====
   {
-    const { writePublic } = await import('../src/account.js');
     const { FirebaseCommunityStore, RECORD_LIMIT, CHEER_LIMIT } = await import('../src/community-firebase.js');
     // P1) 랭킹 기록: 새 규칙이면 나이 없이, 예전 규칙(나이 칸 = 프로필 나이)이면 한 번 거절된 뒤 나이를 넣어 다시
     const FS = fakeFirestore();
@@ -343,16 +342,33 @@ export async function checkRanks() {
     const sNew = Object.assign(new FirebaseAccountStore({}), { F: FS, db: {}, site: {}, user: u });
     await sNew.submitScore('quick', 30);
     const newDoc = FS.docs.get('scores_quick/kid');
-    const FO = fakeFirestore(), oldSet = FO.setDoc;
-    let denied = 0;
-    FO.setDoc = async (ref, d) => { if (!('age' in d)) { denied++; throw Object.assign(new Error('denied'), { code: 'permission-denied' }); } return oldSet(ref, d); };
+    // 거절돼도 나이를 넣어 다시 쓰지 않는다 (2026-12-23: 다른 까닭으로 거절된 기록이 정확한 나이와 함께 공개될 수 있었다)
+    const FO = fakeFirestore(), sent = [];
+    FO.setDoc = async (ref, d) => { sent.push(d); throw Object.assign(new Error('denied'), { code: 'permission-denied' }); };
     const sOld = Object.assign(new FirebaseAccountStore({}), { F: FO, db: {}, site: {}, user: u });
-    await sOld.submitScore('quick', 30);
-    const oldDoc = FO.docs.get('scores_quick/kid');
-    let other = null;
-    try { await writePublic(async () => { throw Object.assign(new Error('x'), { code: 'unavailable' }); }, {}, 10); } catch (e) { other = e.code; }
-    check('P1 ranking docs are written without the exact age; under the old rules it retries once with the age; other errors are not retried',
-      newDoc && !('age' in newDoc) && newDoc.ageGroup === 'U12' && oldDoc?.age === 10 && denied === 1 && other === 'unavailable', { newDoc, oldDoc, denied, other });
+    const err = await sOld.submitScore('quick', 30).then(() => null, (e) => e);
+    check('P1 ranking docs are written without the exact age, and a refused write is never sent again with it',
+      newDoc && !('age' in newDoc) && newDoc.ageGroup === 'U12' && err && sent.length > 0 && sent.every((d) => !('age' in d)), { newDoc, sent });
+
+    // A1) 활동 기록 (2026-12-23): 서버 답이 늦는 동안 연달아 끝낸 두 판이 모두 남고, 다른 기기가 그사이 쓴 것도 지우지 않는다
+    const FA = fakeFirestore(), slow = FA.setDoc;
+    FA.setDoc = async (ref, d) => { await new Promise((r) => setTimeout(r, 30)); return slow(ref, d); };
+    const dev = () => Object.assign(new FirebaseAccountStore({}), { F: FA, db: {}, site: {}, user: { ...u } }), pad = dev(), laptop = dev();
+    const play = { key: 'quick', score: 10, sec: 60, dist: 1, touches: 5, mode: 'quick' }, games = () => FA.docs.get('activity/kid')?.totals.games;
+    await Promise.all([pad.recordActivity(play), pad.recordActivity(play)]);
+    const two = games();
+    await laptop.recordActivity(play); // 노트북에서 한 판
+    pad._act.at = 0; // 아이패드는 한참 뒤에
+    await pad.recordActivity(play);
+    check('A1 activity: two quick games in a row are both kept, and another device\'s game is not overwritten', two === 2 && games() === 4, { two, all: games() });
+
+    // A2) 저장된 로그인의 프로필을 못 읽어도(끊긴 인터넷) 첫 화면이 '계정 불러오는 중'에 갇히지 않는다
+    const src = await (await import('node:fs/promises')).readFile(new URL('../src/account-firebase.js', import.meta.url), 'utf8');
+    const sx = new FirebaseAccountStore({}); let tries = 0; sx._settle = async () => { tries++; throw new Error('offline'); };
+    const body = /await new Promise\(\(resolve\) => \{ const un = ([\s\S]*?)\}\); \}\);/.exec(src)[0], quiet = console.warn; console.warn = () => {};
+    const opened = await Promise.race([new Function('auth', `return (async function () { ${body} return true; }).call(this)`).call(sx, { onAuthStateChanged: (_a, cb) => { setTimeout(() => cb({ uid: 'x' }), 0); return () => {}; } }), new Promise((r) => setTimeout(() => r(false), 6000))]);
+    console.warn = quiet;
+    check('A2 a saved login whose profile cannot be read opens signed out instead of hanging', opened === true && tries === 2 && sx.user === null, { opened, tries });
 
     // P2) 커뮤니티: 글·도전 기록에 나이 없음, 기록 자랑을 바꾸면 예전 글의 나이 칸도 지움
     const FC = fakeFirestore();

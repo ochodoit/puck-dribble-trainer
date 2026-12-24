@@ -41,8 +41,11 @@ export class Camera {
    * 지정 장치 -> 방향 기준 -> 아무 카메라 순으로 재시도하고, 각 시도는 15초 안에 응답이 없으면 실패로 처리.
    */
   async start(deviceId = '', facing = 'user', fps = 60) {
+    const turn = this.turn = (this.turn || 0) + 1; // 겹쳐 부르면(카메라를 빠르게 두 번 바꿈) 나중 것만 남긴다
     this.stop();
     this.attached = false;
+    // 허용할지 묻는 중이면 답할 때까지 기다린다: 15초에 끊었더니 천천히 허용한 사람에게 '다른 프로그램이 쓰는 중'이라 나왔다 (2026-12-23)
+    const wait = await asking() ? 120000 : 15000;
     const base = cameraConstraints(fps);
     const attempts = [];
     if (deviceId) attempts.push({ ...base, deviceId: { exact: deviceId } });
@@ -52,7 +55,7 @@ export class Camera {
     this.attemptLog = [];
     for (const video of attempts) {
       try {
-        stream = await withTimeout(navigator.mediaDevices.getUserMedia({ video, audio: false }), 15000);
+        stream = await withTimeout(navigator.mediaDevices.getUserMedia({ video, audio: false }), wait, stopAll);
         break;
       } catch (err) {
         lastErr = err;
@@ -61,6 +64,7 @@ export class Camera {
         if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError' || err?.name === 'PermissionDeniedError') break;
       }
     }
+    if (turn !== this.turn) { stopAll(stream); return null; }
     if (!stream) throw lastErr || new Error('카메라 스트림을 얻지 못했습니다');
     this.stream = stream;
     this.video.srcObject = stream;
@@ -81,6 +85,7 @@ export class Camera {
    * 인식·화면은 내 카메라와 똑같이 이 video 요소를 읽는다.
    */
   async attach(stream, timeoutMs = 15000) {
+    this.turn = (this.turn || 0) + 1;
     this.stop();
     this.attached = true;
     this.stream = stream;
@@ -110,7 +115,7 @@ export class Camera {
 
   stop() {
     if (this.stream) {
-      this.stream.getTracks().forEach((t) => t.stop());
+      stopAll(this.stream);
       this.stream = null;
     }
   }
@@ -122,9 +127,14 @@ export class Camera {
   }
 }
 
-function withTimeout(promise, ms) {
+const stopAll = (stream) => stream?.getTracks?.().forEach((t) => t.stop());
+/** 카메라를 허용할지 아직 묻는 중인가 (모르는 브라우저는 아니라고 본다) */
+const asking = () => Promise.resolve(navigator.permissions?.query?.({ name: 'camera' })).then((p) => p?.state === 'prompt', () => false);
+
+/** late: 시간이 지난 뒤 늦게 온 결과를 치우는 법 (늦게 켜진 카메라가 켜진 채 남지 않게) */
+function withTimeout(promise, ms, late) {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => { const e = new Error('카메라가 응답하지 않습니다'); e.name = 'TimeoutError'; reject(e); }, ms);
+    const t = setTimeout(() => { if (late) promise.then(late, () => {}); const e = new Error('카메라가 응답하지 않습니다'); e.name = 'TimeoutError'; reject(e); }, ms);
     promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
   });
 }
@@ -134,9 +144,8 @@ function platformHint() {
   const isMac = /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua);
   const isWin = /Windows/.test(ua);
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/.test(ua);
   const isSafari = /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
-  return { isMac, isWin, isIOS, isAndroid, isSafari };
+  return { isMac, isWin, isIOS, isSafari };
 }
 
 /** 오류 이름 + 플랫폼별 해결 순서 (NotFoundError 같은 기술 코드는 화면에 안 쓰고, '진단 정보 복사'에만 들어감) */

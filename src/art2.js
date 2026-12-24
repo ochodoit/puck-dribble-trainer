@@ -1593,33 +1593,6 @@ export function renderLocker(root) {
 //
 // renderRink(courseGrid);
 
-export function renderRink(grid) {
-  if (!grid) return;
-
-  grid.classList.add('pdt-rink-grid');
-
-  if (getComputedStyle(grid).position === 'static') {
-    grid.classList.add('pdt-rink-position');
-  }
-
-  let layer = grid.querySelector(
-    ':scope > .pdt-rink-layer'
-  );
-
-  if (!layer) {
-    layer = document.createElement('div');
-
-    layer.className = 'pdt-rink-layer';
-    layer.setAttribute('aria-hidden', 'true');
-
-    grid.append(layer);
-  }
-
-  if (!layer.querySelector('svg')) {
-    layer.innerHTML = RINK;
-  }
-}
-
 // ==================================================
 // Initial mounting
 // ==================================================

@@ -3,7 +3,7 @@
 // 규칙: 빨간 퍽들이 같은 속도로, 서로 겹치지 않게 내려온다. coin(노란 원)만 먹고, 빨간 퍽은 피한다. 검정 원 = 나 (퍽 피하기와 같은 색·크기).
 //       일부 퍽은 내 퍽이 있는 줄을 겨냥해 떨어지므로 가만히 있으면 맞는다 (잦은 터치로 피한다).
 //       제한 시간(Game이 관리) 동안의 점수로 겨룬다. 목숨 없음 — 충돌은 감점.
-import { C, F, rgba, text, sparks, font, alphaLayer } from './theme.js';
+import { C, F, rgba, text, font, alphaLayer } from './theme.js';
 import { fillIce, drawBoards, boardLine, drawPuck, ME_LOOK } from './rink.js';
 import { clockNow } from './clock.js';
 import { getLang, tr } from './i18n.js';

@@ -1684,6 +1684,13 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   }
 }
 
+// ---- 7a) 새 게임 화면(play/v1) 규칙: 같은 난수로 자동 조종해 저장해 둔 점수와 같은지 (2026-12-23) ----
+{
+  const { checkV1Rules } = await import('./v1-rules.mjs');
+  const { ok: same, log } = await checkV1Rules();
+  console.log(log); if (!same) failed = true;
+}
+
 // ---- 7b) 새 게임 화면(play/v1) 글자 번역: 영어, 일본어 사전(src/v1-i18n.js)에 모두 있어야 함 (2026-12-22) ----
 {
   const { checkV1I18n } = await import('./v1-i18n.mjs');
@@ -2311,6 +2318,31 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const deckMin = await page.evaluate(() => document.querySelector('#mode-list .deck-card.cur .course-go')?.textContent.replace(/\s+/g, ' ').trim());
   ok(/2게임 2분/.test(deckMin || ''), 'course card shows games x chosen minutes (speed course at 1 min = 2 games, 2 min)', deckMin);
   await page.evaluate(() => document.querySelector('#panel-mode').classList.add('hidden'));
+  // 준비되기 전의 시작 (2026-12-23): 화면을 불러오는 동안 시작을 눌러도 예전 엔진이 덮개 밑에서 돌지 않고, 화면이 뜨면 그 화면에서 3, 2, 1
+  await c.route(/play\/v1\/signal\/look\.js/, async (r) => { await new Promise((s) => setTimeout(s, 1500)); await r.continue(); });
+  await page.evaluate(() => { window.__puckTrainer.game.setMode('signal'); });
+  await page.waitForFunction(() => window.__v1.name === 'signal');
+  await page.evaluate(() => document.querySelector('#btn-start').click());
+  const early = await page.evaluate(() => ({ running: window.__puckTrainer.game.running, waits: window.__v1.start?.mode }));
+  await page.waitForFunction(() => window.__puckTrainer.game.running && window.__v1.el.contentWindow.v1.game.phase !== 'ready', null, { timeout: 60000 });
+  const late = await page.evaluate(() => ({ v1: window.__puckTrainer.game.v1, name: window.__v1.el.contentWindow.v1.name, ph: window.__v1.el.contentWindow.v1.game.phase }));
+  // 게임 중에 언어나 난이도가 바뀌어도 하던 화면을 버리지 않는다
+  const kept = await page.evaluate(async () => { const el = window.__v1.el, s = window.__puckTrainer.settings, d = s.difficulty; s.difficulty = d === 'hard' ? 'easy' : 'hard'; await new Promise((r) => setTimeout(r, 400)); const same = window.__v1.el === el && window.__puckTrainer.game.running; s.difficulty = d; window.__puckTrainer.game.stop('manual'); document.querySelector('#panel-result').classList.add('hidden'); return same; });
+  ok(!early.running && early.waits === 'signal' && late.v1 && late.name === 'signal' && late.ph === 'count' && kept, 'v1 start: pressing Start while the game screen is still loading waits for it (the old engine never runs underneath), and a settings change mid-game keeps the running screen', JSON.stringify({ early, late, kept }));
+  // 다음 코스 (2026-12-23): 와이드로 넘어가면 화면이 얼었다. 결과 창 -> 다음 코스 -> 그 코스 첫 게임이 새 화면에서 시작
+  const next = [];
+  for (const from of ['control', 'sense']) {
+    await page.evaluate(async (id) => {
+      const { findCourse } = await import('/src/course.js'), { findMode } = await import('/src/game.js'), d = findCourse(id);
+      document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden')); // 앞에서 그만둔 판이 연 고르기 창
+      window.__puckTrainer.courseResult({ def: d, results: d.steps.map((s) => ({ mode: findMode(s.mode), score: 10, shown: 10, items: [], stars: 1 })) });
+      document.querySelector('#btn-result-next').click();
+    }, from);
+    await page.waitForFunction(() => window.__puckTrainer.game.running && window.__v1.el.contentWindow.v1.game.phase !== 'ready', null, { timeout: 60000 });
+    next.push(await page.evaluate(() => { const g = window.__puckTrainer.game, w = window.__v1.el.contentWindow.v1, r = { mode: g.mode.id, v1: g.v1, ph: w.game.phase }; g.stop('manual'); document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden')); return r; }));
+    await page.waitForTimeout(300);
+  }
+  ok(next.every((x) => x.v1 && x.ph === 'count') && !errors.length, 'next course starts its first game on the new screen, without errors', JSON.stringify({ next, errors: errors.slice(0, 2) }));
   // 홈의 카메라 없이 체험하기도 같은 새 화면 (?demo=1: 저절로 움직이고 마우스로 해 봄)
   const home = await c.newPage();
   await home.goto(`${base}/index.html`);

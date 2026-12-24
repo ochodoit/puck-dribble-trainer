@@ -89,11 +89,6 @@ export function extendPlan(rows = [], key, betaEndsAt = null, now = Date.now()) 
   return out;
 }
 
-/** 회원 상태 (거르기용): 정회원 등급(beta·kept·coupon·lapsed)에 더해 임시 비밀번호·아이디 없음(예전 계정) */
-export const MEMBER_STATES = ['beta', 'kept', 'coupon', 'lapsed', 'temp', 'noid'];
-/** 활동 (거르기용): 오늘 출석 · 7일 안 · 30일 안 · 30일 넘게 안 옴 · 한 번도 안 옴 */
-export const ACTIVITY_KINDS = ['today', 'd7', 'd30', 'idle', 'never'];
-
 /**
  * 회원 한 명의 한 줄 요약 (회원 목록 memberList 의 u + 활동 기록 act).
  * { u, id, state, since(가입 후 날 수), days(출석일), rate(가입 후 출석률 %), att30, span30, rate30, lastDay, idle(마지막 출석 뒤 지난 날, 없으면 null),

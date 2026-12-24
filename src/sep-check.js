@@ -46,7 +46,6 @@ const NOTE = {
   },
 };
 
-export const SEP_REASON = '구분이 잘 될수록 퍽을 놓치지 않아 점수가 정확해져요';
 export const SEP_ALL_GOOD = '퍽과 스틱 구분이 잘 돼요';
 
 /**

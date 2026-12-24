@@ -80,7 +80,7 @@ export function homeTop(lang, { esc, pathOf }) {
     </section>
 
     <section id="games" data-see="04_games" aria-labelledby="games-h">
-      <img id="arena" src="${IMG}/arena.webp" srcset="${IMG}/arena-1000.webp 1000w, ${IMG}/arena-1400.webp 1400w, ${IMG}/arena.webp 1800w" sizes="(max-aspect-ratio:1/1) 60vw, 72vw" alt="" width="1800" height="1013" loading="lazy">
+      <picture><source media="(max-aspect-ratio:1/1)" srcset="${IMG}/arena-tall.webp"><img id="arena" src="${IMG}/arena.webp" srcset="${IMG}/arena-1000.webp 1000w, ${IMG}/arena-1400.webp 1400w, ${IMG}/arena.webp 1672w" sizes="100vw" alt="" width="1672" height="941" loading="lazy"></picture>
       <div class="gh"><h2 id="games-h">${esc(fill(t.gamesH))}</h2></div>
       <div id="real"><div class="tv" data-pts="${esc(HUB[lang].tryPts)}" data-laps="${esc(HUB[lang].tryLaps)}">${HOME_ORDER.map(([id]) => `<img data-src="${IMG}/${lang}/s-${id}.webp" alt="" width="1040" height="650">`).join('')}${tvTry(lang, t, esc, play)}</div><div class="say"><span class="lbl">${esc(t.realAlt)}</span><h3></h3><p></p><a class="play1" data-cta="card" href="${play}">${esc(t.play)}</a></div></div>
       <div id="dock"><button id="prev" type="button" aria-label="${esc(t.prev)}"></button><button id="next" type="button" aria-label="${esc(t.next)}"></button>

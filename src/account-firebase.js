@@ -11,13 +11,7 @@
 //         config/lottery 의견 추첨 결과, visibility/{날짜} 노출 점검 기록(운영자만), admins/{uid} 운영자(콘솔에서 만듦),
 //         feedback/{uid} 개발자에게 (베타 종료일 전에 보내면 3개월 이용권 추첨 대상),
 //         clipReports/{uid}_{0~2} (+ parts/{0~3}) 플레이어가 보낸 인식 장면 (장면 보내기에 동의한 회원만, clip-report.js)
-import {
-  validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, codeError, makeCode, toMs, NOT_READY,
-  betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS,
-  SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, writePublic, publicAuthor, teamShown,
-  LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG,
-  PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit, FREE_FOREVER,
-} from './account.js';
+import { validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, makeCode, toMs, NOT_READY, betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS, SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, publicAuthor, teamShown, LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG, PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit, FREE_FOREVER } from './account.js';
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP, TOP_SHARE } from './ability.js';
 import {
@@ -69,7 +63,12 @@ export class FirebaseAccountStore {
     this.auth = auth.initializeAuth(this.app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence, auth.browserSessionPersistence] });
     this.db = fs.getFirestore(this.app);
     await this.getSiteConfig(); // 베타 종료일 (정회원 유지 판단)
-    await new Promise((resolve) => { const un = auth.onAuthStateChanged(this.auth, async (u) => { un(); if (u) await this._settle(); resolve(); }); });
+    await new Promise((resolve) => { const un = auth.onAuthStateChanged(this.auth, async (u) => {
+      un();
+      // 프로필을 못 읽어도(끊긴 인터넷, 할당량) 여기서 멈추지 않는다: 한 번 더 해 보고, 안 되면 로그인 전으로 연다 (2026-12-23: '계정 불러오는 중'에 갇혔다)
+      if (u) { try { await this._settle(); } catch { await new Promise((r) => setTimeout(r, 1500)); try { await this._settle(); } catch (e) { console.warn('account', e); this.user = null; } } }
+      resolve();
+    }); });
     // 저장돼 있던 로그인으로 들어왔는데 아이디·새 비밀번호를 정해야 하면: 로그인이 오래됐으면 비밀번호를 바꿀 수 없으니(requires-recent-login)
     // 정하는 칸을 보여 주는 대신 로그인부터 다시 하게 한다
     if (this.upgrade && !this._recentLogin()) this._staleLogout();
@@ -331,7 +330,7 @@ export class FirebaseAccountStore {
     const flush = u && Object.keys(this.pending.of(u.id)).length ? this.flushPlays(null, u).catch(() => {}) : null;
     this.user = null; this.upgrade = null;
     const out = () => { if (!this.user && !this.upgrade) { this._mine = null; this.A.signOut(this.auth); } };
-    if (flush) flush.finally(out); else out();
+    if (flush) Promise.race([flush, new Promise((r) => setTimeout(r, 3000))]).finally(out); else out(); // 오프라인이면 보내기가 끝나지 않으니 3초만
   }
 
   /** 보호자 메일이 연결돼 있으면 그 메일 (로그인 주소가 이 프로젝트의 가상 주소가 아니면), 아니면 null */
@@ -490,7 +489,7 @@ export class FirebaseAccountStore {
 
   /**
    * 기록 문서 하나 (작성자 칸은 지금 프로필로: 규칙이 프로필과 같은지 본다). t = 서버 시간 (규칙이 2초에 한 번만 받음).
-   * 정확한 나이는 쓰지 않는다 (공개 문서라 나이대만) — 쓰기는 writePublic 으로
+   * 정확한 나이는 쓰지 않는다 (공개 문서라 나이대만)
    */
   _entry(u, mode, score, at, plays) {
     const e = { ...publicAuthor(u), ageGroup: u.ageGroup, mode, score, at, plays, t: this.F.serverTimestamp() };
@@ -523,7 +522,7 @@ export class FirebaseAccountStore {
       }
       const add = Math.min(this.pending.get(u.id, mode), PLAYS_STEP_MAX - 1);
       const entry = this._entry(u, mode, s, Date.now(), (prev ? prev.plays || 1 : 0) + add + 1);
-      try { await writePublic((d) => this.F.setDoc(ref, d), entry, u.age); }
+      try { await this.F.setDoc(ref, entry); }
       catch (err) {
         // 다른 기기에서 기록·판수가 바뀌었으면 기억해 둔 문서가 낡았다: 다시 읽고 한 번 더
         if (err?.code !== 'permission-denied' || attempt) throw err;
@@ -557,7 +556,7 @@ export class FirebaseAccountStore {
       if (!prev) { this.pending.take(u.id, m, n); continue; }
       const add = Math.min(n, PLAYS_STEP_MAX);
       const entry = this._entry(u, m, prev.score, prev.at, (prev.plays || 1) + add);
-      try { await writePublic((d) => this.F.setDoc(this._doc(`scores_${m}`, u.id), d), entry, u.age); }
+      try { await this.F.setDoc(this._doc(`scores_${m}`, u.id), entry); }
       catch (err) {
         if (err?.code !== 'permission-denied') throw err;
         if (this._mine?.uid === u.id) this._mine.docs.delete(m); // 낡은 문서였을 수 있다: 다음에 다시 읽고 시도
@@ -677,16 +676,27 @@ export class FirebaseAccountStore {
     if (this._act?.uid === uid) return this._act.data;
     const snap = await this.F.getDoc(this._doc('activity', uid));
     const data = cleanActivity(snap.exists() ? snap.data() : null, uid);
-    this._act = { uid, data };
+    this._act = { uid, data, at: Date.now() };
     return data;
   }
   /** 활동 더하기 (entry 가 없으면 오늘 출석만) */
   async recordActivity(entry = null) {
     if (!this.user) return null;
-    const uid = this.user.id;
-    const a = addActivity(await this.getActivity(), entry);
-    await this.F.setDoc(this._doc('activity', uid), a);
-    this._act = { uid, data: a };
+    // 차례로 더하고, 더한 값을 곧바로 기억한다: 서버 답을 기다리는 동안 다음 판이 끝나면 앞 판이 지워졌다 (2026-12-23)
+    const uid = this.user.id, ref = this._doc('activity', uid);
+    const add = (this._actTurn || Promise.resolve()).then(async () => {
+      // 아이패드와 노트북을 번갈아 쓰면 서로 덮지 않게, 읽은 지 1분이 지났으면 다시 읽는다
+      if (this._act?.uid === uid && Date.now() - (this._act.at || 0) > 60000) {
+        const snap = await this.F.getDoc(ref).catch(() => null);
+        if (snap?.exists()) this._act = { uid, data: cleanActivity(snap.data(), uid), at: Date.now() };
+      }
+      const a = addActivity(await this.getActivity(), entry);
+      this._act = { uid, data: a, at: Date.now() };
+      return a;
+    });
+    this._actTurn = add.catch(() => {});
+    const a = await add;
+    await this.F.setDoc(ref, a);
     return a;
   }
 
@@ -857,6 +867,7 @@ export class FirebaseAccountStore {
   async deleteScore(mode, uid) {
     this._needAdmin();
     await this.F.deleteDoc(this._doc(`scores_${mode}`, uid));
+    this._dropBoards(mode); // 지운 줄이 1분 동안 남아 보이지 않게
   }
 
   /** 운영자: 개발자에게 온 의견 하나 지우기 (그 멤버의 '의견 보냄' 기록도 함께 사라짐) */

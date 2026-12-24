@@ -442,7 +442,7 @@ service cloud.firestore {
             && d.score is int && d.score >= 0 && d.score <= 1000000 && d.invisible is bool)
           : (validCourse(d.course) && d.cycles is int && d.cycles >= 10 && d.cycles <= 100 && d.cycles % 10 == 0
             && (d.get('record', null) == null || validCycle(d.record))
-            && (d.type != 'beat' || validRef(d.ref))));
+            && (d.type != 'beat' || (validRef(d.ref) && validCycle(d.get('record', null))))));
     }
     function newPostOk(d) {
       let u = me();
@@ -485,7 +485,7 @@ service cloud.firestore {
     // 글은 누구나 읽고, 정회원 본인만 쓰고 고친다. 지우기는 본인 또는 운영자
     match /posts/{id} {
       allow read: if true;
-      allow create: if request.auth != null && newPostOk(request.resource.data);
+      allow create: if request.auth != null && newPostOk(request.resource.data) && !id.matches('starter-.*'); // starter-* 는 예시 코스 (글 문서 없이 기록만)
       allow update: if request.auth != null && (postUpdateOk(request.resource.data, resource.data)
         || ((resource.data.uid == request.auth.uid || isAdmin()) && privacyStripOnly(request.resource.data, resource)));
       allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());

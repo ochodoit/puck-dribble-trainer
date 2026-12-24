@@ -114,7 +114,7 @@ export function initCommunity(host) {
     if (p.type === 'record') {
       main = `<div class="post-score"><b>${shownScore(bragKey(p), Number(p.score))}</b><span>${esc(modeLabel(p))}</span></div>`;
     } else {
-      const beat = p.type === 'beat' && p.ref
+      const beat = p.type === 'beat' && p.ref && p.record
         ? `<p class="beat-line"><span>갈아치운 기록</span> <b data-ugc>${esc(p.ref.nick)}</b><strong>평균 ${sec(p.ref.avg)} → ${sec(p.record.avg)}</strong></p>` : '';
       main = `<div class="course-box">${courseSvg(p.course)}<div class="post-meta"><span class="post-size">${num(p.course.length)} 포인트, ${num(p.cycles)} 사이클</span>${beat}</div></div>`;
     }

@@ -17,7 +17,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', guide: '2026-12-23', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-20' };
+export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-15', privacy: '2026-12-20' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -144,7 +144,7 @@ export const PAGES = [
             [{ floor: 'light', puck: 'rainbow', ok: false }, '여러 색 공 (아직)'],
           ],
           note: '스케이트나 신발과도 다른 색이면 더 좋습니다. 스틱 블레이드에는 퍽과도 바닥과도 다른 색(주황이나 파랑) 테이프를 감으세요.',
-          floors: { title: '바닥별 추천 (흰 바닥이 아니어도 됩니다)', note: '24곳으로 옮기며 시험한 결과 (검정 퍽 / 주황 공)', items: [
+          floors: { title: '바닥별 추천 (흰 바닥이 아니어도 됩니다)', note: '실제 바닥이 아니라 컴퓨터로 그린 바닥 화면에서 24곳으로 옮기며 시험한 결과 (2026년 11월, 검정 퍽 / 주황 공)', items: [
             ['장판이나 마루', '검정과 색 공 모두 OK', '24/24, 24/24', true],
             ['차고지 콘크리트', '주황이나 형광 공 추천. 검정은 기름 얼룩이나 줄눈과 헷갈림', '9/24, 24/24', false],
             ['옥상이나 야외 햇빛', '주황이나 형광 공 추천. 검정은 몸 그림자와 헷갈림', '0/24, 24/24', false],
@@ -246,7 +246,7 @@ export const PAGES = [
             [{ floor: 'light', puck: 'rainbow', ok: false }, 'Multi-colored ball (not yet)'],
           ],
           note: 'A color that also differs from your skates and shoes is even better. Wrap the stick blade in tape that differs from the puck and the floor (orange, blue).',
-          floors: { title: 'By floor type (no white floor needed)', note: 'Tested over 24 positions (black puck / orange ball)', items: [
+          floors: { title: 'By floor type (no white floor needed)', note: 'Tested on computer-drawn floors, not real ones, over 24 positions (November 2026, black puck / orange ball)', items: [
             ['Vinyl or wood', 'Black or colored balls both work', '24/24, 24/24', true],
             ['Garage concrete', 'Use an orange or neon ball. Black gets mixed up with oil stains and joints', '9/24, 24/24', false],
             ['Rooftop or outdoors in sun', 'Use an orange or neon ball. Black gets mixed up with your shadow', '0/24, 24/24', false],
@@ -402,7 +402,7 @@ export const PAGES = [
         ['어떤 바닥에서 하면 좋나요?', '흰 연습판이나 밝은 단색 매트가 가장 잘 됩니다. 다른 바닥도 되지만, 퍽 색이 바닥과 확실히 달라야 해요.'],
         ['카메라는 어디에, 얼마나 높이 두나요?', '**1~1.5m 높이**(최소 80cm)에서 바닥을 내려다보게 두세요. 비스듬히 내려다봐도 되고, 거치대로 바로 위에서 바닥만 보이게 둬도 됩니다. 바닥에 내려놓으면 너무 낮아 먼 쪽에서 퍽을 놓칩니다. 카메라를 옮기면 바닥을 다시 맞추세요.'],
         ['TV나 노트북처럼 큰 화면으로 볼 수 있나요?', '네. 가장 좋은 건 **노트북 + USB 웹캠 + HDMI로 TV**입니다. 휴대폰과 아이패드는 HDMI 어댑터(지연 적음)나 무선 미러링(0.1~0.3초 늦을 수 있음)으로 연결해요. 방법은 [큰 화면 연결](/guide/#screens)에 추천순으로 있습니다.'],
-        ['장판, 차고지, 옥상 콘크리트처럼 흰 바닥이 아니어도 되나요?', '네, 흰 바닥이 아니어도 됩니다. 다만 퍽 색이 바닥의 얼룩, 줄눈, 그림자와도 달라야 해요. 24곳 시험에서 주황 공은 세 바닥 모두 24/24, 검정 퍽은 장판 24/24, 차고지 9/24, 옥상 0/24였습니다. 콘크리트나 야외에서는 **주황이나 형광 공**을 쓰세요.'],
+        ['장판, 차고지, 옥상 콘크리트처럼 흰 바닥이 아니어도 되나요?', '네, 흰 바닥이 아니어도 됩니다. 다만 퍽 색이 바닥의 얼룩, 줄눈, 그림자와도 달라야 해요. 실제 바닥이 아니라 컴퓨터로 그린 바닥 화면에서 24곳으로 옮기며 시험했더니, 주황 공은 세 바닥 모두 24/24, 검정 퍽은 장판 24/24, 차고지 9/24, 옥상 0/24였습니다. 콘크리트나 야외에서는 **주황이나 형광 공**을 쓰세요.'],
         ['바닥에 선이 없어도 되나요?', '네. 선은 처음 바닥을 맞출 때만 기준으로 쓰고, 맞춘 게임 판은 다음에도 그대로 씁니다. 모서리 네 곳에 테이프나 동전을 놓으면 맞추기 쉬워요.'],
         ['휴대폰이나 태블릿만으로도 할 수 있나요?', '네, 되지만 플레이 중 화면 보기가 불편합니다. 카메라를 바닥 쪽으로 기울이면 화면도 같이 기울기 때문이에요. 처음 준비나 가벼운 연습에 쓰고, 제대로 할 땐 TV에 연결하세요.'],
         ['TV를 가리지 않게 카메라를 TV 옆에 두어도 되나요?', '네. 네 모서리만 바닥에 맞추면 옆에서 찍어도 정면과 정확도가 거의 같습니다(옆 30°, 높이 1.2m에서 오차 약 3.6cm). 옆으로 45°는 넘기지 말고, 게임 판의 ‘앞’ 두 모서리를 TV 쪽 바닥 끝에 맞추세요.'],
@@ -440,7 +440,7 @@ export const PAGES = [
         ['What floor works best?', 'A white shooting pad or a plain, light mat works best. Other floors work too, as long as the puck color clearly differs from the floor.'],
         ['Where and how high should the camera be?', 'Put it **1–1.5 m high** (at least 80 cm), looking down at the floor. An angled view works, and so does a stand that looks straight down so the camera sees only the floor. Lying on the floor it is too low, and the puck gets lost on the far side. If you move the camera, fit the floor again.'],
         ['Can I play on a big screen like a TV or a laptop?', 'Yes. The best setup is a **laptop + USB webcam + HDMI to a TV**. A phone or iPad can use an HDMI adapter (low delay) or wireless mirroring (may lag 0.1–0.3 s). See [Big screens](/en/guide/#screens) for every option, best first.'],
-        ['Does it work on vinyl, garage or rooftop concrete instead of a white floor?', 'Yes, no white floor is needed. But the puck color must also differ from stains, joints and shadows. Over 24 test positions an orange ball scored 24/24 on every floor; a black puck scored 24/24 on vinyl, 9/24 on garage concrete and 0/24 on a sunny rooftop. On concrete or outdoors, use an **orange or neon ball**.'],
+        ['Does it work on vinyl, garage or rooftop concrete instead of a white floor?', 'Yes, no white floor is needed. But the puck color must also differ from stains, joints and shadows. We tested this on computer-drawn floors, not real ones, over 24 positions: an orange ball scored 24/24 on every floor, and a black puck scored 24/24 on vinyl, 9/24 on garage concrete and 0/24 on a sunny rooftop. On concrete or outdoors, use an **orange or neon ball**.'],
         ['Do I need lines on the floor?', 'No. Lines only help you fit the floor the first time, and the play area is kept for next time. Tape or coins on the four corners make fitting easy.'],
         ['Can I play with just a phone or a tablet?', 'Yes, but the screen is hard to watch while playing, because tilting the camera toward the floor tilts the screen too. Use it for setup and light practice, and connect a TV to really play.'],
         ['Can I put the camera beside the TV so it does not block the screen?', 'Yes. Once the four corners are fitted, a side view is almost as accurate as straight on (30° to the side at 1.2 m: about 3.6 cm off). Stay within 45°, and put the play area’s two “front” corners on the floor edge nearest the TV.'],

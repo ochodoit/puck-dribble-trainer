@@ -118,7 +118,7 @@ export const PAGES = [
           lead: '바닥을 위에서 내려다볼수록 퍽 위치가 정확합니다. 비스듬히 내려다봐도 되고, 거치대로 바로 위에서 바닥만 보이게 둬도 됩니다.',
           art: { height: '1~1.5m', min: '최소 80cm', tilt: '아래로 비스듬히', area: '게임 판', you: '선수' },
           artLabel: '카메라를 1~1.5m 높이의 삼각대에 두고 아래로 비스듬히 게임 판을 내려다보게 한 그림',
-          chart: { title: '카메라 높이별 위치 오차', note: '2m×1.5m 바닥, 실제 크기 퍽으로 시험한 평균 오차', unit: 'cm', best: '추천',
+          chart: { title: '카메라 높이별 위치 오차', note: '실제 방이 아니라 컴퓨터로 만든 3D 장면에서 잰 평균 오차 (2m×1.5m 바닥, 실제 크기 퍽, 2026년 11월)', unit: 'cm', best: '추천',
             rows: [['2.2m', 1.2], ['1.6m', 2.1, null, true], ['1.2m', 3.4, null, true], ['80cm', 5.6], ['50cm', null, '먼 쪽에서 놓침'], ['25cm', null, '추적 실패']] },
           points: [
             '**1~1.5m**, 최소 80cm. 게임 판이 화면 세로의 **1/3 이상** 보이게 아래로 기울이세요.',
@@ -128,7 +128,7 @@ export const PAGES = [
             '카메라를 옮기면 **‘바닥 맞추기’ 버튼으로 다시 맞추기.** 역광은 피하고 바닥을 고르게 밝게.',
           ],
           tv: { title: 'TV를 보며 할 때 (화면을 가리지 않게)', items: [
-            '**TV 위 가운데가 가장 좋아요.** 높고 정면이라 정확합니다(1.6m에서 오차 약 2cm).',
+            '**TV 위 가운데가 가장 좋아요.** 높고 정면이라 정확합니다(컴퓨터로 만든 장면에서 1.6m일 때 오차 약 2cm).',
             '**TV 옆도 괜찮아요.** 네 모서리만 맞추면 정면과 거의 같습니다. 옆으로 45°는 넘기지 마세요.',
             '옆에 둘 때는 게임 판의 **‘앞’ 두 모서리를 TV 쪽 바닥 끝**에 맞추세요.',
             '**4/4 움직여 보기**가 끝나면 카메라 높이가 괜찮은지 알려 줍니다.',
@@ -220,7 +220,7 @@ export const PAGES = [
           lead: 'The more the camera looks down on the floor, the more accurate the puck position. An angled view works, and so does a stand that looks straight down so the camera sees only the floor.',
           art: { height: '1–1.5 m', min: 'at least 80 cm', tilt: 'tilted down', area: 'Play area', you: 'Player' },
           artLabel: 'A camera on a tripod 1–1.5 m high, tilted down at the play area',
-          chart: { title: 'Position error by camera height', note: 'Average error on a 2 m × 1.5 m floor with a real-size puck', unit: 'cm', best: 'best',
+          chart: { title: 'Position error by camera height', note: 'Average error in a computer-made 3D scene, not a real room (2 m × 1.5 m floor, real-size puck, November 2026)', unit: 'cm', best: 'best',
             rows: [['2.2 m', 1.2], ['1.6 m', 2.1, null, true], ['1.2 m', 3.4, null, true], ['80 cm', 5.6], ['50 cm', null, 'lost on far side'], ['25 cm', null, 'tracking fails']] },
           points: [
             '**1–1.5 m**, at least 80 cm. Tilt it down so the floor area fills **a third of the screen height** or more.',
@@ -230,7 +230,7 @@ export const PAGES = [
             'If you move the camera, **fit the floor again** with the Fit the floor button. Avoid backlight and light the floor evenly.',
           ],
           tv: { title: 'Playing in front of a TV (without blocking it)', items: [
-            '**On top of the TV, centered, is best**: high and straight on (about 2 cm off at 1.6 m).',
+            '**On top of the TV, centered, is best**: high and straight on (about 2 cm off at 1.6 m in a computer-made scene).',
             '**Beside the TV works too.** Once the four corners are fitted, it is almost as accurate. Stay within 45° to the side.',
             'Beside the TV, put the play area’s **two “front” corners on the floor edge nearest the TV**.',
             'After the **4/4 test move**, the app tells you if the camera height is right.',
@@ -405,7 +405,7 @@ export const PAGES = [
         ['장판, 차고지, 옥상 콘크리트처럼 흰 바닥이 아니어도 되나요?', '네, 흰 바닥이 아니어도 됩니다. 다만 퍽 색이 바닥의 얼룩, 줄눈, 그림자와도 달라야 해요. 실제 바닥이 아니라 컴퓨터로 그린 바닥 화면에서 24곳으로 옮기며 시험했더니, 주황 공은 세 바닥 모두 24/24, 검정 퍽은 장판 24/24, 차고지 9/24, 옥상 0/24였습니다. 콘크리트나 야외에서는 **주황이나 형광 공**을 쓰세요.'],
         ['바닥에 선이 없어도 되나요?', '네. 선은 처음 바닥을 맞출 때만 기준으로 쓰고, 맞춘 게임 판은 다음에도 그대로 씁니다. 모서리 네 곳에 테이프나 동전을 놓으면 맞추기 쉬워요.'],
         ['휴대폰이나 태블릿만으로도 할 수 있나요?', '네, 되지만 플레이 중 화면 보기가 불편합니다. 카메라를 바닥 쪽으로 기울이면 화면도 같이 기울기 때문이에요. 처음 준비나 가벼운 연습에 쓰고, 제대로 할 땐 TV에 연결하세요.'],
-        ['TV를 가리지 않게 카메라를 TV 옆에 두어도 되나요?', '네. 네 모서리만 바닥에 맞추면 옆에서 찍어도 정면과 정확도가 거의 같습니다(옆 30°, 높이 1.2m에서 오차 약 3.6cm). 옆으로 45°는 넘기지 말고, 게임 판의 ‘앞’ 두 모서리를 TV 쪽 바닥 끝에 맞추세요.'],
+        ['TV를 가리지 않게 카메라를 TV 옆에 두어도 되나요?', '네. 네 모서리만 바닥에 맞추면 옆에서 찍어도 정면과 정확도가 거의 같습니다(컴퓨터로 만든 장면에서 시험했을 때 옆 30°, 높이 1.2m에서 오차 약 3.6cm). 옆으로 45°는 넘기지 말고, 게임 판의 ‘앞’ 두 모서리를 TV 쪽 바닥 끝에 맞추세요.'],
         ['어떤 퍽이나 공을 써야 잘 인식되나요?', '바닥과 확실히 다른 **단색** 퍽이나 공이 가장 좋습니다. 흰 바닥엔 검정, 주황, 빨강이 좋고, 어두운 매트엔 흰색이나 형광이 좋아요. 무지개 공처럼 여러 색이 섞인 공은 아직 잘 안 잡힙니다.'],
         ['스틱이나 스케이트가 퍽을 가리면 어떻게 되나요?', '잠깐 가려지면 화면의 퍽이 최대 1.5초 그 자리에 흐리게 남고, 그동안은 판정하지 않습니다. ‘퍽과 스틱 등록’에서 스틱을 등록하면 블레이드 옆에 가려진 퍽도 이어서 따라가요.'],
         ['몇 살부터 할 수 있나요?', '나이 제한은 없습니다. 랭킹은 U8~U18, 성인, 시니어 연령대별로 나뉘고, 어린 선수는 보호자와 함께 시작하세요. 만 14세 미만은 가입할 때 보호자가 함께 읽고 동의해야 해요.'],
@@ -443,7 +443,7 @@ export const PAGES = [
         ['Does it work on vinyl, garage or rooftop concrete instead of a white floor?', 'Yes, no white floor is needed. But the puck color must also differ from stains, joints and shadows. We tested this on computer-drawn floors, not real ones, over 24 positions: an orange ball scored 24/24 on every floor, and a black puck scored 24/24 on vinyl, 9/24 on garage concrete and 0/24 on a sunny rooftop. On concrete or outdoors, use an **orange or neon ball**.'],
         ['Do I need lines on the floor?', 'No. Lines only help you fit the floor the first time, and the play area is kept for next time. Tape or coins on the four corners make fitting easy.'],
         ['Can I play with just a phone or a tablet?', 'Yes, but the screen is hard to watch while playing, because tilting the camera toward the floor tilts the screen too. Use it for setup and light practice, and connect a TV to really play.'],
-        ['Can I put the camera beside the TV so it does not block the screen?', 'Yes. Once the four corners are fitted, a side view is almost as accurate as straight on (30° to the side at 1.2 m: about 3.6 cm off). Stay within 45°, and put the play area’s two “front” corners on the floor edge nearest the TV.'],
+        ['Can I put the camera beside the TV so it does not block the screen?', 'Yes. Once the four corners are fitted, a side view is almost as accurate as straight on (in a computer-made test scene, 30° to the side at 1.2 m: about 3.6 cm off). Stay within 45°, and put the play area’s two “front” corners on the floor edge nearest the TV.'],
         ['Which puck or ball is tracked best?', 'A **single-color** puck or ball that clearly differs from the floor: black, orange or red on a white floor, white or neon on a dark mat. Multi-colored balls such as rainbow balls are not tracked well yet.'],
         ['What happens when the stick or a skate covers the puck?', 'For a moment the puck stays on screen, faded, for up to 1.5 seconds, and nothing is scored. Register the stick in Register puck & stick and a puck hidden next to the blade is followed too.'],
         ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],

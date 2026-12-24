@@ -1313,9 +1313,8 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .player-card.rim-gold .pc-hex svg circle { stroke: var(--gold-ink); }
 .pc-note { font-size: 12px; color: var(--mute); text-align: center; margin: 0; }
 .pc-xp { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; }
-.pc-xp i { height: 8px; border: 1.5px solid var(--ink); border-radius: 99px; background: linear-gradient(90deg, var(--gold) var(--p), transparent var(--p)); }
 .pc-stats, .pc-train { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
-.pc-train { grid-template-columns: auto repeat(6, 1fr); align-items: end; margin-bottom: 8px; }
+.pc-train { align-items: end; margin-bottom: 8px; }
 .pc-stats small, .pc-train small { display: block; font-size: 10px; color: var(--mute); }
 .pc-stats b { font-size: 15px; }
 .pc-train-item b { font-size: 13px; }
@@ -1329,8 +1328,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .pc-badge.got i { background: radial-gradient(circle at 35% 35%, #FFDD7A, var(--gold) 60%, var(--gold-ink)); border-color: var(--gold-ink); }
 .pc-badge b { font-size: 12px; }
 .pc-badge small { font-size: 10px; line-height: 1.2; }
-.pc-lk-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-.pc-lk-row > small { width: 64px; font-weight: 700; }
 .pc-lk { border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); padding: 4px 10px; font-size: 12px; cursor: pointer; display: grid; line-height: 1.2; }
 .pc-lk.active { background: var(--ink); color: var(--paper); }
 .pc-lk:disabled { border-style: dashed; color: var(--mute); cursor: default; }
@@ -1339,7 +1336,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .train-gain .tg-name { font-family: var(--display); font-weight: 900; font-size: 34px; letter-spacing: 0.04em; }
 .train-gain .tg-plus { font-family: var(--display); font-weight: 900; font-size: 34px; color: var(--praise); animation: star-stamp 0.45s cubic-bezier(.2,1.6,.4,1) 0.9s both; }
 .train-gain small { grid-column: 1 / -1; }
-@media (max-width: 520px) { .pc-badges { grid-template-columns: repeat(2, 1fr); } }
 .hud-star, .hud-ghost { grid-column: 1 / -1; justify-content: flex-end; }
 .mode-card .card-stars { grid-row: 6; justify-self: start; }
 
@@ -2888,7 +2884,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   color: var(--pdt2-mute);
 
   font-family: var(--pdt2-sans);
-  font-size: 10.5px;
+  font-size: 12px;
 
   line-height: 1.45;
 
@@ -2955,7 +2951,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   color: var(--pdt2-soft);
 
   font-family: var(--pdt2-sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 
   line-height: 1.4;
@@ -3100,10 +3096,11 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .player-card .pc-train {
   display: grid;
 
-  grid-template-columns:
-    repeat(6, minmax(0, 1fr));
+  grid-template-columns: none; /* 능력 수만큼 똑같이 (다섯) */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 
-  gap: 3px;
+  gap: 4px;
 
   padding-top: 2px;
 }
@@ -3146,7 +3143,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   font-family: var(--pdt2-sans);
   font-size: 9px;
-  font-size: clamp(8px, 2.8cqi, 10px);
+  font-size: clamp(9px, 3.2cqi, 11.5px);
 
   line-height: 1.12;
 
@@ -3242,7 +3239,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 
   color: var(--pdt2-mute);
 
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 400;
 
   line-height: 1.35;
@@ -3442,13 +3439,28 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
    15. Locker
    ================================================== */
 
+/* 이름표가 윗줄, 한 종류가 그 아래 한 줄. 이름표까지 한 칸으로 세면 휴대폰에서 네 번째가 다음 줄로 밀린다 (2026-12-24) */
 .pc-lk-row {
   display: grid;
 
   grid-template-columns:
-    repeat(auto-fit, minmax(72px, 1fr));
+    repeat(4, minmax(0, 1fr));
 
   gap: 8px;
+
+  margin-bottom: 16px;
+}
+
+.pc-lk-row[data-n="3"] {
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+}
+
+.pc-lk-row > small {
+  grid-column: 1 / -1;
+
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .pc-lk-row > button.pc-lk {
@@ -3482,6 +3494,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   text-align: center;
 
   word-break: keep-all;
+  overflow-wrap: anywhere; /* 어떤 언어, 어떤 폭에서도 칸 밖으로 넘치지 않게 */
 
   cursor: pointer;
 
@@ -3553,7 +3566,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
   color: var(--pdt2-mute);
 
   font-family: var(--pdt2-sans);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 400;
   font-style: normal;
 
@@ -3909,28 +3922,12 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
     border-radius: 12px;
   }
 
-  .pc-badge > b {
-    font-size: 11px;
-  }
-
-  .pc-badge > small {
-    font-size: 10px;
-  }
-
   .pc-lk-row {
-    gap: 6px;
+    gap: 7px;
   }
 
   .pc-lk-row > button.pc-lk {
-    min-height: 78px;
-
     padding: 9px 4px;
-
-    font-size: 11px;
-  }
-
-  .pc-lk-row > button.pc-lk em {
-    font-size: 9.5px;
   }
 
   .pdt-level-slot {
@@ -3954,7 +3951,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
       repeat(2, minmax(0, 1fr));
   }
 
-  .pc-lk-row {
+  .pc-lk-row:not([data-n="3"]) {
     grid-template-columns:
       repeat(2, minmax(0, 1fr));
   }
@@ -3995,9 +3992,6 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
     gap: 2px;
   }
 
-  .player-card .pc-note {
-    font-size: 10px;
-  }
 }
 
 @media (max-height: 480px) and (orientation: landscape) {
@@ -4081,8 +4075,9 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
     transform: none;
   }
 }
-.player-card .pc-train-label { display: block; margin: 6px 0 3px; font-size: 10px; color: var(--mute); text-align: center; }
-.player-card .pc-xp .pc-xp-bar { display: block; }
+html:lang(ja) .player-card .pc-train small { font-size: clamp(8.5px, 2.8cqi, 10.5px); } /* コントロール 여섯 글자 */
+.player-card .pc-train-label { display: block; margin: 6px 0 3px; font-size: 12px; color: var(--mute); text-align: center; }
+.player-card .pc-xp .pc-xp-bar { display: block; height: 8px; border-radius: 99px; background: #D9E4F0; overflow: hidden; }
 
 /* ---------- 게임 고르기 코스 칸: 코스 6개를 육각형 꼭짓점 자리에, 가운데 내 능력치 (2026-12-14 운영자 요청) ---------- */
 .mode-head-btns { display: flex; gap: 8px; align-items: center; margin-left: auto; }
@@ -7597,20 +7592,26 @@ html[lang="ja"] #splash .sp-stage :is(h2, h3, p, small, .t, li, span) { word-bre
   /* 한국어가 숨으면 English 왼쪽 칸막이 선이 테두리와 겹쳐 두 줄로 보여서 (2026-12-22) */
   .sp-bar .lang-seg > .active:first-child + * { border-left: 0; }
 }
+@media (max-width: 480px) { html:lang(ja) .sp-bar .lockup { font-size: 16px; } } /* '新規選手登録' 이 길다 */
+@media (max-width: 374px) {
+  .sp-bar .lockup, html:lang(ja) .sp-bar .lockup { font-size: 15px; }
+  .sp-bar .auth-door { padding: 0 4px; }
+  .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 6px; }
+}
 @media (max-width: 350px) {
   .sp-bar { padding-left: 12px; }
-  .sp-bar .lockup { font-size: 14px; }
+  .sp-bar .lockup, html:lang(ja) .sp-bar .lockup { font-size: 13px; }
   .sp-bar .lang-seg button, .sp-bar .lang-seg a { padding: 0 5px; font-size: 11.5px; }
 }
-/* 첫 페이지 아래: 사용 방법은 다섯 칸, 안내 링크는 남색 바닥글 */
+/* 첫 페이지 아래: 사용 방법은 한 줄에 하나씩, 안내 링크는 남색 바닥글 */
 .splash-inner { width: min(1120px, 100% - 32px); padding: 18px 0 26px; }
 #splash:has(.auth-logged:not(.hidden)) .start-note { display: none; }
 .splash-inner .howto { margin: 0 auto; border: 0; text-align: left; }
 .splash-inner .howto summary { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0; font: 800 18px/1.2 var(--display); cursor: pointer; }
 .splash-inner .howto summary::after { position: static; font-size: 22px; }
-.splash-inner .howto .tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; }
-.splash-inner .howto .tips li { margin: 0; padding: 16px; border: 1.5px solid #CBD8E5; border-radius: 18px; background: #fff; font-size: 15px; line-height: 1.55; }
-.splash-inner .howto .tips li b { display: block; margin-bottom: 4px; font: 800 18px/1.3 var(--display); }
+.splash-inner .howto .tips { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; }
+.splash-inner .howto .tips li { margin: 0; padding: 14px 16px; border: 1.5px solid #CBD8E5; border-radius: 18px; background: #fff; font-size: 15px; line-height: 1.55; }
+.splash-inner .howto .tips li b { font: 800 17px/1.3 var(--display); }
 .sp-foot { background: var(--ink); color: #C9D6E6; }
 .sp-foot-in { display: grid; gap: 14px; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 28px 0 calc(var(--safe-bottom) + 28px); text-align: left; }
 .sp-foot p { margin: 0; max-width: 68ch; font-size: 14px; line-height: 1.6; color: #C9D6E6; text-align: left; }
@@ -7799,8 +7800,9 @@ html:lang(ja) #level-seg button { padding-inline: 4px; letter-spacing: -0.02em; 
   #panel-mode .deck .deck-game .time { font-size: 14px; }
   #panel-mode .deck .deck-game .best { grid-column: 2; grid-row: 4; justify-self: start; font-size: 13.5px; }
 }
-/* 노트북과 아이패드 가로 (높이 940 아래): 게임 하나가 한 줄. 그림, 이름, 오른쪽에 별과 시간과 최고 점수 */
-@media (min-height: 521px) and (max-height: 940px) and (orientation: landscape) {
+/* 노트북, 아이패드 가로, 브라우저 창으로 보는 1080 모니터 (높이 1040 아래): 게임 하나가 한 줄. 그림, 이름, 오른쪽에 별과 시간과 최고 점수.
+   940 까지였을 때는 1920x950 창에서 게임 셋인 카드의 그림과 '첫 도전'이 아래로 잘렸다 (2026-12-24) */
+@media (min-height: 521px) and (max-height: 1040px) and (orientation: landscape) {
   #panel-mode .dk-head { padding: 9px 16px; }
   #panel-mode .dk-head .ab-emblem { width: 40px; }
   #panel-mode .dk-title b { font-size: 26px; }
@@ -7814,10 +7816,21 @@ html:lang(ja) #level-seg button { padding-inline: 4px; letter-spacing: -0.02em; 
   #panel-mode .deck .deck-game .dk-meta { grid-column: 3; grid-row: 2; justify-self: end; }
   #panel-mode .deck .deck-game .best { grid-column: 3; grid-row: 3; justify-self: end; font-size: 12.5px; }
 }
-@media (min-height: 521px) and (max-height: 700px) and (orientation: landscape) {
+@media (min-height: 521px) and (max-height: 720px) and (orientation: landscape) {
   #panel-mode .dk-title small { display: none; }
   #panel-mode .deck .deck-game .best { display: none; }
+  html:not([lang="ko"]) #panel-mode .deck .deck-game b .dk-what { margin-top: 1px; font-size: 12.5px; line-height: 1.25; }
 }
+/* 노트북 화면을 반으로 나눈 창, 아이패드 화면 나누기: 카드가 창의 반만 쓰면 이름과 별이 겹친다. 화살표 자리만 남기고 다 쓴다 */
+@media (min-height: 521px) and (max-width: 1000px) and (orientation: landscape) { #panel-mode .deck { --arrow: 50px; --cw: min(600px, 100% - 2 * var(--arrow) - 36px); } }
+/* 말이 긴 언어, 세워 둔 태블릿과 반쪽 창: 윗줄 네 칸의 글자가 서로 겹쳤다. 이름 아래에 값 */
+@media (min-width: 601px) and (max-width: 940px) and (min-height: 521px) {
+  html:not([lang="ko"]) #panel-mode #daily-strip .dc-chip { flex-direction: column; gap: 3px; padding: 6px 4px; }
+  html:not([lang="ko"]) #panel-mode #daily-strip .dc-dots { display: none; }
+}
+@media (min-width: 601px) and (max-width: 720px) { #panel-mode #daily-strip .dc-dots { display: none; } } /* 한국어도 폭이 이만하면 칸이 꽉 찬다 */
+@media (min-width: 601px) and (orientation: portrait) { html[lang="ja"] #panel-mode .deck .deck-game b { font-size: min(22px, 2.9vw); } } /* リアクションターゲット 를 한 줄에 */
+@media (min-width: 601px) and (max-height: 1000px) and (orientation: portrait) { #panel-mode .deck .deck-game { padding-block: 5px; row-gap: 1px; } #panel-mode .deck .deck-game b .dk-what { margin-top: 1px; } #panel-mode .deck .deck-game .best { display: none; } } /* 게임 셋인 카드의 글이 칸 아래로 나가지 않게 (휴대폰처럼 별만) */
 .dp-go { display: block; width: 100%; min-height: 56px; margin: 14px 0 0; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow); color: var(--ink); font: 800 18px/1.2 var(--sans); cursor: pointer; }
 .dp-go:hover { background: #FFD65C; }
 @media (max-width: 600px) {
@@ -8012,6 +8025,7 @@ body:has(#panel-mode:not(.hidden)):not(:has(#panel-result:not(.hidden))) .toast 
 /* 남색 줄 위의 '순위표 보기'가 남색 글자라 안 보였다 */
 .rank-last .btn.btn-ghost { background: transparent; border-color: #FFFFFF; color: #FFFFFF; }
 @media (max-width: 600px) { .rank-last { flex-wrap: nowrap; gap: 10px; } .rank-last .btn { flex: none; padding: 6px 14px; font-size: 14px; } }
+@media (max-width: 480px) { html:not(:lang(ko)) .rank-last { flex-wrap: wrap; } html:not(:lang(ko)) .rank-last .btn { flex: 1 1 100%; } } /* 말이 긴 언어에서 단추가 화면 밖으로 나가 있었다 (2026-12-24) */
 /* 영어와 일본어 태블릿 가로: 아래 단추 줄이 화면 옆으로 넘쳤다. 전체 단추 줄을 두 줄로 */
 @media (min-width: 901px) and (max-width: 1280px) {
   html:is(:lang(en), :lang(ja)) #controls { flex-wrap: wrap; row-gap: 4px; }
@@ -8293,7 +8307,7 @@ html #panel-mode #daily-strip .dc-chip.go, html #panel-mode #daily-strip .dc-chi
 .has-next #btn-back-practice { background: #fff; }
 .has-next #btn-back-practice:hover { background: #F3F7FB; }
 .has-next #btn-back-game { display: none; }
-html[lang="ja"] #splash .sp-wel h2 { word-break: keep-all; } /* 사전의 빈칸 없는 띄어쓰기(\200B) 자리에서만 줄을 바꾼다 */
+html[lang="ja"] #splash .sp-wel h2, html:lang(ja) body .pc-lk-row > button.pc-lk { word-break: keep-all !important; } /* 사전의 빈칸 없는 띄어쓰기(\200B) 자리에서만 줄을 바꾼다 (사파리도) */
 .itch .room-go, .itch .sp-room, .itch #btn-mode-room, html:not(.itch) #btn-mode-card { display: none !important; }
 /* 고르기 창: 내가 고른 게임 */
 #panel-mode .deck-game b .dk-next { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 6px; background: var(--blue); color: #fff; font: 700 12px/1.4 var(--sans); font-style: normal; letter-spacing: 0; vertical-align: 2px; white-space: nowrap; }
@@ -8304,7 +8318,11 @@ html[lang="ja"] #splash .sp-wel h2 { word-break: keep-all; } /* 사전의 빈칸
 .pc-duo > :only-child { grid-column: 1 / -1; }
 .pc-jersey { position: relative; display: block; width: 100%; aspect-ratio: 400 / 340; margin: 0; padding: 0; border: 0; border-radius: 12px; background: #CFDFED; overflow: hidden; cursor: pointer; }
 .pc-jersey canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s; }
-.player-card .tw { padding: 10px 0; }
+.player-card .pc-jersey span { padding: 6px 10px; font-size: 12px; padding-inline: clamp(7px, 3.2cqi, 14px); font-size: clamp(10px, 4.1cqi, 14px); } /* 좁은 휴대폰에서도 그림 칸 안에 */
+@media (max-width: 520px) { html:is(:lang(en), :lang(ja)) :is(.pc-badges, .pc-lk-row:not([data-n="3"])) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* 낱말이 긴 영어와 일본어는 휴대폰에서 두 칸씩 */
+.player-card .tw { grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; padding: 10px 0; } /* 카드는 늘 좁다: 막대는 아랫줄에 길게 */
+.player-card .tw-sum { flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+.player-card .tw .tw-bar { grid-row: 2; grid-column: 1 / -1; }
 .player-card .tw b { font-size: 20px; }
 .jm-card { width: min(980px, 100%); --jm-top: 68px; }
 .trial-start { margin-top: 6px; }
@@ -8343,6 +8361,7 @@ html[lang="ja"] #splash .sp-wel h2 { word-break: keep-all; } /* 사전의 빈칸
   html:not([lang="ko"]) .tw small { white-space: nowrap; }
   html:not([lang="ko"]) .tw .tw-bar { grid-row: 2; grid-column: 1 / -1; }
   .finish-card > header h2 { font-size: 22px !important; }
+  .finish-card .tw-sum { flex-wrap: wrap; gap: 0 8px; min-width: 0; }
   .fn-day span { padding-left: 10px; }
   .fn-day b { font-size: 23px; }
   .fn-q { font-size: 20px; }
@@ -8362,5 +8381,18 @@ html[lang="ja"] #splash .sp-wel h2 { word-break: keep-all; } /* 사전의 빈칸
   /* 유니폼 만들기는 화면 폭을 다 쓴다: 색 여덟 개가 한 줄에 44px 씩 */
   #panel-jersey { padding: 0; }
   #panel-jersey > .modal-card.jm-card { --mx: 14px; --jm-top: 56px; width: 100%; max-height: 100%; min-height: 100%; border: 0; border-radius: 0; }
+}
+@media (max-width: 380px) { /* 좁은 휴대폰: 다음 목표가 창 밖으로 나가지 않게 */
+  #panel-result .stat.full.tw, .finish-card .tw { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
+  :is(#panel-result, .finish-card) .tw .tw-bar { grid-row: 2; grid-column: 1 / -1; }
+  :is(#panel-result, .finish-card) .tw-sum { flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+  .fn-got img:nth-child(n+4) { display: none; }
+}
+@media (max-width: 340px) { /* 글자를 크게 보는 작은 아이폰 */
+  #panel-result .choice-opt { padding-inline: 9px; }
+  #panel-result .choice-label { font-size: 20px; }
+  .player-card { padding-inline: 11px; }
+  html:lang(ja) .player-card .pc-train { gap: 2px; }
+  html:lang(ja) .player-card .pc-train small { font-size: 8px; letter-spacing: -0.08em; }
 }
 @media (prefers-reduced-motion: reduce) { .tw.on .tw-bar { animation: none; } .sp-room canvas, .pc-jersey canvas { transition: none; } }

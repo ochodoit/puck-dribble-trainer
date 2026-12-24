@@ -5,10 +5,10 @@
 #panel-room > .modal-card > header h2 { color: #fff; }
 .room-view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #D0A690; }
 .rm-pan { flex: 1; min-height: 0; overflow: hidden; background: #D0A690; }
-.pan > .rm-pan { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-.rm-pan::-webkit-scrollbar { display: none; }
-.rm-scene { position: relative; overflow: hidden; }
-.rm-bg { display: block; width: 100%; height: 100%; }
+.pan > .rm-pan, .pan > .rm-pan * { touch-action: none; } /* 옆으로 미는 것은 room.js 가 그림을 옮겨서 한다 (브라우저 스크롤에 맡기면 아이폰에서 그림 밖까지 밀린다) */
+.pan > .rm-pan { cursor: grab; }
+.rm-scene { position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.rm-bg { display: block; width: 100%; height: 100%; pointer-events: none; }
 .rm-scene button { margin: 0; padding: 0; border: 0; background: none; color: #0B1B33; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rm-scene button:focus-visible { outline: 3px solid #1666C5; outline-offset: 3px; border-radius: 8px; }
 /* 받은 물건. 아직이면 자리만 옅은 그림자로 */
@@ -104,8 +104,12 @@
 .rm-show .rm-day { margin-top: 10px; font-weight: 700; }
 .rm-show .rm-bar { margin-top: 14px; }
 .rm-all { margin-top: 20px; }
-@media (max-width: 700px) {
+html:lang(ja) body .rm-wins :is(b, small) { word-break: keep-all !important; overflow-wrap: anywhere; } /* 일본어는 사전의 \200B 자리에서만 */
+@media (max-width: 520px) { /* 휴대폰: 두 칸씩. 열다섯 번째는 혼자 남지 않게 한 줄을 다 쓴다 */
   .rm-wins { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rm-wins button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
   .rm-show { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .rm-stage { --top: 44vh; }
 }

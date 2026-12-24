@@ -43,10 +43,16 @@
 .jm-note, .jm-bad { margin: 8px 0 0; font: 500 13.5px/1.5 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; color: #56657C; }
 .jm-bad { color: #C4202A; font-weight: 700; }
 .jm-bad[hidden] { display: none; }
+html:lang(ja) body .jm-pt span { word-break: keep-all !important; }
+@media (min-width: 941px) and (min-height: 521px) { html:lang(en) .jm-pt span { font-size: 11.5px; letter-spacing: -0.02em; } } /* Two stripes, Chest band */
 .jm-acts { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-top: 16px; }
 .jm-acts .btn-ghost, .jm-acts .btn-ghost:hover { background: #fff; color: #0B1B33; }
 .jm-acts .btn { display: grid; place-items: center; min-height: 54px; margin: 0; padding: 8px 14px; font-size: 16px; font-weight: 800; text-align: center; }
-@media (min-width: 761px) and (max-width: 940px) { .jm-view { position: sticky; top: var(--jm-top, 0px); align-self: start; min-height: 0; aspect-ratio: 5 / 6; } } /* 세워 둔 아이패드: 칸이 좁고 길어 소매가 잘리지 않게 */
+@media (min-width: 761px) and (max-width: 940px) { /* 세워 둔 아이패드: 칸이 좁고 길어 소매가 잘리지 않게, 스타일 아홉은 세 칸씩 세 줄 (다섯 칸이면 이름이 잘린다) */
+  .jm-view { position: sticky; top: var(--jm-top, 0px); align-self: start; min-height: 0; aspect-ratio: 5 / 6; }
+  .jm-pt { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jm-part button { gap: 6px; padding: 0 4px; font-size: 14px; white-space: nowrap; }
+}
 @media (max-width: 760px) {
   /* 색과 무늬를 내려 보는 동안에도 유니폼은 위에 남는다 */
   .jm { display: block; }
@@ -56,10 +62,6 @@
   .jm-pill svg { width: 19px; height: 19px; }
   .jm-mix { left: 6px; }
   .jm-flip { right: 6px; }
-  /* 스타일은 옆으로 밀어 본다 */
-  .jm-pt { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 92px; margin: 6px -14px 0; padding: 0 14px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; scrollbar-width: none; }
-  .jm-pt::-webkit-scrollbar { display: none; }
-  .jm-pt button { scroll-snap-align: start; }
   /* 완성은 늘 화면 아래에 보인다 (여섯 살은 내려야 있는 줄 모른다) */
   .jm-acts { position: sticky; bottom: 0; z-index: 3; margin: 10px -14px 0; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); background: #fff; } /* 옆으로 미는 스타일 줄(.jm-pt)과 같은 폭: 줄이 옆으로 비치지 않게 */
   /* 별명과 등번호를 적는 동안: 자판 위에 등 쪽만 크게 보이는 유니폼과 적는 칸이 같이 보이게 (jersey-maker.js) */
@@ -67,6 +69,11 @@
   .jm.typing .jm-view { height: 22vh; }
   .jm.typing .jm-mix { display: none; }
   .jm.typing .jm-acts { position: static; }
+}
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { /* 휴대폰: 스타일은 옆으로 밀어 본다 (눕혔을 때도. 두 줄이면 이름이 잘리고 색 고르기가 가려진다) */
+  .jm-pt { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 92px; margin: 6px -14px 0; padding: 0 14px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; scrollbar-width: none; }
+  .jm-pt::-webkit-scrollbar { display: none; }
+  .jm-pt button { scroll-snap-align: start; }
 }
 @media (max-height: 520px) and (orientation: landscape) { /* 눕힌 휴대폰: 작은 것(폭 760 이하)도 유니폼은 왼쪽, 고르는 칸은 오른쪽 */
   .jm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 18px; }

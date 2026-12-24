@@ -59,9 +59,33 @@ function build(root, hooks) {
   const cal = button('rm-cal', '이번 주', `left:${pc(1183, W)};top:${pc(331, H)};width:${pc(174, W)};height:${pc(115, H)}`, '', () => hooks.open.week());
   for (const [icon, name, x, y] of DOTS) dots[icon] = button(`rm-dot ${icon}`, name, `left:${pc(x, W)};top:${pc(y, H)}`, `<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></i><b>${name}</b>`, () => hooks.open[icon]());
 
-  // 세로 화면: 옆으로 더 있다는 화살표 두 개 (끝에 닿으면 숨는다). 고르기 창의 ‹ › 와 같은 모양
-  const sides = [['왼쪽 보기', -1, 'M15 5l-7 7 7 7'], ['오른쪽 보기', 1, 'M9 5l7 7-7 7']].map(([name, way, d]) => { const b = document.createElement('button'); b.type = 'button'; b.className = `rm-side ${way < 0 ? 'l' : 'r'}`; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; b.addEventListener('click', () => pan.scrollBy({ left: way * pan.clientWidth * 0.8, behavior: calm() ? 'auto' : 'smooth' })); root.append(b); return [b, way]; });
-  const ends = () => { const far = pan.scrollWidth - pan.clientWidth; for (const [b, way] of sides) b.hidden = far < 5 || (way < 0 ? pan.scrollLeft < 6 : pan.scrollLeft > far - 6); }; pan.addEventListener('scroll', ends, { passive: true });
+  // 세로 화면: 옆으로 밀어 본다. 브라우저 스크롤에 맡기지 않고 그림을 직접 옮긴다. 아이폰은 주소창이 접히고 펴질 때 그림 너비만 바꾸고 민 자리는 그대로 둬서, 그림이 끝난 뒤의 빈 벽이 화면 반을 채웠다 (2026-12-24)
+  let at = 0, far = 0, run = 0; // 민 거리, 밀 수 있는 끝, 움직이는 중
+  const put = (x) => { at = Math.max(0, Math.min(far, x)); scene.style.transform = far ? `translate3d(${-at}px, 0, 0)` : ''; for (const [b, way] of sides) b.hidden = far < 5 || (way < 0 ? at < 6 : at > far - 6); };
+  /** ms 동안 where(0~1) 자리로 옮긴다. 손이 닿으면 멈춘다 */
+  const slide = (ms, where) => { cancelAnimationFrame(run); const t0 = performance.now(); (function step(t) { const p = Math.min(1, Math.max(0, (t - t0) / ms)); put(where(p)); if (p < 1 && pan.isConnected) run = requestAnimationFrame(step); })(t0); };
+  const ease = (p) => p * p * (3 - 2 * p), go = (to) => { const from = at; if (calm()) put(to); else slide(420, (p) => from + (Math.max(0, Math.min(far, to)) - from) * ease(p)); };
+  // 옆으로 더 있다는 화살표 두 개 (끝에 닿으면 숨는다). 고르기 창의 ‹ › 와 같은 모양
+  const sides = [['왼쪽 보기', -1, 'M15 5l-7 7 7 7'], ['오른쪽 보기', 1, 'M9 5l7 7-7 7']].map(([name, way, d]) => { const b = document.createElement('button'); b.type = 'button'; b.className = `rm-side ${way < 0 ? 'l' : 'r'}`; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; b.addEventListener('click', () => go(at + way * pan.clientWidth * 0.8)); root.append(b); return [b, way]; });
+  let hold = null, slid = false, glide = 0; // 누른 손가락, 밀었는지 (밀었으면 놓을 때 단추를 누른 것으로 치지 않는다), 미끄러지는 동안
+  pan.addEventListener('pointerdown', (e) => {
+    cancelAnimationFrame(run); slid = e.timeStamp < glide; glide = 0; // 미끄러지는 그림에 손을 대면 멈추기만 한다
+    if (far && !e.button && e.isPrimary && !e.target.closest('.rm-mag')) hold = { id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0 };
+  });
+  pan.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== hold?.id) return; const d = hold.x - e.clientX, dt = e.timeStamp - hold.t;
+    if (slid) { put(at + d); if (dt > 0) hold.v += (d / dt - hold.v) * 0.6; } else if (Math.abs(d) < 8) return;
+    slid = true; hold.x = e.clientX; hold.t = e.timeStamp; if (!pan.hasPointerCapture(e.pointerId)) pan.setPointerCapture(e.pointerId);
+  });
+  for (const n of ['pointerup', 'pointercancel']) pan.addEventListener(n, (e) => { // 휙 밀면 조금 더 미끄러진다
+    if (e.pointerId !== hold?.id) return; const { v, t } = hold, from = at; hold = null;
+    if (slid && e.timeStamp - t < 90 && Math.abs(v) > 0.05) { glide = e.timeStamp + 600; slide(1300, (p) => from + v * 260 * (1 - Math.exp(-5 * p))); }
+  });
+  pan.addEventListener('click', (e) => { if (slid && e.detail) { e.preventDefault(); e.stopPropagation(); } slid = false; }, true);
+  pan.addEventListener('wheel', (e) => { if (!far || e.ctrlKey) return; e.preventDefault(); cancelAnimationFrame(run); put(at + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 24 : 1)); }, { passive: false });
+  // 자판이나 화면 읽기로 안 보이는 곳에 가면 그쪽을 보여 준다. 브라우저가 칸을 스스로 민 만큼도 여기로 옮겨 적는다
+  scene.addEventListener('focusin', (e) => { if (!far || !e.target.matches(':focus-visible')) return; const r = e.target.getBoundingClientRect(), p = pan.getBoundingClientRect(); if (r.left < p.left + 12) put(at + r.left - p.left - 12); else if (r.right > p.right - 12) put(at + r.right - p.right + 12); });
+  pan.addEventListener('scroll', () => { const d = pan.scrollLeft; if (d || pan.scrollTop) { pan.scrollLeft = pan.scrollTop = 0; put(at + d); } });
 
   async function paintJersey() {
     const mine = loadJersey(); uni.classList.toggle('none', !mine);
@@ -73,7 +97,7 @@ function build(root, hooks) {
     for (const it of ITEMS) {
       const el = things[it.id], on = has(it, f), fresh = on && !seen[it.id]; if (on) got++;
       el.classList.toggle('none', !on);
-      if (fresh) { el.style.animationDelay = `${300 + n++ * 130}ms`; el.classList.add('pop'); }
+      if (fresh) { if (!n) aim = it.x; el.style.animationDelay = `${300 + n++ * 130}ms`; el.classList.add('pop'); }
     }
     if (n) hooks.sound?.('got');
     markSeen();
@@ -83,27 +107,25 @@ function build(root, hooks) {
     paintJersey(); fit();
   }
   /** 칸에 맞추기: 가로로 넓으면 꽉 채우고(위아래를 조금 자른다), 세로면 액자가 다 보일 만큼 키우고 옆으로 밀어 본다 (남는 높이는 위에: 천장과 같은 색) */
-  let shown = 0;
+  let old = null, aim = null; // 앞서 맞춘 칸 너비와 그림 너비, 새로 온 물건이 있는 곳
   function fit() {
     const w = pan.clientWidth, h = pan.clientHeight; if (!w || !h) return;
     const wide = w / h >= W / H, sh = wide ? (w * H) / W : Math.min(h, w * 1.86), sw = (sh * W) / H;
     scene.style.width = `${sw}px`; scene.style.height = `${sh}px`; const u = sw / W, top = wide ? Math.min(0, (h - sh) * 0.3) : h - sh;
     scene.style.marginTop = `${top}px`; scene.style.setProperty('--u', `${u}px`);
     dots.play.style.top = pc(Math.min(812, (h - top - 74) / u), H); // 눕힌 휴대폰처럼 아래가 잘려도 연습 시작은 보이게
-    root.classList.toggle('pan', sw > w + 4);
-    if (shown !== w) { shown = w; pan.scrollLeft = middle(); if (sw > w + 4) look(); }
-    for (const [b] of sides) b.style.top = `${top + sh * 0.665}px`; ends();
+    const mid = old && old.sw > old.w + 4 ? (at + old.w / 2) / old.sw : 0.52; // 보던 곳을 그대로 가운데에 (처음과 눕혔다 세웠을 때는 액자)
+    far = sw > w + 4 ? sw - w : 0; old = { w, sw }; root.classList.toggle('pan', far > 0); for (const [b] of sides) b.style.top = `${top + (488 * u + Math.min(812 * u, h - top - 74)) / 2 + 10}px`; // 유니폼 단추(488) 이름표와 연습 시작(812) 사이
+    put(mid * sw - w / 2); if (far && (aim !== null || !look.done)) look(aim); aim = null;
   }
-  const middle = () => scene.offsetWidth * 0.52 - pan.clientWidth / 2;
-  /** 옆으로 더 있다는 것을 알게, 처음에 선반 쪽에서 가운데로 한 번 둘러본다 (손이 닿으면 멈춘다) */
-  function look() {
-    if (calm() || look.done) return; look.done = true;
-    let hands = false; for (const e of ['pointerdown', 'wheel', 'touchstart']) pan.addEventListener(e, () => { hands = true; }, { once: true, passive: true });
-    const from = scene.offsetWidth * 0.09, t0 = performance.now(); pan.scrollLeft = from;
-    (function step(t) { if (hands || !pan.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0 - 500) / 1700)), e = p * p * (3 - 2 * p); pan.scrollLeft = from + (middle() - from) * e; if (p < 1) requestAnimationFrame(step); })(t0);
+  /** 옆으로 더 있다는 것을 알게, 처음에 선반 쪽에서 가운데로 한 번 둘러본다. 새로 온 물건이 있으면 (휴대폰에서는 화면 밖일 수 있어) 그 물건을 먼저 보고 온다. 손이 닿으면 멈춘다 */
+  function look(x) {
+    const spot = () => (x === null ? old.sw * 0.09 : Math.max(0, Math.min(far, (x / W) * old.sw - old.w / 2))), wait = x === null ? 500 : 1500, all = wait + 1700;
+    if (calm()) { if (x !== null) put(spot()); return; }
+    look.done = true; slide(all, (p) => { const from = spot(); return from + (old.sw * 0.52 - old.w / 2 - from) * ease(Math.max(0, (p * all - wait) / 1700)); });
   }
   new ResizeObserver(fit).observe(pan);
-  root.room = { paint, paintJersey };
+  root.room = { paint, paintJersey, view: () => ({ at, far }) };
 }
 
 /** 자석: 손가락으로 옮기고, 놓은 자리를 기억한다. 화살표 자판으로도 옮긴다 */

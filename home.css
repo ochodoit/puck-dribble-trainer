@@ -369,4 +369,10 @@ html:lang(ja) .home-page :is(#real .say p,.h-note){text-wrap:balance!important}
 #myroom .go{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);box-shadow:inset 0 0 0 2px var(--navy),0 10px 28px rgba(40,20,5,.42)}
 #myroom .go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){#myroom .mr{height:min(118vw,560px)}}
-
+/* 작은 휴대폰을 눕혔을 때와 노트북 반쪽 창: 로고가 왼쪽으로 잘리고 메뉴와 겹쳤다. 폭 320 휴대폰도 (2026-12-24) */
+@media(min-width:601px) and (max-width:735px){.home-page .top{gap:14px}.home-page .top .brand{font-size:19px}.home-page .top .links{gap:14px}.home-page .top .links .lang{margin-left:-4px}}
+@media(max-width:359px){.home-page .top .brand{font-size:18px}}
+@media(max-width:335px){.home-page .top .brand{font-size:16px}}
+@media(max-height:480px) and (max-width:735px) and (min-aspect-ratio:1/1){html:lang(ja) #hero .st h1{font-size:25px}}
+/* 아래 세 줄(소식, 인스타그램 들)은 폭이 넉넉할 때만 두 칸: 태블릿에서는 말이 두세 줄로 꺾이고 하나가 남았다 */
+@media(max-width:1000px){.home-page .h-extras{grid-template-columns:minmax(0,1fr)}}

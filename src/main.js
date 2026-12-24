@@ -4433,10 +4433,13 @@ function openPlayerCard() {
     ${lk.patch ? `<span class="pc-patch ${lk.patch}">${esc(LOCKER.find((x) => x.id === lk.patch)?.name || '')}</span>` : ''}`;
   $('#pc-badges').innerHTML = BADGES.map((b) => `<div class="pc-badge${p.badges[b.id] ? ' got' : ''}" data-badge="${b.id}"><i aria-hidden="true"></i><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div>`).join('');
   const kinds = { frame: '카드 틀', tape: '테이프', rim: '퍽 테두리', patch: '패치' };
-  $('#pc-locker').innerHTML = Object.entries(kinds).map(([k, label]) => `<div class="pc-lk-row"><small>${label}</small>${LOCKER.filter((x) => x.kind === k).map((it) => {
-    const on = lockerOpen(it, L.i, p.badges), cur = lk[k] === it.id;
-    return `<button type="button" class="pc-lk${cur ? ' active' : ''}" data-lk="${it.id}" data-kind="${k}" ${on ? '' : 'disabled'} title="${on ? '' : esc(lockTitle(it))}">${esc(it.name)}${on ? '' : `<em>${esc(unlockText(it))}</em>`}</button>`;
-  }).join('')}</div>`).join('');
+  $('#pc-locker').innerHTML = Object.entries(kinds).map(([k, label]) => {
+    const list = LOCKER.filter((x) => x.kind === k); // data-n: 한 줄에 몇 칸인지 (style.css)
+    return `<div class="pc-lk-row" data-n="${list.length}"><small>${label}</small>${list.map((it) => {
+      const on = lockerOpen(it, L.i, p.badges), cur = lk[k] === it.id;
+      return `<button type="button" class="pc-lk${cur ? ' active' : ''}" data-lk="${it.id}" data-kind="${k}" ${on ? '' : 'disabled'} title="${on ? '' : esc(lockTitle(it))}">${esc(it.name)}${on ? '' : `<em>${esc(unlockText(it))}</em>`}</button>`;
+    }).join('')}</div>`;
+  }).join('');
   mountPlayerArt($('#panel-card')); // 레벨 엠블럼, 패치, 카드 퍽, 배지 그림, 라커 미리보기
   setLevelProgress($('#player-card .pc-xp'), Math.round(L.pct * 100));
   const jc = $('#player-card .pc-jersey canvas'); if (jc) paintJersey(jc);

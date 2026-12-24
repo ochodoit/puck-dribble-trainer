@@ -8,12 +8,12 @@ export function dowLetter(day, lang = 'ko') {
   try { return new Intl.DateTimeFormat(lang, { weekday: 'narrow' }).format(new Date(y, m - 1, d)); } catch { return ''; }
 }
 
-/** 화면과 그림이 같이 쓰는 숫자 묶음. abilities: [{id, name}], weakName: 가장 약한 능력 이름 */
-export function weekData(log, { now = Date.now(), ageGroup = null, abilities = [], weakName = null } = {}) {
+/** 화면과 그림이 같이 쓰는 숫자 묶음. abilities: [{id, name}], weakName: 가장 약한 능력 이름, total: 지금까지 터치, grown: 지난주보다 늘어난 게임 [{ name, text }] */
+export function weekData(log, { now = Date.now(), ageGroup = null, abilities = [], weakName = null, total = 0, grown = [] } = {}) {
   const s = weekSummary(log, now), last = weekSummary(log, now, 1);
   const train = abilities.filter((a) => s.train[a.id]).map((a) => ({ name: a.name, plus: s.train[a.id] }));
   const cap = dayCapMin(ageGroup), today = todayMin(log, now);
-  return { s, last, stamps: weekStamps(log, now), train, today, cap, over: today >= cap, tip: nextWeekTip(s, weakName) };
+  return { s, last, stamps: weekStamps(log, now), train, today, cap, over: today >= cap, tip: nextWeekTip(s, weakName), total, grown };
 }
 
 /** 화면용 HTML. esc: 글자 안전하게, lang: 요일 글자 언어 */
@@ -23,12 +23,14 @@ export function weekHtml(w, { esc, lang = 'ko' }) {
   const goal = s.goalMet ? `<span class="wk-met">목표 달성</span>` : '';
   const diff = s.min - w.last.min, sign = diff >= 0 ? '+' : '';
   const cmp = w.last.min || s.min ? `<p class="wk-cmp">지난주 ${w.last.min}분, 이번 주 ${s.min}분 (${sign + diff}분)</p>` : '';
+  const more = (s.touches ? `<p class="wk-cmp">이번 주 터치 ${s.touches.toLocaleString(lang)}번, 지금까지 ${Math.max(w.total || 0, s.touches).toLocaleString(lang)}번</p>` : '')
+    + (w.grown || []).map((g) => `<p class="wk-cmp"><b>${esc(g.name)}</b> <span class="grow">${g.text}</span></p>`).join('');
   const train = w.train.length ? `<div class="wk-train"><small>훈련 포인트</small>${w.train.map((t) => `<span>${esc(t.name)} <b>+${t.plus}</b></span>`).join('')}</div>` : '';
   const today = `<p class="wk-today${w.over ? ' over' : ''}">${w.over ? `오늘 ${w.today}분 했어요. 오늘은 충분해요` : `오늘 ${w.today}분 (하루 권장 약 ${w.cap}분까지)`}</p>`;
   return `<div class="wk-goal"><b>이번 주 ${Math.min(s.stamps, s.goal)}/${s.goal}번</b>${s.bonus ? `<span class="wk-bonus">+${s.bonus}</span>` : ''}${goal}<small>${STAMP_MIN}분 넘게 한 날에 도장 하나</small></div>`
     + `<ol class="wk-days">${stamps}</ol>`
     + `<div class="wk-stats"><div><small>연습한 날</small><b>${s.days}일</b></div><div><small>연습 시간</small><b>${s.min}분</b></div><div><small>끝까지 한 코스</small><b>${s.courses}개</b></div><div><small>새로 받은 별</small><b>${s.stars}개</b></div></div>`
-    + train + cmp + today
+    + train + cmp + more + today
     + `<p class="wk-tip"><small>다음 주 제안</small><b>${esc(w.tip)}</b></p>`;
 }
 

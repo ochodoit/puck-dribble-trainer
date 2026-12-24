@@ -37,6 +37,7 @@
 - Hockey home: [English](https://puck-trainer.com/en/), [한국어](https://puck-trainer.com/), [日本語](https://puck-trainer.com/ja/)
 - [Play (English)](https://puck-trainer.com/en/play/), [플레이 (한국어)](https://puck-trainer.com/play/), [プレイ（日本語）](https://puck-trainer.com/ja/play/)
 - [What do you have at home?](https://puck-trainer.com/en/howto/), [무엇을 가지고 있나요?](https://puck-trainer.com/howto/), [どの端末を使いますか？](https://puck-trainer.com/ja/howto/)
+- [Make your hockey jersey](https://puck-trainer.com/en/jersey/), [내 하키 유니폼 만들기](https://puck-trainer.com/jersey/), [マイユニフォームを作る](https://puck-trainer.com/ja/jersey/)
 - [How to train hockey stickhandling at home](https://puck-trainer.com/en/guide/), [집에서 하는 하키 스틱핸들링 훈련 가이드](https://puck-trainer.com/guide/), [自宅でできるアイスホッケーのスティックハンドリング練習ガイド](https://puck-trainer.com/ja/guide/)
 - [Stick handling game: 14 free ways to practice with a real puck](https://puck-trainer.com/en/games/), [스틱핸들링 게임 14가지, 코스 5개](https://puck-trainer.com/games/), [14のスティックハンドリングゲームと5つのコース](https://puck-trainer.com/ja/games/)
 - [Frequently asked questions](https://puck-trainer.com/en/faq/), [자주 묻는 질문](https://puck-trainer.com/faq/), [よくある質問](https://puck-trainer.com/ja/faq/)

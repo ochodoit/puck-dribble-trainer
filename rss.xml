@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/rss.xml" rel="self" type="application/rss+xml" />
     <description>퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>아이스하키 집에서 연습하기: 거실에서 하는 스틱핸들링 15분 루틴</title>
       <link>https://puck-trainer.com/columns/stickhandling-practice-at-home/</link>
@@ -103,14 +103,14 @@
       <link>https://puck-trainer.com/</link>
       <guid isPermaLink="true">https://puck-trainer.com/</guid>
       <description>아이스하키 집 연습, 스틱핸들링, 장비와 비용 칼럼. 카메라가 진짜 퍽을 따라가는 무료 게임으로 앱 설치 없이 바로 연습하세요.</description>
-      <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>퍽 드리블 트레이너: 카메라로 하는 하키 스틱핸들링 훈련 게임</title>
       <link>https://puck-trainer.com/play/</link>
       <guid isPermaLink="true">https://puck-trainer.com/play/</guid>
       <description>카메라가 퍽을 따라가는 무료 하키 스틱핸들링 게임. 앱 설치 없이 휴대폰, 아이패드, 노트북에서 14가지 게임으로 집에서 연습하세요.</description>
-      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>아이스하키 칼럼: 스틱핸들링, 집 훈련, 유소년 하키 | 퍽 드리블 트레이너</title>
@@ -134,11 +134,18 @@
       <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
+      <title>하키 유니폼 만들기: 스타일, 색, 이름, 번호 | 퍽 드리블 트레이너</title>
+      <link>https://puck-trainer.com/jersey/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/jersey/</guid>
+      <description>내 이름과 번호가 들어간 하키 유니폼을 만들어 보세요. 스타일 아홉 가지와 색 열두 가지에서 고르고 그림으로 저장합니다. 무료이고 가입 없이 휴대폰에서도 됩니다.</description>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>집에서 하는 하키 스틱핸들링 훈련 가이드 | 퍽 드리블 트레이너</title>
       <link>https://puck-trainer.com/guide/</link>
       <guid isPermaLink="true">https://puck-trainer.com/guide/</guid>
       <description>휴대폰 카메라와 퍽 하나로 집에서 스틱핸들링 훈련하기. 카메라 높이, 퍽 색, 큰 화면 연결, 하루 15분 루틴까지 안내합니다.</description>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>14가지 하키 스틱핸들링 게임, 무엇을 훈련하나 | 퍽 드리블 트레이너</title>
@@ -152,7 +159,7 @@
       <link>https://puck-trainer.com/faq/</link>
       <guid isPermaLink="true">https://puck-trainer.com/faq/</guid>
       <description>무료인가요? 앱 설치가 필요한가요? 카메라 영상은 저장되나요? 기기, 바닥, 랭킹, 회원가입(초대 코드 없음)에 대한 답을 모았습니다.</description>
-      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>카메라 하키 스틱핸들링 앱과 게임 비교 (2026) | 퍽 드리블 트레이너</title>
@@ -166,7 +173,7 @@
       <link>https://puck-trainer.com/privacy/</link>
       <guid isPermaLink="true">https://puck-trainer.com/privacy/</guid>
       <description>퍽 드리블 트레이너가 받는 정보(아이디, 별명, 나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.</description>
-      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
   </channel>
 </rss>

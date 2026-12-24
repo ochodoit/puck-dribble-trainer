@@ -3,6 +3,7 @@
 // 일본어 내용은 tools/site-content-ja.mjs 에 따로 두고 이 파일 끝에서 각 항목의 ja 로 붙인다 (영어와 같은 모양).
 // 글 안의 표시: **굵게**, [글자](주소)
 import { HOWTO } from './howto-content.mjs';
+import { JERSEY } from './jersey-content.mjs';
 import { JA } from './site-content-ja.mjs';
 import { appCheckSiteKey } from '../src/firebase-config.js';
 
@@ -17,7 +18,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-15', play: '2026-12-16', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', guide: '2026-12-23', games: '2026-12-15', faq: '2026-12-17', compare: '2026-12-15', privacy: '2026-12-20' };
+export const UPDATED = { '': '2026-12-24', play: '2026-12-24', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-24', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-15', privacy: '2026-12-24' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -96,6 +97,8 @@ export const COURSE_GAMES = [
 export const PAGES = [
   // 처음 준비하기: 가진 기기마다 영상과 그림 순서 (tools/build-site.mjs howtoPage)
   { slug: 'howto', ko: HOWTO.ko, en: HOWTO.en, ja: HOWTO.ja },
+  // 내 유니폼 만들기: 카메라 없이 휴대폰에서도 (tools/build-site.mjs jerseyPage)
+  { slug: 'jersey', ko: JERSEY.ko, en: JERSEY.en, ja: JERSEY.ja },
   {
     slug: 'guide',
     // 사용 가이드는 디자인된 한 장짜리 안내로 그린다 (tools/build-site.mjs guidePage). 글은 짧게, 자세한 내용은 펼쳐 보기
@@ -594,7 +597,7 @@ export const PAGES = [
       title: '개인정보 처리방침 | 퍽 드리블 트레이너',
       description: '퍽 드리블 트레이너가 받는 정보(아이디, 별명, 나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.',
       h1: '개인정보 처리방침',
-      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 20일.',
+      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 24일.',
       sections: [
         ['한눈에 보기',
           ['ul', [
@@ -618,7 +621,7 @@ export const PAGES = [
           }],
           '비밀번호는 Google Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다. 로그인에는 아이디로 만든 가상 주소를 쓰고, 실제 메일 주소는 받지 않습니다. 비밀번호 찾기 메일을 연결한 회원만 그 메일이 로그인 주소가 되며, Firebase Authentication에만 두고 회원 정보 데이터베이스에는 쓰지 않습니다.',
           '휴대폰 카메라 영상은 두 기기 사이에 직접 전달되고 서버에 저장되지 않습니다. 연결할 때 Google의 STUN 서버로 네트워크 주소를 확인합니다.',
-          '설정(퍽과 스틱 색, 게임 판), 최고 기록, 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
+          '설정(퍽과 스틱 색, 게임 판), 최고 기록과 터치 수, 내 유니폼(색, 무늬, 적은 이름과 번호), 내 방(받은 물건과 날짜, 자석 자리), 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
         ['만 14세 미만 아동',
           '만 14세 미만 아동은 보호자가 함께 읽고 동의해야 가입할 수 있습니다 (가입 화면의 보호자 동의 칸). 나이를 만 14세 미만으로 고칠 때도 같습니다. 이 절차가 생기기 전에 가입한 어린이 회원은 **내 정보 › 프로필 수정**에서 보호자와 함께 동의를 남겨 주세요.',
           '보호자는 아이의 정보를 보거나, 고치거나, 지우도록(탈퇴) 요청할 수 있습니다. 인식 오류 장면 보내기는 따로, 만 14세 미만이면 보호자가 함께 읽고 동의해야 켜집니다.'],
@@ -678,7 +681,7 @@ export const PAGES = [
             '경찰청: 국번 없이 182, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['바뀔 때',
-          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 20일부터 시행합니다.'],
+          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 24일부터 시행합니다.'],
       ],
     },
     en: {
@@ -686,7 +689,7 @@ export const PAGES = [
       title: 'Privacy Policy | Puck Dribble Trainer',
       description: 'What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.',
       h1: 'Privacy policy',
-      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 20 December 2026. The Korean version is the official one; this English version is for reference.',
+      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 24 December 2026. The Korean version is the official one; this English version is for reference.',
       sections: [
         ['At a glance',
           ['ul', [
@@ -710,7 +713,7 @@ export const PAGES = [
           }],
           'Passwords are stored encrypted by Google Firebase Authentication; even the operator cannot see them. Logging in uses a made-up address built from your login ID, so we never receive a real email address. Only members who link a password recovery email use that email as their login address; it is kept in Firebase Authentication only, not in our member database.',
           'Phone camera video goes directly between the two devices and is never stored on a server. While connecting, the devices look up their network addresses with Google STUN servers.',
-          'Settings (puck and stick colors, area), best scores, recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. Clearing the site data in your browser removes them.'],
+          'Settings (puck and stick colors, area), best scores and touch counts, your jersey (colors, pattern, and the name and number you typed), your room (the items you earned with their dates, and where you put the magnets), recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. Clearing the site data in your browser removes them.'],
         ['Children under 14',
           'Children under 14 can join only after a parent or guardian reads this with them and agrees (the guardian box on the sign-up screen). The same applies when an age is changed to under 14. Child members who joined before this step existed should record consent with a parent or guardian in **My info › Edit profile**.',
           'A parent or guardian can ask to see, correct or delete (close) the child’s account. Sending recognition error clips is a separate choice: for a child under 14 it can only be turned on when a parent or guardian has read and agreed to it with them.'],
@@ -770,7 +773,7 @@ export const PAGES = [
             'Korean National Police Agency: 182 in Korea, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['Changes',
-          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 20 December 2026.'],
+          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 24 December 2026.'],
       ],
     },
   },

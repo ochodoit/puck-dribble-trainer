@@ -107,6 +107,11 @@ ${COURSES.map((c) => `        <li><a data-cta="course" href="${play}?course=${c.
         <small>${esc(t.repNote)}</small></div>
     </section>
 
+    <section id="myroom" data-see="06b_room" aria-labelledby="myroom-h">
+      <h2 id="myroom-h">${esc(t.roomH)}</h2>
+      <div class="mr"><img data-src="${IMG}/${lang}/room-mine.webp" data-srcset="${IMG}/${lang}/room-mine-1100.webp 1100w, ${IMG}/${lang}/room-mine.webp 1672w" sizes="(max-aspect-ratio:1/1) 220vw, 100vw" alt="${esc(t.roomAlt)}" width="1672" height="941"><a class="go" data-cta="room" href="${pathOf(lang, 'play')}#room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.800V20h12V9.800M10 20v-5.500h4V20"/></svg>${esc(t.roomGo)}</a></div>
+    </section>
+
     <section id="parents" data-see="07_parents" aria-labelledby="parents-h"><div class="in">
       <h2 id="parents-h">${esc(t.askH)}</h2>
       <div class="asks">${[1, 0, 2, 3].map((i) => t.ask[i]).map(([q, a, more]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}${more ? ` <a href="${pathOf(lang, 'faq')}#q5">${esc(more)}</a>` : ''}</p></details>`).join('')}</div>

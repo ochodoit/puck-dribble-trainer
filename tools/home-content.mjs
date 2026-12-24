@@ -29,6 +29,8 @@ export const HOME_TEXT = {
     repSteps: ['지난달', '이번 달', '다음 목표'], repNote: '예시 능력치예요.',
     repGoal: '목표 {0}', repAll: '종합',
     repAlt: '천장에서 본 장면. 아이가 침대에 혼자 앉아 태블릿으로 능력치 오각형을 본다. 스피드 104, 반응 74, 컨트롤 61, 와이드 43, 센스 78.',
+    roomH: '연습하면 내 방이 채워져요', roomGo: '내 방 꾸미기',
+    roomAlt: '하키 방. 액자에 번개손 87번 유니폼 앞뒤와 귀여운 자석이 붙어 있고, 선반과 고리와 장식장에 모양이 모두 다른 트로피와 메달이 놓여 있다.',
     askH: '궁금한 것',
     ask: [
       ['카메라 영상은 어디로 가나요?', '게임 중 영상은 이 기기 안에서만 쓰고, 저장하거나 서버로 보내지 않아요. 회원이 직접 보낸 인식 오류 장면만 예외예요.', '자세히'],
@@ -85,6 +87,8 @@ export const HOME_TEXT = {
     repSteps: ['Last month', 'This month', 'Next target'], repNote: 'Sample stats.',
     repGoal: 'Target {0}', repAll: 'Overall',
     repAlt: 'Seen from the ceiling, a child sits alone on the bed and checks a stats pentagon on a tablet. Speed 104, Reaction 74, Control 61, Wide 43, Sense 78.',
+    roomH: 'Practice fills your room', roomGo: 'Decorate my room',
+    roomAlt: 'A hockey bedroom. The frame holds the front and back of a HAWK 87 jersey with cute magnets, and trophies and medals of all shapes sit on the shelves, hooks and cabinet.',
     askH: 'Good to know',
     ask: [
       ['Where does the camera video go?', 'During play it stays on your device and isn’t saved or sent to a server. The only exception is a tracking-error clip a member chooses to send.', 'Read more'],
@@ -141,6 +145,8 @@ export const HOME_TEXT = {
     repSteps: ['先月', '今月', '次の目標'], repNote: 'サンプルの能力値です。',
     repGoal: '目標 {0}', repAll: '総合',
     repAlt: '天井から見た場面。子どもがベッドに一人で座り、タブレットで能力値の五角形を見ている。スピード104、反応74、コントロール61、ワイド43、センス78。',
+    roomH: '練習するほど、部屋がにぎやかに', roomGo: '部屋をかざる',
+    roomAlt: 'ホッケーの部屋。額にはさくら87番のユニフォームの前と後ろ、かわいいマグネット。棚やフックやキャビネットに、形の違うトロフィーとメダルが並ぶ。',
     askH: 'よくある質問',
     ask: [
       ['カメラの映像はどこへ？', 'プレー中の映像は端末の中だけで使い、保存もサーバーへの送信もしません。会員が自分で送った認識エラーの場面だけが例外です。', '詳しく'],

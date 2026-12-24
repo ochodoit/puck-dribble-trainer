@@ -10,10 +10,16 @@
 //   칼럼 안 맛보기도 demo_play, demo_end 로 센다 (어느 글인지는 페이지 경로로 구분). 맛보기가 반쯤 보이면 demo_view { mode }
 //   나중에 하기 (src/later.js): later_open { from }   later_save { from, method: share | copy }   다시 온 사람은 유입 소스 utm_source=later
 //   게임으로 가는 링크 클릭 (src/page.js, 안내 페이지 전부): play_click { from, mode? } — from = 어느 단추(data-cta), mode = 도전 링크의 게임
-//   홈에서 어디까지 보고 떠났는지 (src/seen.js): see_01_hero ~ see_10_end, leave_<구역> { seconds }, stay_5s, stay_30s
+//   홈에서 어디까지 보고 떠났는지 (src/seen.js): see_01_hero ~ see_10_end (내 방 칸은 06b_room), leave_<구역> { seconds }, stay_5s, stay_30s
 //   sep_check { result }   (시작 준비 끝 인식 점검: 'good' 또는 먼저 고칠 항목 floor·stick·light·clutter, src/sep-check.js)
 //   reg_size { result }   (시작 준비 3/3 등록 크기 검사: ok | big | small, src/reg-size.js)
 //   share_card { mode, method, size }   (결과 카드 공유·저장. size = '4:5' 카드 | '9:16' 세로 스토리 — 보려면 측정기준 size 도 등록)
+//   다시 올 이유 (2026-12-24, src/main.js, src/jersey-maker.js): finish_open { from: result | practice }   finish_done { picked: yes | no }
+//     next_pick { mode, why: again | new | weak | old } (끝낼 때 다음 게임을 고름)   next_start { mode, days } (첫 화면에서 그 게임으로 시작)   next_done { mode, days } (그 게임을 끝까지)
+//     touch_mark { count } (터치 100, 500, 1000 ... 번을 넘음)   week_stamp { count } (오늘 도장을 받음)   week_goal { goal } (이번 주 목표를 채운 날. 기본 2번)
+//     jersey_open { from: room | card | page }   jersey_make { from } (처음 하나라도 바꿈)   jersey_mix   jersey_share { method }   jersey_play { days, from: 만든 자리 } (만든 지 7일 안에 카메라로 게임을 시작, 한 번만)
+//     이름, 번호, 색은 보내지 않는다
+//   내 방 (src/room.js): room_open { from: home | start | back | pick | finish }   room_wins { item: all 또는 물건 이름 } (트로피와 메달 창)
 //   시작 준비 단계 (src/main.js): area_fit (1/3 네 모서리 맞춤 끝)   stick_registered (2/3 스틱 등록 끝)   puck_registered 는 위
 // 통계 스위치 (주소 끝 ?stats=..., 그 브라우저에 기억된다):
 //   off    = 이 기기는 아무것도 안 보냄 (운영자 휴대폰·태블릿처럼 운영자로 로그인하지 않는 시험 기기). on = 다시 보냄(시험 표시도 지움)

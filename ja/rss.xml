@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/ja/rss.xml" rel="self" type="application/rss+xml" />
     <description>パックドリブルトレーナーは、スマホ、iPad、ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。</description>
     <language>ja</language>
-    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>自宅でできるアイスホッケーのハンドリング練習メニュー</title>
       <link>https://puck-trainer.com/ja/columns/rikujo-handling-menu/</link>
@@ -82,14 +82,14 @@
       <link>https://puck-trainer.com/ja/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/</guid>
       <description>自宅でできるアイスホッケーの陸上練習、スティックハンドリングのコツ、子どものホッケーの始め方をコラムで紹介。カメラでパックを追いかける無料ゲームですぐ練習できます。</description>
-      <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>パックドリブルトレーナー：カメラでできるアイスホッケーのハンドリング練習ゲーム</title>
       <link>https://puck-trainer.com/ja/play/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/play/</guid>
       <description>カメラがパックを追いかける、無料のアイスホッケー・スティックハンドリングゲーム。アプリ不要で、スマホ、iPad、ノートパソコンを使い、14種類のゲームで自宅練習しましょう。</description>
-      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>アイスホッケーコラム：陸上ハンドリング、自宅練習、子どものホッケー</title>
@@ -113,11 +113,18 @@
       <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
+      <title>ホッケーユニフォームを作る：スタイル、色、名前、背番号 | パックドリブルトレーナー</title>
+      <link>https://puck-trainer.com/ja/jersey/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/jersey/</guid>
+      <description>名前と背番号の入ったホッケーユニフォームを作れます。9つのスタイルと12色から選んで、画像として保存できます。無料、登録なしで、スマホでも使えます。</description>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>自宅でできるアイスホッケーのハンドリング練習ガイド | パックドリブルトレーナー</title>
       <link>https://puck-trainer.com/ja/guide/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/guide/</guid>
       <description>スマホのカメラとパック1つで、自宅でアイスホッケーのスティックハンドリング練習（陸トレ）。カメラの高さ、パックの色、大きな画面へのつなぎ方、はじめの準備、15分のルーティンまで紹介します。</description>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>ホッケーの14のスティックハンドリングゲームと練習効果 | パックドリブルトレーナー</title>
@@ -131,7 +138,7 @@
       <link>https://puck-trainer.com/ja/faq/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/faq/</guid>
       <description>パックドリブルトレーナーは無料？アプリのインストールは必要？カメラ映像は保存される？対応端末、床、年齢、ランキング、会員登録など、自宅でアイスホッケーを練習する前によくある質問にお答えします。</description>
-      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>カメラ式スティックハンドリングアプリ比較（2026） | パックドリブルトレーナー</title>
@@ -145,7 +152,7 @@
       <link>https://puck-trainer.com/ja/privacy/</link>
       <guid isPermaLink="true">https://puck-trainer.com/ja/privacy/</guid>
       <description>パックドリブルトレーナーが受け取る情報（ID、ニックネーム、年齢など）、利用目的と保存期間、カメラ映像の扱い、委託先、情報の確認・削除の方法とお問い合わせ先をまとめました。</description>
-      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
+      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
     </item>
   </channel>
 </rss>

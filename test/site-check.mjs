@@ -101,7 +101,7 @@ export async function checkSite() {
     && feedBad.length === 0 && itemCount === pages.length && noRssLink.length === 0, { lastmods: lastmods.length, items: itemCount, feedBad, noRssLink });
 
   const yml = await readFile(join(ROOT, '.github/workflows/pages.yml'), 'utf8');
-  const need = ['en', 'ja', 'howto', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'sitemap-ja.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
+  const need = ['en', 'ja', 'howto', 'jersey', 'jersey.css', 'guide', 'games', 'faq', 'compare', 'privacy', 'pages.css', 'robots.txt', 'sitemap.xml', 'sitemap-ja.xml', 'rss.xml', 'llms.txt', '404.html', VERIFY.googleFile, `${VERIFY.indexnow}.txt`];
   check('SEO7 deploy copies the generated files', need.every((f) => new RegExp(`cp -r [^\\n]*\\b${f.replace('.', '\\.')}\\b`).test(yml)), need.filter((f) => !yml.includes(f)));
 
   // IndexNow: 키 파일 = 키, 바뀐 파일 → 알릴 주소 고르기, 하루 한 번 알림 작업

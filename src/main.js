@@ -15,8 +15,8 @@ import { Game, MODES, PLAY_MINUTES, V1_MODES, rankKey, levelLabel, PUCK_R, F8_HO
 import { COIN_POINTS as ARCADE_COIN, HIT_PENALTY as ARCADE_HIT, TOUCH_POINTS as ARCADE_TOUCH, SCORE_MULT as ARCADE_MULT } from './arcade.js';
 import { courseSteps } from './course.js';
 import { playBadge, playLevelUp, mountPlayerArt, setLevelProgress, playTrainGain } from './art2.js';
-import { findCourse, courseSeconds, courseStepSec, courseSummary, hexMini } from './course.js';
-import { loadAbilities } from './ability.js';
+import { COURSES, findCourse, courseSeconds, courseStepSec, courseSummary, hexMini } from './course.js';
+import { loadAbilities, computeAbilities, monthBests } from './ability.js';
 import { prepareResultStars, revealResultStar, renderCardStars, renderCourseStars, renderStamp, renderCombo, updateFeverTime, renderGhost } from './art.js';
 import { levelOf, xpOf, BADGES, LOCKER, lockerOpen, unlockText, lockTitle, loadProgress, applyProgress, loadLocker, saveLocker, ovrIfEnough } from './progress.js';
 import { ABILITIES } from './ability.js';
@@ -51,6 +51,9 @@ import { initLineBreaks, undoLineBreaks } from './linebreak.js';
 import { drillSvg, abilityEmblem } from './drill-art.js';
 import { PLAN_COURSES, PLAN_LENGTHS, GOAL_CHOICES, setGoal, REST_SEC, planFor, planCourses, courseEstSec, findDrill, defaultMinutes, newClock, needRest, touchClock, restDone, logActivity, loadLog as loadWeekLog, weekStamps, weekSummary } from './practice.js';
 import { weekData, weekHtml, drawWeekCard, dowLetter } from './week-ui.js';
+import { addTouches, loadTouches, nextMark, lastMark, markPart, growKey, logScore, growth as grewSince, growText, growList, lastPlayed, loadNext, saveNext, daysSince, suggestNext } from './comeback.js';
+import { FIRST as FIRST_JERSEY, loadJersey, drawJersey, playedAfter } from './jersey.js';
+import { ITEMS as ROOM_ITEMS, syncRoom, unseen as unseenItems, itemName } from './room-items.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -69,7 +72,7 @@ const els = {
   panelCalib: $('#panel-calib'), swatchPuck: $('#swatch-puck'), swatchStick: $('#swatch-stick'), calibPuckDesc: $('#calib-puck-desc'), calibStickDesc: $('#calib-stick-desc'),
   panelCommunity: $('#panel-community'),
   panelResult: $('#panel-result'), resultTitle: $('#result-title'), resultBody: $('#result-body'), btnAgain: $('#btn-result-again'), btnNext: $('#btn-result-next'),
-  panelBreak: $('#panel-break'), panelWeek: $('#panel-week'),
+  panelBreak: $('#panel-break'), panelWeek: $('#panel-week'), panelFinish: $('#panel-finish'),
   toast: $('#toast'),
 };
 
@@ -998,6 +1001,9 @@ function setupMe() {
 }
 function openMe() { if (meUI) meUI.open(); }
 
+/** 다음 연습 알림을 보호자 달력에 (달력 파일, 이메일 없이) */
+function addPracticeCalendar() { import('./hub.js').then((h) => h.downloadIcs(tr('하키 스틱핸들링 15분 연습'), `https://puck-trainer.com${langUrl(getLang(), { search: '', hash: '' }, 'play')}`)); }
+
 /** 출석: 로그인한 채로 플레이 화면을 연 날 (하루 한 번만 기록. 카메라 없이 체험은 제외) */
 function noteAttendance() {
   const u = app.account?.current();
@@ -1017,7 +1023,7 @@ function recordPlay(result, inCourse = false) {
   if (inCourse && /@\d+/.test(key)) key = key.replace(/@\d+/, `@${Math.max(5, Math.round((result.v1?.dur || result.elapsed) / 5) * 5)}`);
   app.account.recordActivity({
     key: done ? key : null, score: done ? result.score : null,
-    sec: result.elapsed, dist: (tracker.distance || 0) * settings.floorWidthM, touches: tracker.touches || 0, mode: result.mode.id,
+    sec: result.elapsed, dist: (tracker.distance || 0) * settings.floorWidthM, touches: playTouches(result), mode: result.mode.id,
   }).then(() => { app.attendedDay = `${u.id}:${dayKey()}`; }).catch(() => {});
 }
 
@@ -1327,7 +1333,7 @@ function setupVisionAdmin() {
   $('#btn-result-card').addEventListener('click', onShareCard);
   setupCardSize();
   // 다시 오게: 매주 화·목 저녁 연습 알림 (.ics, 이메일·개인정보 없이) · 소식 받기는 그 언어 허브의 동의 폼으로
-  $('#btn-result-cal').addEventListener('click', () => import('./hub.js').then((h) => h.downloadIcs(tr('하키 스틱핸들링 15분 연습'), `https://puck-trainer.com${langUrl(getLang(), { search: '', hash: '' }, 'play')}`)));
+  $('#btn-result-cal').addEventListener('click', addPracticeCalendar);
   $('#result-news').addEventListener('click', (e) => { e.currentTarget.href = `${langUrl(getLang(), { search: '', hash: '' }, '')}#news`; track('news_link', { from: 'result' }); });
   // 결과 화면: 플레이어 장면 보내기 · 안내 한 줄(내 정보로). 운영자 화면: 플레이어가 보낸 장면 받기·지우기 (예전 HTML(캐시)이면 없음)
   $('#btn-result-clip')?.addEventListener('click', sendPlayerClips);
@@ -1916,7 +1922,7 @@ function bindUI() {
   });
   document.addEventListener('keydown', (e) => {
     if (!app.started || e.target.matches('input, select, textarea')) return;
-    if ((e.key === ' ' || e.key === 'Enter') && (app.setup || !els.panelBreak.classList.contains('hidden') || e.target.closest?.('button, a, summary, [role=button]'))) return; // 고른 단추를 누르는 것 (2026-12-23: 어느 단추에서 눌러도 창이 닫히고 게임이 시작됐다)
+    if ((e.key === ' ' || e.key === 'Enter') && (app.setup || !els.panelBreak.classList.contains('hidden') || !els.panelFinish.classList.contains('hidden') || e.target.closest?.('button, a, summary, [role=button]'))) return; // 고른 단추를 누르는 것 (2026-12-23: 어느 단추에서 눌러도 창이 닫히고 게임이 시작됐다)
     if (optionPanelOpen()) return; // 옵션 창이 떠 있는 동안은 게임 단축키를 받지 않음
     switch (e.key) {
       case ' ': case 'Enter': e.preventDefault(); closeAllPanels(); toggleRun(); break;
@@ -1936,7 +1942,7 @@ function bindUI() {
  */
 
 // 이 창들이 떠 있으면 뒤의 모든 것(게임 시계·퍽 추적·핸즈프리 시작)이 멈춘다
-const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck'];
+const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck', 'panel-card', 'panel-jersey', 'panel-room', 'panel-wins']; // 내 방, 선수 카드, 유니폼을 보는 동안 뒤의 고르기 창에서 퍽이 게임을 고르지 않게 (2026-12-24)
 function optionPanelOpen() { return OPTION_PANELS.some((id) => !document.getElementById(id).classList.contains('hidden')); }
 
 function closeAllPanels() { $$('.modal').forEach(close); }
@@ -2568,11 +2574,14 @@ function showSepCheck(check, { after = false, verdict = null } = {}) {
 function openModeAfterStart() {
   app.afterStart = true;
   if (isNewbie()) deckToLast(); // 처음 온 사람은 아케이드가 있는 카드부터 (가장 쉽다)
+  const nx = loadNext(), at = nx ? ABILITIES.findIndex((a) => nx.id in a.games) : -1;
+  if (at >= 0) app.deckIdx = at; // 골라 둔 게임이 있는 카드부터
   renderModeList();
   open(els.panelMode);
   // 다시 온 화면의 '오늘의 연습 시작'으로 카메라를 켰으면 게임 고르기 대신 바로 연습 (몸풀기부터)
-  const min = app.pendingPractice; app.pendingPractice = null;
+  const min = app.pendingPractice, one = findMode(app.pendingGame); app.pendingPractice = app.pendingGame = null;
   if (min) startPractice(min);
+  else if (one) pickSingleGame(one); // '내가 고른 게임'으로 카메라를 켰으면 고르기 창 없이 그 게임으로
 }
 
 // =============== 카메라 ===============
@@ -2593,6 +2602,7 @@ function splashIsBack() {
 }
 function paintSplashStart() {
   setCameraText('이 기기 카메라로 시작');
+  paintStartJersey();
   const back = splashIsBack();
   $('#splash').classList.toggle('is-back', back);
   $('.ready').classList.toggle('hidden', back);
@@ -2618,6 +2628,14 @@ function paintSplashBack() {
   $('#back-goal').textContent = `주 ${s.goal}번`;
   $('#back-stamps').innerHTML = Array.from({ length: s.goal }, (_, i) => `<li class="${i < got ? 'on' : ''}"></li>`).join('');
   $('#back-week-msg').textContent = left > 0 ? `${left}번 더 하면 이번 주 목표 달성!` : '이번 주 목표 달성!';
+  // 지난번 끝낼 때 아이가 고른 게임: 있으면 맨 위에 (2026-12-24)
+  const nx = findMode(loadNext()?.id);
+  $('#sp-back').classList.toggle('has-next', !!nx); // 노란 주 단추는 화면에 하나: 고른 게임이 있으면 그것
+  $('#back-pick').classList.toggle('hidden', !nx);
+  if (nx) $('#btn-back-next').innerHTML = `${drillSvg(nx.id)}<span><small>내가 고른 게임</small>${esc(nx.name)}</span><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><path class="fill" d="M19 15l14 9-14 9z"/></svg>`;
+  const t = touchTotal();
+  $('#back-touch').innerHTML = t ? touchWay(t) : '';
+  if (me && app.acct?.uid !== me.id) app.account.getActivity?.().then((act) => { if (act && !app.started) { noteAccount(me.id, act); paintSplashBack(); } }).catch(() => {}); // 회원은 계정에 쌓인 수로
 }
 function bindSplashBack() {
   $('#back-mins').addEventListener('click', (e) => {
@@ -2625,10 +2643,13 @@ function bindSplashBack() {
     app.backMin = Number(b.dataset.min); paintSplashBack();
     $(`#back-mins [data-min="${app.backMin}"]`)?.focus({ preventScroll: true });
   });
-  $('#btn-back-practice').addEventListener('click', () => { app.pendingPractice = app.backMin || defaultMinutes(myAgeGroup()); startCamera(true); });
-  $('#btn-back-game').addEventListener('click', () => { app.pendingPractice = null; startCamera(true); });
-  $('#btn-back-remote').addEventListener('click', () => { app.pendingPractice = null; openRemote(); });
-  $('#btn-back-trial').addEventListener('click', () => { app.pendingPractice = null; enterFullscreen(); startMouse(); });
+  // 앞서 눌렀지만 카메라가 안 켜져 남은 예약은 지우고 이번에 누른 것만
+  const want = (min = null, game = null) => { app.pendingPractice = min; app.pendingGame = game; };
+  $('#btn-back-practice').addEventListener('click', () => { want(app.backMin || defaultMinutes(myAgeGroup())); startCamera(true); });
+  for (const id of ['#btn-back-game', '#btn-back-other']) $(id).addEventListener('click', () => { want(); startCamera(true); });
+  $('#btn-back-next').addEventListener('click', () => { const nx = loadNext(); want(null, nx?.id); if (nx) track('next_start', { mode: nx.id, days: daysSince(nx.day) }); startCamera(true); });
+  $('#btn-back-remote').addEventListener('click', () => { want(); openRemote(); });
+  $('#btn-back-trial').addEventListener('click', () => { want(); enterFullscreen(); startMouse(); });
 }
 /** 카메라 단추의 글만 바꾼다 (그림은 그대로) */
 function setCameraText(t) { els.btnCamera.querySelector('.t').textContent = t; }
@@ -2659,7 +2680,7 @@ function endQuickCheck(ok) {
   track('quick_check', { ok: ok ? 1 : 0 });
   quietCalibReset(); setSetup(null);
   openModeAfterStart();
-  if (ok) toast('준비 확인 끝. 게임을 고르세요', 4000);
+  if (ok && modeIsOpen()) toast('준비 확인 끝. 게임을 고르세요', 4000);
 }
 /**
  * 준비를 막 마쳤다: 처음이든 다시 온 날이든 게임 고르기 창으로 (2026-12-23 운영자 결정: 바로 아케이드로 들어가지 말고,
@@ -2962,7 +2983,7 @@ function loop(raw) {
   else if (app.setup === 'test') updateSetupTest(dt, now);
   else if (app.setup === 'quick') updateQuickCheck(dt);
   else if (!els.panelCommunity.classList.contains('hidden')) pauseIdle(); // 글을 읽고 쓰는 동안은 핸즈프리 시작을 멈춘다
-  else if (!els.panelBreak.classList.contains('hidden') || !els.panelWeek.classList.contains('hidden')) pauseIdle(); // 쉬는 화면, 주간 한 장, 넘기기 한 장: 퍽으로 시작하지 않는다
+  else if ([els.panelBreak, els.panelWeek, els.panelFinish].some((x) => !x.classList.contains('hidden'))) pauseIdle(); // 쉬는 화면, 주간 한 장, 넘기기 한 장: 퍽으로 시작하지 않는다
   else if (!els.panelResult.classList.contains('hidden')) updateResultChoice(dt);
   else if (modeOpen) updateModeChoice(dt);
   else if (game.mode.id === 'free' && !game.running && app.started && !app.areaEditing && !app.calibTarget) updateCourseIdle(dt);
@@ -3068,7 +3089,7 @@ function v1Frame() {
     const flip = game.mode.id === 'arcade' ? game.arcade.flipY : !settings.reverseDepth;
     w.aim(p.x, flip ? 1 - p.y : p.y);
   } else w.game.idle = 0;
-  const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelCommunity].every((x) => x.classList.contains('hidden'));
+  const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelFinish, els.panelCommunity].every((x) => x.classList.contains('hidden'));
   if (!game.running) {
     const late = v1.start; v1.start = null; // 화면을 기다리던 시작 (그사이 다른 게임을 골랐거나 창을 열었으면 버린다)
     if (late && late.mode === game.mode.id && !panelsOpen) { startRun(late.opts); if (game.running) return; }
@@ -3283,7 +3304,7 @@ function updateModeChoice(dt) {
   const mp = app.modePick;
   // 휴대폰(좁거나 낮은 화면): 퍽 커서가 게임 고르기 창 전체를 오가고, 보기 전환과 시간, 난이도, 커뮤니티 단추도 퍽으로 고른다 (2026-12-14 운영자 요청).
   // 큰 화면은 예전처럼 카드 칸 안에서만 (카드를 크게 고르기 쉽게)
-  const extra = whole ? $$(opts ? '#time-seg button:not(.active), #level-seg button:not(.active), #opt-done' : '#btn-mode-community, #btn-mode-settings, #btn-mode-card, #btn-opt, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
+  const extra = whole ? $$(opts ? '#time-seg button:not(.active), #level-seg button:not(.active), #opt-done' : '#btn-mode-community, #btn-mode-settings, #btn-mode-room, #btn-mode-card, #btn-opt, #time-seg button:not(.active), #level-seg button:not(.active)').filter((b) => b.offsetParent) : [];
   // 넘기기 칸(화살표, 옆 카드, 아래 능력 줄)이 앞쪽: 넘긴 뒤에도 같은 번호라 퍽을 화살표에 두고 있으면 계속 넘어간다
   const nav = opts ? [] : $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
   const cards = opts ? extra : [...nav, ...$$('#mode-list .deck-card.cur .deck-game, #mode-list .deck-card.cur .course-go'), ...extra];
@@ -3854,7 +3875,10 @@ function startRun(opts = {}) {
   game.start(puckView, opts);
   startGhost();
   startVisionLog();
-  if (!app.mouseMode) track('game_start', { mode: game.mode.name, member: app.account?.current() ? 'member' : 'guest' });
+  if (!app.mouseMode) {
+    track('game_start', { mode: game.mode.name, member: app.account?.current() ? 'member' : 'guest' });
+    const made = playedAfter(); if (made) track('jersey_play', made); // 유니폼을 만든 아이가 7일 안에 연습했다
+  }
   if (settings.invisible) toast('투명 모드: 화면에 내 퍽이 보이지 않습니다. 손의 감각으로!', 2600);
   else if (visualRules().puck > 0) { const pt = visualRules().puck; toast(pt === 100 ? '내 퍽 투명도 100%: 화면에 퍽이 보이지 않습니다. 감각으로 영역에 들어가세요!' : `내 퍽 투명도 ${pt}%`, 2600); }
   updateHud();
@@ -3865,11 +3889,13 @@ game.onEnd = (result) => {
   // 별 (체험 모드와 대결은 보여 주기만 하고 보관하지 않음)
   result.starInfo = resultStars(result);
   deckToLast(); // 어느 길로 결과 창을 나가든 방금 한 게임의 카드로
+  if (result.reason !== 'manual') app.lastMode = result.mode.id;
   if (result.reason !== 'manual') app.playedOnce = true; // 체험도 한 판이면 고르기 창을 모두 보인다
   if (result.starInfo && result.reason !== 'manual' && !app.mouseMode && !isUnreliable(result)) { try { result.starInfo.firstEver = !localStorage.getItem('puck-trainer.first-done'); localStorage.setItem('puck-trainer.first-done', '1'); } catch {} } // 이 기기에서 처음 끝낸 한 판
   if (result.starInfo) result.starInfo.save = app.mouseMode || app.versus ? { best: result.starInfo.stars, before: 0, gained: 0, demo: true } : saveStars(result.mode.id, result.level, result.starInfo.stars);
   endGhost(result);
-  if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0 }, app.course ? 7000 : 5200);
+  result.back = noteComeback(result);
+  if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0, touches: result.back?.touches || 0 }, app.course ? 7000 : 5200);
   app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
@@ -3952,7 +3978,7 @@ function showResult(result, isBest) {
   // 맨 위 한 덩어리: 별과 칭찬 한 줄, 그 옆(좁으면 아래)에 점수. 최고 기록이면 '최고 기록!'과 노란 밑줄 점수
   const scoreItem = result.items.find(([k]) => k === '점수');
   const heroScore = isBest ? (result.shown ?? result.score) : scoreItem?.[1];
-  const heroHtml = heroScore !== undefined && heroScore !== null ? `<div class="hero-score${isBest ? ' winner' : ''}"><small>${isBest ? '최고 기록!' : '점수'}</small><b>${heroScore}</b></div>` : '';
+  const heroHtml = heroScore !== undefined && heroScore !== null ? `<div class="hero-score${isBest ? ' winner' : ''}"><small>${isBest ? '최고 기록!' : '점수'}</small><b>${heroScore}</b>${growHtml(result.back?.grow)}</div>` : '';
   const lc = app.linkChallenge;
   if (lc && lc.id === result.mode.id && result.reason !== 'manual') { // 도전 링크의 목표 점수와 비교
     const mine = num(result.shown ?? result.score);
@@ -3965,8 +3991,11 @@ function showResult(result, isBest) {
   if (why) body.push(`<div class="res-why${why.bad ? ' bad' : ''}"><b>${why.title}</b><span>${why.text}</span>${why.act === 'area' || why.act === 'puck' ? `<button type="button" class="btn btn-ghost res-why-go" data-why="${why.act}">${why.act === 'area' ? '카메라 다시 맞추기' : '퍽 다시 등록하기'}</button>` : ''}</div>`);
   const { shown: keyItems, more } = splitStats(result, !!heroHtml);
   for (const [k, v] of keyItems) body.push(`<div class="stat"><small>${k}</small><b>${v}</b></div>`);
-  if (!app.versus && !app.mouseMode && app.ghostRun) body.push(ghostRefHtml());
-  if (more.length) body.push(`<details class="res-more"><summary>자세한 기록</summary><div class="res-more-grid">${more.map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('')}</div></details>`);
+  body.push(touchHtml(result.back));
+  // 다음 판 비교 대상(최고 기록, 지난번)은 자세한 기록 안에 (2026-12-24: 터치 한 줄이 늘어난 만큼 덜 보이게)
+  const ghost = !app.versus && !app.mouseMode && app.ghostRun ? ghostRefHtml() : '', g = result.back?.grow;
+  if (g) more.push([g.back ? (g.back === 1 ? '지난주 평균' : `${g.back}주 전 평균`) : '지난번 평균', g.from], [g.back ? '이번 주 평균' : '오늘 평균', g.to]);
+  if (more.length || ghost) body.push(`<details class="res-more"><summary>자세한 기록</summary><div class="res-more-grid">${more.map(([k, v]) => `<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('')}</div>${ghost}</details>`);
 
   if (app.versus) {
     const vs = app.versus;
@@ -4008,6 +4037,8 @@ function showResult(result, isBest) {
   open(els.panelResult);
   if (result.starInfo && !app.versus) playStarSounds(result.starInfo.stars);
   if (isBest && !app.versus) setTimeout(() => sfx.record?.(), 450 + (result.starInfo?.stars || 0) * 300 + 500); // 최고 기록: 별 다음에 골 혼과 함성
+  else if (result.back?.mark) setTimeout(() => sfx.badge?.(), 450 + (result.starInfo?.stars || 0) * 300 + 500); // 터치 이정표를 넘은 판
+  showFinishButton(!ITCH && !app.mouseMode && !app.versus);
   announceMissions(result.missions, 450 + (result.starInfo?.stars || 0) * 300 + (isBest ? 1400 : 500));
   announceGrowth(result.growth, 450 + (result.starInfo?.stars || 0) * 300 + (isBest ? 1400 : 500) + (result.missions?.length ? 1500 : 0));
 }
@@ -4023,7 +4054,7 @@ function announceMissions(list, delay = 500) {
   setTimeout(() => softToast(`오늘의 미션 ${list.length}개 완료: ${list.join(', ')}`, 3600, () => sfx.missionDone?.()), delay);
 }
 /**
- * 게임 고르기 위 상태 상자 셋 (2026-12-20 다시 짬): 오늘의 연습, 오늘의 미션, 이번 주. 내 선수 카드는 제목 줄 (2026-12-22).
+ * 게임 고르기 위 상태 상자 셋 (2026-12-20 다시 짬): 오늘의 연습, 오늘의 미션, 이번 주. 제목 줄 오른쪽은 내 방 (2026-12-24, itch.io 판은 내 기록).
  * 앞의 셋은 누르면 화면 위에 큰 상자(#daily-pop)가 뜬다: 연습 길이 15, 30, 45, 60분 / 내 미션 3개 / 도장 7칸과 1주일 목표
  */
 function renderDailyStrip() {
@@ -4031,7 +4062,7 @@ function renderDailyStrip() {
   const d = loadDaily(), n = d.done.filter(Boolean).length, s = weekSummary(loadWeekLog());
   const pips = (on, of) => `<span class="dc-dots" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="dc-dot${i < on ? ' on' : ''}"></i>`).join('')}</span>`; // 요일 7칸이 아니라 목표 횟수만큼 (2026-12-23)
   const chip = (cls, pop, name, val, more = '') => `<button type="button" class="dc-chip${cls}" data-pop="${pop}" aria-haspopup="dialog">${name} <b>${val}</b>${more}</button>`;
-  $('#btn-mode-card b').textContent = tr(levelOf(curXp()).lv.name);
+  $('#btn-mode-room b').textContent = `${Object.keys(syncRoom(roomFacts()).got).length}/${ROOM_ITEMS.length}`;
   el.className = 'daily-strip dc';
   el.innerHTML = chip(' go', 'plan', '오늘의 연습', `${planMin()}분`)
     + chip('', 'mission', '오늘의 미션', `${n}/3`, pips(n, 3))
@@ -4123,7 +4154,7 @@ function finishPractice() {
   const p = app.practice; app.practice = null;
   if (!p) return;
   if (!app.mouseMode) { noteActivity({ plan: true }); track('practice_end', { minutes: p.min, used: Math.round((Date.now() - p.at) / 60000) }); }
-  openWeek(true);
+  if (ITCH || app.mouseMode) openWeek(true); else openFinish(true);
 }
 /** 쉬는 화면(rest, 15분마다 1분) 또는 화면 없는 드릴(drill). 시간이 다 되면 저절로 닫힌다 */
 function showBreak({ kind, drill = null }) {
@@ -4171,6 +4202,7 @@ function stopPractice() {
 function noteActivity(a, delay = 0) {
   try {
     const r = logActivity(a);
+    if (r.stamped) { const s = weekSummary(loadWeekLog()); track('week_stamp', { count: s.stamps }); if (s.stamps === s.goal) track('week_goal', { goal: s.goal }); }
     if (r.stamped) setTimeout(() => { const s = weekSummary(loadWeekLog()); softToast(`오늘 도장 받았어요! 이번 주 ${Math.min(s.stamps, s.goal)}/${s.goal}번`, 3600, () => sfx.stamp?.()); }, delay);
   } catch (e) { console.warn('week log', e); }
 }
@@ -4178,7 +4210,7 @@ function noteActivity(a, delay = 0) {
 function openWeek(done) {
   const w = planWeakest();
   const weakName = w ? ABILITIES.find((a) => a.id === w)?.name : null;
-  app.weekView = weekData(loadWeekLog(), { ageGroup: myAgeGroup(), abilities: ABILITIES.map((a) => ({ id: a.id, name: a.name })), weakName });
+  app.weekView = weekData(loadWeekLog(), { ageGroup: myAgeGroup(), abilities: ABILITIES.map((a) => ({ id: a.id, name: a.name })), weakName, total: touchTotal(), grown: growList(true).slice(0, 2).map((g) => ({ name: findMode(g.modeId)?.name || '', text: growText(g) })) });
   $('#week-done').classList.toggle('hidden', !done);
   $('#week-body').innerHTML = weekHtml(app.weekView, { esc, lang: getLang() });
   open(els.panelWeek);
@@ -4201,6 +4233,163 @@ function initPractice() {
   $('#btn-break-skip').addEventListener('click', () => endBreak(true));
   $('#btn-break-stop').addEventListener('click', stopPractice);
   $('#btn-week-save').addEventListener('click', saveWeekImage);
+  initComeback();
+}
+// =============== 다시 올 이유: 지금까지 터치, 지난주보다, 다음에 할 게임, 내 유니폼 (src/comeback.js, src/jersey.js, 2026-12-24) ===============
+/** 이 판에서 게임이 인정한 터치 수 (자유 연습은 퍽 방향이 바뀐 수) */
+function playTouches(r) { return (r.v1 ? r.v1.touches : tracker.touches) || 0; }
+/** 지금까지 터치: 로그인했으면 계정의 수, 아니면 이 기기의 수 */
+function touchTotal() { const u = app.account?.current?.(); return u && app.acct?.uid === u.id ? app.acct.touches : loadTouches(); }
+/** 계정의 기록을 읽었을 때: 그 사람의 터치 수를 적어 둔다 (방금 한 판이 서버에 닿기 전이면 큰 쪽) */
+function noteAccount(uid, act) {
+  if (!act) return; const first = app.acct?.uid !== uid;
+  app.acct = { uid, touches: Math.max(act.totals.touches, first ? 0 : app.acct.touches) };
+  if (first && !ITCH) syncRoom(roomFacts(), undefined, undefined, true); // 계정에 전부터 있던 터치로 받은 물건에 오늘 날짜를 적지 않게
+}
+/** 한 판 뒤: 터치를 더하고, 점수를 그날 칸에 적고, 지난번에 골라 둔 게임을 했으면 지운다. 결과 창이 쓸 것 { touches, total, mark, grow } */
+function noteComeback(result) {
+  if (app.mouseMode || app.versus || isUnreliable(result) || !(result.elapsed >= 3)) return null;
+  const id = result.mode.id, touches = playTouches(result), before = touchTotal();
+  addTouches(touches); if (app.acct?.uid === app.account?.current?.()?.id && app.acct) app.acct.touches += touches;
+  const total = touchTotal(), mark = lastMark(total) > lastMark(before) ? lastMark(total) : 0;
+  if (mark) track('touch_mark', { count: mark });
+  let grow = null;
+  if (result.reason !== 'manual' && id !== 'free' && Number(result.score) > 0) {
+    const key = growKey(id, result.level, result.v1?.dur || result.limit, result.invisible), shown = result.shown ?? result.score;
+    logScore(key, shown);
+    const g = grewSince(key); if (g && shown >= g.from) grow = g; // 이번 판이 앞 평균보다 낮으면 말하지 않는다
+    const nx = loadNext(); if (nx?.id === id && !app.pickedNow) { saveNext(null); track('next_done', { mode: id, days: daysSince(nx.day) }); }
+  }
+  return { touches, total, mark, grow };
+}
+function growHtml(g) { return g ? `<span class="grow">${growText(g)}</span>` : ''; }
+/** 지금까지 터치와 다음 이정표까지 막대 (결과, 끝내기, 다시 온 화면, 선수 카드가 같이 쓴다). add: 이번에 더한 수, mark: 방금 넘은 이정표 */
+function touchWay(total, add = 0, mark = 0) {
+  const n = (v) => v.toLocaleString(getLang());
+  return `<span class="tw-sum"><small>지금까지 터치</small><b>${n(total)}</b>${add ? `<em>+${n(add)}</em>` : ''}</span><i class="tw-bar" style="--p:${mark ? 100 : Math.round(markPart(total) * 100)}%" aria-hidden="true"></i><small class="tw-goal">${mark ? `${n(mark)}번 넘었어요!` : `다음 ${n(nextMark(total))}번`}</small>`;
+}
+function touchHtml(b) { return b?.touches ? `<div class="stat full tw${b.mark ? ' on' : ''}">${touchWay(b.total, b.touches, b.mark)}</div>` : ''; }
+
+/** 가장 약한 능력: 회원은 계정 기록으로, 손님은 이 기기의 최고 기록으로 (기록이 없으면 null) */
+function weakAbility() { const r = abilityNow(); return r.count ? r.weakest?.id : null; }
+function abilityNow() { return app.abilityRes || computeAbilities(monthBests(null, Object.entries(loadScores()).map(([mode, score]) => ({ mode, score, at: Date.now() })))); }
+/** 고를 수 있는 게임 13개와 능력 (코스 차례대로) */
+const NEXT_GAMES = COURSES.flatMap((c) => c.steps.map((s) => ({ id: s.mode, ability: c.id })));
+/** 카드 아래 한 줄: 왜 이 게임인지 */
+function nextWhy({ id, why }) {
+  if (why === 'new') return '처음 해 봐요';
+  if (why === 'weak') return `${ABILITIES.find((a) => id in a.games)?.name} 키우기`;
+  if (why === 'old') return '오랜만이에요';
+  const key = rankKey(id, 60, false, settings.difficulty), raw = loadScores()[key], s = raw === undefined ? null : nextStar(id, raw, STARS_60.map((x) => Math.ceil(x / scoreScale(key))), scoreScale(key));
+  return !s ? '한 번 더!' : s.stars < 3 ? `별 ${s.stars + 1}개까지 ${s.need}점` : `내 최고 ${shownScore(key, raw)}점 넘기`;
+}
+const STARS_60 = [40, 70, 100]; // 1분에 별 1, 2, 3개 (play/v1/common/rules.js STARS)
+/** 오늘은 여기까지 (결과 창의 '오늘은 그만'). done: 오늘의 연습을 마쳤을 때. 오늘 한 것, 지금까지 터치, 늘었으면 한 줄, 다음에 할 게임 하나 */
+function openFinish(done = false) {
+  const log = loadWeekLog(), d = log.days[dayKey()] || {}, w = weekSummary(log), scores = Object.keys(loadScores()).map((k) => /^v2_([a-z0-9]+)@/.exec(k)?.[1]).filter(Boolean), days = lastPlayed();
+  $('#finish-title').textContent = done ? '오늘의 연습 끝!' : '오늘은 여기까지!';
+  // 아이가 볼 것만: 시간과 자세한 숫자는 보호자 주간에. 이번 주는 숫자 대신 도장 (1/2 는 못 한 숙제처럼 보인다)
+  const got = Math.min(w.stamps, w.goal), said = `${w.goal}번 중 ${got}번`;
+  const stamps = `<i class="fn-stamps" role="img" aria-label="${said}">${Array.from({ length: w.goal }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</i>`;
+  const cells = [['오늘 게임', getLang() === 'ko' ? `${d.plays || 0}판` : d.plays || 0], ['오늘 터치', (d.touches || 0).toLocaleString(getLang())], ['이번 주', stamps]];
+  const total = touchTotal();
+  $('#finish-body').innerHTML = `${done ? '<div class="fn-stamp course-stamp"><div class="stamp" aria-label="완주"></div></div>' : ''}<div class="fn-day">${cells.map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`
+    + (total ? `<div class="tw">${touchWay(total)}</div>` : '')
+    + growList().slice(0, 2).map((g) => `<p class="fn-grow"><b>${esc(findMode(g.modeId)?.name || '')}</b> <span class="grow">${growText(g)}</span></p>`).join('');
+  const news = ITCH ? [] : unseenItems();
+  if (news.length) $('#finish-body').insertAdjacentHTML('beforeend', `<button type="button" class="fn-room" data-open-room="finish"><span class="fn-got">${news.slice(0, 4).map((id) => `<img src="/img/room/${id}.webp" alt="">`).join('')}</span><b>내 방에 새로 왔어요</b><em>보러 가기</em></button>`);
+  app.nextList = suggestNext({ last: app.lastMode, played: new Set([...scores, ...Object.keys(days)]), weak: weakAbility(), days }, NEXT_GAMES);
+  const cur = loadNext()?.id;
+  $('#finish-next').innerHTML = app.nextList.map((x) => `<button type="button" role="radio" aria-checked="${x.id === cur}" data-next="${x.id}">${drillSvg(x.id)}<b>${esc(findMode(x.id).name)}</b><small>${nextWhy(x)}</small></button>`).join('');
+  paintFinishMsg();
+  close(els.panelResult); open(els.panelFinish);
+  if (done) setTimeout(() => { renderStamp($('#finish-body .stamp')); sfx.stamp?.(); }, 300);
+  track('finish_open', { from: done ? 'practice' : 'result' });
+}
+/** 결과 창 오른쪽 위: '오늘은 그만' 하나만. 그때는 닫기를 감춘다 (닫기는 아래 '게임 고르기'와 같은 일이라 둘이 나란하면 헷갈린다. Esc 는 그대로) */
+function showFinishButton(on) { $('#btn-result-finish').classList.toggle('hidden', !on); $('[data-close="panel-result"]').classList.toggle('hidden', on); }
+function paintFinishMsg() {
+  const m = findMode($('#finish-next [aria-checked="true"]')?.dataset.next);
+  $('#finish-msg').textContent = m ? `다음에 오면 ${m.name}부터 시작해요` : '골라 두면 다음에 와서 바로 시작해요';
+}
+/** 유니폼 그림 칸(캔버스)에 내 유니폼을. 아직 안 만들었으면 처음 유니폼 */
+function paintJersey(cv) { drawJersey(cv, loadJersey() || FIRST_JERSEY).then(() => { cv.classList.add('on'); }, () => {}); }
+/** 다시 온 화면의 환영 띠 오른쪽: 액자에 내 유니폼이 걸린 작은 방 */
+function paintStartJersey() {
+  if (ITCH || !splashIsBack()) return;
+  const cv = $('#back-jersey'), one = document.createElement('canvas'); one.width = 216; one.height = 220;
+  drawJersey(one, loadJersey() || FIRST_JERSEY, { wall: false }).then(() => {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 400, 320); g.shadowColor = 'rgba(20,34,58,.45)'; g.shadowBlur = 7; g.shadowOffsetX = 5; g.shadowOffsetY = 6; g.drawImage(one, 92, 30); cv.classList.add('on');
+  }, () => {});
+}
+/** 유니폼 만들기 창 (src/jersey-maker.js 는 열 때 받는다) */
+async function openJersey(from) {
+  const u = app.account?.current?.();
+  try {
+    const { mountMaker } = await import('./jersey-maker.js');
+    await mountMaker($('#jersey-maker'), { from, first: u ? { name: u.nick, num: u.number ?? '' } : null, onDone: () => $('[data-close="panel-jersey"]').click() });
+    open($('#panel-jersey'));
+  } catch { toast('유니폼을 불러오지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
+}
+// =============== 내 방 (src/room.js 화면, src/room-items.js 물건과 받는 조건) ===============
+const roomOpen = () => !$('#panel-room').classList.contains('hidden');
+/** 방이 보여 줄 지금 기록 */
+function roomFacts() {
+  const p = loadProgress(), c = growthCtx();
+  return { badges: p.badges, courses: p.courses, touches: touchTotal(), stars: c.totalStars, combo: p.comboBest, weekDays: c.week, games: p.games.length, res: abilityNow() };
+}
+const roomHooks = {
+  facts: roomFacts, lang: getLang, sound: (n) => (n === 'got' ? sfx.badge?.() : sfx.tick?.()),
+  day: (key) => { const [y, m, d] = key.split('-').map(Number); return new Intl.DateTimeFormat(getLang(), { month: 'long', day: 'numeric' }).format(new Date(y, m - 1, d)); },
+  week: () => weekStamps(loadWeekLog()).map((x) => ({ letter: dowLetter(x.day, getLang()), stamp: x.stamp })),
+  open: { shirt: () => openJersey('room'), chart: () => openPlayerCard(), week: () => openWeek(false), cup: () => openWins(), item: (id) => openWins(id), play: playFromRoom },
+};
+/** from: home(첫 페이지에서) | start | back | pick | finish */
+async function openRoom(from) {
+  try {
+    const { mountRoom } = await import('./room.js');
+    if (from === 'finish') { close(els.panelFinish); app.finishAfterRoom = true; }
+    await mountRoom($('#room-view'), roomHooks);
+    open($('#panel-room')); track('room_open', { from });
+    if (!app.abilityRes) loadMyHex().then(() => { if (roomOpen() && app.abilityRes) $('#room-view').room.paint(); });
+  } catch { toast('방을 불러오지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
+}
+async function openWins(id = null) {
+  const { openWins: show } = await import('./room.js');
+  await show($('#wins-body'), roomHooks, id); open($('#panel-wins')); track('room_wins', { item: id || 'all' });
+}
+/** 방의 노란 단추: 카메라가 켜져 있으면 고르기 창으로, 준비를 마친 기기면 카메라를 켜고 바로, 처음이면 시작 화면으로 */
+function playFromRoom() {
+  app.finishAfterRoom = false; $('[data-close="panel-room"]').click();
+  if (!app.started && splashIsBack()) $(loadNext() ? '#btn-back-next' : '#btn-back-game').click();
+}
+function initRoom() {
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open-room]'); if (b) openRoom(b.dataset.openRoom); });
+  $('[data-close="panel-room"]').addEventListener('click', () => { paintStartJersey(); if (app.finishAfterRoom) { app.finishAfterRoom = false; openFinish(); } });
+  $('[data-close="panel-wins"]').addEventListener('click', () => { const w = $('#wins-body'); w.wins?.(); w.wins = null; });
+  if (location.hash === '#room' && !ITCH) { history.replaceState(null, '', location.pathname + location.search); openRoom('home'); } // 첫 페이지의 '내 방 꾸미기'
+}
+function initComeback() {
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open-jersey]'); if (b) openJersey(b.dataset.openJersey); });
+  $('[data-close="panel-jersey"]').addEventListener('click', () => { paintStartJersey(); if (!$('#panel-card').classList.contains('hidden')) openPlayerCard(); if (roomOpen()) $('#room-view').room?.paint(); });
+  initRoom();
+  $('#btn-result-finish').addEventListener('click', () => { app.practice = null; app.courseNext = app.courseAgain = null; openFinish(); });
+  $('#finish-next').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-next]'); if (!b) return;
+    const off = b.getAttribute('aria-checked') === 'true'; // 다시 누르면 고르지 않은 것으로
+    $$('#finish-next [data-next]').forEach((x) => x.setAttribute('aria-checked', String(x === b && !off)));
+    saveNext(off ? null : b.dataset.next); app.pickedNow = !off; sfx.uiConfirm?.(); paintFinishMsg();
+    if (!off) track('next_pick', { mode: b.dataset.next, why: app.nextList?.find((x) => x.id === b.dataset.next)?.why });
+  });
+  $('#btn-finish').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    track('finish_done', { picked: loadNext() ? 'yes' : 'no' });
+    await app.account?.settled?.(); // 회원: 방금 한 판이 서버에 닿은 뒤에 (먼저 새로 열면 기록이 사라진다)
+    location.reload(); // 카메라가 꺼지고 첫 화면으로
+  });
+  $('#btn-finish-week').addEventListener('click', () => { close(els.panelFinish); openWeek(false); app.weekFromFinish = true; });
+  $('[data-close="panel-week"]').addEventListener('click', () => { if (app.weekFromFinish) { app.weekFromFinish = false; open(els.panelFinish); } }); // 보고 닫으면 끝내기 창으로 돌아온다
+  $('#btn-finish-cal').addEventListener('click', addPracticeCalendar);
 }
 // =============== 선수 성장: 레벨, 배지, 훈련 포인트, 라커 (src/progress.js) ===============
 function growthCtx() {
@@ -4213,7 +4402,8 @@ function growth(ev) { try { return applyProgress(ev, growthCtx()); } catch (e) {
 function announceGrowth(g, delay = 500, skipTrain = false) {
   if (!g) return;
   const q = [];
-  for (const b of g.newBadges || []) { app.freshBadges = [...(app.freshBadges || []), b.id]; q.push(() => softToast(`새 배지! ${b.name}: ${b.desc}`, 3400, () => sfx.badge?.())); }
+  for (const b of g.newBadges || []) { app.freshBadges = [...(app.freshBadges || []), b.id]; if (ITCH) q.push(() => softToast(`새 배지! ${b.name}: ${b.desc}`, 3400, () => sfx.badge?.())); }
+  if (!ITCH) for (const id of syncRoom(roomFacts()).fresh) q.push(() => softToast(`내 방에 새로 왔어요: ${itemName(id)}`, 3600, () => sfx.badge?.(), `/img/room/${id}.webp`));
   if (g.levelUp) app.freshLevel = g.levelUp.to.id;
   if (g.levelUp) q.push(() => softToast(`레벨 업! ${g.levelUp.to.name} (${g.levelUp.to.ko})`, 3600, () => sfx.levelUp?.()));
   q.forEach((f, i) => setTimeout(f, delay + i * 1700));
@@ -4233,10 +4423,11 @@ function openPlayerCard() {
   $('#player-card').innerHTML = `
     <div class="pc-top"><span class="pc-level" data-level="${L.lv.id}">${esc(L.lv.name)}</span>${ovr != null ? `<span class="pc-ovr"><small>OVR</small><b>${ovr}</b></span>` : ''}</div>
     <div class="pc-nick">${nick}</div>
-    <div class="pc-hex">${hexMini(app.abilityRes)}</div>
+    <div class="pc-duo">${ITCH ? '' : `<button type="button" class="pc-jersey${loadJersey() ? ' mine' : ''}" data-open-jersey="card"><canvas width="400" height="340" aria-hidden="true"></canvas><span>${loadJersey() ? '유니폼 바꾸기' : '내 유니폼 만들기'}</span><i class="pen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/></svg></i></button>`}<div class="pc-hex">${hexMini(app.abilityRes)}</div></div>
     ${ovr == null ? '<p class="pc-note">다섯 능력을 모두 기록하면 종합 점수(OVR)가 나와요</p>' : ''}
     <div class="pc-xp"><span>${esc(L.lv.ko)}</span><span class="pc-xp-bar"><i style="--p:${Math.round(L.pct * 100)}%"></i></span><span>${esc(L.next ? xpLeftText(L.next.name, L.next.xp - xp) : '최고 레벨')}</span></div>
     <div class="pc-stats"><span><small>모은 별</small><b>★ ${c.totalStars}</b></span><span><small>훈련한 날</small><b>${c.days}일</b></span><span><small>최고 콤보</small><b>${p.comboBest}</b></span><span><small>코스 완주</small><b>${p.courseRuns}</b></span></div>
+    ${touchTotal() ? `<div class="tw">${touchWay(touchTotal())}</div>` : ''}
     <small class="pc-train-label">코스 훈련 포인트</small><div class="pc-train">${train}</div>
     ${lk.patch ? `<span class="pc-patch ${lk.patch}">${esc(LOCKER.find((x) => x.id === lk.patch)?.name || '')}</span>` : ''}`;
   $('#pc-badges').innerHTML = BADGES.map((b) => `<div class="pc-badge${p.badges[b.id] ? ' got' : ''}" data-badge="${b.id}"><i aria-hidden="true"></i><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div>`).join('');
@@ -4247,6 +4438,7 @@ function openPlayerCard() {
   }).join('')}</div>`).join('');
   mountPlayerArt($('#panel-card')); // 레벨 엠블럼, 패치, 카드 퍽, 배지 그림, 라커 미리보기
   setLevelProgress($('#player-card .pc-xp'), Math.round(L.pct * 100));
+  const jc = $('#player-card .pc-jersey canvas'); if (jc) paintJersey(jc);
   open($('#panel-card'));
   for (const id of app.freshBadges || []) { const el = $(`#pc-badges [data-badge="${id}"]`); if (el) playBadge(el, id, null); }
   if (app.freshLevel) { const el = $('#player-card .pc-level'); if (el) playLevelUp(el, app.freshLevel, null); }
@@ -4713,6 +4905,7 @@ async function loadMyHex(force = false) {
     const { KEYS } = gameKeyTools({ MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel });
     const [act, best] = await Promise.all([acc.getActivity().catch(() => null), acc.myScores(KEYS).catch(() => [])]);
     tidyMyPublic(acc, KEYS);
+    noteAccount(uid, act);
     app.abilityUid = uid; app.abilityRes = await loadAbilities(acc, { act, best, ageGroup: acc.current()?.ageGroup });
     if (!els.panelMode.classList.contains('hidden')) renderModeList(); // 가장 약한 능력 표시
   } catch { /* 빈 육각형 */ } finally { app.hexLoading = false; }
@@ -4744,6 +4937,7 @@ function restorePlayTime() { game.overrideSec = 0; game.playSeconds = settings.p
 function courseStepEnd(result) {
   const c = app.course;
   if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; setTimeout(backToPicker, 0); return true; }
+  c.touches = (c.touches || 0) + (result.back?.touches || 0); c.mark = Math.max(c.mark || 0, result.back?.mark || 0);
   c.results.push({ mode: result.mode, score: result.score, shown: result.shown ?? result.score, items: result.items, trackRate: result.trackRate, stars: result.starInfo?.stars ?? null });
   if (c.i + 1 < c.steps.length) {
     c.i++;
@@ -4773,7 +4967,7 @@ function showCourseResult(c) {
   if (tr0.length) cells.push(`<div class="cr-game cr-track"><small>퍽 추적률</small><b><span class="cr-num">${Math.round(tr0.reduce((a, b) => a + b, 0) / tr0.length * 100)}%</span></b></div>`);
   const body = [`<div class="stat full star-result course-stamp" data-stars="${got}"><div class="stamp" aria-label="완주"></div><div class="cr-stars"><small>모은 별</small><b class="star-sum" data-got="${got}" data-max="${max}" aria-label="별 ${max}개 중 ${got}개"><span class="cr-star" aria-hidden="true">★</span> ${got} / ${max}</b></div></div>`,
     `<div class="stat full cr-sum${tg ? '' : ' one'}">${tg}<div class="cr-cell cr-total"><small>${esc(tr(c.def.name))} 합계</small><b class="cr-num">${sum.total}</b></div></div>`];
-  body.push(`<div class="stat full cr-games" style="--n:${cells.length}">${cells.join('')}</div>`);
+  body.push(`<div class="stat full cr-games" style="--n:${cells.length}">${cells.join('')}</div>`, touchHtml(c.touches ? { touches: c.touches, total: touchTotal(), mark: c.mark } : null));
   els.resultTitle.textContent = `${c.def.name} 완주`;
   els.resultBody.innerHTML = body.join('');
   els.resultBody.classList.add('course-res');
@@ -4787,6 +4981,7 @@ function showCourseResult(c) {
   app.courseAgain = c.def;
   if (!app.mouseMode) noteActivity({ course: true, train: cg?.train }, 4200);
   $('#btn-result-report').classList.add('hidden'); $('#result-card').classList.add('hidden');
+  showFinishButton(!ITCH && !app.mouseMode);
   $('#result-keep').classList.add('hidden'); $('#result-guest').classList.add('hidden'); // 코스 기록은 시안이라 공유와 랭킹 안내 없음
   app.choice = { side: null, hold: 0, tick: -1, armAt: performance.now() + 1500, blocked: undefined, manual: false };
   paintChoice(null);
@@ -4834,7 +5029,7 @@ function renderModeList() {
   els.modeList.innerHTML = '';
   els.modeList.classList.remove('course-grid', 'game-grid');
   els.modeList.classList.add('deck-view');
-  const starAll = loadStars(); // 별 칸
+  const starAll = loadStars(), picked = loadNext()?.id; // 별 칸, 지난번에 골라 둔 게임
   renderDailyStrip();
   $$('#time-seg button').forEach((b) => b.classList.toggle('active', Number(b.dataset.min) === settings.playMinutes));
   $$('#level-seg button').forEach((b) => b.classList.toggle('active', b.dataset.level === settings.difficulty));
@@ -4860,7 +5055,7 @@ function renderModeList() {
       const key = rankKey(m.id, game.playSeconds, settings.invisible, settings.difficulty);
       const time = m.timed ? timeLabel(m, settings.playMinutes * 60) : V1_MODES.has(m.id) ? '1분' : m.duration ? `${m.duration}초` : '자유'; // 새 화면의 반응 타겟, 8자는 늘 1분 판 (카드가 30초, 45초라 적혀 어긋났다)
       const best = scores[key] !== undefined ? `<span class="best">최고 ${shownScore(key, scores[key])}</span>` : '<span class="best">첫 도전</span>'; // 기록이 없어도 한 줄을 차지해 그림과 글이 옆 게임과 나란하다 (2026-12-22)
-      return `<button type="button" class="mode-card deck-game" data-mode="${m.id}"${tab}>${drillSvg(m.id)}<b>${m.name}<small class="dk-what">${gameWhat(m.id)}</small></b><span class="dk-meta"><span class="card-stars" data-n="${bs}">${starText(bs)}</span><span class="time">${time}</span></span>${best}</button>`;
+      return `<button type="button" class="mode-card deck-game" data-mode="${m.id}"${tab}>${drillSvg(m.id)}<b>${m.name}${m.id === picked ? '<em class="dk-next">내가 고른 게임</em>' : ''}<small class="dk-what">${gameWhat(m.id)}</small></b><span class="dk-meta"><span class="card-stars" data-n="${bs}">${starText(bs)}</span><span class="time">${time}</span></span>${best}</button>`;
     }).join('');
     const card = document.createElement('article');
     card.className = `deck-card ${off === 0 ? 'cur' : Math.abs(off) === 1 ? 'side' : 'far'}${ab.id === weak ? ' weak' : ''}`;
@@ -5383,12 +5578,12 @@ let toastTimer = 0;
  * 늦게 뜨는 축하 알림(미션, 배지, 레벨 업): 방금(2.5초 안) 다른 알림이 떴으면 덮지 않고 건너뛴다
  * (결과 화면을 닫고 다른 것을 누른 뒤 배지 알림이 그 안내를 가리지 않게). 배지와 레벨은 선수 카드에서 다시 보여 준다
  */
-function softToast(msg, ms, sound) {
+function softToast(msg, ms, sound, pic = '') {
   if (performance.now() - (app.hardToastAt || -1e9) < 2500) return;
-  if (['#panel-rank', '#panel-settings', '#panel-card'].some((q) => $(q) && !$(q).classList.contains('hidden'))) return; // 랭킹, 설정, 선수 카드를 보는 동안에는 글과 막대를 가리지 않는다 (배지는 선수 카드에 남는다)
+  if (['#panel-rank', '#panel-settings', '#panel-card', '#panel-finish', '#panel-jersey', '#panel-room', '#panel-wins'].some((q) => $(q) && !$(q).classList.contains('hidden'))) return; // 랭킹, 설정, 선수 카드를 보는 동안에는 글과 막대를 가리지 않는다 (배지는 선수 카드에 남는다)
   sound?.();
   // 결과 창이 떠 있으면 말풍선 대신 창 안 한 줄로: 점수, 닫기, 아래 단추를 가리지 않는다 (2026-12-22)
-  if (!els.panelResult.classList.contains('hidden')) { const p = document.createElement('p'); p.className = 'result-news'; p.setAttribute('role', 'status'); p.textContent = msg; els.resultBody.before(p); return; }
+  if (!els.panelResult.classList.contains('hidden')) { const p = document.createElement('p'); p.className = 'result-news'; p.setAttribute('role', 'status'); p.textContent = msg; if (pic) { const i = new Image(); i.src = pic; i.alt = ''; p.prepend(i); p.classList.add('got'); } els.resultBody.before(p); return; }
   toast(msg, ms, true);
 }
 function toast(msg, ms = 2600, soft = false) {

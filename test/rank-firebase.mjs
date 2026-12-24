@@ -362,6 +362,17 @@ export async function checkRanks() {
     await pad.recordActivity(play);
     check('A1 activity: two quick games in a row are both kept, and another device\'s game is not overwritten', two === 2 && games() === 4, { two, all: games() });
 
+    // A3) '다 했어요'로 화면을 새로 열기 전 (2026-12-24): 아직 읽는 중이던 한 판도 서버에 닿은 뒤에 넘어간다. 끊긴 인터넷이면 정한 시간만
+    const FW = fakeFirestore(), put = FW.setDoc, get = FW.getDoc; let going = [];
+    FW.getDoc = async (ref) => { await new Promise((r) => setTimeout(r, 20)); return get(ref); };
+    FW.setDoc = (ref, d) => { const p = new Promise((r) => setTimeout(r, 40)).then(() => put(ref, d)); going.push(p); return p; };
+    FW.waitForPendingWrites = () => Promise.all(going);
+    const quick = Object.assign(new FirebaseAccountStore({}), { F: FW, db: {}, site: {}, user: { ...u } });
+    quick.recordActivity(play); await quick.settled();
+    const kept = FW.docs.get('activity/kid')?.totals.games;
+    FW.waitForPendingWrites = () => new Promise(() => {}); const t0 = Date.now(); await quick.settled(120); const waited = Date.now() - t0;
+    check('A3 leaving right after a game: waits until the game is saved, but not forever when offline', kept === 1 && waited >= 100 && waited < 1500, { kept, waited });
+
     // A2) 저장된 로그인의 프로필을 못 읽어도(끊긴 인터넷) 첫 화면이 '계정 불러오는 중'에 갇히지 않는다
     const src = await (await import('node:fs/promises')).readFile(new URL('../src/account-firebase.js', import.meta.url), 'utf8');
     const sx = new FirebaseAccountStore({}); let tries = 0; sx._settle = async () => { tries++; throw new Error('offline'); };

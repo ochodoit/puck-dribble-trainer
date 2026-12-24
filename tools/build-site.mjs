@@ -361,8 +361,33 @@ function howtoPage(lang, page) {
   return shell(lang, { head: seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld }), body, slug: page.slug, wide: true, mainClass: 'howto-doc' });
 }
 
+/** 내 유니폼 만들기: 만들기 칸은 게임 화면의 창과 같은 것(src/jersey-maker.js makerHtml)을 그 언어로 미리 넣어 둔다. 손잡이는 src/page.js 가 단다 */
+const jerseyBox = {};
+async function loadJerseyBox() {
+  const { makerHtml } = await import('../src/jersey-maker.js'), { tr, setLang, loadLang } = await import('../src/i18n.js');
+  for (const lang of LANGS) {
+    const html = makerHtml(`<a class="btn jm-go" href="${pathOf(lang, 'play')}#room" data-cta="jersey" data-ugc>${esc(PAGES.find((p) => p.slug === 'jersey')[lang].go)}</a>`);
+    if (lang !== 'ko') { await loadLang(lang); setLang(lang); }
+    jerseyBox[lang] = lang === 'ko' ? html : translateHtml(html, tr);
+    setLang('ko');
+  }
+}
+function jerseyPage(lang, page) {
+  const p = page[lang], u = UI[lang];
+  const body = [
+    `    <nav class="crumb" aria-label="${esc(u.crumbLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a> › <span>${esc(p.nav)}</span></nav>`,
+    `    <h1>${esc(p.h1)}</h1>`, `    <p class="lead">${esc(p.lead)}</p>`,
+    `    <div class="jm" data-jersey>${jerseyBox[lang]}</div>`,
+    `    <h2>${esc(p.more)}</h2>`,
+    `    <div class="g-help">${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`,
+  ].join('\n');
+  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page), image: '/icons/og-jersey.png', imageAlt: p.alt }) + '\n  <link href="/jersey.css" rel="stylesheet" />';
+  return shell(lang, { head, body, slug: page.slug, wide: true, mainClass: 'jersey-doc' });
+}
+
 function contentPage(lang, page) {
   if (page.slug === 'howto') return howtoPage(lang, page);
+  if (page.slug === 'jersey') return jerseyPage(lang, page);
   if (page[lang].guide) return guidePage(lang, page);
   const p = page[lang], u = UI[lang];
   const parts = [
@@ -548,6 +573,7 @@ export async function buildSite(root = ROOT) {
   // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록 (tools/build-hub.mjs)
   const hub = buildHub({ esc, md, plain, pathOf, url, seoHead, shell, block, ORG, appLd, websiteLd, verifyTags, LANGS, OG, UI, DEF, GAMES, PAGES, NAME, SITE, UPDATED });
   Object.assign(files, hub.files);
+  await loadJerseyBox();
   for (const page of PAGES) for (const lang of LANGS) files[`${pathOf(lang, page.slug).slice(1)}index.html`] = contentPage(lang, page);
   files['sitemap.xml'] = sitemap(hub);
   files['sitemap-ja.xml'] = sitemap(hub, 'ja');

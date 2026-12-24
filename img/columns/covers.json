@@ -13,6 +13,7 @@
   "ko/ice-hockey-game-time": "아이스하키 경기시간, 초등 대회는 몇 분이나 할까",
   "ko/ice-hockey-positions": "아이스하키 포지션, 우리 아이는 언제 정하면 될까",
   "ko/hockey-skate-size-kids": "아이 하키 스케이트 사이즈, 언제 바꿔 줘야 할까",
+  "ko/winter-camp-2027": "초등학생 겨울방학 캠프 2027, 지금도 신청되는 곳은 어디일까",
   "en/stick-handling-drills-at-home": "Stick Handling Drills at Home: A 15-Minute Routine You Can Repeat",
   "en/off-ice-hockey-training-for-kids-at-home": "Off-Ice Hockey Training at Home: A No-Equipment Plan for Kids",
   "en/how-to-stickhandle-with-your-head-up": "How to Stickhandle With Your Head Up (Without Losing the Puck)",
@@ -33,6 +34,10 @@
   "en/u9-u11-hockey-drills-at-home": "U9 and U11 Hockey Drills at Home: 6 Stations a Parent Can Run",
   "en/garage-hockey-setup": "Garage Hockey Setup: Shooting Pad, Tiles or Just the Bare Floor?",
   "en/hockey-tournament-packing-list": "Hockey Tournament Packing List for Your First Weekend Away",
+  "en/try-hockey-for-free-day-2027": "Try Hockey for Free Day 2027: The Day, and the Week After",
+  "en/quebec-peewee-tournament-2027": "Quebec Pee-Wee Tournament 2027: Dates, Tickets and Your First Day There",
+  "en/how-to-make-a-backyard-rink": "How to Make a Backyard Rink: What to Do at Tonight’s Temperature",
+  "en/u9-half-ice-rules-full-ice-date": "U9 Half-Ice Hockey: The Rules, and the Date Full Ice Starts",
   "ja/rikujo-handling-menu": "自宅でできるアイスホッケーのハンドリング練習メニュー",
   "ja/stick-nagasa-kodomo": "子供のアイスホッケースティックの長さ：身長別の目安表と選び方",
   "ja/rikutore-renshu-keikaku": "氷上時間が少ないときのアイスホッケー練習計画",
@@ -43,5 +48,7 @@
   "ja/rule-shiai-jikan": "アイスホッケーのルールと試合時間、小学生の親が知りたいこと",
   "ja/position-itsu-kimeru": "アイスホッケーのポジション、小学生はいつ決める？",
   "ja/puck-omosa-size": "アイスホッケーのパック：重さと大きさ、小学生はどれを使う？",
-  "ja/shogakusei-zenkoku-taikai": "アイスホッケー小学生の全国大会2027、風越カップとU9ジャパンカップの日程"
+  "ja/shogakusei-zenkoku-taikai": "アイスホッケー小学生の全国大会2027、風越カップとU9ジャパンカップの日程",
+  "ja/kokusupo-2027": "国スポ2027のアイスホッケー：横浜大会の日程と、親子での見方",
+  "ja/interhigh-2027": "アイスホッケーのインターハイ2027：日程、会場、見に行く前の準備"
 }

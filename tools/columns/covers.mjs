@@ -56,6 +56,8 @@ export const PHOTOS = {
   'ko/vacation-practice-calendar': { focus: 74, alt: '겨울 아침 식탁 위에 놓인 색칠하다 만 동그란 방학 계획표와 빨간 색연필, 옆에 각도기와 회색 털장갑' },
   'ja/kokusupo-2027': { focus: 90, alt: '赤いひざ掛けを一緒に掛けて、客席から氷の上の試合を見る親子の後ろ姿' },
   'ja/interhigh-2027': { focus: 90, alt: '夕暮れの雪道を、山に囲まれたアイスアリーナへ歩く親子の後ろ姿。子どもは赤いニット帽' },
+  'ja/yokohama-kanagawa-kodomo': { cropY: 70, focus: 96, alt: '集合住宅の廊下の郵便受けからのぞく赤いチラシと、壁に立てかけた子ども用の木のスティック' },
+  'ja/tokyo-kodomo': { focus: 98, alt: '夜明け前の駅のホームで、ベンチの横に置いた子ども用の赤いホッケーのバッグとスティック、遠くに近づく電車の明かり' },
   'en/try-hockey-for-free-day-2027': { focus: 80, alt: 'A small child in snow pants and a white hockey helmet at the open rink gate, holding an adult’s hand and wearing red mittens' },
   'en/quebec-peewee-tournament-2027': { focus: 80, alt: 'Two kids seen from behind playing mini-sticks in a wide arena concourse, one with a red stick' },
   'en/how-to-make-a-backyard-rink': { focus: 80, alt: 'A small backyard rink at dusk with low wooden boards and fresh water on the ice, and a red hockey stick leaning on the boards' },

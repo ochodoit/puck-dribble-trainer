@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/ja/rss.xml" rel="self" type="application/rss+xml" />
     <description>パックドリブルトレーナーは、スマホ、iPad、ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。</description>
     <language>ja</language>
-    <lastBuildDate>Fri, 25 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>自宅でできるアイスホッケーのハンドリング練習メニュー</title>
       <link>https://puck-trainer.com/ja/columns/rikujo-handling-menu/</link>
@@ -111,6 +111,13 @@
       <guid isPermaLink="true">https://puck-trainer.com/ja/columns/tokyo-kodomo/</guid>
       <description>東京で子どものアイスホッケーを探す親へ。都内の六つのリンク、小学生チームの練習時間と月会費、片道1時間半で通った家の話、1月に東伏見で5チームを見比べられる日をまとめました。</description>
       <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>長野と軽井沢で子どもがアイスホッケーを始めるには：四つのチームと無料体験</title>
+      <link>https://puck-trainer.com/ja/columns/karuizawa-nagano-kodomo/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/columns/karuizawa-nagano-kodomo/</guid>
+      <description>長野県で子どものアイスホッケーを探す親へ。軽井沢、岡谷、長野市の四つの小学生チームの体験と費用、4チームが集まる試合の日、友達に誘われて始めた子や新聞の記事から始めた子の話をまとめました。</description>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>アイスホッケー自宅練習コラムと無料ハンドリングゲーム | パックドリブルトレーナー</title>

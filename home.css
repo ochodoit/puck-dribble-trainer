@@ -227,7 +227,10 @@ html{scroll-padding-top:var(--nav)}
 .home-page :is(.snt,.h-top-head small,.h-week p,.h-head p,.h-teams-foot span,.maker,.foot p),.hm :is(.high,.low,#plan p,#report p,.asks p){text-wrap:balance}
 html:lang(en) .home-page .h-week-name{font-style:italic;letter-spacing:-.02em}#hero .st p span{display:block;text-wrap:balance}.say1 p{text-wrap:balance!important}
 @media(max-width:900px){
- .h-ages>summary{cursor:pointer}.h-ages>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px 0 auto;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg)}.h-ages[open]>summary::after{transform:translateY(2px) rotate(225deg)}.home-page .h-top,.home-page .h-teams{margin-top:0;padding-top:0;border-top:1px solid #0B1B3333}.home-page .h-top{margin-top:26px}.home-page .h-teams{border-bottom:1px solid #0B1B3333}.home-page .h-top-head{min-height:56px;margin:0}
+ /* 화살표는 오른쪽 가운데에 고정: 제목과 한 줄에 흐르게 두면 좁은 폰에서 혼자 아래로 떨어진다 (test/home-phone.mjs HP9) */
+ .h-ages>summary{cursor:pointer;position:relative;padding-right:26px}.h-ages>summary::after{content:"";position:absolute;inset:0 4px 0 auto;margin:auto 0;width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg)}.h-ages[open]>summary::after{transform:translateY(2px) rotate(225deg)}.home-page .h-top,.home-page .h-teams{margin-top:0;padding-top:0;border-top:1px solid #0B1B3333}.home-page .h-top{margin-top:26px}.home-page .h-teams{border-bottom:1px solid #0B1B3333}.home-page .h-top-head{min-height:56px;margin:0}
+ /* 영어 제목이 가장 길다: 좁은 폰에서도 '실시간'까지 한 줄 */
+ html:lang(en) .home-page .h-top-head{column-gap:clamp(10px,3vw,14px)}html:lang(en) .home-page .h-top-head h3{font-size:clamp(18px,5.3vw,22px)}
 }
 @media(max-width:600px){
  .home-page .h-week{padding-top:36px;padding-bottom:28px}.home-page .h-reads{padding-top:36px;padding-bottom:16px}.home-page .foot{padding-top:18px;padding-bottom:24px} .home-page .foot .about{display:none}#parents{padding:44px 0 28px}

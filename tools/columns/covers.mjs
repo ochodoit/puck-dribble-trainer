@@ -58,6 +58,7 @@ export const PHOTOS = {
   'ja/interhigh-2027': { focus: 90, alt: '夕暮れの雪道を、山に囲まれたアイスアリーナへ歩く親子の後ろ姿。子どもは赤いニット帽' },
   'ja/yokohama-kanagawa-kodomo': { cropY: 70, focus: 96, alt: '集合住宅の廊下の郵便受けからのぞく赤いチラシと、壁に立てかけた子ども用の木のスティック' },
   'ja/tokyo-kodomo': { focus: 98, alt: '夜明け前の駅のホームで、ベンチの横に置いた子ども用の赤いホッケーのバッグとスティック、遠くに近づく電車の明かり' },
+  'ja/karuizawa-nagano-kodomo': { focus: 100, alt: '霧のかかる山の町の家の駐車場に置いた手作りの木のゴールと、子ども用の木のスティック、赤いパック' },
   'en/try-hockey-for-free-day-2027': { focus: 80, alt: 'A small child in snow pants and a white hockey helmet at the open rink gate, holding an adult’s hand and wearing red mittens' },
   'en/quebec-peewee-tournament-2027': { focus: 80, alt: 'Two kids seen from behind playing mini-sticks in a wide arena concourse, one with a red stick' },
   'en/how-to-make-a-backyard-rink': { focus: 80, alt: 'A small backyard rink at dusk with low wooden boards and fresh water on the ice, and a red hockey stick leaning on the boards' },

@@ -4,6 +4,7 @@
 //  3) CSS 보다 코드가 먼저 돌아도 단추 줄을 문장으로 묶지 않는다  4) 영상은 누르지 않아도 되풀이, 질문은 접힌 채, 투명도 막대
 //  5) 나이대별 1위와 팀 순위의 이름이 잘리지 않고 나이가 한 줄이다: 폰부터 눕힌 태블릿, PC 까지 세 언어 (2026-12-26)
 //  6) 그 제목 줄의 펼침 화살표가 혼자 아랫줄로 떨어지지 않는다: 영어 아이폰에서 그랬다 (2026-12-26)
+//  7) 순위를 펼쳤을 때 마지막 줄의 선과 다음 칸의 선이 두 줄로 겹치지 않고, '모두 보기'가 아랫선에 붙지 않는다 (2026-12-26)
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
@@ -70,7 +71,7 @@ const phone = { viewport: { width: 402, height: 690 }, isMobile: true, hasTouch:
   check('HP6 in the camera-free trial the puck follows the finger in all 13 games', !out.length, out.join(' | '));
 }
 {
-  const out = [], head = [];
+  const out = [], head = [], ends = [];
   for (const [lang, path] of [['ko', ''], ['en', 'en/'], ['ja', 'ja/']]) {
     const c = await b.newContext({ locale: { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP' }[lang], viewport: { width: 402, height: 790 } }), p = await c.newPage(), cdp = await c.newCDPSession(p);
     const arrow = async (sel) => { // 펼침 화살표(summary::after)는 요소가 아니라서 개발 도구로 가운데 자리를 읽는다
@@ -97,12 +98,17 @@ const phone = { viewport: { width: 402, height: 690 }, isMobile: true, hasTouch:
         const [x, y] = await arrow(sel), r = await p.evaluate((s) => { const e = document.querySelector(s), q = e.getBoundingClientRect(), row = [...e.children].map((n) => n.getBoundingClientRect()); return { mid: q.y + q.height / 2, right: Math.max(...row.map((n) => n.right)), split: row.some((n) => n.top > row[0].bottom - 4) }; }, sel);
         if (r.split || Math.abs(y - r.mid) > 4 || x - r.right < 8) head.push(`${lang} ${width}px ${sel}`);
       }
+      if (width <= 900) ends.push(...(await p.evaluate(() => {
+        const last = document.querySelector('.h-top-list li:last-child'), teams = document.querySelector('.h-teams'), box = teams.getBoundingClientRect(), line = (e, side) => parseFloat(getComputedStyle(e)[`border${side}Width`]) > 0, all = document.createRange(); all.selectNodeContents(document.querySelector('.h-teams-foot a'));
+        return [line(last, 'Bottom') && line(teams, 'Top') && box.top - last.getBoundingClientRect().bottom < 12 && '선 두 줄', line(teams, 'Bottom') && box.bottom - all.getBoundingClientRect().bottom < 10 && '모두 보기가 선에 붙음'].filter(Boolean);
+      })).map((t) => `${lang} ${width}px ${t}`));
     }
     if (await p.locator('.h-top-list li.is-pal').count() !== 5 || await p.locator('.h-teams-list li.is-pal').count() !== 1) out.push(`${lang} 순위가 그려지지 않음`);
     await c.close();
   }
   check('HP8 names in the age and team rankings are never cut and each age stays on one line, from phones to PCs in three languages', !out.length, out.slice(0, 12).join(' | '));
   check('HP9 the heading, the live sign and the arrow of both rankings stay on one line on phones and tablets in three languages', !head.length, head.slice(0, 12).join(' | '));
+  check('HP10 opened rankings never end in two lines side by side and "See all" keeps clear of the line below it', !ends.length, ends.slice(0, 12).join(' | '));
 }
 await b.close(); server.close();
 process.exit(bad ? 1 : 0);

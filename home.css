@@ -231,6 +231,8 @@ html:lang(en) .home-page .h-week-name{font-style:italic;letter-spacing:-.02em}#h
  .h-ages>summary{cursor:pointer;position:relative;padding-right:26px}.h-ages>summary::after{content:"";position:absolute;inset:0 4px 0 auto;margin:auto 0;width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg)}.h-ages[open]>summary::after{transform:translateY(2px) rotate(225deg)}.home-page .h-top,.home-page .h-teams{margin-top:0;padding-top:0;border-top:1px solid #0B1B3333}.home-page .h-top{margin-top:26px}.home-page .h-teams{border-bottom:1px solid #0B1B3333}.home-page .h-top-head{min-height:56px;margin:0}
  /* 영어 제목이 가장 길다: 좁은 폰에서도 '실시간'까지 한 줄 */
  html:lang(en) .home-page .h-top-head{column-gap:clamp(10px,3vw,14px)}html:lang(en) .home-page .h-top-head h3{font-size:clamp(18px,5.3vw,22px)}
+ /* 펼친 순위의 끝: 마지막 줄의 아랫선이 다음 칸의 윗선과 두 줄로 겹치지 않게, '모두 보기'는 아랫선에서 떨어지게 (HP10) */
+ .home-page :is(.h-top-list,.h-teams-list) li:last-child{border-bottom:0}.home-page .h-teams-foot{margin:4px 0 16px}
 }
 @media(max-width:600px){
  .home-page .h-week{padding-top:36px;padding-bottom:28px}.home-page .h-reads{padding-top:36px;padding-bottom:16px}.home-page .foot{padding-top:18px;padding-bottom:24px} .home-page .foot .about{display:none}#parents{padding:44px 0 28px}

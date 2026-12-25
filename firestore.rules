@@ -33,6 +33,7 @@ rules_version = '2';
 //      (개인정보 보호법 제22조의2, 앱: 가입 화면·내 정보의 보호자 동의 칸). 예전에 가입한 어린이는 나이를 그대로 두면 다른 칸을 고칠 수 있다
 //  16) 지역 광고(ads): 누구나 읽고 운영자만 쓴다. 소식 받기(subscribers): 동의 칸이 모두 true 이고 서버 시각으로만 만들 수 있고,
 //      읽기는 운영자만, 지우기는 문서 이름(해지 열쇠)을 아는 사람
+//  17) 내 방(rooms, src/room-save.js): 유니폼, 자석 자리, 받은 물건, 별. 본인만 읽고 쓴다. 운영자는 회원을 지울 때 지우기만 (유니폼에 적은 별명은 운영자 화면에도 안 나온다)
 service cloud.firestore {
   match /databases/{database}/documents {
     // 익명 로그인(휴대폰 카메라 연결용 손님)이 아닌가
@@ -308,6 +309,22 @@ service cloud.firestore {
         && request.resource.data.totals is map && request.resource.data.recent is map && request.resource.data.recent.size() <= 40
         && request.resource.data.updatedAt is number;
       allow delete: if isAdmin();
+    }
+    // 내 방 (17번, 2026-12-25): 어느 기기에서 로그인해도 같은 방이 보이게. 한 사람당 문서 하나, 칸은 src/room-save.js cleanRoom 과 같다
+    function smallMap(m, n) {
+      return m is map && m.size() <= n;
+    }
+    function validRoom(d, uid) {
+      return d.keys().hasOnly(['uid', 'updatedAt', 'jersey', 'mag', 'magAt', 'got', 'stars', 'progress', 'locker', 'guest'])
+        && d.uid == uid && d.updatedAt is number && d.magAt is number && d.guest is number
+        && smallMap(d.mag, 60) && smallMap(d.got, 60) && smallMap(d.stars, 120) && smallMap(d.progress, 20)
+        && (!('locker' in d) || smallMap(d.locker, 10))
+        && (!('jersey' in d) || (smallMap(d.jersey, 20) && d.jersey.name is string && d.jersey.name.size() <= 40 && d.jersey.num is string && d.jersey.num.size() <= 4));
+    }
+    match /rooms/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && validRoom(request.resource.data, uid);
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
     }
     match /feedback/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());

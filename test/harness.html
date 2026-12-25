@@ -3323,7 +3323,7 @@
         && part0.i === 0 && part0.rev === head0.rev && part0.b.n === pack1.parts[0].length
         && back.text === json && back.head.at === 4000 && flist === 'U1_1@5000,U1_0@4000,U1_2@3000' && !!fBad
         && off.clipOk === false && off.deleted === 3 && offOps[0] === 'update:users/U1:{"clipOk":false}' && offOps.length === 1 + 3 * 5 && leftAfterOff === 0 && fBlocked === CR.CLIP_OFF_MSG
-        && fPurged === 9 && purgeSizes.join() === '20,20,5' && fdocs.has('clipReports/Y_0') && delSizes.join() === '5,15',
+        && fPurged === 9 && purgeSizes.join() === '20,20,5' && fdocs.has('clipReports/Y_0') && delSizes.join() === '6,15' && batches[nDel].some(([op, p]) => op === 'delete' && p === 'rooms/M1'), // 프로필, 의견, 별명, 아이디, 활동 기록, 내 방
         { fslots, b0, flist, off, offOps: offOps.length, leftAfterOff, fBlocked, fPurged, purgeSizes, delSizes });
     }
 

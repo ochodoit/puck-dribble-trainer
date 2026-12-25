@@ -19,6 +19,9 @@ export const mine = {
   removeItem: (key) => globalThis.localStorage?.removeItem(slot(key)),
 };
 
+/** 꾸민 것(유니폼, 자석, 카드)을 바꾼 때. 기기마다 시계가 달라도, 고치기 전 것(was)보다는 늘 나중이다 (room-save.js 가 나중 것을 고른다) */
+export const changedAt = (was = 0) => Math.max(Date.now(), (Number(was) || 0) + 1);
+
 /** 나누기 전에 이 기기에서 로그인해 쓴 아이디들 (main.js tidyMyPublic 이 계정마다 한 번 남긴 표시) */
 const usedHere = (ls) => Array.from({ length: ls.length }, (_, i) => /^puck-trainer\.tidy-public\.v1\.(.+)\.[01]$/.exec(ls.key(i))?.[1]).filter(Boolean);
 /**

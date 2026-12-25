@@ -1,9 +1,10 @@
 // 내 유니폼 만들기 화면 (2026-12-24): 게임 화면의 창(#panel-jersey)과 안내 페이지(/jersey/)가 같이 쓴다. 모양은 jersey.css
-// 바꿀 때마다 바로 저장한다 (이 기기에만). 이름과 번호는 서버로도 통계로도 보내지 않는다.
+// 바꿀 때마다 이 기기에 바로 저장한다. 회원은 창을 닫을 때 계정에도 (main.js syncMyRoom). 이름과 번호는 통계로 보내지 않는다.
 // 안내 페이지는 makerHtml() 을 빌드할 때(tools/build-site.mjs) 그 언어로 넣어 두고, 여기서는 손잡이만 단다
 import { COLORS, PATTERNS, PARTS, NAME_MAX, SIZE_MAX, FIRST, cleanJersey, withStyle, loadJersey, saveJersey, markMade, mixJersey, drawJersey, jerseyPicture } from './jersey.js';
 import { badNick } from './nick-guard.js';
 import { track } from './analytics.js';
+import { whoAmI } from './mine.js';
 
 const COLOR_NAME = { white: '흰색', cream: '크림', yellow: '노랑', orange: '주황', red: '빨강', maroon: '자주', purple: '보라', navy: '남색', blue: '파랑', teal: '청록', green: '초록', black: '검정' };
 const STYLE_NAME = { classic: '클래식', retro: '레트로', school: '올드스쿨', peak: '산봉우리', block: '블록', twin: '두 줄', chest: '가슴 띠', sash: '사선', plain: '민무늬' };
@@ -19,7 +20,8 @@ export function makerHtml(go = '<button type="button" class="btn btn-primary jm-
     <fieldset><legend>색</legend><div class="jm-part">${PARTS.map((k, i) => `<button type="button" data-part="${k}" aria-pressed="${!i}"><i></i><span>${PART_NAME[k]}</span></button>`).join('')}</div>
     <div class="jm-sw">${Object.keys(COLORS).map((c) => `<button type="button" data-v="${c}" aria-label="${COLOR_NAME[c]}" aria-pressed="false"></button>`).join('')}</div></fieldset>
     <div class="jm-text"><label>별명<input class="jm-name" type="text" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label><label>등번호<input class="jm-num" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="7" /></label>${bar('nameSize', '별명 크기')}${bar('numSize', '등번호 크기')}</div>
-    <p class="jm-note">실명은 적지 마세요. 지금 쓰는 기기에만 저장돼요.</p>
+    <p class="jm-note" data-for="guest">실명은 적지 마세요. 가입하기 전에는 지금 쓰는 기기에만 저장돼요.</p>
+    <p class="jm-note" data-for="member" hidden>실명은 적지 마세요. 내 계정에 저장돼서 다른 기기에서도 보여요.</p>
     <p class="jm-bad" role="status" hidden>다른 이름으로 해 봐요</p>
     <div class="jm-acts"><button type="button" class="btn btn-ghost jm-save">그림으로 저장</button>${go}</div>
   </div>`;
@@ -100,9 +102,12 @@ export async function mountMaker(root, { from = 'page', first = null, onDone = n
   root.jersey = {
     change, paint, flip,
     pick: (p) => { part = p; mark(); }, style: (p) => change(withStyle(d, p)), color: (c) => change({ [part]: c, own: true }),
-    done: () => { if (!loadJersey()) change({}); onDone?.(); }, mix: () => { change(mixJersey(d)); track('jersey_mix', { from }); }, save: () => savePicture(shown(), from),
+    done: () => { if (!loadJersey()) { change({}); saveJersey(d, undefined, 1); } onDone?.(); }, // 처음 모양 그대로는 가장 오래된 것으로(1): 다른 기기에서 진짜로 만든 것이 계정에 있으면 그것이 걸린다
+    renew: () => { const v = loadJersey(); if (touched || !v) return; d = v; name.value = d.name; num.value = d.num; paint().catch(() => {}); }, // 다른 기기에서 만든 것이 계정에서 왔다 (아직 아무것도 안 바꿨을 때만)
+    mix: () => { change(mixJersey(d)); track('jersey_mix', { from }); }, save: () => savePicture(shown(), from),
   };
   name.value = d.name; num.value = d.num;
+  for (const p of $$('.jm-note')) p.hidden = (p.dataset.for === 'member') !== !!whoAmI();
   track('jersey_open', { from });
   await paint();
 }

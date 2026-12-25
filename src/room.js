@@ -24,7 +24,7 @@ const styled = () => (styled.p ||= new Promise((ok) => { const l = document.crea
 const itemImg = (id) => `<img src="${IMG}${id}.webp" alt="" decoding="async">`;
 
 /**
- * root 에 방을 그린다. hooks: { facts(): 지금 기록, day(날짜): 그 언어의 날짜 글, week(): [{ letter, stamp }], open: { shirt, chart, week, play, cup, item(id) }, sound(이름) }
+ * root 에 방을 그린다. hooks: { moved(): 자석을 옮겼다, facts(): 지금 기록, day(날짜): 그 언어의 날짜 글, week(): [{ letter, stamp }], open: { shirt, chart, week, play, cup, item(id) }, sound(이름) }
  * 다시 부르면 새 기록으로 다시 칠한다
  */
 export async function mountRoom(root, hooks) {
@@ -118,7 +118,7 @@ function build(root, hooks) {
     scene.style.marginTop = `${top}px`; scene.style.setProperty('--u', `${u}px`);
     dots.play.style.top = pc(Math.min(812, (h - top - 74) / u), H); // 눕힌 휴대폰처럼 아래가 잘려도 연습 시작은 보이게
     const mid = old && old.sw > old.w + 4 ? (at + old.w / 2) / old.sw : 0.52; // 보던 곳을 그대로 가운데에 (처음과 눕혔다 세웠을 때는 액자)
-    far = sw > w + 4 ? sw - w : 0; old = { w, sw }; root.classList.toggle('pan', far > 0); for (const [b] of sides) b.style.top = `${top + (488 * u + Math.min(812 * u, h - top - 74)) / 2 + 10}px`; // 유니폼 단추(488) 이름표와 연습 시작(812) 사이
+    far = sw > w + 4 ? sw - w : 0; old = { w, sw }; root.classList.toggle('pan', far > 0); root.classList.toggle('low', h < 466); for (const [b] of sides) b.style.top = `${top + (488 * u + Math.min(812 * u, h - top - 74)) / 2 + 10}px`; // 유니폼 단추(488) 이름표와 연습 시작(812) 사이
     put(mid * sw - w / 2); if (far && (aim !== null || !look.done)) look(aim); aim = null;
   }
   /** 옆으로 더 있다는 것을 알게, 처음에 선반 쪽에서 가운데로 한 번 둘러본다. 새로 온 물건이 있으면 (휴대폰에서는 화면 밖일 수 있어) 그 물건을 먼저 보고 온다. 손이 닿으면 멈춘다 */
@@ -135,7 +135,7 @@ function build(root, hooks) {
 function magnet(el, m, frame, hooks) {
   let x, y, hold = null;
   const put = () => { el.style.left = `${(x * 100).toFixed(2)}%`; el.style.top = `${(y * 100).toFixed(2)}%`; }, clamp = (v) => Math.max(0.03, Math.min(0.97, v)), back = () => { if (!hold) { [x, y] = magnetAt(m, loadRoom().mag); put(); } };
-  const drop = () => { saveMagnet(m.id, x, y); el.classList.remove('up'); hooks.sound?.('tick'); };
+  const drop = () => { saveMagnet(m.id, x, y); el.classList.remove('up'); hooks.sound?.('tick'); hooks.moved?.(); };
   el.addEventListener('pointerdown', (e) => { if (e.button) return; hold = { id: e.pointerId, px: e.clientX, py: e.clientY, x, y, moved: false }; el.setPointerCapture(e.pointerId); el.classList.add('up'); el.style.zIndex = ++magnet.top; }); // 만진 것이 맨 위로 (자리를 옮겨 붙이면 손에서 놓친다)
   el.addEventListener('pointermove', (e) => { if (!hold || e.pointerId !== hold.id) return; const r = frame.getBoundingClientRect(); x = clamp(hold.x + (e.clientX - hold.px) / r.width); y = clamp(hold.y + (e.clientY - hold.py) / r.height); put(); });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { if (hold) { hold = null; drop(); } });

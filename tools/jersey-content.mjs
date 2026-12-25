@@ -11,8 +11,8 @@ export const JERSEY = {
     more: '궁금한 것',
     faq: [
       ['진짜 옷을 파나요?', '아니요. 화면 속 유니폼 그림이에요. 팀 유니폼을 고를 때 그림으로 저장해 보여 주세요.'],
-      ['이름과 번호는 어디에 저장되나요?', '지금 쓰는 기기에만 저장되고 서버로 보내지 않아요. 저장한 그림에는 적은 이름이 그대로 보이니 실명 대신 별명을 써 주세요.'],
-      ['다른 기기에서도 보이나요?', '아니요. 기기마다 따로예요. 게임을 하는 기기에서 만들어 주세요.'],
+      ['이름과 번호는 어디에 저장되나요?', '가입하지 않으면 지금 쓰는 기기에만 저장돼요. 로그인해서 쓰면 내 계정에 저장되고, 다른 선수에게는 보이지 않아요. 저장한 그림에는 적은 이름이 그대로 보이니 실명 대신 별명을 써 주세요.'],
+      ['다른 기기에서도 보이나요?', '로그인하면 어느 기기에서나 같은 유니폼이 내 방에 걸려 있어요. 가입하지 않으면 기기마다 따로예요.'],
     ],
   },
   en: {
@@ -25,8 +25,8 @@ export const JERSEY = {
     more: 'Good to know',
     faq: [
       ['Can I buy the real jersey?', 'No. It is a picture on your screen. Save it and show it when your team is choosing jerseys.'],
-      ['Where are the name and number saved?', 'Only on the device you are using. Nothing is sent to a server. The saved picture shows the name you typed, so use a nickname instead of a real name.'],
-      ['Will I see it on my other devices?', 'No, each device has its own. Make it on the device you play on.'],
+      ['Where are the name and number saved?', 'Without an account, only on the device you are using. If you log in, they are saved to your account, and other players cannot see them. The saved picture shows the name you typed, so use a nickname instead of a real name.'],
+      ['Will I see it on my other devices?', 'Yes, if you log in: the same jersey hangs in your room on every device. Without an account, each device has its own.'],
     ],
   },
   ja: {
@@ -39,8 +39,8 @@ export const JERSEY = {
     more: '知っておきたいこと',
     faq: [
       ['本物のユニフォームを売っていますか？', 'いいえ。画面の中の絵です。チームのユニフォームを選ぶときに、画像を保存して見せてください。'],
-      ['名前と番号はどこに保存されますか？', '今使っている端末にだけ保存され、サーバーには送りません。保存した画像には入力した名前がそのまま出るので、本名ではなくニックネームを使ってください。'],
-      ['ほかの端末でも見られますか？', 'いいえ。端末ごとに別々です。ゲームをする端末で作ってください。'],
+      ['名前と番号はどこに保存されますか？', '登録していない場合は、今使っている端末にだけ保存されます。ログインして使うとアカウントに保存され、ほかの選手には見えません。保存した画像には入力した名前がそのまま出るので、本名ではなくニックネームを使ってください。'],
+      ['ほかの端末でも見られますか？', 'ログインすれば、どの端末でも同じユニフォームがマイルームに飾られます。登録していない場合は、端末ごとに別々です。'],
     ],
   },
 };

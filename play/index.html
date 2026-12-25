@@ -713,10 +713,11 @@
       </div>
     </div>
     <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
-    <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생기고 이 기기에만 저장 -->
+    <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생긴다. 제목은 로그인하면 '○○의 방'. 이 기기에, 회원은 계정에도 저장 (src/room-save.js) -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>내 방</h2><p class="rm-sum"><b><span>받은 물건</span> <em></em></b><span class="rm-bar"><i></i></span></p><button class="btn btn-ghost btn-close" data-close="panel-room">닫기</button></header>
+        <div id="room-ask" class="rm-ask" hidden><p>이 유니폼을 계정에도 저장할까요? 다른 기기에서도 보여요.</p><button type="button" class="yes" data-keep="yes">저장하기</button><button type="button" data-keep="no">이 기기에만</button></div>
         <div id="room-view" class="room-view"></div>
       </div>
     </div>
@@ -750,7 +751,7 @@
     </div>
 
     <!-- 결과 -->
-    <!-- 내 기록 = 선수 카드 (2026-12-14 회의 합의, 12-24 이름을 방의 단추와 맞춤): 레벨(노력), 능력치 오각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에만 저장 -->
+    <!-- 내 기록 = 선수 카드 (2026-12-14 회의 합의, 12-24 이름을 방의 단추와 맞춤): 레벨(노력), 능력치 오각형(실력, 실제 기록만), 별, 배지(추억), 라커 꾸미기. 이 기기에, 회원은 계정에도 저장 -->
     <div id="panel-card" class="panel modal hidden">
       <div class="modal-card player-card-modal">
         <header><h2>내 기록</h2><button class="btn btn-ghost btn-close" data-close="panel-card">닫기</button></header>
@@ -762,7 +763,7 @@
       </div>
     </div>
 
-    <!-- 내 유니폼 만들기 (2026-12-24, src/jersey-maker.js): 이 기기에만 저장. 주소 /jersey/ 의 안내 페이지와 같은 것. 선수 카드 위에 뜨므로 카드 다음에 둔다 -->
+    <!-- 내 유니폼 만들기 (2026-12-24, src/jersey-maker.js): 이 기기에, 회원은 계정에도 저장. 주소 /jersey/ 의 안내 페이지와 같은 것. 선수 카드 위에 뜨므로 카드 다음에 둔다 -->
     <div id="panel-jersey" class="panel modal hidden">
       <div class="modal-card jm-card">
         <header><h2>내 유니폼 만들기</h2><button class="btn btn-ghost btn-close" data-close="panel-jersey">닫기</button></header>

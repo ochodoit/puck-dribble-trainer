@@ -31,6 +31,9 @@ export function memberTouches(server, fresh, least = 0, store = mine) {
   write(TOUCH, { n, base }, store);
   return n;
 }
+/** 가입하기 전에 손님으로 한 터치. 계정에 저장해 두어 다른 기기에서도 같이 센다 (room-save.js) */
+export const guestTouches = (store = mine) => Math.max(0, Math.floor(Number(read(TOUCH, store)?.base)) || 0);
+export function fillGuestTouches(base, store = mine) { const more = base - guestTouches(store); if (more > 0) write(TOUCH, { n: loadTouches(store) + more, base }, store); }
 
 // ---------- 지난주보다 ----------
 // 같은 게임, 같은 난이도, 같은 길이끼리만 견준다. 이번 주 평균이 지난주 평균보다 '우연으로 보기 어려울 만큼' 높을 때만.

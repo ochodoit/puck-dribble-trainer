@@ -1,9 +1,9 @@
 // 내 방에 놓이는 물건 열다섯 가지와 액자의 자석 (2026-12-24). 물건은 사거나 뽑지 않고, 지금까지의 진짜 기록(배지, 코스, 터치 수)으로만 생긴다.
-// 이름만이 아니라 모양이 모두 다르다 (그림: docs/room-art/items.py, magnets.py). 받은 날과 자석 자리는 이 기기에, 사람마다 따로 저장한다 (mine.js)
+// 이름만이 아니라 모양이 모두 다르다 (그림: docs/room-art/items.py, magnets.py). 받은 날과 자석 자리는 이 기기에, 사람마다 따로 저장한다 (mine.js). 회원은 계정에도 (room-save.js)
 import { BADGES } from './progress.js';
 import { COURSES } from './course.js';
 import { dayKey } from './activity.js';
-import { mine } from './mine.js';
+import { changedAt, mine } from './mine.js';
 
 const desc = (id) => BADGES.find((b) => b.id === id).desc, course = (id) => `${COURSES.find((c) => c.id === id).name} 완주`;
 /**
@@ -46,12 +46,14 @@ export const MAGNETS = [
 
 const KEY = 'puck-trainer.room.v1';
 const pack = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
-/** { got: { 물건: 받은 날 ('' 은 언제인지 모름) }, seen: { 물건: 1 } (방에서 본 것), mag: { 자석: [x, y] } } */
+/** { got: { 물건: 받은 날 ('' 은 언제인지 모름) }, seen: { 물건: 1 } (방에서 본 것), mag: { 자석: [x, y] }, magAt: 자석을 마지막으로 옮긴 때 } */
 export function loadRoom(store = mine) {
   let v = null; try { v = JSON.parse(store?.getItem(KEY) || 'null'); } catch { /* 처음부터 */ }
-  return { got: pack(v?.got), seen: pack(v?.seen), mag: pack(v?.mag), was: !!v?.got };
+  return { got: pack(v?.got), seen: pack(v?.seen), mag: pack(v?.mag), magAt: Number(v?.magAt) || 0, was: !!v?.got };
 }
-function save(v, store) { try { store?.setItem(KEY, JSON.stringify({ got: v.got, seen: v.seen, mag: v.mag })); } catch { /* 저장 못 해도 방은 보인다 */ } }
+function save(v, store) { try { store?.setItem(KEY, JSON.stringify({ got: v.got, seen: v.seen, mag: v.mag, magAt: v.magAt })); } catch { /* 저장 못 해도 방은 보인다 */ } }
+/** 계정에 저장된 방에서 온 것을 적는다 (room-save.js). 다른 기기에서 받은 물건은 이미 본 것이라 새로 왔다고 하지 않는다 */
+export function fillRoom({ got, mag, magAt }, store = mine) { const v = loadRoom(store); for (const id of Object.keys(got)) if (!(id in v.got)) v.seen[id] = 1; save({ ...v, got, mag, magAt }, store); }
 /**
  * 지금 기록으로 받은 물건을 적어 둔다. 반환: { got, fresh: 이번에 새로 받은 것 [id] }.
  * 방이 생기기 전에 이미 받은 것은 받은 날을 모르므로(배지는 앎) 비워 두고, 새로 받았다고 하지 않는다.
@@ -70,6 +72,10 @@ export function syncRoom(facts, store = mine, now = Date.now(), quiet = false) {
 /** 아직 방에서 못 본 물건 (끝내기 창의 '오늘 받은 것', 방에 들어갔을 때 하나씩 나타나기) */
 export const unseen = (store = mine) => { const v = loadRoom(store); return ITEMS.filter((it) => it.id in v.got && !v.seen[it.id]).map((it) => it.id); };
 export function markSeen(store = mine) { const v = loadRoom(store); for (const id of Object.keys(v.got)) v.seen[id] = 1; save(v, store); }
-export function saveMagnet(id, x, y, store = mine) { const v = loadRoom(store); v.mag[id] = [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]; save(v, store); }
+/** 만지기만 하고 제자리에 놓은 것은 적지 않는다 */
+export function saveMagnet(id, x, y, store = mine) {
+  const v = loadRoom(store), to = [x, y].map((n) => Math.round(n * 1000) / 1000); if (magnetAt(MAGNETS.find((m) => m.id === id), v.mag).join() === to.join()) return;
+  v.mag[id] = to; v.magAt = changedAt(v.magAt); save(v, store);
+}
 /** 자석의 지금 자리: 옮겼으면 그 자리, 아니면 처음 자리 */
 export function magnetAt(m, mag) { const p = mag[m.id]; return Array.isArray(p) && p.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) ? p : [m.x, m.y]; }

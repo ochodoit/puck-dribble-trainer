@@ -2,7 +2,19 @@
 #panel-room { padding: 0; background: #0B1B33; }
 #panel-room > .modal-card { --mx: 0px !important; display: flex; flex-direction: column; width: 100% !important; max-width: none !important; height: 100%; max-height: none !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: hidden; background: #0B1B33; }
 #panel-room > .modal-card > header { display: flex; align-items: center; gap: 18px; flex: none; margin: 0 !important; padding: 9px max(14px, env(safe-area-inset-right)) 9px max(18px, env(safe-area-inset-left)) !important; border: 0; border-radius: 0; background: #0B1B33; color: #fff; }
-#panel-room > .modal-card > header h2 { color: #fff; }
+#panel-room > .modal-card > header h2 { flex: 0 1 auto; min-width: 0; overflow: hidden; color: #fff; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { #panel-room > .modal-card > header h2.long { font-size: 20px; line-height: 1.15; white-space: normal; word-break: normal; overflow-wrap: anywhere; } } /* 긴 별명은 두 줄로 */
+@media (max-width: 520px) { #panel-room > .modal-card > header { gap: 12px; } #panel-room > .modal-card > header h2.long { font-size: 16px; } }
+@media (max-width: 360px) { #panel-room > .modal-card > header h2 { font-size: 18px; } }
+/* 예전에 만든 유니폼을 계정에도 저장할지 묻는 줄 (한 번만). 노란 단추는 방에 이미 하나 있어서 하얀 단추로 */
+.rm-ask { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px 10px; padding: 8px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); background: #1666C5; color: #fff; }
+.rm-ask[hidden] { display: none; }
+.rm-ask p { margin: 0 6px; text-align: center; text-wrap: balance; word-break: keep-all; font: 700 15px/1.4 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; }
+.rm-ask button { min-height: 44px; margin: 0; padding: 0 18px; border: 2px solid #fff; border-radius: 99px; background: none; color: #fff; font: 700 15px/1 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.rm-ask .yes { background: #fff; color: #0B1B33; }
+.rm-ask button:focus-visible { outline: 3px solid #FFC72C; outline-offset: 2px; }
+@media (max-width: 559px) { .rm-ask { flex-wrap: wrap; } .rm-ask p { flex: 1 0 100%; margin: 0; } }
+@media (max-height: 520px) { .rm-ask { position: absolute; z-index: 7; top: 0; left: 0; right: calc(104px + env(safe-area-inset-right)); min-height: 62px; padding-block: 4px; } .rm-ask p { font-size: 13px; line-height: 1.3; } .modal-card:has(> .rm-ask:not([hidden])) .rm-sum { visibility: hidden; } } /* 눕힌 휴대폰: 방이 더 낮아지지 않게 제목 자리에 */
 .room-view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #D0A690; }
 .rm-pan { flex: 1; min-height: 0; overflow: hidden; background: #D0A690; }
 .pan > .rm-pan, .pan > .rm-pan * { touch-action: none; } /* 옆으로 미는 것은 room.js 가 그림을 옮겨서 한다 (브라우저 스크롤에 맡기면 아이폰에서 그림 밖까지 밀린다) */
@@ -68,7 +80,7 @@
 .rm-side:active { transform: scale(0.94); }
 .rm-side:focus-visible { outline: 3px solid #1666C5; outline-offset: 3px; }
 /* 받은 물건 몇 개: 창 제목 줄 가운데 */
-.rm-sum { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; margin: 0; color: #fff; }
+.rm-sum { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 12px; min-width: min-content; margin: 0; color: #fff; }
 .rm-sum b { font: 700 15px/1.3 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; white-space: nowrap; }
 .rm-sum em { font-style: normal; }
 .rm-sum .rm-bar { flex: 0 1 240px; background: rgba(255, 255, 255, 0.25); }
@@ -76,12 +88,12 @@
 .rm-bar { display: block; height: 10px; border-radius: 99px; background: #D9E4F0; overflow: hidden; }
 .rm-bar i { display: block; height: 100%; border-radius: 99px; background: #1666C5; }
 @media (max-width: 520px) { .rm-sum b span { display: none; } .rm-sum .rm-bar { flex: 1; max-width: 130px; } }
-@media (max-height: 520px) { /* 눕힌 휴대폰: 방이 작아져 단추끼리 겹치지 않게 비켜 놓는다 (유니폼과 연습 시작, 내 기록과 이번 주) */
-  .rm-scene .rm-dot { transform: translate(-50%, -24px) scale(0.86); }
-  .rm-scene .rm-dot.play { transform: translate(calc(-50% - 72px), -36px) scale(0.86); }
-  .rm-scene .rm-dot.chart { transform: translate(-50%, -36px) scale(0.86); }
-  .rm-scene .rm-dot.week { transform: translate(-50%, -14px) scale(0.86); }
-}
+/* 방이 낮을 때 (눕힌 휴대폰, 작은 휴대폰에서 묻는 줄이 있을 때, room.js fit): 단추끼리 겹치지 않게 비켜 놓는다 (유니폼과 연습 시작, 내 기록과 이번 주) */
+.low .rm-scene .rm-dot { transform: translate(-50%, -24px) scale(0.86); }
+.low .rm-scene .rm-dot.play { transform: translate(calc(-50% - 72px), -36px) scale(0.86); }
+.low .rm-scene .rm-dot.chart { transform: translate(-50%, -36px) scale(0.86); }
+.low .rm-scene .rm-dot.week { transform: translate(-50%, -14px) scale(0.86); }
+.rm-ask:not([hidden]) + .low > .rm-side { display: none; } /* 작은 휴대폰에서 묻는 줄이 있는 동안은 화살표 자리가 없다 (밀어 보는 것은 된다) */
 
 /* 트로피와 메달 창 */
 .rm-wins { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 12px; }

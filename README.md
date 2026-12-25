@@ -295,7 +295,7 @@
 1. https://console.firebase.google.com 에서 프로젝트 생성 → **Authentication > 로그인 방법 > 이메일/비밀번호** 사용 설정 (별명이 내부적으로 `u-<hex>@<프로젝트>.firebaseapp.com` 형태의 가상 이메일로 변환됩니다. 예전 `@puck-trainer.app` 계정은 2026-11-17에 모두 새 주소로 옮김).
 2. **Firestore Database** 생성(프로덕션 모드) → 규칙 게시: 저장소 시크릿 `FIREBASE_SERVICE_ACCOUNT` 를 한 번 등록하면 main 에 푸시할 때마다 자동 (아래 "규칙 게시"). 등록 전에는 규칙 탭에 `firestore.rules` 내용을 붙여넣고 게시.
 3. 프로젝트 설정 > 내 앱 > 웹 앱 추가 → 표시되는 `firebaseConfig` 값을 `src/firebase-config.js` 에 붙여넣고 커밋·푸시.
-4. 배포 후 첫 화면 안내문이 "온라인 랭킹"으로 바뀌면 완료. 데이터: `users/{uid}` 프로필(= 정회원), `nicks/{별명}` 고유성, `scores_{모드}/{uid}` 모드별 최고 기록, `posts/{id}` 커뮤니티 글(`records`·`cheers` 하위 컬렉션), `codes/{코드}` 가입 코드(`type`: beta 오픈베타 · one 1회용 · invite 친구 초대 3명), `users/{uid}.invite` 내 초대 코드, `users/{uid}.until`·`coupon` 3개월 이용권 기한, `meta/members` 회원 수(정회원 번호), `config/site` 게스트 안내·베타 종료일, `config/lottery` 의견 추첨 당첨자, `feedback/{uid}` 개발자에게(본인·운영자만 읽음), `clipReports/{uid}_{0~2}`(+ `parts/{0~3}`) 플레이어가 보낸 인식 장면(동의한 회원만 쓰고 운영자만 목록·조각을 읽음), `admins/{uid}` 운영자.
+4. 배포 후 첫 화면 안내문이 "온라인 랭킹"으로 바뀌면 완료. 데이터: `users/{uid}` 프로필(= 정회원), `nicks/{별명}` 고유성, `scores_{모드}/{uid}` 모드별 최고 기록, `posts/{id}` 커뮤니티 글(`records`·`cheers` 하위 컬렉션), `codes/{코드}` 가입 코드(`type`: beta 오픈베타 · one 1회용 · invite 친구 초대 3명), `users/{uid}.invite` 내 초대 코드, `users/{uid}.until`·`coupon` 3개월 이용권 기한, `meta/members` 회원 수(정회원 번호), `config/site` 게스트 안내·베타 종료일, `config/lottery` 의견 추첨 당첨자, `feedback/{uid}` 개발자에게(본인·운영자만 읽음), `clipReports/{uid}_{0~2}`(+ `parts/{0~3}`) 플레이어가 보낸 인식 장면(동의한 회원만 쓰고 운영자만 목록·조각을 읽음), `activity/{uid}` 활동 기록(본인·운영자만 읽음), `rooms/{uid}` 내 방(유니폼, 자석 자리, 받은 물건과 날짜, 별, 배지. 본인만 읽고 쓰고, 운영자는 회원을 지울 때 지우기만), `admins/{uid}` 운영자.
 5. 운영자 계정의 `admins/{uid}` 문서를 콘솔에서 만들고, 운영자 화면에서 **가입 준비**를 한 번 누르면 가입을 받을 수 있습니다.
 
 **보안 규칙이 지키는 것**: 가입(프로필 만들기)은 쓸 수 있는 코드(꺼지지 않음, 마감 전, 횟수 남음)로만, 코드 사용 횟수 +1·회원 번호 +1·별명 등록과 한 번에(트랜잭션) 해야 합니다. 친구 초대 코드는 정회원이 한 번만, 정해진 모양(3명·마감 없음·내 별명)으로만 만들 수 있고 내 프로필의 `invite` 칸과 한 번에 써야 합니다. '정회원 유지'·이용권 기한은 운영자만 바꿉니다. 코드 목록은 운영자만 볼 수 있고(코드를 아는 사람은 그 코드 하나만 확인), 회원 번호·가입 코드·별명은 본인도 못 바꿉니다. 프로필은 본인과 운영자만 읽습니다. 랭킹 기록·글·도전 기록·응원은 정회원만 쓰고, 별명·팀·나이는 내 프로필과 같아야 합니다. 자세한 내용은 아래 "보안 (여러 겹으로)".
@@ -538,6 +538,7 @@ src/audio.js          WebAudio 효과음
 src/storage.js        설정(카메라, 퍽 등록: 기기의 것)과 최고 기록
 src/mine.js           사람마다 따로 두는 칸: 한 기기에서 아이디를 번갈아 써도 유니폼, 방, 별이 섞이지 않게. 사람의 기록은 localStorage 대신 여기로
 src/from-account.js   로그인하면 계정에 쌓인 점수와 날짜로 별, 메달, 도장 채우기
+src/room-save.js      내 방을 계정에 저장 (rooms/{uid}): 어느 기기에서 로그인해도 같은 유니폼, 자석, 트로피. 모은 것은 합치고 꾸민 것은 나중 것으로
 src/account.js        계정·랭킹·가입 코드 (기기 내 저장소 + 공통 함수)
 src/account-firebase.js  온라인 계정·랭킹·가입 코드 (Firebase)
 src/community.js      커뮤니티 저장소: 글, 코스 기록 게시판 (기기 내)
@@ -571,7 +572,8 @@ test/                 합성 영상 기반 인식 테스트 (Playwright)
 
 ```bash
 node test/run.mjs   # 합성 프레임 인식(기본 + 회귀 R1~R9) + 앱 흐름 검사 + 영어 화면·커뮤니티 흐름 + 번역 누락 검사
-node test/who.mjs             # 한 기기에서 아이디 둘을 번갈아: 유니폼, 방, 별, 도장이 따로인지. run.mjs 에서도 함께
+node test/who.mjs             # 한 기기에서 아이디 둘을 번갈아: 유니폼, 방, 별, 도장이 따로인지, 다른 기기에서 로그인하면 같은 방인지. run.mjs 에서도 함께
+node test/room-save.mjs       # 내 방을 계정에: 두 기기의 방 합치기, rooms 보안 규칙(규칙 글을 읽어 확인), 온라인 저장소. run.mjs 에서도 함께
 node test/i18n-coverage.mjs   # 번역 누락만 빠르게 확인 (영어·일본어)
 node test/vision-drill.mjs    # 드릴 영상에서 찾은 놓침을 합성 장면으로 (납작한 퍽과 검정 날, 테두리의 스케이트 앞코). run.mjs 에서도 함께 돈다
 node test/rank-firebase.mjs   # 온라인 랭킹 순위 계산(가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리

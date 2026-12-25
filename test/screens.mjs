@@ -74,6 +74,10 @@ const WINDOWS = {
   ranking: ['#panel-rank', async (p) => { await result(p); await shut(p); await click(p, '#btn-rank'); }],
   settings: ['#panel-settings', (p) => show(p, 'panel-settings')],
   login: ['#panel-login', (p) => click(p, '#btn-splash-login')],
+  asked: ['#panel-room', async (p) => { // 로그인한 아이의 방: 제목에 긴 별명, 예전에 만든 유니폼을 계정에도 저장할지 묻는 줄 (로그인하므로 맨 끝에)
+    await p.evaluate(async () => { const a = window.__puckTrainer.account, nick = { ko: '번개손스틱왕김하늘이당', en: 'Alexander_99', ja: 'スティック王者ハルト九' }[document.documentElement.lang]; await a.register({ loginId: 'longname1', password: 'Hockey9087', nick, country: 'KR', team: '', age: 15, stick: 'L', number: 9 }); localStorage.setItem(`puck-trainer.jersey.v1@${a.current().id}`, JSON.stringify({ pattern: 'retro', name: 'HAWK', num: '9' })); document.querySelector('#btn-settings').click(); });
+    await shut(p); await room(p); await p.waitForSelector('#room-ask:not([hidden])');
+  }],
 };
 /** 보이는 창 하나를 훑는다 */
 const audit = (p, sel) => p.evaluate((sel) => {
@@ -117,7 +121,7 @@ for (const [lang, root] of [['ko-KR', '/play/'], ['en-US', '/en/play/'], ['ja-JP
   const sizes = (touch ? TOUCH : MOUSE).map(([width, height]) => ({ width, height })), p = await open(root, sizes[0], { lang, touch });
   for (const [name, [sel, go]] of Object.entries(WINDOWS)) {
     if (ONLY.length && !ONLY.includes(name)) continue;
-    await p.setViewportSize(sizes[0]); await shut(p); await go(p); await p.waitForSelector(sel, { timeout: 8000 }); await p.waitForTimeout(name === 'room' ? 2500 : 400);
+    await p.setViewportSize(sizes[0]); await shut(p); await go(p); await p.waitForSelector(sel, { timeout: 8000 }); await p.waitForTimeout(sel === '#panel-room' ? 2500 : 400);
     for (const s of sizes) {
       await p.setViewportSize(s); await p.waitForTimeout(140); const r = await audit(p, sel); looked++; const at = `${lang.slice(0, 2)} ${name} ${s.width}x${s.height}`, any = Object.entries(r).filter(([, v]) => v.length);
       for (const [k, v] of any) found[k].push(`${at}: ${[...new Set(v)].slice(0, 3).join(', ')}`);

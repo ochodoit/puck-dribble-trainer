@@ -10,7 +10,8 @@
 //         codes/{CODE} 가입 코드(오픈베타·1회용·회원의 초대 코드), meta/members 회원 수(정회원 번호), config/site 게스트 안내·베타 종료일,
 //         config/lottery 의견 추첨 결과, visibility/{날짜} 노출 점검 기록(운영자만), admins/{uid} 운영자(콘솔에서 만듦),
 //         feedback/{uid} 개발자에게 (베타 종료일 전에 보내면 3개월 이용권 추첨 대상),
-//         clipReports/{uid}_{0~2} (+ parts/{0~3}) 플레이어가 보낸 인식 장면 (장면 보내기에 동의한 회원만, clip-report.js)
+//         clipReports/{uid}_{0~2} (+ parts/{0~3}) 플레이어가 보낸 인식 장면 (장면 보내기에 동의한 회원만, clip-report.js),
+//         activity/{uid} 활동 기록(activity.js), rooms/{uid} 내 방(room-save.js): 본인만
 import { validateProfile, ageGroupOf, matches, jerseyOf, normCode, CODE_RE, codeStatus, codeInfo, makeCode, toMs, NOT_READY, betaState, isActiveMember, isBetaUser, LAPSED, validateFeedback, validateEdit, INVITE_MAX, COUPON_MONTHS, SCORE_MAX, RANK_FIELDS, rankGroup, rankIdx, rankIdxFields, activeFilters, competitionRanks, publicAuthor, teamShown, LOGIN_ID_RE, NICK_RE, normLoginId, validateLoginId, validateNewPassword, BAD_LOGIN_MSG, USE_ID_MSG, ID_TAKEN, NEED_TEMP_MSG, SAME_PW_MSG, RELOGIN_MSG, PendingPlays, PLAYS_FLUSH, PLAYS_STEP_MAX, guardianEdit, FREE_FOREVER } from './account.js';
 import { cleanActivity, addActivity } from './activity.js';
 import { refOf, ABILITY_MIN_GROUP, TOP_SHARE } from './ability.js';
@@ -40,6 +41,10 @@ const rememberMail = (lid, email) => {
   if (!lid) return;
   try { const m = mailMap(); if (email) m[lid] = email; else delete m[lid]; localStorage.setItem(MAIL_KEY, JSON.stringify(m)); } catch { /* 사생활 보호 모드 */ }
 };
+/** 로그아웃을 눌렀는데 보내던 것(방, 판수)이 끝나기를 기다리는 계정. 그사이에 창을 닫아도, 다음에 열 때는 나가 있다 */
+const LEAVE_KEY = 'puck-trainer.leaving.v1';
+const leaving = () => { try { return localStorage.getItem(LEAVE_KEY); } catch { return null; } };
+const setLeaving = (uid) => { try { if (uid) localStorage.setItem(LEAVE_KEY, uid); else localStorage.removeItem(LEAVE_KEY); } catch { /* 사생활 보호 모드 */ } };
 const BAD_LOGIN = ['auth/user-not-found', 'auth/invalid-credential', 'auth/wrong-password', 'auth/invalid-login-credentials', 'auth/invalid-email'];
 
 export class FirebaseAccountStore {
@@ -65,7 +70,7 @@ export class FirebaseAccountStore {
     this.db = fs.getFirestore(this.app);
     await this.getSiteConfig(); // 베타 종료일 (정회원 유지 판단)
     await new Promise((resolve) => { const un = auth.onAuthStateChanged(this.auth, async (u) => {
-      un();
+      un(); u = await this._stillIn(u);
       // 프로필을 못 읽어도(끊긴 인터넷, 할당량) 여기서 멈추지 않는다: 한 번 더 해 보고, 안 되면 로그인 전으로 연다 (2026-12-23: '계정 불러오는 중'에 갇혔다)
       if (u) { try { await this._settle(); } catch { await new Promise((r) => setTimeout(r, 1500)); try { await this._settle(); } catch (e) { console.warn('account', e); this.user = null; this.lostId = u.isAnonymous ? null : u.uid; } } }
       resolve();
@@ -74,6 +79,13 @@ export class FirebaseAccountStore {
     // 정하는 칸을 보여 주는 대신 로그인부터 다시 하게 한다
     if (this.upgrade && !this._recentLogin()) this._staleLogout();
     return this;
+  }
+
+  /** 저장돼 있던 로그인: 로그아웃을 누르고 보내는 사이에 창을 닫은 계정이면 지금 마저 나가고 null */
+  async _stillIn(u) {
+    if (!u || leaving() !== u.uid) { setLeaving(null); return u; }
+    try { await this.A.signOut(this.auth); setLeaving(null); } catch { /* 이번에는 손님으로, 다음에 열 때 다시 */ }
+    return null;
   }
 
   /** 마지막 로그인이 비밀번호를 바꿀 수 있을 만큼 최근인가 (Firebase 는 약 5분. 여유를 두고 4분) */
@@ -111,6 +123,7 @@ export class FirebaseAccountStore {
    * 프로필이 없으니 this.user 는 그대로 null (화면은 손님 그대로). 이미 로그인돼 있으면 그 계정을 쓴다
    */
   async guestAuth() {
+    await this._leaving;
     if (this.auth.currentUser) return this.auth.currentUser.uid;
     const c = await this.A.signInAnonymously(this.auth);
     return c.user.uid;
@@ -181,6 +194,7 @@ export class FirebaseAccountStore {
   async register({ loginId, password, nick, country, team, age, number, code, stick, guardian = false, clipOk = false, clipGuardian = false, teamShow = false }) {
     const err = validateProfile({ loginId, password, nick, country, team, age, number, stick, guardian });
     if (err) throw new Error(err);
+    await this._leaving; // 앞사람이 나가는 중이면 끝난 뒤에
     // 가입 코드는 선택 (2026-12-05 부터 누구나 무료): 초대 링크로 와서 쓸 수 있는 코드면 그 코드로(가입 경로 기록), 아니면 자유 가입(via 'open')
     const ckey0 = normCode(code);
     const ckey = ckey0 && CODE_RE.test(ckey0) && (await this.checkCode(ckey0).catch(() => null))?.status === 'ok' ? ckey0 : null;
@@ -248,6 +262,7 @@ export class FirebaseAccountStore {
    * 아이디를 만든 계정이 별명으로 들어오면 내보내고 아이디로 로그인하라고 알린다
    */
   async login(id, password) {
+    await this._leaving; // 앞사람이 나가는 중이면 끝난 뒤에 (늦게 나가면서 새로 들어온 사람을 내보내지 않게)
     const raw = String(id ?? '').trim();
     if (raw.includes('@')) { // 보호자 메일을 연결한 계정: 아이디 칸에 그 메일
       const mail = raw.toLowerCase();
@@ -325,13 +340,17 @@ export class FirebaseAccountStore {
     return this._settle();
   }
 
-  logout() {
-    // 모아 둔 판수를 먼저 보내고 로그인 계정에서 나간다 (화면은 바로 로그아웃 상태로)
-    const u = this.user;
-    const flush = u && Object.keys(this.pending.of(u.id)).length ? this.flushPlays(null, u).catch(() => {}) : null;
+  /** left: 이 계정으로 보내던 것 (내 방, main.js doLogout) */
+  logout(left = null) {
+    // 모아 둔 판수와 보내던 것을 먼저 보내고 로그인 계정에서 나간다 (화면은 바로 로그아웃 상태로)
+    const u = this.user, plays = u && Object.keys(this.pending.of(u.id)).length ? this.flushPlays(null, u).catch(() => {}) : null;
     this.user = null; this.upgrade = null; this.lostId = null;
-    const out = () => { if (!this.user && !this.upgrade) { this._mine = null; this.A.signOut(this.auth); } };
-    if (flush) Promise.race([flush, new Promise((r) => setTimeout(r, 3000))]).finally(out); else out(); // 오프라인이면 보내기가 끝나지 않으니 3초만
+    const uid = this.auth.currentUser?.uid; let mark = false;
+    // 적어 둔 표시가 바뀌었으면 다른 탭이 마저 내보낸 것이다: 그사이 거기서 들어온 사람을 내보내지 않는다
+    const out = async () => { this._mine = null; if (mark && leaving() !== uid) return; await this.A.signOut(this.auth); setLeaving(null); };
+    if (!plays && !left) { this._leaving = out().catch(() => {}); return; }
+    setLeaving(uid); mark = !!uid && leaving() === uid;
+    this._leaving = Promise.race([Promise.all([plays, left]), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(out).catch(() => {}); // 오프라인이면 보내기가 끝나지 않으니 3초만
   }
 
   /** 보호자 메일이 연결돼 있으면 그 메일 (로그인 주소가 이 프로젝트의 가상 주소가 아니면), 아니면 null */
@@ -701,6 +720,17 @@ export class FirebaseAccountStore {
     return a;
   }
 
+  /**
+   * 내 방 맞추기 (room-save.js): 계정에 저장된 방(없으면 null)을 mix 에 넘기고, 새 방을 돌려주면 쓴다 (null 이면 이미 같아서 읽기 한 번으로 끝).
+   * 쓸 때는 다시 읽고 합쳐서 쓴다: 그사이 다른 기기가 바꾼 것을 덮지 않게 (트랜잭션이라 mix 를 여러 번 부를 수 있다). uid 를 직접 받음: 로그아웃하는 중에도 그 사람 것으로
+   */
+  async syncRoom(uid, mix) {
+    const ref = this._doc('rooms', uid), read = (s) => (s.exists() ? s.data() : null);
+    if (!mix(read(await this.F.getDoc(ref)))) return;
+    await this.auth?.currentUser?.getIdToken?.(); // 로그인 표가 오래됐는데 인터넷이 없으면 여기서 멈춘다 (트랜잭션 안에서는 답이 영영 안 올 수 있다)
+    await this.F.runTransaction(this.db, async (tx) => { const was = read(await tx.get(ref)), next = mix(was); if (next) tx.set(ref, { ...was, ...next, uid, updatedAt: Date.now() }); });
+  }
+
   /** 보내던 기록이 서버에 닿을 때까지 기다린다 (인터넷이 끊겼으면 ms 만). 화면을 새로 열기 전에 부른다 */
   settled(ms = 3000) {
     const sent = (async () => { await this._actTurn; await this.F.waitForPendingWrites(this.db); })().catch(() => {});
@@ -884,7 +914,7 @@ export class FirebaseAccountStore {
   }
 
   /**
-   * 운영자: 베타 멤버(가입 정보) 지우기 — 프로필·의견·별명·아이디 문서를 지운다.
+   * 운영자: 베타 멤버(가입 정보) 지우기 — 프로필·의견·별명·아이디·활동 기록·내 방 문서를 지운다.
    * 로그인 계정(Firebase Auth)은 브라우저에서 지울 수 없어 콘솔에 남는다.
    */
   async deleteMember(uid) {
@@ -898,6 +928,7 @@ export class FirebaseAccountStore {
     if (nickLower) b.delete(this._doc('nicks', nickLower));
     if (loginId) b.delete(this._doc('ids', loginId));
     b.delete(this._doc('activity', uid));
+    b.delete(this._doc('rooms', uid));
     await b.commit();
     // 그 회원이 보낸 인식 장면도 (따로 한 묶음: 지우기마다 규칙이 운영자 문서를 보므로 위 묶음과 합치면 한도에 가깝다)
     const c = this.F.writeBatch(this.db);

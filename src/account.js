@@ -392,6 +392,7 @@ export class LocalAccountStore {
     this.CONFIG = 'puck-trainer.site.v1';     // 게스트 안내(공식 인스타 등) · 베타 종료일
     this.FEEDBACK = 'puck-trainer.feedback.v1'; // { uid: { uid, nick, memberNo, good, fix, at, updatedAt } } 개발자에게
     this.ACTIVITY = 'puck-trainer.activity.v1'; // { uid: 활동 기록 } 출석·최근 기록·누적 (activity.js)
+    this.ROOMS = 'puck-trainer.rooms.v1';       // { uid: 내 방 } (room-save.js)
     this.LOTTERY = 'puck-trainer.lottery.v1';   // { at, until, winners: [{ id, nick, memberNo }] } 의견 추첨
     this.VISIBILITY = 'puck-trainer.visibility.v1'; // { 'YYYY-MM-DD': 점검 결과 } 운영자 > 노출 정보 (visibility.js)
     // 플레이어가 보낸 인식 장면 (clip-report.js): { '{uid}_{칸}': { head, parts: [{ rev, i, b }] } }. 장면 하나가 수백 KB 라 메모리에만 (테스트용)
@@ -637,7 +638,7 @@ export class LocalAccountStore {
     const users = this._users();
     delete users[uid];
     this._set(this.USERS, users);
-    const act = this._get(this.ACTIVITY, {}); delete act[uid]; this._set(this.ACTIVITY, act);
+    for (const k of [this.ACTIVITY, this.ROOMS]) { const all = this._get(k, {}); delete all[uid]; this._set(k, all); }
     await this.deleteFeedback(uid);
     for (let s = 0; s < CLIP_SLOTS; s++) this.clipReports.delete(`${uid}_${s}`); // 그 회원이 보낸 인식 장면도
   }
@@ -899,6 +900,11 @@ export class LocalAccountStore {
     all[this.user.id] = a;
     this._set(this.ACTIVITY, all);
     return a;
+  }
+  /** 내 방 맞추기 (room-save.js): 저장된 방(없으면 null)을 mix 에 넘기고, 새 방을 돌려주면 저장한다 (null 이면 그대로) */
+  async syncRoom(uid, mix) {
+    const all = this._get(this.ROOMS, {}), next = mix(all[uid] || null);
+    if (next) { all[uid] = { ...all[uid], ...next, uid, updatedAt: Date.now() }; this._set(this.ROOMS, all); }
   }
 }
 

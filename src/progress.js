@@ -1,7 +1,7 @@
 // 선수 성장: 레벨(노력), 배지(추억), 코스 훈련 포인트, 라커 꾸미기 (2026-12-14, ChatGPT 회의 합의)
 // "별은 성취, 레벨은 노력, 육각형은 실력, 배지는 추억". 육각형(실력)은 ability.js 의 실제 기록으로만 계산하고 여기서는 건드리지 않는다.
-// 모두 이 기기에, 사람마다 따로 저장 (mine.js). 화면의 내 퍽 색은 꾸미기와 상관없이 늘 검정 (인식, 판정과 헷갈리지 않게)
-import { mine } from './mine.js';
+// 모두 이 기기에, 사람마다 따로 저장하고 (mine.js), 회원은 계정에도 (room-save.js). 화면의 내 퍽 색은 꾸미기와 상관없이 늘 검정 (인식, 판정과 헷갈리지 않게)
+import { changedAt, mine } from './mine.js';
 
 /** 레벨: 경험치(xp) 기준. xp = 모은 별 × 2 + 훈련한 날 × 3 + 코스 완주 × 2 (숫자는 가설, 기록이 쌓이면 이 표만 고친다) */
 export const LEVELS = [
@@ -127,7 +127,9 @@ export function loadLocker(lvIdx, badges, store = mine) {
   };
   return { frame: pick('frame'), tape: pick('tape'), rim: pick('rim'), patch: pick('patch') };
 }
-export function saveLocker(choice, store = mine) { try { store?.setItem(LKEY, JSON.stringify(choice)); } catch { /* */ } }
+/** 고른 그대로 { frame, tape, rim, patch, at: 고른 때 } (고른 적이 없으면 null) */
+export function lockerChoice(store = mine) { try { const v = JSON.parse(store?.getItem(LKEY) || 'null'); return v ? { ...v, at: Number(v.at) || 1 } : null; } catch { return null; } }
+export function saveLocker(choice, store = mine, at = changedAt(lockerChoice(store)?.at)) { try { store?.setItem(LKEY, JSON.stringify({ ...choice, at })); } catch { /* */ } }
 
 /** OVR(종합)은 다섯 능력이 모두 실제 기록으로 잴 수 있을 때만 (아니면 null: 화면에 숫자를 보이지 않는다) */
 export function ovrIfEnough(res) {

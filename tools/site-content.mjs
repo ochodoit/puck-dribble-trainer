@@ -18,7 +18,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-24', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-15', privacy: '2026-12-25' };
+export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-15', privacy: '2026-12-25' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -613,6 +613,7 @@ export const PAGES = [
               ['회원 가입과 로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드, 가입 경로, 회원 번호, 가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹과 커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'], ['비밀번호 찾기 메일 (선택, 연결한 회원만)', '보호자가 적은 메일 주소 (로그인 주소로 씀)', '연결 확인 메일과 비밀번호 다시 정하기 메일 보내기, 그 메일로 로그인. 랭킹과 글에는 나오지 않음', '탈퇴할 때까지 (다른 메일로 바꾸면 그 메일로 바뀜)'], ['소식 받기 (선택, 동의한 사람만)', '이메일, 사는 나라, 화면 언어, 받을 소식 종류, 동의한 문구의 판과 동의 시각', '월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식(광고성 정보 포함) 이메일 보내기', '수신을 끊을 때까지 (메일의 해지 링크 또는 /unsubscribe/). 2년마다 수신 동의를 다시 확인'], ['내 주변 하키 소식 (선택)', '고른 지역. 브라우저 위치를 쓰면 가장 가까운 도시 이름만 (정확한 위치는 쓰고 바로 버림)', '지역에 맞는 링크장과 특강 소식(광고) 보여 주기', '이 기기에만 저장 (서버로 보내지 않음)'],
               ['랭킹과 커뮤니티 (모두에게 보임)', '별명, 국가, 연령대, 팀(만 14세 미만은 보호자가 켰을 때만), 모드별 최고 기록과 플레이 수, 쓴 글, 도전 기록, 응원. 등번호는 내 카드에만 보이고 공개하지 않아요', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
               ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력과 기록)', '탈퇴할 때까지'],
+              ['내 방과 유니폼', '유니폼(색, 무늬, 적은 이름과 번호), 자석 자리, 받은 물건과 날짜, 별, 배지, 코스 완주, 최고 콤보, 카드 꾸미기, 가입 전 터치 수', '어느 기기에서 로그인해도 같은 방 보여 주기. 다른 회원에게는 보이지 않음', '탈퇴할 때까지'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
               ['인식 오류 장면 (선택, 동의한 회원만)', '게임 판 부분만 자른 낮은 화질 장면 몇 초와 프레임마다의 인식 결과, 별명, 회원 번호, 보낸 시각', '퍽 인식 고치기', '확인한 뒤 지움 (30일이 지난 장면은 지움). 동의를 끄면 바로 지움'],
               ['휴대폰 카메라 연결 (쓸 때만)', '연결 코드, 두 기기를 잇는 연결 정보 (네트워크 주소가 들어 있을 수 있음)', '휴대폰을 카메라로 연결', '연결을 끝내면 지움 (늦어도 2시간 뒤에는 쓸 수 없고, 남은 것은 다음 방문이나 운영자 정리 때 지움)'],
@@ -621,7 +622,7 @@ export const PAGES = [
           }],
           '비밀번호는 Google Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다. 로그인에는 아이디로 만든 가상 주소를 쓰고, 실제 메일 주소는 받지 않습니다. 비밀번호 찾기 메일을 연결한 회원만 그 메일이 로그인 주소가 되며, Firebase Authentication에만 두고 회원 정보 데이터베이스에는 쓰지 않습니다.',
           '휴대폰 카메라 영상은 두 기기 사이에 직접 전달되고 서버에 저장되지 않습니다. 연결할 때 Google의 STUN 서버로 네트워크 주소를 확인합니다.',
-          '설정(퍽과 스틱 색, 게임 판), 최고 기록과 터치 수, 내 유니폼(색, 무늬, 적은 이름과 번호), 내 방(받은 물건과 날짜, 자석 자리), 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 한 기기를 여럿이 쓰면 최고 기록, 유니폼, 방은 아이디마다 따로 남고, 로그아웃해도 이 기기에 남아 있습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
+          '설정(퍽과 스틱 색, 게임 판), 최고 기록과 터치 수, 내 유니폼과 내 방, 인식 품질 기록, 로그인 상태는 이 기기의 브라우저 저장소에 남고, 위 표에 적은 경우 말고는 서버로 보내지 않습니다. 가입하지 않으면 유니폼과 방은 이 기기에만 있습니다. 한 기기를 여럿이 쓰면 최고 기록, 유니폼, 방은 아이디마다 따로 남고, 로그아웃해도 이 기기에 남아 있습니다. 브라우저에서 사이트 데이터를 지우면 사라집니다.'],
         ['만 14세 미만 아동',
           '만 14세 미만 아동은 보호자가 함께 읽고 동의해야 가입할 수 있습니다 (가입 화면의 보호자 동의 칸). 나이를 만 14세 미만으로 고칠 때도 같습니다. 이 절차가 생기기 전에 가입한 어린이 회원은 **내 정보 › 프로필 수정**에서 보호자와 함께 동의를 남겨 주세요.',
           '보호자는 아이의 정보를 보거나, 고치거나, 지우도록(탈퇴) 요청할 수 있습니다. 인식 오류 장면 보내기는 따로, 만 14세 미만이면 보호자가 함께 읽고 동의해야 켜집니다.'],
@@ -630,12 +631,12 @@ export const PAGES = [
           ['table', {
             head: ['맡기는 곳', '맡기는 일'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 커뮤니티, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
               ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', '웹사이트 파일 전달 (GitHub Pages)'],
             ],
           }]],
         ['나라 밖으로 옮겨지는 정보',
-          '회원 정보, 랭킹, 커뮤니티, 의견, 인식 오류 장면을 담는 데이터베이스(Cloud Firestore)는 한국(서울)에 있습니다. 다만 로그인, 방문 통계, 글꼴, 연결 확인과 사이트 파일 전달에 쓰는 Google과 GitHub 서버는 나라 밖(미국 등)에 있어, 아래 정보가 네트워크로 옮겨집니다.',
+          '회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면을 담는 데이터베이스(Cloud Firestore)는 한국(서울)에 있습니다. 다만 로그인, 방문 통계, 글꼴, 연결 확인과 사이트 파일 전달에 쓰는 Google과 GitHub 서버는 나라 밖(미국 등)에 있어, 아래 정보가 네트워크로 옮겨집니다.',
           ['table', {
             head: ['받는 곳', '나라', '옮기는 정보', '때와 방법', '보관 기간'],
             rows: [
@@ -648,9 +649,9 @@ export const PAGES = [
           '탈퇴하거나 보관 기간이 끝나면 지체 없이 지웁니다. 서버의 정보는 되살릴 수 없게 지우고, 이 기기에 남은 정보는 브라우저의 사이트 데이터 지우기로 지울 수 있습니다.'],
         ['내 정보를 보고 고치고 지우는 방법',
           ['ul', [
-            '**내 정보** 화면에서 등번호, 국가, 팀, 나이, 스틱 방향을 고치고, 인식 오류 장면 보내기를 켜거나 끌 수 있습니다 (끄면 보낸 장면도 지워져요). 별명과 아이디는 바꿀 수 없습니다.',
+            '**내 정보** 화면에서 등번호, 국가, 팀, 나이, 스틱 방향을 고치고, 인식 오류 장면 보내기를 켜거나 끌 수 있습니다 (끄면 보낸 장면도 지워져요). 별명과 아이디는 바꿀 수 없습니다. 유니폼에 적은 이름과 번호는 **내 방**에서 언제든지 바꾸거나 비울 수 있고, 계정에 저장한 것도 함께 바뀝니다.',
             '열람, 정정, 삭제, 처리정지, 탈퇴는 아래 문의처로 요청해 주세요. 본인인지 확인한 뒤 10일 안에 처리하고 결과를 알려 드립니다.',
-            '탈퇴하면 프로필, 아이디와 별명 등록, 내 정보 기록, 의견, 보낸 장면, 로그인 계정을 지웁니다. 랭킹 기록과 커뮤니티 글도 지우길 원하면 함께 알려 주세요.',
+            '탈퇴하면 프로필, 아이디와 별명 등록, 내 정보 기록, 내 방과 유니폼, 의견, 보낸 장면, 로그인 계정을 지웁니다. 랭킹 기록과 커뮤니티 글도 지우길 원하면 함께 알려 주세요.',
             '보호자는 만 14세 미만 아이의 정보에 대해 같은 요청을 할 수 있습니다.',
           ]]],
         ['자동으로 모이는 정보 (쿠키)',
@@ -663,7 +664,7 @@ export const PAGES = [
           ['ul', [
             '모든 통신은 HTTPS로 암호화합니다.',
             '비밀번호는 Firebase Authentication이 암호화해 보관하며, 운영자도 볼 수 없습니다.',
-            '데이터베이스 보안 규칙으로 나이와 가입 코드가 든 프로필은 본인과 운영자만 읽고, 다른 사람에게 보이는 랭킹과 글에는 별명, 국가, 연령대와 (공개를 켠 경우) 팀만 남깁니다. 등번호와 정확한 나이는 공개 문서에 쓰지 않습니다.',
+            '데이터베이스 보안 규칙으로 나이와 가입 코드가 든 프로필은 본인과 운영자만 읽고, 내 방과 유니폼은 다른 회원이 읽을 수 없으며, 다른 사람에게 보이는 랭킹과 글에는 별명, 국가, 연령대와 (공개를 켠 경우) 팀만 남깁니다. 등번호와 정확한 나이는 공개 문서에 쓰지 않습니다.',
             '운영자 화면은 운영자 계정만 열 수 있습니다.',
           ]]],
         ['개인정보 보호책임자와 문의',
@@ -705,6 +706,7 @@ export const PAGES = [
               ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'], ['Password recovery email (optional, only if linked)', 'The email address a parent enters (used as the login address)', 'Sending the link confirmation and password reset emails, and logging in with that email. Never shown on leaderboards or posts', 'Until you delete your account (changing it replaces the old one)'], ['Email updates (optional, only if you agree)', 'Email, country, screen language, topics, consent wording version and time', 'Emailing monthly challenges, new guides, new services and local hockey news (including offers)', 'Until you unsubscribe (link in every email or /unsubscribe/); we re-confirm every 2 years'], ['Hockey near you (optional)', 'The area you pick. If you use browser location, only the nearest city name (the exact position is used once and discarded)', 'Showing rink clinics and offers (ads) for your area', 'Stored only on this device (never sent to our server)'],
               ['Leaderboards and community (public)', 'Nickname, country, age group, team (for under-14s only if a parent turns it on), best score and play count per mode, posts, challenge records and cheers. Jersey numbers only show on your own card and are never public', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
               ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
+              ['Your room and jersey', 'Your jersey (colors, pattern, and the name and number you typed), where you put the magnets, the items you earned with their dates, stars, badges, finished courses, best combo, card style, and touches made before signing up', 'Showing the same room on every device you log in on. Other members cannot see it', 'Until you leave'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
               ['Recognition error clips (optional, members who opt in)', 'A few seconds of low-quality video cropped to the play area, the recognition result for each frame, nickname, member number, time sent', 'Improving puck recognition', 'Deleted after review (clips older than 30 days are deleted). Deleted at once when you turn the option off'],
               ['Phone camera connection (only when used)', 'Connection code and the connection details that link the two devices (these may include network addresses)', 'Using a phone as the camera', 'Deleted when the connection ends (unusable after 2 hours at the latest; anything left over is deleted on the next visit or during operator cleanup)'],
@@ -713,7 +715,7 @@ export const PAGES = [
           }],
           'Passwords are stored encrypted by Google Firebase Authentication; even the operator cannot see them. Logging in uses a made-up address built from your login ID, so we never receive a real email address. Only members who link a password recovery email use that email as their login address; it is kept in Firebase Authentication only, not in our member database.',
           'Phone camera video goes directly between the two devices and is never stored on a server. While connecting, the devices look up their network addresses with Google STUN servers.',
-          'Settings (puck and stick colors, area), best scores and touch counts, your jersey (colors, pattern, and the name and number you typed), your room (the items you earned with their dates, and where you put the magnets), recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. If several people share a device, best scores, jerseys and rooms are kept separately for each ID, and they stay on the device after logging out. Clearing the site data in your browser removes them.'],
+          'Settings (puck and stick colors, area), best scores and touch counts, your jersey and room, recognition quality logs and your login state are kept in the browser storage on your device and are not sent to a server except as listed above. If you do not sign up, your jersey and room stay on this device only. If several people share a device, best scores, jerseys and rooms are kept separately for each ID, and they stay on the device after logging out. Clearing the site data in your browser removes them.'],
         ['Children under 14',
           'Children under 14 can join only after a parent or guardian reads this with them and agrees (the guardian box on the sign-up screen). The same applies when an age is changed to under 14. Child members who joined before this step existed should record consent with a parent or guardian in **My info › Edit profile**.',
           'A parent or guardian can ask to see, correct or delete (close) the child’s account. Sending recognition error clips is a separate choice: for a child under 14 it can only be turned on when a parent or guardian has read and agreed to it with them.'],
@@ -722,12 +724,12 @@ export const PAGES = [
           ['table', {
             head: ['Processor', 'What they do'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, your room, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
               ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', 'Serving the website files (GitHub Pages)'],
             ],
           }]],
         ['Transfers outside Korea',
-          'The database that holds member data, leaderboards, community posts, feedback and recognition error clips (Cloud Firestore) is in Korea (Seoul). The Google and GitHub servers used for login, visit statistics, fonts, connection checks and serving the site files are outside Korea (such as in the United States), so the data below travels over the network.',
+          'The database that holds member data, leaderboards, community posts, your room, feedback and recognition error clips (Cloud Firestore) is in Korea (Seoul). The Google and GitHub servers used for login, visit statistics, fonts, connection checks and serving the site files are outside Korea (such as in the United States), so the data below travels over the network.',
           ['table', {
             head: ['Recipient', 'Country', 'Data', 'When and how', 'How long'],
             rows: [
@@ -740,9 +742,9 @@ export const PAGES = [
           'When you leave or a retention period ends, we delete the data without delay. Data on the server is deleted so it cannot be recovered; data on your device can be removed by clearing the site data in your browser.'],
         ['Seeing, correcting and deleting your data',
           ['ul', [
-            'On the **My info** screen you can change your jersey number, country, team, age and stick side, and turn recognition error clips on or off (turning it off also deletes the clips you sent). Nicknames and login IDs cannot be changed.',
+            'On the **My info** screen you can change your jersey number, country, team, age and stick side, and turn recognition error clips on or off (turning it off also deletes the clips you sent). Nicknames and login IDs cannot be changed. You can change or clear the name and number on your jersey in **My room** at any time, and the copy in your account changes with it.',
             'To see, correct, delete or stop the processing of your data, or to close your account, contact us below. We check that it is you and handle the request within 10 days.',
-            'When you leave, we delete your profile, your login ID and nickname registration, My info records, feedback, clips you sent and your login account. Tell us if you also want your leaderboard records and community posts deleted.',
+            'When you leave, we delete your profile, your login ID and nickname registration, My info records, your room and jersey, feedback, clips you sent and your login account. Tell us if you also want your leaderboard records and community posts deleted.',
             'A parent or guardian can make the same requests for a child under 14.',
           ]]],
         ['Data collected automatically (cookies)',
@@ -755,7 +757,7 @@ export const PAGES = [
           ['ul', [
             'All traffic is encrypted with HTTPS.',
             'Passwords are stored encrypted by Firebase Authentication; even the operator cannot see them.',
-            'Database security rules let only you and the operator read your profile (which holds your age and invite code). Public leaderboards and posts only show nickname, country, age group and, if turned on, team. Jersey numbers and exact ages are never written to public records.',
+            'Database security rules let only you and the operator read your profile (which holds your age and invite code), and keep other members from reading your room and jersey. Public leaderboards and posts only show nickname, country, age group and, if turned on, team. Jersey numbers and exact ages are never written to public records.',
             'Only operator accounts can open the operator screen.',
           ]]],
         ['Privacy officer and contact',

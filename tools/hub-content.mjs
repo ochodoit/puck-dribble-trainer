@@ -53,9 +53,10 @@ export const HUB = {
     topTitle: '나이대별 1위',
     topLive: '실시간',
     topNote: '실명은 받지 않아요.',
-    topEmpty: '아직 등록된 기록이 없어요',
+    // 기록이 없는 나이대와 팀 순위의 예시 (점수는 src/team-rank.js EXAMPLE_SCORES). 진짜 아이나 팀으로 보이지 않게 동물 이름에 tag 를 붙인다
+    topEx: { tag: '예시', note: '예시는 첫 기록이 나오면 사라져요.', names: { U8: '펭귄', U10: '흰올빼미', U12: '허스키', U14: '순록', U16: '북극곰' }, team: '눈사람 팀' },
     topLoading: '불러오는 중…', // 읽기 전 (못 읽으면 '—' + topFail)
-    // 다섯 나이대가 다 비면 한 줄(topAll), 못 읽으면 topFail, 1위가 바뀌면 화면 읽기 프로그램에 '새 1위', 거른 별명은 topAnon (src/nick-guard.js)
+    // 다섯 나이대가 다 비면 한 줄(topAll)을 더하고, 못 읽으면 topFail, 1위가 바뀌면 화면 읽기 프로그램에 '새 1위', 거른 별명은 topAnon (src/nick-guard.js)
     topAll: '이 게임 1위는 아직 없어요. 무료로 가입하고 한 판 하면 첫 기록을 남길 수 있어요.',
     topFail: '지금은 1위를 불러오지 못했어요. 챌린지는 그대로 할 수 있어요.',
     topNew: '새 1위',
@@ -110,7 +111,7 @@ export const HUB = {
     topTitle: 'Top score in each age group',
     topLive: 'Live',
     topNote: 'We never ask for real names.',
-    topEmpty: 'No score yet',
+    topEx: { tag: 'Example', note: 'Examples go away when the first real score comes in.', names: { U8: 'Penguin', U10: 'Snowy Owl', U12: 'Husky', U14: 'Reindeer', U16: 'Polar Bear' }, team: 'Snowmen' },
     topLoading: 'Loading…',
     topAll: 'No scores in this game yet. Sign up free and play one round to post the first.',
     topFail: 'Couldn’t load the leaders right now. You can still take the challenge.',
@@ -163,7 +164,7 @@ export const HUB = {
     topTitle: '年代別1位',
     topLive: 'ライブ',
     topNote: '本名は聞きません。',
-    topEmpty: 'まだ記録がありません',
+    topEx: { tag: '例', note: '「例」は最初の記録が出ると消えます。', names: { U8: 'ペンギン', U10: 'シロフクロウ', U12: 'ハスキー', U14: 'トナカイ', U16: 'シロクマ' }, team: '雪だるまチーム' },
     topLoading: '読み込み中…',
     topAll: 'このゲームの1位はまだいません。無料登録して1回遊ぶと、最初の記録になります。',
     topFail: '今は1位を読み込めませんでした。チャレンジはそのままできます。',

@@ -526,6 +526,8 @@ input[type="range"] { accent-color: var(--ink); height: 30px; width: 100%; }
 .rank-team-table td:nth-child(2) { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .rank-team-table td:nth-child(3) { color: var(--mute); font-size: 13px; }
 .rank-team-table td[colspan] { white-space: normal; }
+.rank-team-table tr.is-example td { color: #4A5B73; }
+.ex-tag { display: inline-block; padding: 1px 9px 2px; border: 1px solid currentColor; border-radius: 999px; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
 
 /* 결과: 큰 숫자 */
 .result-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 22px; }
@@ -7873,7 +7875,7 @@ html:lang(ja) #level-seg button { padding-inline: 4px; letter-spacing: -0.02em; 
 .rank-me-line { margin: 0 0 10px; font-weight: 700; font-size: 16px; color: var(--blue); }
 .rank-more { margin: 0 0 12px; }
 .rank-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
-.rank-board td.rank-empty { text-align: center; padding: 26px 10px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.rank-table td.rank-empty { font-family: inherit; text-align: center; padding: 26px 10px; font-size: 16px; font-weight: 700; color: var(--ink); }
 @media (max-width: 600px) {
   .rank-cards button { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 12px 7px 7px; }
   .rank-cards .drill { width: 60px; height: 38px; grid-row: 1 / 3; }

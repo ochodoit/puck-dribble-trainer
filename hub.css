@@ -68,7 +68,7 @@ html:lang(ko) .h-top-head h3, html:lang(ja) .h-top-head h3 { font-weight: 900; }
 /* 나이대별 1위는 표: 누르는 카드로 보이지 않게 상자 없이 윗선만. 기록이 있는 칸은 굵은 선, 빈 칸은 옅은 선 */
 .h-top-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 20px; }
 .h-top-list li { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 0 6px; border-top: 2px solid var(--ink); }
-.h-top-list li.is-empty { padding-top: 15px; border-top: 1px solid rgba(11, 27, 51, 0.3); }
+.h-top-list li.is-example { padding-top: 15px; border-top: 1px solid rgba(11, 27, 51, 0.3); }
 .h-top-age { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; opacity: 0.75; }
 .h-top-age b { font: 800 15px/1 var(--hd); opacity: 1; }
 .h-top-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -77,12 +77,14 @@ html:lang(ko) .h-top-head h3, html:lang(ja) .h-top-head h3 { font-weight: 900; }
 .h-top-who span:empty { display: none; }
 .h-top-score { margin-top: auto; font: 800 26px/1 var(--hd); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .h-top-score:empty { display: none; }
-.h-top-list li.is-empty .h-top-who b { font-weight: 500; font-size: 14px; white-space: normal; opacity: 0.62; }
 .h-top-list li.is-new { animation: hTopNew 1.8s ease-out; }
-/* 다섯 나이대가 다 비었을 때(목록 대신 한 줄)·못 읽었을 때 (src/week-top.js) */
+/* 다섯 나이대가 다 비었을 때·못 읽었을 때 (src/week-top.js) */
 .h-top-all, .h-top-fail { margin: 0 0 4px; font: 700 18px/1.5 var(--ui); max-width: 36em; }
 .h-top-fail { margin-bottom: 14px; }
-.h-top.is-quiet .h-top-list { display: none; }
+/* 아직 기록이 없는 칸의 예시: 옅은 글자와 테두리 표시 (진짜 기록과 헷갈리지 않게) */
+:is(.h-top-list, .h-teams-list) li.is-example { color: #4A5B73; }
+.h-top-list li.is-example .h-top-who span, .h-ex { flex: none; align-self: flex-start; padding: 1px 9px 2px; border: 1px solid currentColor; border-radius: 999px; font: 600 12.5px/1.4 var(--ui); opacity: 1; white-space: nowrap; }
+.h-teams-list .h-ex { align-self: center; }
 /* 이번 달 팀 순위 (src/week-top.js showMonthTeams): 나이대별 1위 아래 한 줄씩 */
 .h-teams { margin-top: 40px; padding-top: 24px; border-top: 1.5px solid var(--ink); color: var(--ink); }
 .h-teams-list { list-style: none; margin: 0; padding: 0; }
@@ -102,7 +104,7 @@ html:lang(ko) .h-top-head h3, html:lang(ja) .h-top-head h3 { font-weight: 900; }
 .h-teams-foot a { display: inline-block; padding: 10px 0; margin: -10px 0; font-weight: 700; color: var(--ink); white-space: nowrap; }
 @media (max-width: 560px) {
   .h-teams-list li { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 12px; }
-  .h-teams-players { grid-column: 2; grid-row: 2; }
+  .h-teams-players, .h-teams-list .h-ex { grid-column: 2; grid-row: 2; justify-self: start; }
   .h-teams-score { grid-column: 3; grid-row: 1 / span 2; align-self: center; font-size: 21px; }
 }
 /* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 글 */
@@ -110,8 +112,7 @@ html:lang(ko) .h-top-head h3, html:lang(ja) .h-top-head h3 { font-weight: 900; }
 @keyframes hTopNew { 0% { background: var(--ink); color: var(--yellow); } 100% { background: transparent; } }
 @media (max-width: 860px) {
   .h-top-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .h-top-list li, .h-top-list li.is-empty { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 0; border-bottom: 1px solid rgba(11, 27, 51, 0.18); }
-  .h-top-list li.is-empty { padding: 9px 0; }
+  .h-top-list li, .h-top-list li.is-example { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 0; border-bottom: 1px solid rgba(11, 27, 51, 0.18); }
   .h-top-age { flex-direction: column; gap: 3px; }
   .h-top-score { margin: 0; font-size: 22px; }
   .h-top-list li.is-new { animation: none; background: rgba(11, 27, 51, 0.1); }

@@ -3579,11 +3579,22 @@
         && box.querySelector('[data-teams-empty]').hidden && !box.querySelector('[data-teams-list]').hidden && !box.hasAttribute('aria-busy');
       saveTeams([]);
       await showMonthTeams(box);
-      const emptyOk = box.querySelector('[data-teams-list]').hidden && !box.querySelector('[data-teams-empty]').hidden && !box.querySelectorAll('[data-teams-list] li').length;
-      check('TR9 home page (ko/en/ja) shows team standings in the monthly challenge band; from the cache: top 5, names as text only, empty note when none',
-        hubOk && drawn && emptyOk && !window.__teamXss, { hubOk, drawn, emptyOk, lis: lis.map((li) => li.textContent) });
+      const none = [...box.querySelectorAll('[data-teams-list] li')], emptyOk = none.length === 1 && none[0].className === 'is-example' && none[0].querySelector('.h-ex').textContent === '예시' && /눈사람 팀.*400 점/.test(none[0].textContent) && !box.querySelector('[data-teams-empty]').hidden && !box.querySelector('.h-teams-players');
+      check('TR9 home page (ko/en/ja) shows team standings in the monthly challenge band; from the cache: top 5, names as text only; when none the note and one row marked as an example',
+        hubOk && drawn && emptyOk && !window.__teamXss, { hubOk, drawn, emptyOk, lis: lis.map((li) => li.textContent), none: none.map((li) => li.textContent) });
       dropTeams();
       box.remove();
+      // TR11 나이대별 1위: 기록이 없는 나이대에는 '예시' 표시가 붙은 동물 (지어낸 아이를 진짜처럼 보이지 않게), 진짜 기록이 오면 그 칸은 진짜 것만
+      const { paintTop, settleTop, weekKey } = await import('../src/week-top.js'), { EXAMPLE_SCORES } = await import('../src/team-rank.js'), tops = {};
+      for (const [lang, path, tag] of [['ko', '../index.html', '예시'], ['en', '../en/index.html', 'Example'], ['ja', '../ja/index.html', '例']]) {
+        const el = document.body.appendChild(document.importNode(new DOMParser().parseFromString(await (await fetch(path)).text(), 'text/html').querySelector('.h-week [data-week-top]'), true)), rows11 = [...el.querySelectorAll('[data-top]')], key = weekKey('quick'), see = (li) => ['[data-nick]', '[data-team]', '[data-score]'].map((s) => li.querySelector(s).textContent);
+        const empty = rows11.map((li) => paintTop(el, li, null, key)); settleTop(el, empty); const all = rows11.map(see), quiet = [el.querySelector('[data-top-all]').hidden, el.querySelector('[data-live]').hidden, el.querySelector('[data-ex-note]').hidden].join();
+        const sigs = rows11.map((li, i) => paintTop(el, li, i === 2 ? { uid: 'u', nick: 'fly', team: 'sky', score: 71 } : null, key)); settleTop(el, sigs); const real = see(rows11[2]), mixed = [el.querySelector('[data-top-all]').hidden, el.querySelector('[data-live]').hidden, el.querySelector('[data-ex-note]').hidden].join(), marks = rows11.map((li) => li.classList.contains('is-example')).join();
+        rows11.forEach((li) => paintTop(el, li, { uid: 'u', nick: 'fly', team: '', score: 71 }, key)); settleTop(el, ['a', 'b', 'c', 'd', 'e']);
+        tops[lang] = rows11.length === 5 && empty.join('') === '' && all.every(([n, t, s], i) => n && t === tag && s.startsWith(`${Object.values(EXAMPLE_SCORES)[i]} `)) && new Set(all.map(([n]) => n)).size === 5 && quiet === 'false,true,false' && sigs[2] === 'u|71' && real.join('|') === `fly|sky|142 ${el.dataset.pts}` && mixed === 'true,false,false' && marks === 'true,true,false,true,true' && el.querySelector('[data-ex-note]').hidden && !el.querySelector('.is-example') && (lang === 'ko' || !/[ㄱ-ㆎ가-힣]/.test(el.outerHTML)) || { all, quiet, sigs, real, mixed, marks };
+        el.remove();
+      }
+      check('TR11 age groups without a score show an animal marked as an example in ko/en/ja; a real score takes the place at once and is never marked', Object.values(tops).every((v) => v === true), tops);
       // TR10 /play/ 랭킹 창 (세 언어, 영어·일본어 화면은 만들 때 번역됨): '선수 순위 · 이번 달 팀 순위' 두 보기,
       //      팀 표는 #·팀·뛴 선수·점수 (별명 칸 없음), ?rank=teams 로 팀 순위부터
       const plays = await Promise.all(['../play/index.html', '../en/play/index.html', '../ja/play/index.html'].map(async (p) => new DOMParser().parseFromString(await (await fetch(p)).text(), 'text/html')));

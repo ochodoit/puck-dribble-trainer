@@ -29,7 +29,7 @@ import { DEFAULT_SETTINGS, loadSettings, saveSettings, loadScores, saveBest, cle
 import { validateLoginId, validatePassword, validateProfile, createAccountStore, COUNTRIES, AGE_GROUPS, countryLabel, jerseyLabel, isAdmin, normCode, codeLabel, codeError, codeStatus, memberBadge, memberNoLabel, instaId, instaDmLink, isActiveMember, FEEDBACK_MAX, LAPSED, stickLabel, passName, EXT_PASS, FREE_FOREVER } from './account.js';
 import { MouseInput, MOUSE_SRC, pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { badNick, shownNick } from './nick-guard.js';
-import { findTeam } from './team-rank.js';
+import { EXAMPLE_TEAM, findTeam } from './team-rank.js';
 import { makeFloorMapping } from './geometry.js';
 import { clock, clockNow } from './clock.js';
 import { initMe, gameKeyTools } from './me-ui.js';
@@ -885,7 +885,7 @@ async function renderTeamRank() {
     const mine = u?.team ? findTeam(rows, u.team) : null;
     body.innerHTML = rows.length ? rows.slice(0, 100).map((r) => `<tr class="${r === mine ? 'me' : ''} ${r.rank <= 3 ? 'top' + num(r.rank) : ''}">
       <td>${num(r.rank)}</td><td data-ugc>${esc(r.name)}</td><td>${num(r.players)}명</td><td>${num(r.score)}</td></tr>`).join('')
-      : '<tr><td colspan="4" class="muted">이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.</td></tr>';
+      : `<tr class="is-example"><td>${EXAMPLE_TEAM.rank}</td><td>눈사람 팀</td><td><span class="ex-tag">예시</span></td><td>${EXAMPLE_TEAM.score}</td></tr><tr><td colspan="4" class="muted rank-empty">이번 달 팀 순위는 아직 비어 있어요. 같은 팀 이름으로 2명이 뛰면 첫 팀이 됩니다.</td></tr>`; // 홈의 팀 순위와 같은 예시 (week-top.js)
     meLine.textContent = !u ? '로그인하면 우리 팀 순위가 보여요'
       : mine ? `우리 팀 ${mine.rank}위 / ${rows.length}팀. 이번 달 ${mine.players}명 뛰었어요`
         : '우리 팀은 아직 순위에 없어요. 이번 달에 팀원 2명 이상이 챌린지 게임을 하면 올라가요';

@@ -221,7 +221,7 @@ html{scroll-padding-top:var(--nav)}
 /* 읽기 편한 가장 작은 글자는 14px, 누르는 것은 44px */
 .home-page .foot,.home-page .foot :is(a,p,span){font-size:14.5px}.home-page .foot nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 .home-page .h-top-age{font-size:14px}.home-page .h-pill{font-size:14px}
-@media(max-width:600px){.home-page .h-week{padding:44px 0}.home-page .h-reads{padding:52px 0 36px}.home-page .h-top{margin-top:32px}.home-page .h-extras{margin:8px 0 28px}.home-page .h-extra{grid-template-columns:auto auto 1fr;min-height:56px;padding:8px 0}.home-page .h-extra span:not(.h-pill),.home-page .h-extra em{display:none}.home-page .h-top-list li.is-empty{padding:4px 0}.home-page .h-teams{margin-top:24px}.home-page .h-read-list li:nth-child(3){display:none}.home-page .h-week-in{gap:16px}}
+@media(max-width:600px){.home-page .h-week{padding:44px 0}.home-page .h-reads{padding:52px 0 36px}.home-page .h-top{margin-top:32px}.home-page .h-extras{margin:8px 0 28px}.home-page .h-extra{grid-template-columns:auto auto 1fr;min-height:56px;padding:8px 0}.home-page .h-extra span:not(.h-pill),.home-page .h-extra em{display:none}.home-page .h-teams{margin-top:24px}.home-page .h-read-list li:nth-child(3){display:none}.home-page .h-week-in{gap:16px}}
 
 /* 끝줄에 낱말 하나만 남지 않게: 짧은 문장은 줄 길이를 고르게 */
 .home-page :is(.snt,.h-top-head small,.h-week p,.h-head p,.h-teams-foot span,.maker,.foot p),.hm :is(.high,.low,#plan p,#report p,.asks p){text-wrap:balance}

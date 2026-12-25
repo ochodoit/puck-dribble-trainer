@@ -27,12 +27,12 @@ export const TEAM_TTL = 10 * 60 * 1000;
 const CACHE_KEY = 'puck-trainer.teams.v1';
 
 /**
- * 아직 기록이 없는 칸의 예시 (2026-12-25 운영자: 나이대별 1위와 팀 순위가 비어 보이지 않게 하나씩). 지어낸 아이나 팀을 진짜처럼 보이지 않게
- * 동물 이름에 '예시' 표시를 붙인다 (이름은 tools/hub-content.mjs topEx). 저장하지 않고 순위에도 세지 않으며, 진짜 기록이 하나라도 있으면 그 칸에서 사라진다.
- * 점수는 보이는 점수로 별 1개(40점)부터 별 3개(100점) 조금 위까지, 팀은 다섯을 더한 것
+ * 아직 기록이 없는 자리를 지키는 동물 선수와 눈사람 팀 (2026-12-25 운영자: 나이대별 1위와 팀 순위가 비어 보이지 않게 하나씩).
+ * 지어낸 아이를 진짜처럼 보이게 하지 않는다: 줄마다 동물 얼굴(img/rank)과 '동물 선수'(tools/hub-content.mjs topPal)를 함께 보인다.
+ * 저장하지 않고 순위에도 세지 않으며, 진짜 기록이 하나라도 있으면 그 자리에서 비킨다. 점수는 보이는 점수로 별 1개(40점)부터 별 3개(100점) 조금 위까지, 팀은 다섯을 더한 것
  */
-export const EXAMPLE_SCORES = { U8: 40, U10: 60, U12: 80, U14: 100, U16: 120 };
-export const EXAMPLE_TEAM = { rank: 1, score: Object.values(EXAMPLE_SCORES).reduce((a, b) => a + b) };
+export const PALS = { U8: { name: 'penguin08', face: 'penguin', score: 40 }, U10: { name: 'owl_10', face: 'owl', score: 60 }, U12: { name: 'husky12', face: 'husky', score: 80 }, U14: { name: 'reindeer14', face: 'reindeer', score: 100 }, U16: { name: 'polarbear16', face: 'bear', score: 120 } };
+export const PAL_TEAM = { rank: 1, name: 'snowmen', face: 'snowman', score: Object.values(PALS).reduce((sum, p) => sum + p.score, 0) };
 /** 챌린지 게임의 랭킹 키: 1분·보통·투명 아님 (week-top.js weekKey 와 같음) */
 export const challengeKey = (id) => rankKey(id, 60, false, 'normal');
 /** 팀 묶음 값: NFKC·소문자, 띄어쓰기와 기호(따옴표·백틱은 \u 로 적음: 번역 검사가 문자열로 읽지 않게)를 뺀다 */

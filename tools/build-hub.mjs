@@ -134,15 +134,14 @@ export function buildHub(h) {
         <p data-week-go hidden><a class="h-btn h-btn-ink" data-week-link data-cta="week" href="${play}">${esc(u.weekCta)} →</a></p></div>
       </div>
       <div class="h-in">
-        <div class="h-top" data-week-top data-ex-tag="${esc(u.topEx.tag)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
+        <div class="h-top" data-week-top data-pal="${esc(u.topPal.who)}" data-pts="${esc(u.tryPts)}" data-anon="${esc(u.topAnon)}" data-new="${esc(u.topNew)}">
           <details class="h-ages" open><summary class="h-top-head"><h3>${esc(u.topTitle)}</h3><span class="h-live" data-live hidden><i aria-hidden="true"></i>${esc(u.topLive)}</span></summary>
-          <p class="h-note">${esc(u.topNote)}<span data-ex-note hidden>${lang === 'ja' ? '' : ' '}${esc(u.topEx.note)}</span></p>
-          <p class="h-top-all" data-top-all hidden>${esc(u.topAll)}</p>
+          <p class="h-note" data-real-note>${esc(u.topNote)}</p><p class="h-note" data-pal-note hidden>${esc(u.topPal.note)}</p>
           <p class="h-top-fail" data-top-fail hidden>${esc(u.topFail)}</p>
           <p class="h-sr" data-top-say aria-live="polite"></p>
-          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li class="is-loading" data-top="${g}" data-ex="${esc(u.topEx.names[g])}" data-age="${esc(lang !== 'ko' ? age : `${g} ${age}`)}"><span class="h-top-age">${lang !== 'ko' ? '' : `<b>${g}</b>`}${esc(age)}</span><span class="h-top-who"><b data-nick>${esc(u.topLoading)}</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol></details>
+          <ol class="h-top-list">${Object.entries(u.topAges).map(([g, age]) => `<li class="is-loading" data-top="${g}" data-age="${esc(lang !== 'ko' ? age : `${g} ${age}`)}"><span class="h-top-age">${lang !== 'ko' ? '' : `<b>${g}</b>`}${esc(age)}</span><span class="h-face" aria-hidden="true"></span><span class="h-top-who"><b data-nick>${esc(u.topLoading)}</b><span data-team></span></span><span class="h-top-score" data-score></span></li>`).join('')}</ol></details>
         </div>
-        <div class="h-teams" id="teams" data-teams data-ex="${esc(u.topEx.team)}" data-ex-tag="${esc(u.topEx.tag)}" data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
+        <div class="h-teams" id="teams" data-teams data-pal="${esc(u.topPal.team)}" data-pts="${esc(u.tryPts)}" data-players="${esc(u.teamPlayers)}" aria-busy="true" aria-labelledby="teams-h">
           <details class="h-ages" open><summary class="h-top-head"><h3 id="teams-h">${esc(u.teamTitle)}</h3></summary>
           <p class="h-note">${esc(u.teamNote)}</p>
           <p class="h-teams-empty" data-teams-empty hidden>${esc(u.teamEmpty)}</p>

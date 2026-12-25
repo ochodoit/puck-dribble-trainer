@@ -53,6 +53,7 @@ export const PHOTOS = {
   'ko/skating-lesson-guide': { focus: 72, alt: '실내 빙상장 벽을 따라 흰 헬멧을 쓰고 나란히 서서 두 팔을 벌린 아이 네 명의 뒷모습, 한 아이만 빨간 벙어리장갑을 꼈다' },
   'ko/kids-skating-start-age': { focus: 88, alt: '빙상장 벤치 앞에 나란히 놓인 양말 신은 아이의 발과 작은 하키 스케이트, 그 앞의 줄자, 빨간 벙어리장갑을 든 어른의 손' },
   'ko/how-to-skate-first-time': { cropY: 20, focus: 88, alt: '빙상장 벽 옆에서 두 손과 두 무릎을 짚고 일어나려는 헬멧 쓴 아이의 뒷모습, 앞에서 빨간 벙어리장갑 낀 손을 내민 부모' },
+  'ko/vacation-practice-calendar': { focus: 74, alt: '겨울 아침 식탁 위에 놓인 색칠하다 만 동그란 방학 계획표와 빨간 색연필, 옆에 각도기와 회색 털장갑' },
   'ja/kokusupo-2027': { focus: 90, alt: '赤いひざ掛けを一緒に掛けて、客席から氷の上の試合を見る親子の後ろ姿' },
   'ja/interhigh-2027': { focus: 90, alt: '夕暮れの雪道を、山に囲まれたアイスアリーナへ歩く親子の後ろ姿。子どもは赤いニット帽' },
   'en/try-hockey-for-free-day-2027': { focus: 80, alt: 'A small child in snow pants and a white hockey helmet at the open rink gate, holding an adult’s hand and wearing red mittens' },

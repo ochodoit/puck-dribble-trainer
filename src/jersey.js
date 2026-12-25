@@ -1,7 +1,8 @@
-// 내 유니폼 (2026-12-24): 스타일, 세 가지 색, 별명, 등번호와 글자 크기. 조건 없이 누구나 만들고, 카메라가 없어도 된다. 이 기기에만 저장한다 (서버로 보내지 않음)
+// 내 유니폼 (2026-12-24): 스타일, 세 가지 색, 별명, 등번호와 글자 크기. 조건 없이 누구나 만들고, 카메라가 없어도 된다. 이 기기에, 사람마다 따로 저장한다 (mine.js. 서버로 보내지 않음)
 // 그림은 앞과 뒤 두 벌: 블렌더로 그린 '주름 없이 딱 펴진 하얀 유니폼'(img/jersey/front.webp, back.webp)과 옷 자리(-mask.webp).
 // 색, 줄무늬, 박음질, 끈, 글자를 칠하고 하얀 천 그림을 곱해 빛과 두께가 비친다. 다시 그리는 법: docs/jersey-art/kit.py. 등번호와 이름 글자는 src/jersey-type.js
 import { lineOf } from './jersey-type.js';
+import { mine } from './mine.js';
 export const COLORS = { white: '#FFFFFF', cream: '#F0E2C4', yellow: '#FFC72C', orange: '#EE6A1F', red: '#C9222B', maroon: '#6E1B2E', purple: '#56349C', navy: '#14305C', blue: '#1666C5', teal: '#149AA0', green: '#17694A', black: '#23272E' };
 /** 스타일: 무늬와, 그 무늬에 어울리는 세 색 [옷, 줄 1, 줄 2] */
 export const STYLES = {
@@ -30,15 +31,15 @@ export function cleanJersey(v) {
 /** 스타일을 골랐을 때: 색을 직접 고르기 전이면 그 스타일의 색까지, 골랐으면 무늬만 */
 export const withStyle = (d, pattern) => ({ ...d, pattern, ...(d.own ? null : Object.fromEntries(PARTS.map((p, i) => [p, STYLES[pattern][i]]))) });
 /** 만든 유니폼 (없으면 null) */
-export function loadJersey(store = globalThis.localStorage) {
+export function loadJersey(store = mine) {
   try { const v = JSON.parse(store?.getItem(KEY) || 'null'); return v ? cleanJersey(v) : null; } catch { return null; }
 }
-export function saveJersey(d, store = globalThis.localStorage) { try { store?.setItem(KEY, JSON.stringify(cleanJersey(d))); return true; } catch { return false; } }
+export function saveJersey(d, store = mine) { try { store?.setItem(KEY, JSON.stringify(cleanJersey(d))); return true; } catch { return false; } }
 
 /** 처음 만든 때와 자리(from)를 적어 두고, 만든 아이가 7일 안에 카메라로 연습했는지 한 번만 센다. playedAfter: { days, from } 또는 null */
 const MADE = 'puck-trainer.jersey-at.v1';
-export function markMade(from = '', store = globalThis.localStorage, now = Date.now()) { try { if (!store.getItem(MADE)) store.setItem(MADE, `${now}|${from}`); } catch { /* 통계만 못 셈 */ } }
-export function playedAfter(store = globalThis.localStorage, now = Date.now()) {
+export function markMade(from = '', store = mine, now = Date.now()) { try { if (!store.getItem(MADE)) store.setItem(MADE, `${now}|${from}`); } catch { /* 통계만 못 셈 */ } }
+export function playedAfter(store = mine, now = Date.now()) {
   try {
     const [at, from] = String(store.getItem(MADE) || '').split('|'); if (!(Number(at) > 1)) return null;
     store.setItem(MADE, '1'); // 이제 셌음

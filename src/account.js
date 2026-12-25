@@ -930,6 +930,7 @@ export async function createAccountStore() {
     }
   } catch (err) {
     console.warn('온라인 랭킹 저장소를 열지 못해 기기 내 저장소를 사용합니다:', err);
+    return Object.assign(new LocalAccountStore(), { offline: true }); // 누가 로그인해 있었는지 모른다 (main.js whoNow)
   }
   return new LocalAccountStore();
 }

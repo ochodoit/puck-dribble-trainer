@@ -48,6 +48,7 @@ export class FirebaseAccountStore {
     // 로그인했지만 아직 못 들어온 계정: { nick, admin, kind, loginId, temp }
     //   kind 'id' = 예전 계정이라 아이디·새 비밀번호를 만들어야 함, 'password' = 임시 비밀번호라 새 비밀번호를 정해야 함
     this.upgrade = null;
+    this.lostId = null; // 로그인은 남아 있는데 프로필을 못 읽은 계정 (끊긴 인터넷): 화면은 손님이어도 기기에 모은 것은 이 사람 것 (main.js whoNow)
     this.pending = new PendingPlays(); // 아직 쓰지 않은 판수
   }
 
@@ -66,7 +67,7 @@ export class FirebaseAccountStore {
     await new Promise((resolve) => { const un = auth.onAuthStateChanged(this.auth, async (u) => {
       un();
       // 프로필을 못 읽어도(끊긴 인터넷, 할당량) 여기서 멈추지 않는다: 한 번 더 해 보고, 안 되면 로그인 전으로 연다 (2026-12-23: '계정 불러오는 중'에 갇혔다)
-      if (u) { try { await this._settle(); } catch { await new Promise((r) => setTimeout(r, 1500)); try { await this._settle(); } catch (e) { console.warn('account', e); this.user = null; } } }
+      if (u) { try { await this._settle(); } catch { await new Promise((r) => setTimeout(r, 1500)); try { await this._settle(); } catch (e) { console.warn('account', e); this.user = null; this.lostId = u.isAnonymous ? null : u.uid; } } }
       resolve();
     }); });
     // 저장돼 있던 로그인으로 들어왔는데 아이디·새 비밀번호를 정해야 하면: 로그인이 오래됐으면 비밀번호를 바꿀 수 없으니(requires-recent-login)
@@ -81,7 +82,7 @@ export class FirebaseAccountStore {
     return Number.isFinite(t) ? now - t < 4 * 60 * 1000 : true;
   }
   /** 오래된 로그인: 내보내고 다시 로그인하게 한다 */
-  _staleLogout() { this.user = null; this.upgrade = null; this._mine = null; this.A.signOut(this.auth); }
+  _staleLogout() { this.user = null; this.upgrade = null; this.lostId = null; this._mine = null; this.A.signOut(this.auth); }
   /** 비밀번호 바꾸기 (아이디 만들기·임시 비밀번호): 로그인이 오래됐으면 내보내고 다시 로그인하라고 알린다 */
   async _setPassword(cu, password) {
     try { await this.A.updatePassword(cu, String(password)); }
@@ -328,7 +329,7 @@ export class FirebaseAccountStore {
     // 모아 둔 판수를 먼저 보내고 로그인 계정에서 나간다 (화면은 바로 로그아웃 상태로)
     const u = this.user;
     const flush = u && Object.keys(this.pending.of(u.id)).length ? this.flushPlays(null, u).catch(() => {}) : null;
-    this.user = null; this.upgrade = null;
+    this.user = null; this.upgrade = null; this.lostId = null;
     const out = () => { if (!this.user && !this.upgrade) { this._mine = null; this.A.signOut(this.auth); } };
     if (flush) Promise.race([flush, new Promise((r) => setTimeout(r, 3000))]).finally(out); else out(); // 오프라인이면 보내기가 끝나지 않으니 3초만
   }

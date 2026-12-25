@@ -1,4 +1,5 @@
-// 설정/기록 저장 (localStorage)
+// 설정/기록 저장. 설정(카메라, 퍽 등록, 난이도)은 기기의 것이라 localStorage 에 바로, 최고 기록은 사람마다 따로 (mine.js)
+import { mine } from './mine.js';
 const SETTINGS_KEY = 'puck-trainer.settings.v1';
 const SCORES_KEY = 'puck-trainer.scores.v1';
 
@@ -111,21 +112,21 @@ export function saveSettings(settings) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 사생활 보호 모드 등 */ }
 }
 
-export function loadScores() {
-  try { return JSON.parse(localStorage.getItem(SCORES_KEY) || '{}'); } catch { return {}; }
+export function loadScores(store = mine) {
+  try { return JSON.parse(store.getItem(SCORES_KEY) || '{}') || {}; } catch { return {}; }
 }
 
-export function saveBest(modeId, score) {
-  const scores = loadScores();
+export function saveBest(modeId, score, store = mine) {
+  const scores = loadScores(store);
   const prev = scores[modeId];
   if (prev === undefined || score > prev) {
     scores[modeId] = score;
-    try { localStorage.setItem(SCORES_KEY, JSON.stringify(scores)); } catch { /* ignore */ }
+    try { store.setItem(SCORES_KEY, JSON.stringify(scores)); } catch { /* ignore */ }
     return true;
   }
   return false;
 }
 
 export function clearScores() {
-  try { localStorage.removeItem(SCORES_KEY); } catch { /* ignore */ }
+  try { mine.removeItem(SCORES_KEY); } catch { /* ignore */ }
 }

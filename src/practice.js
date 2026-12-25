@@ -1,7 +1,8 @@
 // 오늘의 연습, 이번 주 도장판과 목표 횟수, 쉬는 화면, 부모 주간 한 장 (2026-12-19, docs/player-journey-2026-12-19.md 5절)
 // 원칙: 짧은 코스를 이어서 연습 한 번을 만든다. 15분마다 쉰다. 주 단위 목표만 두고 끊긴 날로 벌주지 않는다.
-// 아이에게 알림을 직접 보내지 않는다 (알림은 보호자 기기의 달력 파일만, hub.js practiceIcs). 모두 이 기기에만 저장
+// 아이에게 알림을 직접 보내지 않는다 (알림은 보호자 기기의 달력 파일만, hub.js practiceIcs). 모두 이 기기에, 사람마다 따로 저장 (mine.js)
 import { dayKey } from './activity.js';
+import { mine } from './mine.js';
 
 /** 연습에 넣는 코스 순서. 시야 코스는 빼기로 해서 넣지 않는다 (2026-12-18 결정) */
 export const PLAN_COURSES = ['speed', 'wide', 'control', 'react', 'sense'];
@@ -96,7 +97,7 @@ export function restDone(clock, now = Date.now(), skipped = false) {
 // ---------- 날마다 기록 (도장판, 부모 주간 한 장) ----------
 const KEY = 'puck-trainer.week.v1';
 /** { days: { 'YYYY-MM-DD': { sec, plays, courses, stars, plans, train: { 능력id: 포인트 } } } } 최근 70일 */
-export function loadLog(store = globalThis.localStorage) {
+export function loadLog(store = mine) {
   try { const v = JSON.parse(store?.getItem(KEY) || '{}'); return v && typeof v.days === 'object' ? v : { days: {} }; } catch { return { days: {} }; }
 }
 function saveLog(v, store) {
@@ -105,7 +106,7 @@ function saveLog(v, store) {
   try { store?.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 게임은 계속 */ }
 }
 /** 활동 하나 적기. a = { sec, play, course, stars, plan, touches, train: { id, plus } }. 반환: 그날 기록과 이번에 도장을 새로 받았는지 */
-export function logActivity(a, store = globalThis.localStorage, now = Date.now()) {
+export function logActivity(a, store = mine, now = Date.now()) {
   const v = loadLog(store), day = dayKey(now);
   const d = v.days[day] || { sec: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {} };
   const mon = weekKeys(now)[0];
@@ -122,6 +123,16 @@ export function logActivity(a, store = globalThis.localStorage, now = Date.now()
   saveLog(v, store);
   return { day: d, stamped: !before && d.sec >= STAMP_MIN * 60 };
 }
+/** 계정에 적힌 그날 시간이 더 길면 그것으로 (다른 기기에서 한 것까지, src/from-account.js). rows: [[날짜, { n: 판 수, s: 초 }]] 날짜순. 바뀌었으면 true */
+export function fillLog(rows, store = mine) {
+  const v = loadLog(store); let more = false;
+  for (const [day, { n, s }] of rows.slice(-70)) {
+    const d = v.days[day] || { sec: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {} };
+    if (s > d.sec) { v.days[day] = { ...d, sec: s, plays: Math.max(d.plays, n) }; more = true; }
+  }
+  if (more) saveLog(v, store);
+  return more;
+}
 /** 이번 주(월요일부터) 7일 열쇠 */
 export function weekKeys(now = Date.now(), back = 0) {
   const t = new Date(now); const dow = (t.getDay() + 6) % 7; // 월=0
@@ -134,7 +145,7 @@ export function goalOf(log, now = Date.now(), back = 0) {
   return Math.min(7, Math.max(1, Math.round(n)));
 }
 /** 1주일에 몇 번 연습할지 정하기: 이번 주부터 바로 */
-export function setGoal(n, store = globalThis.localStorage, now = Date.now()) {
+export function setGoal(n, store = mine, now = Date.now()) {
   const v = loadLog(store), g = Math.min(7, Math.max(1, Math.round(n)));
   v.goal = g; v.goals = { ...(v.goals || {}), [weekKeys(now)[0]]: g };
   for (const k of Object.keys(v.goals).sort().slice(0, -12)) delete v.goals[k];

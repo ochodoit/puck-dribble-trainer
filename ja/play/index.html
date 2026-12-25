@@ -712,7 +712,7 @@
         <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">続ける</button><button type="button" id="btn-pause-restart" class="btn">やり直す</button><button type="button" id="btn-pause-modes" class="btn">ゲームを選ぶ</button></div>
       </div>
     </div>
-    <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->
+    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
     <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생기고 이 기기에만 저장 -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
@@ -732,7 +732,7 @@
         <div id="week-done" class="week-done course-stamp hidden"><div class="stamp" aria-label="完走"></div><b>今日の練習おわり!</b></div>
         <div id="week-body" class="week-body"></div>
         <div class="week-btns"><button type="button" id="btn-week-save" class="btn">画像で保存</button></div>
-        <p class="muted week-note">この端末での練習だけを数えます。子どもの端末に通知は送りません。練習のお知らせは保護者のカレンダーにだけ入れられます。</p>
+        <p class="muted week-note"><span id="week-here">この端末での練習だけを数えます。 </span>子どもの端末に通知は送りません。練習のお知らせは保護者のカレンダーにだけ入れられます。</p>
       </div>
     </div>
 

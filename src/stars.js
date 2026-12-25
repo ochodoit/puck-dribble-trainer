@@ -1,7 +1,9 @@
 // 별 3개 (2026-12-14, ChatGPT 회의 합의): 게임별, 난이도별 고정 기준. 게임마다 가장 좋은 별만 보관한다 (쓰면 없어지는 재화가 아님).
 // ★ 해냈어! (정상적으로 참여하면 대부분) / ★★ 잘했어! (집중하면) / ★★★ 완벽한 도전! (숙련과 반복)
 // 기준 숫자는 가설이다. 실제 어린이 기록이 쌓이면 이 표만 고친다. 피버는 점수를 바꾸지 않으므로 별에도 들어가지 않는다. 자유 연습은 별이 없다
-import { findMode, modeLevel } from './game.js';
+import { findMode, modeLevel, scoreScale } from './game.js';
+import { keyInfo } from './activity.js';
+import { mine } from './mine.js';
 
 /** 기준은 원점수(game.score). 화면에는 보이는 점수(원점수 × 배율 k)로 말한다. base: 이 기준이 맞는 판 길이(초). 실제 판 길이가 다르면 비례해서 바꾼다. unit: 남은 목표를 말할 때 단위 */
 export const STAR_RULES = {
@@ -35,6 +37,14 @@ export function starTargets(modeId, seconds, level = 'normal') {
   const k = (modeId === 'arcade' ? ARCADE_K : LEVEL_K)[lv] || 1;
   const len = seconds > 0 ? seconds / r.base : 1;
   return r.t.map((x) => Math.max(1, Math.round(x * k * len)));
+}
+
+/** 새 화면 게임: 1분에 보이는 점수가 이만큼이면 별 1, 2, 3개 (play/v1/common/rules.js STARS) */
+export const STARS_60 = [40, 70, 100];
+/** 랭킹 키와 원점수로 별 수: 계정에 남은 점수에서 별을 다시 셀 때 (src/from-account.js) */
+export function starsOfKey(key, raw) {
+  const { modeId, seconds, level, v2 } = keyInfo(key);
+  return starsFor(raw, v2 ? STARS_60.map((x) => Math.ceil((x * (seconds || 60)) / 60 / scoreScale(key) - 1e-6)) : starTargets(modeId, seconds, level));
 }
 
 /** 점수로 별 수 (0~3) */
@@ -76,14 +86,14 @@ export function starHint(modeId, score, targets, k = 1) {
 /** 결과 한마디 */
 export const STAR_WORDS = ['다음엔 별 하나!', '해냈어!', '잘했어!', '완벽한 도전!'];
 
-// ---------- 보관 (이 기기). 게임과 난이도마다 가장 좋은 별 ----------
+// ---------- 보관 (이 기기, 사람마다). 게임과 난이도마다 가장 좋은 별 ----------
 const KEY = 'puck-trainer.stars.v1';
-export function loadStars(store = globalThis.localStorage) {
+export function loadStars(store = mine) {
   try { const v = JSON.parse(store?.getItem(KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
 export const starKey = (modeId, level) => `${modeId}.${modeLevel(modeId, level)}`;
 /** 이번 판 별을 보관. 반환: { best, before, gained } (gained = 새로 늘어난 별 수) */
-export function saveStars(modeId, level, stars, store = globalThis.localStorage) {
+export function saveStars(modeId, level, stars, store = mine) {
   const all = loadStars(store), k = starKey(modeId, level), before = all[k] || 0;
   const best = Math.max(before, stars);
   if (best !== before) { all[k] = best; try { store?.setItem(KEY, JSON.stringify(all)); } catch { /* 저장 못 해도 게임은 계속 */ } }

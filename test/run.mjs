@@ -139,6 +139,14 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-2) 한 기기에서 아이디를 번갈아: 유니폼, 방, 별, 도장이 사람마다 따로 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'who.mjs')], { encoding: 'utf8', timeout: 300000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');

@@ -535,7 +535,9 @@ src/tracker.js        퍽 위치 스무딩·속도·터치 카운트
 src/game.js           모드별 규칙·점수·결과
 src/render.js         오버레이 캔버스 렌더링
 src/audio.js          WebAudio 효과음
-src/storage.js        설정·기록(localStorage)
+src/storage.js        설정(카메라, 퍽 등록: 기기의 것)과 최고 기록
+src/mine.js           사람마다 따로 두는 칸: 한 기기에서 아이디를 번갈아 써도 유니폼, 방, 별이 섞이지 않게. 사람의 기록은 localStorage 대신 여기로
+src/from-account.js   로그인하면 계정에 쌓인 점수와 날짜로 별, 메달, 도장 채우기
 src/account.js        계정·랭킹·가입 코드 (기기 내 저장소 + 공통 함수)
 src/account-firebase.js  온라인 계정·랭킹·가입 코드 (Firebase)
 src/community.js      커뮤니티 저장소: 글, 코스 기록 게시판 (기기 내)
@@ -569,6 +571,7 @@ test/                 합성 영상 기반 인식 테스트 (Playwright)
 
 ```bash
 node test/run.mjs   # 합성 프레임 인식(기본 + 회귀 R1~R9) + 앱 흐름 검사 + 영어 화면·커뮤니티 흐름 + 번역 누락 검사
+node test/who.mjs             # 한 기기에서 아이디 둘을 번갈아: 유니폼, 방, 별, 도장이 따로인지. run.mjs 에서도 함께
 node test/i18n-coverage.mjs   # 번역 누락만 빠르게 확인 (영어·일본어)
 node test/vision-drill.mjs    # 드릴 영상에서 찾은 놓침을 합성 장면으로 (납작한 퍽과 검정 날, 테두리의 스케이트 앞코). run.mjs 에서도 함께 돈다
 node test/rank-firebase.mjs   # 온라인 랭킹 순위 계산(가짜 Firestore): count 쿼리·순위 색인 칸·읽기 수·복합 색인 없는 쿼리

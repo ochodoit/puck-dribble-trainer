@@ -1,6 +1,7 @@
 // 오늘의 미션 3개와 이번 주 훈련한 날, 기록 유령 (2026-12-14, ChatGPT 회의 합의)
-// 원칙: 연속 기록(스트릭)을 끊어서 벌주지 않는다. "이번 주 N일"만 보여 준다. 무작위 보상 없음. 모두 이 기기에만 저장
+// 원칙: 연속 기록(스트릭)을 끊어서 벌주지 않는다. "이번 주 N일"만 보여 준다. 무작위 보상 없음. 모두 이 기기에, 사람마다 따로 저장 (mine.js)
 import { dayKey } from './activity.js';
+import { mine, whoAmI } from './mine.js';
 
 // ---------- 오늘의 미션 ----------
 /** 미션 종류. check(r) = 한 판 결과 r 로 이 미션을 해냈는지. r = { modeId, stars, comboBest, course, courseDone, reason } */
@@ -25,18 +26,16 @@ export function missionsFor(day, seed = '') {
 }
 
 const KEY = 'puck-trainer.daily.v1';
-/** 누구의 미션인지: 로그인했으면 그 계정, 아니면 이 기기에서 만든 임의 값 (서버로 보내지 않음). main.js 가 계정을 알려 준다 */
-let whoFn = () => '';
-export function setMissionWho(fn) { whoFn = fn; }
+/** 누구의 미션인지: 로그인했으면 그 계정, 아니면 이 기기에서 만든 임의 값 (서버로 보내지 않음) */
 function deviceSeed(v) { return v.dev || (v.dev = Math.random().toString(36).slice(2, 10)); }
 /**
- * 오늘의 미션 상태 { day, done, games, days, list, who }. days: 훈련한 날(최근 60일)은 이 기기 공통.
+ * 오늘의 미션 상태 { day, done, games, days, list, who }. days: 훈련한 날(최근 60일).
  * 저장: { day, days, dev, by: { [누구]: { list, done, games } } }. 그날 목록도 적어 두어 하루 안에는 바뀌지 않는다
  */
-export function loadDaily(store = globalThis.localStorage, now = Date.now()) {
+export function loadDaily(store = mine, now = Date.now()) {
   let v = {};
   try { v = JSON.parse(store?.getItem(KEY) || '{}') || {}; } catch { v = {}; }
-  const day = dayKey(now), hadDev = !!v.dev, dev = deviceSeed(v), who = whoFn() || 'guest';
+  const day = dayKey(now), hadDev = !!v.dev, dev = deviceSeed(v), who = whoAmI() || 'guest';
   const days = Array.isArray(v.days) ? v.days : [];
   let by = v.day === day && v.by && typeof v.by === 'object' ? v.by : {};
   if (v.day === day && !v.by && Array.isArray(v.done)) by = { [who]: { list: missionsFor(day), done: v.done, games: v.games || [] } }; // 예전 저장에서 오늘 하던 것
@@ -51,7 +50,7 @@ function saveDaily(v, store) {
 }
 
 /** 한 판이 끝나면: 오늘 훈련한 날로 적고, 미션을 확인한다. 반환: 이번에 새로 해낸 미션 번호들 */
-export function recordPlay(r, store = globalThis.localStorage, now = Date.now()) {
+export function recordPlay(r, store = mine, now = Date.now()) {
   const d = loadDaily(store, now);
   if (r.reason === 'manual' && !r.courseDone) return { daily: d, newly: [] }; // 중지한 판은 세지 않음
   if (!d.days.includes(d.day)) d.days = [...d.days, d.day].slice(-60);
@@ -60,6 +59,12 @@ export function recordPlay(r, store = globalThis.localStorage, now = Date.now())
   d.list.forEach((id, i) => { if (!d.done[i] && MISSIONS[id]?.check(r, d)) { d.done[i] = true; newly.push(i); } });
   saveDaily(d, store);
   return { daily: d, newly };
+}
+/** 계정에 적힌 연습한 날을 더한다 (src/from-account.js). 새 날이 있었으면 true */
+export function addDays(list, store = mine, now = Date.now()) {
+  const d = loadDaily(store, now), days = [...new Set([...d.days, ...list])].sort().slice(-60);
+  if (days.join() === d.days.join()) return false;
+  saveDaily({ ...d, days }, store); return true;
 }
 
 /** 이번 주(월요일부터) 훈련한 날 수 */
@@ -74,19 +79,19 @@ export function weekDays(days, now = Date.now()) {
 const GKEY = 'puck-trainer.ghost.v1';
 const GREF = 'puck-trainer.ghostRef.v1';
 /** 유령 기준: 'best'(최고 기록, 기본) 또는 'last'(지난번) */
-export function ghostRef(store = globalThis.localStorage) { try { return store?.getItem(GREF) === 'last' ? 'last' : 'best'; } catch { return 'best'; } }
-export function setGhostRef(v, store = globalThis.localStorage) { try { store?.setItem(GREF, v === 'last' ? 'last' : 'best'); } catch { /* */ } }
+export function ghostRef(store = mine) { try { return store?.getItem(GREF) === 'last' ? 'last' : 'best'; } catch { return 'best'; } }
+export function setGhostRef(v, store = mine) { try { store?.setItem(GREF, v === 'last' ? 'last' : 'best'); } catch { /* */ } }
 /** 판 하나의 열쇠: 게임, 난이도, 판 길이 (조건이 같은 판끼리만 비교) */
 export const ghostKey = (modeId, level, seconds) => `${modeId}.${level || 'normal'}.${Math.round(seconds || 0)}`;
 function loadGhosts(store) { try { return JSON.parse(store?.getItem(GKEY) || '{}') || {}; } catch { return {}; } }
 
 /** 이 조건의 유령 기록 { pts:[1초마다 점수], score } 또는 null */
-export function getGhost(key, ref = 'best', store = globalThis.localStorage) {
+export function getGhost(key, ref = 'best', store = mine) {
   const g = loadGhosts(store)[key];
   return (g && g[ref]) || null;
 }
 /** 한 판의 1초마다 점수(pts)를 보관: 지난번은 늘 바꾸고, 최고 기록은 점수가 더 높을 때만 */
-export function saveGhost(key, pts, score, store = globalThis.localStorage) {
+export function saveGhost(key, pts, score, store = mine) {
   if (!pts || pts.length < 3) return;
   const all = loadGhosts(store), cur = all[key] || {};
   const run = { pts: pts.slice(0, 600), score };

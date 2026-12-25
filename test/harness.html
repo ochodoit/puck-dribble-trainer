@@ -22,7 +22,8 @@
   import { ART } from '../src/art.js';
   import { ART2, BADGE_NAMES } from '../src/art2.js';
   import { PLAN_LENGTHS, planFor, planMinutes, setGoal, logActivity, loadLog as loadWeekLog, weekSummary } from '../src/practice.js';
-  import { setMissionWho, missionsFor, recordPlay, loadDaily, weekDays, MISSIONS, ghostKey, getGhost, saveGhost, ghostAt, ghostText } from '../src/daily.js';
+  import { setWho } from '../src/mine.js';
+  import { missionsFor, recordPlay, loadDaily, weekDays, MISSIONS, ghostKey, getGhost, saveGhost, ghostAt, ghostText } from '../src/daily.js';
   import { ABILITIES } from '../src/ability.js';
   import { sanitizeSettings, DEFAULT_SETTINGS } from '../src/storage.js';
   import { CameraRateAuto } from '../src/camera.js';
@@ -2152,9 +2153,9 @@
           const D = '2026-12-16', who = new Set(Array.from({ length: 12 }, (_, i) => missionsFor(D, `user${i}`).join()));
           const s2 = { d: {}, getItem: st.getItem, setItem: st.setItem };
           const g0 = loadDaily(s2, day).list.join(), g1 = loadDaily(s2, day).list.join();
-          setMissionWho(() => 'kidA'); const kidA = loadDaily(s2, day).list.join(); recordPlay({ modeId: 'shuttle', reason: 'time', stars: 0 }, s2, day);
-          setMissionWho(() => 'kidB'); const kidB = loadDaily(s2, day);
-          setMissionWho(() => 'kidA'); const back = loadDaily(s2, day); setMissionWho(() => '');
+          setWho(''); setWho('kidA'); const kidA = loadDaily(s2, day).list.join(); recordPlay({ modeId: 'shuttle', reason: 'time', stars: 0 }, s2, day);
+          setWho('kidB'); const kidB = loadDaily(s2, day);
+          setWho('kidA'); const back = loadDaily(s2, day); setWho('');
           check('DM1b 미션은 사람마다 다르고, 손님은 다시 열어도 같고, 가입하면 하던 미션 그대로, 계정마다 완료도 따로', who.size >= 4 && g0 === g1 && kidA === g0 && !kidB.done[0] && back.done[0] && back.list.join() === kidA, JSON.stringify({ n: who.size, g0, kidB: kidB.list }));
           const s3 = { d: {}, getItem: st.getItem, setItem: st.setItem };
           setGoal(4, s3, day - 7 * 86400000); setGoal(3, s3, day);

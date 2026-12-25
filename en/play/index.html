@@ -712,7 +712,7 @@
         <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">Resume</button><button type="button" id="btn-pause-restart" class="btn">Restart</button><button type="button" id="btn-pause-modes" class="btn">Pick a game</button></div>
       </div>
     </div>
-    <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->
+    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
     <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생기고 이 기기에만 저장 -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
@@ -732,7 +732,7 @@
         <div id="week-done" class="week-done course-stamp hidden"><div class="stamp" aria-label="Complete"></div><b>Today's practice done!</b></div>
         <div id="week-body" class="week-body"></div>
         <div class="week-btns"><button type="button" id="btn-week-save" class="btn">Save as image</button></div>
-        <p class="muted week-note">Only practice on this device is counted. We never send notifications to your child's device. Practice reminders can only go on a parent's calendar.</p>
+        <p class="muted week-note"><span id="week-here">Only practice on this device is counted. </span>We never send notifications to your child's device. Practice reminders can only go on a parent's calendar.</p>
       </div>
     </div>
 

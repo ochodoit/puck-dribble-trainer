@@ -1,6 +1,7 @@
 // 선수 성장: 레벨(노력), 배지(추억), 코스 훈련 포인트, 라커 꾸미기 (2026-12-14, ChatGPT 회의 합의)
 // "별은 성취, 레벨은 노력, 육각형은 실력, 배지는 추억". 육각형(실력)은 ability.js 의 실제 기록으로만 계산하고 여기서는 건드리지 않는다.
-// 모두 이 기기에만 저장. 화면의 내 퍽 색은 꾸미기와 상관없이 늘 검정 (인식, 판정과 헷갈리지 않게)
+// 모두 이 기기에, 사람마다 따로 저장 (mine.js). 화면의 내 퍽 색은 꾸미기와 상관없이 늘 검정 (인식, 판정과 헷갈리지 않게)
+import { mine } from './mine.js';
 
 /** 레벨: 경험치(xp) 기준. xp = 모은 별 × 2 + 훈련한 날 × 3 + 코스 완주 × 2 (숫자는 가설, 기록이 쌓이면 이 표만 고친다) */
 export const LEVELS = [
@@ -64,9 +65,11 @@ export const lockTitle = (item) => `${unlockText(item)}에서 열려요`;
 const KEY = 'puck-trainer.progress.v1';
 const LKEY = 'puck-trainer.locker.v1';
 const blank = () => ({ plays: 0, comboBest: 0, any3: false, courses: [], courseRuns: 0, games: [], badges: {}, train: {}, levelIdx: 0 });
-export function loadProgress(store = globalThis.localStorage) {
+export function loadProgress(store = mine) {
   try { return { ...blank(), ...(JSON.parse(store?.getItem(KEY) || '{}') || {}) }; } catch { return blank(); }
 }
+/** 배지와 레벨을 따질 때 보는 것 */
+const facts = (p, ctx) => ({ totalStars: ctx.totalStars || 0, any3: p.any3, comboBest: p.comboBest, courses: p.courses.length, week: ctx.week || 0, games: p.games.length, plays: p.plays });
 function save(p, store) { try { store?.setItem(KEY, JSON.stringify(p)); } catch { /* 저장 못 해도 게임은 계속 */ } }
 
 /**
@@ -75,7 +78,7 @@ function save(p, store) { try { store?.setItem(KEY, JSON.stringify(p)); } catch 
  * ctx = { totalStars, days, week } (stars.js totalStars, daily.js 의 훈련한 날)
  * 반환: { p, xp, level, levelUp: {from, to} | null, newBadges: [badge], train: {id, plus} | null }
  */
-export function applyProgress(ev, ctx, store = globalThis.localStorage) {
+export function applyProgress(ev, ctx, store = mine) {
   const p = loadProgress(store);
   let train = null;
   if (ev.courseDone) {
@@ -89,7 +92,7 @@ export function applyProgress(ev, ctx, store = globalThis.localStorage) {
     if ((ev.stars || 0) >= 3) p.any3 = true;
     if (MAIN_GAMES.includes(ev.modeId) && !p.games.includes(ev.modeId)) p.games = [...p.games, ev.modeId];
   }
-  const c = { totalStars: ctx.totalStars || 0, any3: p.any3, comboBest: p.comboBest, courses: p.courses.length, week: ctx.week || 0, games: p.games.length, plays: p.plays };
+  const c = facts(p, ctx);
   const newBadges = BADGES.filter((b) => !p.badges[b.id] && b.test(c));
   for (const b of newBadges) p.badges[b.id] = ctx.today || true;
   const xp = xpOf({ stars: ctx.totalStars || 0, days: ctx.days || 0, courseRuns: p.courseRuns });
@@ -99,9 +102,23 @@ export function applyProgress(ev, ctx, store = globalThis.localStorage) {
   save(p, store);
   return { p, xp, level, levelUp, newBadges, train };
 }
+/**
+ * 계정의 기록으로 알 수 있는 만큼 채운다 (src/from-account.js): 판 수, 해 본 게임, 별 3개, 거기서 나오는 배지(받은 날은 모름)와 레벨.
+ * 전에 이미 받은 것이라 축하하지 않는다. 바뀌었으면 true
+ */
+export function fillProgress({ plays, games, any3 }, ctx, store = mine) {
+  const p = loadProgress(store), was = JSON.stringify(p);
+  p.plays = Math.max(p.plays, plays); p.any3 = p.any3 || any3;
+  p.games = [...new Set([...p.games, ...games.filter((id) => MAIN_GAMES.includes(id))])];
+  const c = facts(p, ctx);
+  for (const b of BADGES) if (!p.badges[b.id] && b.test(c)) p.badges[b.id] = true;
+  p.levelIdx = Math.max(p.levelIdx || 0, levelOf(xpOf({ stars: ctx.totalStars, days: ctx.days, courseRuns: p.courseRuns })).i);
+  if (JSON.stringify(p) === was) return false;
+  save(p, store); return true;
+}
 
 /** 라커에서 고른 것 { frame, tape, rim, patch } (열리지 않은 것은 기본으로) */
-export function loadLocker(lvIdx, badges, store = globalThis.localStorage) {
+export function loadLocker(lvIdx, badges, store = mine) {
   let v = {};
   try { v = JSON.parse(store?.getItem(LKEY) || '{}') || {}; } catch { v = {}; }
   const pick = (kind) => {
@@ -110,7 +127,7 @@ export function loadLocker(lvIdx, badges, store = globalThis.localStorage) {
   };
   return { frame: pick('frame'), tape: pick('tape'), rim: pick('rim'), patch: pick('patch') };
 }
-export function saveLocker(choice, store = globalThis.localStorage) { try { store?.setItem(LKEY, JSON.stringify(choice)); } catch { /* */ } }
+export function saveLocker(choice, store = mine) { try { store?.setItem(LKEY, JSON.stringify(choice)); } catch { /* */ } }
 
 /** OVR(종합)은 다섯 능력이 모두 실제 기록으로 잴 수 있을 때만 (아니면 null: 화면에 숫자를 보이지 않는다) */
 export function ovrIfEnough(res) {

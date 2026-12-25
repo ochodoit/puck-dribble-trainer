@@ -712,7 +712,7 @@
         <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">계속하기</button><button type="button" id="btn-pause-restart" class="btn">다시 시작</button><button type="button" id="btn-pause-modes" class="btn">게임 고르기</button></div>
       </div>
     </div>
-    <!-- 보호자 주간 한 장 (2026-12-19): 이 기기에서 한 연습만 센다 -->
+    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
     <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생기고 이 기기에만 저장 -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
@@ -732,7 +732,7 @@
         <div id="week-done" class="week-done course-stamp hidden"><div class="stamp" aria-label="완주"></div><b>오늘의 연습 끝!</b></div>
         <div id="week-body" class="week-body"></div>
         <div class="week-btns"><button type="button" id="btn-week-save" class="btn">그림으로 저장</button></div>
-        <p class="muted week-note">이 기기에서 한 연습만 셉니다. 아이 기기로 알림을 보내지 않아요. 연습 알림은 보호자 달력에만 넣을 수 있어요.</p>
+        <p class="muted week-note"><span id="week-here">이 기기에서 한 연습만 셉니다. </span>아이 기기로 알림을 보내지 않아요. 연습 알림은 보호자 달력에만 넣을 수 있어요.</p>
       </div>
     </div>
 

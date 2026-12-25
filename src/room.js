@@ -49,10 +49,11 @@ function build(root, hooks) {
   const RATIO = 0.95 / 0.97, big = 302, small = big * GOLD, left = FRAME.w * GOLD, cloth = [['back', big, (left - big * RATIO) / 2 + 2, (FRAME.h - big) / 2 + 1], ['front', small, left + (FRAME.w - left - small * RATIO) / 2 - 2, 13]].map(([side, h, x, y]) => {
     const c = document.createElement('canvas'), w = h * RATIO; c.width = Math.round(w * 2); c.height = Math.round(h * 2); c.style.cssText = `left:${pc(x, FRAME.w)};top:${pc(y, FRAME.h)};width:${pc(w, FRAME.w)};height:${pc(h, FRAME.h)}`; uni.append(c); return [side, c];
   });
+  const stick = []; // 자석을 이 사람이 둔 자리로
   for (const m of MAGNETS) {
     const s = SIZES[`mag-${m.id}`], b = document.createElement('button'), h = m.h, w = (m.h * FRAME.h * (s.w / s.h)) / FRAME.w;
     b.type = 'button'; b.className = 'rm-mag'; b.setAttribute('aria-label', m.name); b.style.cssText = `width:${(w * 100).toFixed(2)}%;height:${(h * 100).toFixed(2)}%;--r:${m.r}deg`; b.innerHTML = itemImg(`mag-${m.id}`);
-    frame.append(b); magnet(b, m, frame, hooks);
+    frame.append(b); stick.push(magnet(b, m, frame, hooks));
   }
   // 기록판과 달력
   const board = button('rm-board', '내 기록', `left:${pc(1172, W)};top:${pc(142, H)};width:${pc(208, W)};height:${pc(143, H)}`, '', () => hooks.open.chart());
@@ -87,10 +88,11 @@ function build(root, hooks) {
   scene.addEventListener('focusin', (e) => { if (!far || !e.target.matches(':focus-visible')) return; const r = e.target.getBoundingClientRect(), p = pan.getBoundingClientRect(); if (r.left < p.left + 12) put(at + r.left - p.left - 12); else if (r.right > p.right - 12) put(at + r.right - p.right + 12); });
   pan.addEventListener('scroll', () => { const d = pan.scrollLeft; if (d || pan.scrollTop) { pan.scrollLeft = pan.scrollTop = 0; put(at + d); } });
 
+  let turn = 0;
   async function paintJersey() {
-    const mine = loadJersey(); uni.classList.toggle('none', !mine);
+    const mine = loadJersey(), me = ++turn; uni.classList.toggle('none', !mine);
     dots.shirt.classList.toggle('now', !mine); dots.shirt.querySelector('b').textContent = mine ? '유니폼' : '유니폼 만들기'; // 처음 온 날의 첫 할 일
-    for (const [side, c] of cloth) await drawJersey(c, mine || {}, { wall: false, side }).catch(() => {});
+    for (const [side, c] of cloth) { if (me !== turn) return; await drawJersey(c, mine || {}, { wall: false, side }).catch(() => {}); } // 그리는 사이에 사람이 바뀌면 그만
   }
   function paint() {
     const f = hooks.facts(), seen = loadRoom().seen; let n = 0, got = 0;
@@ -104,6 +106,7 @@ function build(root, hooks) {
     board.innerHTML = `${hexMini(f.res)}<span><small>지금까지 터치</small><b>${f.touches.toLocaleString(hooks.lang())}</b><em>★ ${f.stars}</em></span>`;
     cal.innerHTML = `<b>이번 주</b><ol>${hooks.week().map((d) => `<li${d.stamp ? ' class="on"' : ''}><small>${d.letter}</small><i></i></li>`).join('')}</ol>`;
     sum.querySelector('em').textContent = `${got} / ${ITEMS.length}`; sum.querySelector('i').style.width = `${(got / ITEMS.length) * 100}%`;
+    for (const f of stick) f();
     paintJersey(); fit();
   }
   /** 칸에 맞추기: 가로로 넓으면 꽉 채우고(위아래를 조금 자른다), 세로면 액자가 다 보일 만큼 키우고 옆으로 밀어 본다 (남는 높이는 위에: 천장과 같은 색) */
@@ -128,15 +131,16 @@ function build(root, hooks) {
   root.room = { paint, paintJersey, view: () => ({ at, far }) };
 }
 
-/** 자석: 손가락으로 옮기고, 놓은 자리를 기억한다. 화살표 자판으로도 옮긴다 */
+/** 자석: 손가락으로 옮기고, 놓은 자리를 기억한다. 화살표 자판으로도 옮긴다. 반환: 적어 둔 자리로 되돌리기 (다른 아이디로 들어왔을 때) */
 function magnet(el, m, frame, hooks) {
-  let [x, y] = magnetAt(m, loadRoom().mag), hold = null;
-  const put = () => { el.style.left = `${(x * 100).toFixed(2)}%`; el.style.top = `${(y * 100).toFixed(2)}%`; }, clamp = (v) => Math.max(0.03, Math.min(0.97, v)); put();
+  let x, y, hold = null;
+  const put = () => { el.style.left = `${(x * 100).toFixed(2)}%`; el.style.top = `${(y * 100).toFixed(2)}%`; }, clamp = (v) => Math.max(0.03, Math.min(0.97, v)), back = () => { if (!hold) { [x, y] = magnetAt(m, loadRoom().mag); put(); } };
   const drop = () => { saveMagnet(m.id, x, y); el.classList.remove('up'); hooks.sound?.('tick'); };
   el.addEventListener('pointerdown', (e) => { if (e.button) return; hold = { id: e.pointerId, px: e.clientX, py: e.clientY, x, y, moved: false }; el.setPointerCapture(e.pointerId); el.classList.add('up'); el.style.zIndex = ++magnet.top; }); // 만진 것이 맨 위로 (자리를 옮겨 붙이면 손에서 놓친다)
   el.addEventListener('pointermove', (e) => { if (!hold || e.pointerId !== hold.id) return; const r = frame.getBoundingClientRect(); x = clamp(hold.x + (e.clientX - hold.px) / r.width); y = clamp(hold.y + (e.clientY - hold.py) / r.height); put(); });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { if (hold) { hold = null; drop(); } });
   el.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); x = clamp(x + d[0] * 0.02); y = clamp(y + d[1] * 0.03); put(); drop(); });
+  back(); return back;
 }
 
 magnet.top = 1;

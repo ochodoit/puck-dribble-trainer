@@ -207,6 +207,18 @@ let hub, rooms; { // 손님으로 하다가 가입, 로그아웃, 형제가 가�
   check('WH44 "Save" puts the old jersey in the account and the question is gone', saved?.name === 'OLD' && saved.body === 'red' && gone, { saved, gone });
   check('WH45 "Only here" keeps it out of the account and is not asked again; changing the jersey later saves it', kept === undefined && quiet && here.jersey === 'red' && later?.body === 'yellow', { kept, quiet, here, later });
 }
+{ // 느린 인터넷: 로그인해 둔 휴대폰에서 계정이 오기 전에 체험을 누른다 (2026-12-25 운영자: 내 방이 안 보이다가 옆으로 넘겨야 나왔다)
+  const seen = (p) => p.evaluate(() => { const on = (q) => document.querySelector(q)?.getClientRects().length > 0; return { few: document.querySelector('#panel-mode').classList.contains('newbie'), room: on('#btn-mode-room'), community: on('#btn-mode-community'), plan: document.querySelector('#daily-strip [data-pop="plan"] b').textContent, mission: on('#daily-strip [data-pop="mission"]') }; });
+  const out = {}; for (const known of [true, false]) {
+    const p = await open('/play/', { store: { ...cloudOf(hub), 'puck-trainer.session.v1': JSON.stringify('첫째'), [K('old-owners')]: '[]' } }); if (!known) await p.evaluate((k) => localStorage.removeItem(k), K('who'));
+    let go; p.context().hold = new Promise((ok) => { go = ok; }); await p.reload(); await p.waitForFunction(() => document.querySelector('#btn-mouse')?.getClientRects().length); await p.waitForTimeout(300); await press(p, '#btn-mouse'); await p.waitForSelector('#panel-mode:not(.hidden)'); const first = await seen(p);
+    await press(p, '[data-chip-rank]'); await p.waitForSelector('#panel-rank:not(.hidden)'); const guest = await p.evaluate(() => /로그인하면 등수/.test(document.querySelector('#rank-cards').textContent)); go(); await ready(p); await p.waitForTimeout(500);
+    out[known] = { first, then: await seen(p), guest, rank: await p.evaluate(() => /로그인하면 등수/.test(document.querySelector('#rank-cards').textContent)) }; await p.context().close();
+  }
+  const full = (v) => !v.few && v.room && v.community && v.mission;
+  check('WH48 a phone someone is logged in on shows the whole picker at once, before the account has arrived', full(out[true].first), out[true]);
+  check('WH49 when the account arrives the open windows become that person’s by themselves: my room, the practice length for the age, the ranks', full(out[true].then) && full(out[false].then) && out[false].first.few && out[true].then.plan === '45분' && out[false].then.plan === '45분' && !out[true].rank && !out[false].rank, out);
+}
 { // 인터넷이 끊겨 계정을 못 불러왔다: 지난번 사람의 것이 그대로
   const p = await open('/play/', { config: "export const firebaseConfig = { apiKey: 'x', projectId: 'x', authDomain: 'x' };\nexport const appCheckSiteKey = '';\n", store: { ...CAMERA, 'puck-trainer.first-done': '1', [K('who')]: 'uid1', [K('who-nick')]: '번개손', [K('old-owners')]: '[]', [K('jersey', 'uid1')]: JERSEY('red', 'KID', '9'), [K('jersey')]: JERSEY('yellow', 'GUEST', '1') } });
   const r = await room(p), who = await p.evaluate((k) => localStorage.getItem(k), K('who')), whose = await title(p);

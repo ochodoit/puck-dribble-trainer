@@ -661,10 +661,12 @@ function switchWho(joined) {
   if (joined) memberTouches(0, true); // 손님으로 한 터치는 가입한 뒤에도 이어서 센다
   return true;
 }
-/** 열려 있는 고르기 창과 방을 지금 사람 것으로 */
-function paintWho() {
+/** 열려 있는 고르기 창과 방을 지금 사람 것으로. all: 사람이 바뀌었거나 이제 왔을 때는 랭킹과 내 기록 창도 */
+function paintWho(all = false) {
   if (!els.panelMode.classList.contains('hidden')) renderModeList();
   if (roomOpen()) { paintRoomTop(); $('#room-view').room?.paint(); }
+  if (all && !els.panelRank.classList.contains('hidden')) paintRank();
+  if (all && !$('#panel-card').classList.contains('hidden')) openPlayerCard();
 }
 
 // ---------- 내 방을 계정에 (src/room-save.js, 2026-12-25): 어느 기기에서 로그인해도 같은 방 ----------
@@ -705,7 +707,7 @@ function roomCame(carried) {
 
 function refreshAuthUI(joined = false) {
   const u = app.account?.current(), moved = switchWho(joined);
-  if (moved) paintWho();
+  if (moved || app.hereId !== (u?.id || '')) { app.hereId = u?.id || ''; paintWho(true); } // 느린 인터넷에서는 계정이 오기 전에 창을 열 수 있다: 이제 온 사람의 것으로 (2026-12-25 운영자가 휴대폰에서 찾음: 내 방이 안 보이다가 옆으로 넘겨야 나왔다)
   if (u) { syncMyRoom(); try { localStorage.setItem(ROOM_NICK, u.nick); } catch { /* 제목만 '내 방'으로 */ } }
   if (u && (moved || roomOpen())) loadMyHex(); // 새로 들어온 사람의 별과 능력치 (주소로 방을 바로 열었으면 계정이 이제야 왔다)
   if (isAdmin(u)) skipMyStats(); // 운영자가 해 본 판이 방문 통계에 섞이지 않게 (이 브라우저에서만)
@@ -773,8 +775,9 @@ async function openRank(modeId, view = 'players', base = false) {
   $('.rank-more').open = false;
   setRankView(view === 'teams' ? 'teams' : modeId ? 'players' : 'home');
   open(els.panelRank);
-  await (app.rankView === 'teams' ? renderTeamRank() : app.rankView === 'home' ? renderRankHome() : renderRank());
+  await paintRank();
 }
+const paintRank = () => (app.rankView === 'teams' ? renderTeamRank() : app.rankView === 'home' ? renderRankHome() : renderRank());
 
 /**
  * 내 등수 (2026-12-22 운영자: 아이는 게임마다 자기 점수가 몇 등인지, 방금 한 게임이 몇 등인지 궁금하다. ChatGPT, 제미나이와 같은 결론):
@@ -4956,8 +4959,8 @@ const DECK_KEY = 'puck-trainer.pickAbility.v1';
 app.deckIdx = (() => { try { const i = ABILITIES.findIndex((a) => a.id === localStorage.getItem(DECK_KEY)); return i >= 0 ? i : null; } catch { return null; } })(); // 처음엔 가장 약한 능력 (renderModeList)
 /** 방금 한 게임이 든 능력 카드로 연다 (코스는 그 코스의 카드) */
 function deckToLast() { const i = ABILITIES.findIndex((a) => game.mode.id in a.games); if (i >= 0) app.deckIdx = i; }
-/** 아직 한 판도 끝내지 않은 손님: 고르기 창에 지금 필요한 것만 (오늘의 연습, 랭킹, 설정) */
-function isNewbie() { try { return !window.__puckNoNewbie && !app.playedOnce && !app.account?.current() && !localStorage.getItem('puck-trainer.first-done') && !Object.keys(loadScores() || {}).length; } catch { return false; } }
+/** 아직 한 판도 끝내지 않은 손님: 고르기 창에 지금 필요한 것만 (오늘의 연습, 랭킹, 설정). 로그인해 둔 기기면 계정이 오기 전에도 손님이 아니다 (whoAmI) */
+function isNewbie() { try { return !window.__puckNoNewbie && !app.playedOnce && !app.account?.current() && !whoAmI() && !localStorage.getItem('puck-trainer.first-done') && !Object.keys(loadScores() || {}).length; } catch { return false; } }
 /** i 번째 능력 카드로 (끝에서 넘기면 처음으로 돈다) */
 function setDeck(i) {
   const n = ABILITIES.length;

@@ -114,15 +114,18 @@ html:lang(ko) .h-top-head h3, html:lang(ja) .h-top-head h3 { font-weight: 900; }
 .h-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @keyframes hTopNew { 0% { background: var(--ink); color: var(--yellow); } 100% { background: transparent; } }
 @media (max-width: 860px) {
-  .h-top-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  /* --age: 그 언어의 가장 긴 나이('Ages 12–13')가 한 줄에 들어가는 폭. 넓히면 좁은 폰에서 이름이 잘린다 (test/home-phone.mjs HP8) */
+  .h-top-list { --age: 72px; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html:lang(en) .h-top-list { --age: 76px; }
   .h-face { width: 46px; height: 46px; }
   .h-face.is-real { font-size: 22px; }
-  .h-top-list li { display: grid; grid-template-columns: 72px 46px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 0; border-bottom: 1px solid rgba(11, 27, 51, 0.18); }
+  .h-top-list li { display: grid; grid-template-columns: var(--age) 46px minmax(0, 1fr) auto; align-items: center; gap: clamp(9px, 2.6vw, 12px); padding: 12px 0; border-top: 0; border-bottom: 1px solid rgba(11, 27, 51, 0.18); }
   .h-top-age { flex-direction: column; gap: 3px; }
   .h-top-score { margin: 0; font-size: 22px; }
   .h-top-list li.is-new { animation: none; background: rgba(11, 27, 51, 0.1); }
 }
-@media (max-width: 360px) { .h-top-list li { grid-template-columns: 52px 38px minmax(0, 1fr) auto; gap: 8px; } .h-top-list .h-face { width: 38px; height: 38px; } .h-top-who b { font-size: 15px; } }
+@media (max-width: 374px) { .h-top-list { --age: 52px; } html:lang(ja) .h-top-list { --age: 62px; } .h-top-list li { grid-template-columns: var(--age) 38px minmax(0, 1fr) auto; gap: 8px; } .h-top-list .h-face { width: 38px; height: 38px; } .h-top-who b { font-size: 15px; } }
+@media (max-width: 343px) { html:lang(en) .h-top-list, html:lang(ja) .h-top-list { --age: 52px; } }
 .h-btn-ink { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
 .h-btn-ink:hover { color: var(--ink); box-shadow: 0 12px 26px rgba(11, 27, 51, 0.25); }
 /* ---- ⑤ 읽을거리 ---- */

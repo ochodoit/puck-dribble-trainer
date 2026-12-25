@@ -2,6 +2,7 @@
 //  1) 체험하기를 누르고 손가락으로 끌면 열세 게임 모두 퍽이 따라온다 (자리가 NaN 이 되어 퍽이 사라진 적이 있다)
 //  2) 주소 막대가 접히며 화면 높이가 바뀌어도 쪽 길이가 그대로다 (툭툭 밀림)
 //  3) CSS 보다 코드가 먼저 돌아도 단추 줄을 문장으로 묶지 않는다  4) 영상은 누르지 않아도 되풀이, 질문은 접힌 채, 투명도 막대
+//  5) 나이대별 1위와 팀 순위의 이름이 잘리지 않고 나이가 한 줄이다: 폰부터 눕힌 태블릿, PC 까지 세 언어 (2026-12-26)
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
@@ -66,6 +67,30 @@ const phone = { viewport: { width: 402, height: 690 }, isMobile: true, hasTouch:
     if (!([...L, ...R].every(Number.isFinite) && R[0] - L[0] > 0.1)) out.push(`${g} ${L} ${R}`);
   }
   check('HP6 in the camera-free trial the puck follows the finger in all 13 games', !out.length, out.join(' | '));
+}
+{
+  const out = [];
+  for (const [lang, path] of [['ko', ''], ['en', 'en/'], ['ja', 'ja/']]) {
+    const c = await b.newContext({ locale: { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP' }[lang], viewport: { width: 402, height: 790 } }), p = await c.newPage();
+    await c.route(/\/src\/firebase-config\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" })); // 순위는 읽지 않고 빈자리를 지키는 동물 선수와 눈사람 팀으로
+    await p.goto(base + path);
+    await p.evaluate(async () => {
+      const W = await import('/src/week-top.js'), T = await import('/src/team-rank.js'); T.saveTeams([]); await W.showMonthTeams(document.querySelector('[data-teams]'));
+      const root = document.querySelector('[data-week-top]'); for (const li of root.querySelectorAll('[data-top]')) W.paintTop(root, li, null, 'v2_quick@60');
+      document.querySelectorAll('.h-ages').forEach((d) => { d.open = true; }); await document.fonts.load('800 17px Poppins'); await document.fonts.ready;
+    });
+    for (const width of [344, 360, 375, 384, 390, 402, 412, 430, 600, 744, 768, 820, 1024, 1080, 1133, 1180, 1280, 1440]) {
+      await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(60);
+      out.push(...await p.evaluate(() => {
+        const cut = [...document.querySelectorAll('.h-top-who > *, .h-teams-list li > *')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent), r = document.createRange();
+        for (const age of document.querySelectorAll('.h-top-age')) for (const n of age.childNodes) { r.selectNodeContents(n); if (new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) cut.push(`${n.textContent} 두 줄`); }
+        return cut;
+      }).then((v) => v.map((t) => `${lang} ${width}px ${t}`)));
+    }
+    if (await p.locator('.h-top-list li.is-pal').count() !== 5 || await p.locator('.h-teams-list li.is-pal').count() !== 1) out.push(`${lang} 순위가 그려지지 않음`);
+    await c.close();
+  }
+  check('HP8 names in the age and team rankings are never cut and each age stays on one line, from phones to PCs in three languages', !out.length, out.slice(0, 12).join(' | '));
 }
 await b.close(); server.close();
 process.exit(bad ? 1 : 0);

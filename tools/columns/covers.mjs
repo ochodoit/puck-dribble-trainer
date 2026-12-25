@@ -49,6 +49,13 @@ export const PHOTOS = {
   'ja/shogakusei-zenkoku-taikai': { focus: 80, alt: '雪の残る山あいのアイスアリーナへ、スティックと赤いホッケーバッグを持って歩く小学生3人の後ろ姿' },
   'en/garage-hockey-setup': { focus: 60, alt: 'A home garage with a white shooting pad, four grey dryland tiles, a kid’s hockey stick and a red ball on a concrete floor' },
   'en/hockey-tournament-packing-list': { focus: 85, alt: 'A parent and a child, seen from behind, at the open back of a car packed with hockey sticks, a cooler, a blanket and a red hockey bag in a snowy hotel lot' },
+  'ko/winter-camp-2027': { focus: 100, alt: '눈 쌓인 창가 현관에서 빨간 털모자와 접은 옷을 올린 회색 여행 가방의 지퍼를 잠그는 아이의 손' },
+  'ja/kokusupo-2027': { focus: 90, alt: '赤いひざ掛けを一緒に掛けて、客席から氷の上の試合を見る親子の後ろ姿' },
+  'ja/interhigh-2027': { focus: 90, alt: '夕暮れの雪道を、山に囲まれたアイスアリーナへ歩く親子の後ろ姿。子どもは赤いニット帽' },
+  'en/try-hockey-for-free-day-2027': { focus: 80, alt: 'A small child in snow pants and a white hockey helmet at the open rink gate, holding an adult’s hand and wearing red mittens' },
+  'en/quebec-peewee-tournament-2027': { focus: 80, alt: 'Two kids seen from behind playing mini-sticks in a wide arena concourse, one with a red stick' },
+  'en/how-to-make-a-backyard-rink': { focus: 80, alt: 'A small backyard rink at dusk with low wooden boards and fresh water on the ice, and a red hockey stick leaning on the boards' },
+  'en/u9-half-ice-rules-full-ice-date': { focus: 88, alt: 'Young players on a rink split by a row of foam dividers, one of them wearing a red helmet' },
 };
 
 /** 사진 스타일 (그림 요청 끝에 붙이는 문장, 모든 표지에 같게: 브랜드 종이 #F4F1EA · 먹 #161616 · 빨강 #E03C31 하나) */

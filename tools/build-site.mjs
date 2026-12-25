@@ -219,6 +219,9 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=F
 const ROW_IDS = [[/^(소식 받기|Email updates|お知らせメール)/, 'email']];
 const rowId = (label) => { const hit = ROW_IDS.find(([re]) => re.test(String(label))); return hit ? ` id="${hit[1]}"` : ''; };
 
+/** 표 칸 글: 굵은 글씨나 링크가 보통 글과 섞이면 한 덩어리로 묶는다. 좁은 화면의 칸은 grid 라서, 안 묶으면 조각마다 다른 줄과 칸으로 흩어진다 */
+const cellHtml = (html) => (/<(b|a)\b/.test(html) && html.replace(/<(b|a)\b[^>]*>.*?<\/\1>/g, '').trim() ? `<span>${html}</span>` : html);
+
 function block(b) {
   if (typeof b === 'string') return `<p>${md(b)}</p>`;
   const [tag, items] = b;
@@ -227,7 +230,7 @@ function block(b) {
     const { caption, head, rows } = items;
     // 칸마다 data-label(머리글): 좁은 화면에서는 줄마다 카드로 쌓고 칸 앞에 머리글을 붙여 읽는다 (pages.css)
     // 짧은 금액 칸(예: '$2,583 USD', '1인 15만 원')은 class="money": 넓은 표에서 금액이 두 줄로 갈라져 잘못 읽히지 않게 한 줄로
-    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${rowId(r[0])}>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td${isMoney(x) ? ' class="money"' : ''} data-label="${esc(plain(head[i]))}">${md(x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="table-wrap"><table>${caption ? `<caption>${md(caption)}</caption>` : ''}<thead><tr>${head.map((x) => `<th scope="col">${md(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${rowId(r[0])}>${r.map((x, i) => (i === 0 ? `<th scope="row">${md(x)}</th>` : `<td${isMoney(x) ? ' class="money"' : ''} data-label="${esc(plain(head[i]))}">${cellHtml(md(x))}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   if (tag === 'h3') return `<h3>${md(items)}</h3>`;
   if (tag === 'tip') return `<p class="tip">${md(items)}</p>`;

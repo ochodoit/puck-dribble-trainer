@@ -690,11 +690,13 @@ export class FirebaseAccountStore {
   async abilityRank(mode, score, ageGroup, scope = 'group') {
     return (await (scope === 'group' && ageGroup ? this._above(mode, score, 'ageGroup', ageGroup) : this._above(mode, score))) + 1;
   }
-  async getActivity() {
+  /** maxAge: 읽은 지 이만큼(ms) 지났으면 다시 읽는다 (다른 기기에서 한 것을 보려고) */
+  async getActivity(maxAge = Infinity) {
     if (!this.user) return null;
     const uid = this.user.id;
-    if (this._act?.uid === uid) return this._act.data;
-    const snap = await this.F.getDoc(this._doc('activity', uid));
+    if (this._act?.uid === uid && Date.now() - this._act.at <= maxAge) return this._act.data;
+    const t = Date.now(), snap = await this.F.getDoc(this._doc('activity', uid));
+    if (this._act?.uid === uid && this._act.at >= t) return this._act.data; // 읽는 사이에 한 판을 더했으면 그것이 새것이다 (옛것으로 덮지 않게)
     const data = cleanActivity(snap.exists() ? snap.data() : null, uid);
     this._act = { uid, data, at: Date.now() };
     return data;

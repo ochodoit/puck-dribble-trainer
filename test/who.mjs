@@ -37,6 +37,15 @@ const day = (back) => { const t = new Date(Date.now() - back * 864e5); return `$
   q.setWho('a'); const owner = q.mine.getItem(K('jersey')); q.setWho(''); q.mine.setItem(K('jersey'), 'G'); q.setWho('a'); const again = q.mine.getItem(K('jersey'));
   check('WH5 logged out at the time: the old things wait for an ID that was used here; a visitor and a new ID do not get them', guest === 'J' && cousin === null && still === 'J' && joined === null && owner === 'J' && again === 'J' && g.getItem(K('jersey')) === 'G', { guest, cousin, still, joined, owner, again });
 }
+{ // 예전에 다른 아이디가 쓰던 기기에서 지금은 손님: 맡아 둔 것과 손님이 새로 만든 것을 섞지 않는다 (2026-12-25)
+  const start = { [K('jersey')]: 'BRO', [K('stars')]: 'S1', [K('week')]: 'W1', [K('daily')]: 'D1', [FLAG('bro')]: '1' };
+  const s = box(start), m = await fresh(); m.setWho(''); m.mine.setItem(K('jersey'), 'SIS'); m.mine.setItem(K('week'), 'W1+sis'); m.mine.setItem(K('daily'), 'D2'); const p = await fresh(); p.setWho(''); p.setWho('sis', true); const sis = ['jersey', 'week', 'daily', 'stars'].map((k) => p.mine.getItem(K(k)));
+  p.setWho(''); const guest = ['jersey', 'stars'].map((k) => p.mine.getItem(K(k))); p.setWho('bro'); const bro = ['jersey', 'stars', 'week', 'daily'].map((k) => p.mine.getItem(K(k))); const left = Object.keys(s.all()).filter((k) => /~old$/.test(k) || (!/@/.test(k) && /jersey|stars|week|daily/.test(k)));
+  check('WH55 on a device another ID used before, signing up takes what the guest made, not what waits for that ID; the ID gets its own back without the guest’s practice', sis.join() === 'SIS,W1+sis,D2,' && guest.join() === ',S1' && bro.join() === 'BRO,S1,W1,D1' && !left.length, { sis, guest, bro, left });
+  const t = box(start), q = await fresh(); q.setWho(''); q.mine.setItem(K('daily'), 'D2'); q.setWho('new', true); const none = Object.keys(t.all()).filter((k) => /@new$/.test(k)); q.setWho(''); q.mine.setItem(K('jersey'), 'SIS'); q.setWho('bro'); q.setWho(''); const stays = q.mine.getItem(K('jersey'));
+  const u = box({ [K('jersey')]: 'BRO', [K('stars')]: 'S1', [FLAG('bro')]: '1', 'puck-trainer.old-owners.v1': '["bro"]' }), r = await fresh(); r.setWho(''); r.mine.setItem(K('jersey'), 'SIS'); r.setWho('sis', true); const live = [r.mine.getItem(K('jersey')), r.mine.getItem(K('stars'))]; r.setWho('bro'); live.push(r.mine.getItem(K('jersey')));
+  check('WH56 only looking around takes nothing along; what the guest made stays with the guest when the old ID comes back; a device that was already waiting works the same', !none.length && stays === 'SIS' && t.getItem(K('jersey', 'bro')) === 'BRO' && live.join() === 'SIS,,BRO', { none, stays, live, u: u.all() });
+}
 { // 가입하면 손님으로 모은 것이 이어진다
   const s = box(), m = await fresh(); m.setWho(''); m.mine.setItem(K('jersey'), 'G'); m.mine.setItem(K('week'), 'W'); m.setWho('new', true);
   check('WH6 signing up carries on with what the guest made', m.mine.getItem(K('jersey')) === 'G' && m.mine.getItem(K('week')) === 'W' && s.getItem(K('jersey')) === null);
@@ -50,7 +59,7 @@ const day = (back) => { const t = new Date(Date.now() - back * 864e5); return `$
     if (f === 'mine.js' || /from '\.\/mine\.js'/.test(t)) for (const [k] of t.matchAll(/(?<=['"])puck-trainer\.[\w-]+\.v1(?=['"])/g)) if (!MINE.includes(k) && !DEVICE.includes(k)) miss.push(`${f} ${k}`);
   }
   const rules = await readFile(join(ROOT, 'play/v1/common/rules.js'), 'utf8'), { STARS_60, starsOfKey } = await import('../src/stars.js');
-  check('WH8 every per-person store is on the list that moves with a sign-up', miss.length === 0 && MINE.length === 15, miss);
+  check('WH8 every per-person store is on the list that moves with a sign-up', miss.length === 0 && MINE.length === 16, miss);
   check('WH9 stars counted from an old score use the same limits as the game screens', rules.includes(`export const STARS = [${STARS_60.join(', ')}];`) && [19, 20, 34, 35, 49, 50].map((x) => starsOfKey('v2_quick@60', x)).join('') === '011223' && starsOfKey('v2_quick@180', 59) === 0 && starsOfKey('v2_quick@180', 60) === 1 && starsOfKey('v2_reaction@60-hard', 70) === 2 && starsOfKey('free', 99) === 0);
 }
 { // 계정에 쌓인 기록으로 채우기
@@ -126,6 +135,8 @@ async function dress(p, color, up) {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), EMPTY = { jersey: '-', things: '', touch: '0', star: '★ 0', stamps: 0 };
 const title = (p) => p.evaluate(() => document.querySelector('#panel-room h2').textContent), asks = (p) => p.evaluate(() => !document.querySelector('#room-ask').hidden);
+/** 보호자 주간 창의 글 */
+const weekOf = async (p) => { await openRoom(p); await press(p, '.rm-dot.week'); await p.waitForSelector('#panel-week:not(.hidden) .wk-stats'); const t = await p.evaluate(() => document.querySelector('#week-body').innerText.replace(/\s+/g, ' ')); await press(p, '[data-close="panel-week"]'); await press(p, '[data-close="panel-room"]'); return t; };
 /** 서버에 있는 것만 (기기 내 저장소의 계정 칸): 새 기기에 이것만 옮기면 그 기기에서 로그인한 것과 같다 */
 const CLOUD = /users|activity|scores-ranked|members|rooms\.v1/, cloudOf = (all) => Object.fromEntries(Object.entries(all).filter(([k]) => CLOUD.test(k) && !k.includes('@')));
 
@@ -187,8 +198,9 @@ let hub, rooms; { // 손님으로 하다가 가입, 로그아웃, 형제가 가�
   check('WH41 the guest’s room on that device stays the guest’s', out.jersey === 'navy' && out.touch === '0', out);
   check('WH42 the jersey maker says where it is kept: a guest on this device, a member in the account', /가입하기 전에는 지금 쓰는 기기에만/.test(guest) && /내 계정에 저장돼서 다른 기기에서도/.test(member), { guest, member });
   // 이 기기에서 바꾸고 코스를 마치면, 처음 기기에 그대로 (새로 왔다고 하지 않는다)
-  await login(p, 'kidone', '첫째'); await p.waitForTimeout(400); await dress(p, 'yellow', 9); await p.evaluate(() => { const T = window.__puckTrainer; T.app.course = { def: { id: 'wide', name: '와이드', steps: [] }, i: 0, steps: [{ mode: 'wide' }], results: [] }; }); await round(p, 'wide', 80, 12); await p.waitForTimeout(3200); const mine = await room(p), cloud = cloudOf(await p.evaluate(() => ({ ...localStorage })));
-  const pad = await open('/play/', { store: { ...hub, ...cloud, 'puck-trainer.session.v1': JSON.stringify('첫째') } }); await pad.waitForTimeout(500); const jersey = await startJersey(pad), pops = await pad.evaluate(() => { document.querySelector('[data-open-room="start"]').click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.rm-thing.pop').length), 900)); }), back = await room(pad, true);
+  await login(p, 'kidone', '첫째'); await p.waitForTimeout(400); await dress(p, 'yellow', 9); await p.evaluate(() => { const T = window.__puckTrainer; T.app.course = { def: { id: 'wide', name: '와이드', steps: [] }, i: 0, steps: [{ mode: 'wide' }], results: [] }; }); await round(p, 'wide', 80, 12); await p.waitForTimeout(3200); await p.evaluate(() => { document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden')); document.querySelector('#btn-mode').click(); document.querySelector('[data-pop="week"]').click(); document.querySelector('[data-goal="4"]').click(); document.querySelector('#daily-pop .dp-x').click(); }); await p.waitForTimeout(2900); const mine = await room(p), week = await weekOf(p), cloud = cloudOf(await p.evaluate(() => ({ ...localStorage })));
+  const pad = await open('/play/', { store: { ...hub, ...cloud, 'puck-trainer.session.v1': JSON.stringify('첫째') } }); await pad.waitForTimeout(500); const jersey = await startJersey(pad), pops = await pad.evaluate(() => { document.querySelector('[data-open-room="start"]').click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.rm-thing.pop').length), 900)); }), back = await room(pad, true); await press(pad, '[data-close="panel-room"]'); const weekPad = await weekOf(pad), fresh = await open('/play/', { store: cloud }); await login(fresh, 'kidone', '첫째'); await fresh.waitForTimeout(700); const weekNew = await weekOf(fresh); await fresh.context().close();
+  check('WH50 the parent week sheet is the same on the first device, on this one and on a new one: minutes, courses, stars, points, touches, the goal', week === weekPad && week === weekNew && /이번 주 1\/4번/.test(week) && /끝까지 한 코스 1개/.test(week) && !/새로 받은 별 0개/.test(week) && /이번 주 터치 [1-9]/.test(week), { week, weekPad, weekNew });
   check('WH43 what was changed and won there is here on the next visit, without calling it new', same(back, mine) && mine.jersey === 'yellow' && jersey === 'yellow' && /엇갈린 스틱/.test(back.things) && pops === 0, { back, mine, jersey, pops });
   await pad.context().close(); await p.context().close();
 }
@@ -199,6 +211,17 @@ let hub, rooms; { // 손님으로 하다가 가입, 로그아웃, 형제가 가�
   await p.context().close();
   const q = await open('/jersey/', { store: { [K('who')]: '첫째', [K('old-owners')]: '[]' } }); await q.waitForFunction(() => document.querySelector('.jm-cv')?.width > 300); await q.evaluate(() => { document.querySelector('.jm-go').addEventListener('click', (e) => e.preventDefault()); document.querySelector('.jm-go').click(); }); const at = (await stored(q, K('jersey', '첫째')))?.at;
   check('WH47 the first jersey hung up as it is on the jersey page does not count as newer than the one in the account', at === 1, at); await q.context().close();
+}
+{ // 처음 온 손님: 먼저 꾸미고, 유니폼이 걸린 뒤에 가입을 권한다 (2026-12-25)
+  const joins = (p) => p.evaluate(() => !document.querySelector('#room-join').hidden), p = await open('/play/'); await openRoom(p); const empty = await joins(p); await press(p, '[data-close="panel-room"]'); await dress(p, 'red', 2);
+  await openRoom(p); const made = await joins(p); await p.click('#room-join [data-join="later"]'); const later = await joins(p); await press(p, '[data-close="panel-room"]'); await openRoom(p); const again = await joins(p); await press(p, '[data-close="panel-room"]');
+  await round(p, 'quick', 60, 5); await p.waitForSelector('#guest-join'); await openRoom(p); const won = await joins(p); await p.click('#room-join [data-join="yes"]'); await p.waitForSelector('#panel-login:not(.hidden)'); const form = await p.evaluate(() => document.querySelector('#panel-login h2').textContent);
+  await signUp(p, 'newkid01', '새손님', '3'); await p.waitForTimeout(500); const after = { title: await title(p), room: await p.evaluate(() => !document.querySelector('#panel-room').classList.contains('hidden') && document.querySelector('#panel-result').classList.contains('hidden')), join: await joins(p), ask: await asks(p), jersey: (await stored(p, K('rooms')))['새손님']?.jersey?.body, rank: Object.values(await stored(p, 'puck-trainer.scores-ranked.v1') || {}).some((s) => s.nick === '새손님') };
+  check('WH51 a guest decorates first; the line to sign up comes when the jersey hangs in the room, "Later" hides it until the next new thing', !empty && made && !later && !again && won, { empty, made, later, again, won });
+  check('WH52 signing up from the room keeps the room open with the new name on it, saves it without asking once more, and the last score goes to the ranking', form === '회원가입' && after.title === '새손님의 방' && after.room && !after.join && !after.ask && after.jersey === 'red' && after.rank, { form, after });
+  await p.context().close();
+  const q = await open('/play/', { store: { [K('jersey')]: JERSEY('red', 'OLD', '1') } }); await openRoom(q); await q.click('#room-join [data-join="yes"]'); await signUp(q, 'oldkid01', '옛손님', '4'); await q.waitForTimeout(500); const old = [await asks(q), (await stored(q, K('rooms')))['옛손님']?.jersey?.name]; check('WH53 an older jersey is saved too when the guest signs up from that line, and is not asked about again', !old[0] && old[1] === 'OLD', old); await q.context().close();
+  const few = await open('/play/'); await press(few, '#btn-mouse'); await few.waitForSelector('#panel-mode:not(.hidden)'); const see = await few.evaluate(() => ['#btn-mode-room', '#btn-mode-community', '[data-pop="mission"]'].map((x) => document.querySelector(x)?.getClientRects().length > 0)); check('WH54 a newcomer sees my room in the picker from the start', see.join() === 'true,false,false', see); await few.context().close();
 }
 { // 예전에 만든 유니폼: 저장하기와 이 기기에만
   const base = { ...cloudOf(hub), 'puck-trainer.session.v1': JSON.stringify('첫째'), [K('who')]: '첫째', [K('old-owners')]: '[]', [K('jersey', '첫째')]: JERSEY('red', 'OLD', '9') }, only = JSON.parse(base[K('rooms')]); delete only['첫째'].jersey; base[K('rooms')] = JSON.stringify(only);

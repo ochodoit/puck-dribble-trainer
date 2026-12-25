@@ -83,7 +83,7 @@
               <li><button type="button" data-goto="3"><b>3P</b> 확인</button></li>
             </ol>
             <p id="auth-carry" class="auth-carry hidden">방금 낸 기록이 이 계정에 함께 저장돼요.</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">가입은 누구나 무료예요. 코드도 이메일도 필요 없어요. 가입하면 랭킹, 기록 자랑, 커뮤니티를 쓸 수 있어요.</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">가입은 누구나 무료예요. 코드도 이메일도 필요 없어요. 가입하면 내 방이 저장되고, 랭킹과 커뮤니티를 쓸 수 있어요.</p>
             <div class="auth-grid">
               <p class="upgrade-id-only hidden auth-hint">이제 로그인은 아이디로 합니다. 아이디와 새 비밀번호를 만들어 주세요. 별명과 기록은 그대로예요. <span class="muted">예전 계정:</span> <b id="auth-upgrade-nick" data-ugc></b></p>
               <p class="upgrade-pw-only hidden auth-hint">임시 비밀번호로 로그인했어요. 나만 아는 새 비밀번호를 정해야 시작할 수 있어요. <span class="muted">아이디:</span> <b id="auth-temp-id" data-ugc></b></p>
@@ -712,12 +712,13 @@
         <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">계속하기</button><button type="button" id="btn-pause-restart" class="btn">다시 시작</button><button type="button" id="btn-pause-modes" class="btn">게임 고르기</button></div>
       </div>
     </div>
-    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
+    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 어느 기기에서 했든 모두 센다 -->
     <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생긴다. 제목은 로그인하면 '○○의 방'. 이 기기에, 회원은 계정에도 저장 (src/room-save.js) -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>내 방</h2><p class="rm-sum"><b><span>받은 물건</span> <em></em></b><span class="rm-bar"><i></i></span></p><button class="btn btn-ghost btn-close" data-close="panel-room">닫기</button></header>
         <div id="room-ask" class="rm-ask" hidden><p>이 유니폼을 계정에도 저장할까요? 다른 기기에서도 보여요.</p><button type="button" class="yes" data-keep="yes">저장하기</button><button type="button" data-keep="no">이 기기에만</button></div>
+        <div id="room-join" class="rm-ask" hidden><p>가입하면 이 방이 계정에 저장돼요. 다른 기기에서도 보여요.</p><button type="button" class="yes" data-join="yes">무료로 가입하기</button><button type="button" data-join="later">나중에</button></div>
         <div id="room-view" class="room-view"></div>
       </div>
     </div>

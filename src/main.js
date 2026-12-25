@@ -53,10 +53,10 @@ import { PLAN_COURSES, PLAN_LENGTHS, GOAL_CHOICES, setGoal, REST_SEC, planFor, p
 import { weekData, weekHtml, drawWeekCard, dowLetter } from './week-ui.js';
 import { addTouches, loadTouches, memberTouches, nextMark, lastMark, markPart, growKey, logScore, growth as grewSince, growText, growList, lastPlayed, loadNext, saveNext, daysSince, suggestNext } from './comeback.js';
 import { FIRST as FIRST_JERSEY, loadJersey, saveJersey, jerseyAt, drawJersey, playedAfter } from './jersey.js';
-import { ITEMS as ROOM_ITEMS, syncRoom, unseen as unseenItems, itemName } from './room-items.js';
+import { ITEMS as ROOM_ITEMS, syncRoom, unseen as unseenItems, itemName, joinAsk, joinLater } from './room-items.js';
 import { setWho, whoAmI } from './mine.js';
 import { fillFromAccount } from './from-account.js';
-import { cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from './room-save.js';
+import { bareRoom, cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from './room-save.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -248,7 +248,7 @@ async function setupAuth() {
   $('#auth-cancel').addEventListener('click', doLogout); // 예전 계정: 아이디를 만들지 않고 나가기
   $('#btn-settings-logout').addEventListener('click', doLogout);
   // 랭킹 기록: 최고 기록을 못 넘은 판의 판수는 모아 두었다가, 화면을 떠날 때(탭 전환·앱 닫기) 한 번에 쓴다
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.account?.flushPlays?.().catch(() => {}); syncMyRoom(); }); // 방은 떠날 때 보내고, 못 보냈으면 돌아왔을 때 다시
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') app.account?.flushPlays?.().catch(() => {}); else if (roomOpen() || !els.panelWeek.classList.contains('hidden')) freshen(); syncMyRoom(); }); // 방은 떠날 때 보내고, 못 보냈으면 돌아왔을 때 다시
   window.addEventListener('online', () => syncMyRoom());
   $('#team-call').addEventListener('submit', sendTeamLink);
   $('#btn-settings-login').addEventListener('click', () => openLogin('login'));
@@ -623,7 +623,7 @@ function claimGuestResult() {
   if (!r || !app.account?.current()) return;
   app.guestResult = null;
   if (app.lastResult !== r || game.running) return; // 그새 다음 게임
-  open(els.panelResult);
+  if (!roomOpen()) open(els.panelResult); // 방에서 가입했으면 점수만 올리고 방에 둔다
   submitResult(r);
 }
 
@@ -661,10 +661,11 @@ function switchWho(joined) {
   if (joined) memberTouches(0, true); // 손님으로 한 터치는 가입한 뒤에도 이어서 센다
   return true;
 }
-/** 열려 있는 고르기 창과 방을 지금 사람 것으로. all: 사람이 바뀌었거나 이제 왔을 때는 랭킹과 내 기록 창도 */
+/** 열려 있는 고르기 창, 방, 이번 주 창을 지금 사람 것으로. all: 사람이 바뀌었거나 이제 왔을 때는 랭킹과 내 기록 창도 */
 function paintWho(all = false) {
   if (!els.panelMode.classList.contains('hidden')) renderModeList();
   if (roomOpen()) { paintRoomTop(); $('#room-view').room?.paint(); }
+  if (!els.panelWeek.classList.contains('hidden')) paintWeek();
   if (all && !els.panelRank.classList.contains('hidden')) paintRank();
   if (all && !$('#panel-card').classList.contains('hidden')) openPlayerCard();
 }
@@ -682,7 +683,7 @@ function syncMyRoom(fresh = false) {
   job.sent = sig; clearTimeout(app.roomTimer);
   return (job.turn = job.turn.then(async () => {
     let all = here;
-    const sync = acc.syncRoom(uid, (saved) => { const there = cleanRoom(saved); if (!job.at) job.bare = !saved; all = mixRooms(there, here); return sameRoom(all, there) ? null : all; });
+    const sync = acc.syncRoom(uid, (saved) => { const there = cleanRoom(saved); if (!job.at) job.bare = bareRoom(there); all = mixRooms(there, here); return sameRoom(all, there) ? null : all; });
     await Promise.race([sync, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 20000))]); // 답이 안 오면 놓아 준다: 다음 것이 뒤에서 기다리지 않게
     const first = !job.at; job.at = Date.now();
     if (app.roomJob !== job || uid !== whoAmI()) return; // 그사이 사람이 바뀌었다
@@ -691,6 +692,12 @@ function syncMyRoom(fresh = false) {
     const took = first && app.acct?.uid === uid && takeGuest(app.acct.act); // 답이 늦어 noteAccount 가 먼저 지나갔을 때
     if (came || took) roomCame(first && came); else if (roomOpen()) paintRoomTop();
   }).catch((e) => { job.sent = null; console.warn('room', e?.code || e); }));
+}
+/** 그사이 다른 기기에서 연습하거나 꾸몄을 수 있다: 방이나 이번 주 창을 열 때와 열어 둔 채 돌아왔을 때, 읽은 지 1분이 지났으면 계정을 다시 읽어 고친다 */
+async function freshen() {
+  const acc = app.account, uid = acc?.current?.()?.id; if (!uid) return;
+  const [act] = await Promise.all([acc.getActivity(60000).catch(() => null), Date.now() - (app.roomJob?.at || 0) > 60000 && syncMyRoom(true)]);
+  if (act && act.updatedAt !== app.acct?.act.updatedAt && noteAccount(uid, act)) paintWho();
 }
 /** 방이 맞춰질 때까지 기다린다. 느리거나 끊긴 인터넷이면 3초만 (늦게 오면 roomCame 이 그때 고친다) */
 const roomSoon = () => Promise.race([syncMyRoom(), new Promise((ok) => setTimeout(ok, 3000))]);
@@ -3958,7 +3965,7 @@ game.onEnd = (result) => {
   if (result.starInfo) result.starInfo.save = app.mouseMode || app.versus ? { best: result.starInfo.stars, before: 0, gained: 0, demo: true } : saveStars(result.mode.id, result.level, result.starInfo.stars);
   endGhost(result);
   result.back = noteComeback(result);
-  if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0, touches: result.back?.touches || 0 }, app.course ? 7000 : 5200);
+  if (!app.mouseMode && !app.versus) noteActivity({ sec: result.elapsed, play: result.reason !== 'manual', stars: result.starInfo?.save?.gained || 0, touches: result.back?.touches || 0, score: result.back?.score }, app.course ? 7000 : 5200);
   app.restClock = touchClock(app.restClock);
   result.missions = app.mouseMode || app.versus ? [] : playMissions({ modeId: result.mode.id, stars: result.starInfo?.stars, comboBest: result.comboBest, reason: result.reason });
   result.growth = app.mouseMode || app.versus ? null : growth({ modeId: result.mode.id, comboBest: result.comboBest, stars: result.starInfo?.stars, reason: result.reason });
@@ -4153,7 +4160,7 @@ function paintDailyPop() {
   card.querySelector('.dp-x').addEventListener('click', closeDailyPop);
   card.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => { app.planMin = Number(b.dataset.min); paintDailyPop(); renderDailyStrip(); card.querySelector('.dp-go')?.focus({ preventScroll: true }); }));
   card.querySelector('.dp-go')?.addEventListener('click', () => { const m = planMin(); closeDailyPop(); startPractice(m); });
-  card.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => { setGoal(Number(b.dataset.goal)); renderDailyStrip(); card.querySelector('[data-goal][aria-pressed="true"]')?.focus({ preventScroll: true }); }));
+  card.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => { setGoal(Number(b.dataset.goal)); keepRoom(); renderDailyStrip(); card.querySelector('[data-goal][aria-pressed="true"]')?.focus({ preventScroll: true }); }));
   card.querySelector('.dp-parent')?.addEventListener('click', () => { closeDailyPop(); close(els.panelMode); openWeek(false); });
 }
 /** 고른 연습 길이 (고르기 전에는 나이에 맞춘 추천) */
@@ -4261,23 +4268,26 @@ function stopPractice() {
   app.practice = null; app.course = null; restorePlayTime(); updateHud();
   backToPicker(); toast('오늘의 연습을 멈췄어요');
 }
-/** 연습 기록 한 줄 (이 기기). 오늘 처음 도장을 받으면 앞의 알림이 끝난 뒤 알려 준다 */
+/** 연습 기록 한 줄 (이 기기에, 회원은 조금 뒤 계정에도). 오늘 처음 도장을 받으면 앞의 알림이 끝난 뒤 알려 준다 */
 function noteActivity(a, delay = 0) {
   try {
-    const r = logActivity(a);
+    const r = logActivity(a); keepRoom();
     if (r.stamped) { const s = weekSummary(loadWeekLog()); track('week_stamp', { count: s.stamps }); if (s.stamps === s.goal) track('week_goal', { goal: s.goal }); }
     if (r.stamped) setTimeout(() => { const s = weekSummary(loadWeekLog()); softToast(`오늘 도장 받았어요! 이번 주 ${Math.min(s.stamps, s.goal)}/${s.goal}번`, 3600, () => sfx.stamp?.()); }, delay);
   } catch (e) { console.warn('week log', e); }
 }
-/** 보호자 주간 한 장. done: 오늘의 연습을 막 마쳤을 때 (도장) */
-function openWeek(done) {
+/** 보호자 주간 한 장의 숫자를 지금 것으로 */
+function paintWeek() {
   const w = planWeakest();
   const weakName = w ? ABILITIES.find((a) => a.id === w)?.name : null;
   app.weekView = weekData(loadWeekLog(), { ageGroup: myAgeGroup(), abilities: ABILITIES.map((a) => ({ id: a.id, name: a.name })), weakName, total: touchTotal(), grown: growList(true).slice(0, 2).map((g) => ({ name: findMode(g.modeId)?.name || '', text: growText(g) })) });
-  $('#week-done').classList.toggle('hidden', !done);
-  $('#week-here').classList.toggle('hidden', !!app.account?.current?.()); // 회원은 다른 기기에서 한 시간도 센다 (from-account.js)
+  $('#week-here').classList.toggle('hidden', !!app.account?.current?.()); // 회원은 다른 기기에서 한 것도 센다 (practice.js)
   $('#week-body').innerHTML = weekHtml(app.weekView, { esc, lang: getLang() });
-  open(els.panelWeek);
+}
+/** 보호자 주간 한 장. done: 오늘의 연습을 막 마쳤을 때 (도장) */
+function openWeek(done) {
+  $('#week-done').classList.toggle('hidden', !done);
+  paintWeek(); open(els.panelWeek); freshen();
   if (done) setTimeout(() => { renderStamp($('#week-done .stamp')); sfx.stamp?.(); }, 300);
 }
 function saveWeekImage() {
@@ -4318,21 +4328,21 @@ function noteAccount(uid, act, best) {
   if ((first || more) && !ITCH) syncRoom(roomFacts(), undefined, undefined, true); // 전부터 있던 것으로 받은 물건에 오늘 날짜를 적지 않게
   return true;
 }
-/** 한 판 뒤: 터치를 더하고, 점수를 그날 칸에 적고, 지난번에 골라 둔 게임을 했으면 지운다. 결과 창이 쓸 것 { touches, total, mark, grow } */
+/** 한 판 뒤: 터치를 더하고, 점수를 그날 칸에 적고, 지난번에 골라 둔 게임을 했으면 지운다. 결과 창이 쓸 것 { touches, total, mark, grow, score } */
 function noteComeback(result) {
   if (app.mouseMode || app.versus || isUnreliable(result) || !(result.elapsed >= 3)) return null;
   const id = result.mode.id, touches = playTouches(result), before = touchTotal();
   addTouches(touches); if (app.acct?.uid === app.account?.current?.()?.id && app.acct) app.acct.touches += touches;
   const total = touchTotal(), mark = lastMark(total) > lastMark(before) ? lastMark(total) : 0;
   if (mark) track('touch_mark', { count: mark });
-  let grow = null;
+  let grow = null, score = null;
   if (result.reason !== 'manual' && id !== 'free' && Number(result.score) > 0) {
     const key = growKey(id, result.level, result.v1?.dur || result.limit, result.invisible), shown = result.shown ?? result.score;
-    logScore(key, shown);
+    logScore(key, shown); score = { key, shown: Number(shown) };
     const g = grewSince(key); if (g && shown >= g.from) grow = g; // 이번 판이 앞 평균보다 낮으면 말하지 않는다
     const nx = loadNext(); if (nx?.id === id && !app.pickedNow) { saveNext(null); track('next_done', { mode: id, days: daysSince(nx.day) }); }
   }
-  return { touches, total, mark, grow };
+  return { touches, total, mark, grow, score };
 }
 function growHtml(g) { return g ? `<span class="grow">${growText(g)}</span>` : ''; }
 /** 지금까지 터치와 다음 이정표까지 막대 (결과, 끝내기, 다시 온 화면, 선수 카드가 같이 쓴다). add: 이번에 더한 수, mark: 방금 넘은 이정표 */
@@ -4416,13 +4426,15 @@ const roomHooks = {
   week: () => weekStamps(loadWeekLog()).map((x) => ({ letter: dowLetter(x.day, getLang()), stamp: x.stamp })),
   open: { shirt: () => openJersey('room'), chart: () => openPlayerCard(), week: () => openWeek(false), cup: () => openWins(), item: (id) => openWins(id), play: playFromRoom },
 };
-/** 방의 제목 줄: 누구의 방인지. 그 아래에는 '계정에 저장돼요'라고 알리기 전에 만든 유니폼이 있을 때만, 계정에도 저장할지 한 번 묻는다 */
+/** 방의 제목 줄: 누구의 방인지. 그 아래에는 '계정에 저장돼요'라고 알리기 전에 만든 유니폼이 있을 때만, 계정에도 저장할지 한 번 묻는다. 손님에게는 유니폼이 걸린 뒤에 가입을 권한다 (room-items.js joinAsk) */
 function paintRoomTop() {
   const u = app.account?.current?.(), h = $('#panel-room h2'); let nick = u?.nick || '';
   if (!u && whoAmI()) try { nick = localStorage.getItem(ROOM_NICK) || ''; } catch { /* 내 방 */ } // 계정을 불러오기 전이나 인터넷이 끊긴 날: 지난번 사람의 방이 보인다 (whoNow)
   h.toggleAttribute('data-ugc', !!nick); h.textContent = nick ? tr('{0}의 방').replace('{0}', nick) : '내 방'; // 별명은 번역하지 않는다
   h.classList.toggle('long', [...h.textContent].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.6), 0) > 8.5); // 휴대폰에서 긴 별명은 작은 글자로 (room.css)
   $('#room-ask').hidden = !(u && app.roomJob?.at && loadJersey() && jerseyAt() === null);
+  const join = $('#room-join'), guest = !u && !whoAmI() && !!app.account && !app.account.offline && !ITCH;
+  join.hidden = !(guest && loadJersey() && joinAsk()); if (!join.hidden && !app.joinSaid) { app.joinSaid = true; track('join_ask', { from: 'room' }); }
 }
 /** from: home(첫 페이지에서) | start | back | pick | finish */
 async function openRoom(from) {
@@ -4431,7 +4443,7 @@ async function openRoom(from) {
     if (from === 'finish') { close(els.panelFinish); app.finishAfterRoom = true; }
     await mountRoom($('#room-view'), roomHooks); paintRoomTop();
     open($('#panel-room')); track('room_open', { from });
-    if (Date.now() - (app.roomJob?.at || 0) > 60000) syncMyRoom(true); // 열어 둔 사이에 다른 기기에서 꾸몄을 수 있다
+    freshen();
     if (!app.abilityRes) loadMyHex(); // 읽고 나면 방을 다시 칠한다 (paintWho)
   } catch { toast('방을 불러오지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
 }
@@ -4447,6 +4459,12 @@ function playFromRoom() {
 function initRoom() {
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open-room]'); if (b) openRoom(b.dataset.openRoom); });
   $('#room-ask').addEventListener('click', (e) => { const b = e.target.closest('[data-keep]'); if (!b) return; saveJersey(loadJersey(), undefined, b.dataset.keep === 'yes' ? undefined : 0); paintRoomTop(); syncMyRoom(); sfx.uiConfirm?.(); });
+  $('#room-join').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-join]'); if (!b) return;
+    if (b.dataset.join === 'later') { joinLater(); paintRoomTop(); track('join_later', { from: 'room' }); return; }
+    if (jerseyAt() === null) saveJersey(loadJersey()); // '이 방이 계정에 저장돼요'를 보고 눌렀다: 예전에 만든 유니폼도 따로 묻지 않는다
+    openLogin('register'); track('join_click', { from: 'room' });
+  });
   $('[data-close="panel-room"]').addEventListener('click', () => { syncMyRoom(); paintStartJersey(); if (app.finishAfterRoom) { app.finishAfterRoom = false; openFinish(); } });
   $('[data-close="panel-wins"]').addEventListener('click', () => { const w = $('#wins-body'); w.wins?.(); w.wins = null; });
   if (location.hash === '#room' && !ITCH) { history.replaceState(null, '', location.pathname + location.search); openRoom('home'); } // 첫 페이지의 '내 방 꾸미기'
@@ -4959,7 +4977,7 @@ const DECK_KEY = 'puck-trainer.pickAbility.v1';
 app.deckIdx = (() => { try { const i = ABILITIES.findIndex((a) => a.id === localStorage.getItem(DECK_KEY)); return i >= 0 ? i : null; } catch { return null; } })(); // 처음엔 가장 약한 능력 (renderModeList)
 /** 방금 한 게임이 든 능력 카드로 연다 (코스는 그 코스의 카드) */
 function deckToLast() { const i = ABILITIES.findIndex((a) => game.mode.id in a.games); if (i >= 0) app.deckIdx = i; }
-/** 아직 한 판도 끝내지 않은 손님: 고르기 창에 지금 필요한 것만 (오늘의 연습, 랭킹, 설정). 로그인해 둔 기기면 계정이 오기 전에도 손님이 아니다 (whoAmI) */
+/** 아직 한 판도 끝내지 않은 손님: 고르기 창에 지금 필요한 것만 (오늘의 연습, 랭킹, 설정, 내 방). 로그인해 둔 기기면 계정이 오기 전에도 손님이 아니다 (whoAmI) */
 function isNewbie() { try { return !window.__puckNoNewbie && !app.playedOnce && !app.account?.current() && !whoAmI() && !localStorage.getItem('puck-trainer.first-done') && !Object.keys(loadScores() || {}).length; } catch { return false; } }
 /** i 번째 능력 카드로 (끝에서 넘기면 처음으로 돈다) */
 function setDeck(i) {

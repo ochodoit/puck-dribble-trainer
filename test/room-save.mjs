@@ -3,12 +3,16 @@
 import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from '../src/room-save.js';
+import { bareRoom, cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from '../src/room-save.js';
 import { jerseyAt, loadJersey, saveJersey } from '../src/jersey.js';
-import { MAGNETS, fillRoom, loadRoom, saveMagnet, syncRoom, unseen } from '../src/room-items.js';
-import { loadProgress, loadLocker, saveLocker } from '../src/progress.js';
+import { MAGNETS, fillRoom, joinAsk, joinLater, loadRoom, saveMagnet, syncRoom, unseen } from '../src/room-items.js';
+import { applyProgress, loadProgress, loadLocker, saveLocker } from '../src/progress.js';
 import { loadStars, saveStars } from '../src/stars.js';
-import { addTouches, guestTouches, loadTouches, memberTouches } from '../src/comeback.js';
+import { loadDaily } from '../src/daily.js';
+import { addTouches, growList, guestTouches, loadTouches, logScore, memberTouches } from '../src/comeback.js';
+import { addActivity, cleanActivity, dayKey } from '../src/activity.js';
+import { goalOf, loadLog, logActivity, setGoal, weekKeys, weekSummary } from '../src/practice.js';
+import { fillFromAccount } from '../src/from-account.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 let bad = 0; const check = (name, ok, info = '') => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${!ok && info ? ` ${JSON.stringify(info)}` : ''}`); };
@@ -45,6 +49,60 @@ const meet = (a, b) => { let saved = null; for (const s of [a, b, a]) { saved = 
   check('RS10 touching a magnet without moving it is not a change', still === 0 && at > 1e12 && loadRoom(s).magAt === at, { still, at });
   const pad = box(), pc = box(); addTouches(41, pad); memberTouches(0, true, 0, pad); meet(pad, pc); check('RS11 touches made before signing up count on the other device too', guestTouches(pc) === 41 && memberTouches(5, false, 0, pc) === 46 && memberTouches(5, false, 46, pad) === 46 && loadTouches(pc) === 46, [guestTouches(pc), loadTouches(pc)]);
 }
+{ // 보호자 주간 창: 어느 기기에서나 같은 한 주
+  const T = Date.now(), DAY = 864e5, today = dayKey(T); let act = cleanActivity(null, 'U'), saved = null;
+  /** 이 기기에서 하나 하고, 점수가 있으면 랭킹 기록도 (main.js noteActivity 와 recordPlay) */
+  const play = (s, a, raw = 0, at = T) => { const key = 'quick.normal.60', shown = raw * 2; if (raw) logScore(key, shown, s, at); logActivity({ play: true, sec: 60, ...a, score: raw ? { key, shown } : null }, s, at); if (raw && s !== guest) act = addActivity(act, { key: 'v2_quick@60', score: raw, sec: 60, mode: 'quick' }, at); };
+  /** 계정과 맞춘다 (main.js syncMyRoom 과 noteAccount) */
+  const open = (s) => { saved = mixRooms(cleanRoom(JSON.parse(JSON.stringify(saved))), roomHere(s)); putRoom(saved, s); fillFromAccount(act, null, s, T); };
+  /** 창에 보이는 것: 이번 주 요약, 지난주의 숫자 (지난주에 고른 목표는 안 보인다), 지난주보다 늘어난 게임 */
+  const sheet = (s) => JSON.stringify([weekSummary(loadLog(s), T), growList(true, s, T), { ...weekSummary(loadLog(s), T, 1), goal: 0, goalMet: 0, bonus: 0 }]), same = (...s) => new Set(s.map((x) => sheet(x))).size === 1;
+  const pad = box(), phone = box(), late = box(); let guest = pad;
+  play(pad, { sec: 300, stars: 2, touches: 60 }, 20); play(pad, { sec: 200, stars: 1, touches: 30 }, 22, T - 7 * DAY); // 손님으로
+  guest = null; open(pad); play(pad, { sec: 420, stars: 1, touches: 90 }, 45); logActivity({ course: true, train: { id: 'speed', plus: 4 } }, pad, T); logActivity({ sec: 60 }, pad, T); // 가입하고: 한 판, 코스 완주, 화면 없는 드릴
+  open(pad); open(phone); const first = same(pad, phone); play(phone, { sec: 100, stars: 3, touches: 25 }, 50); logActivity({ plan: true }, phone, T); setGoal(4, phone, T); for (const s of [phone, pad, late, phone]) open(s); const w = weekSummary(loadLog(late), T), back = weekSummary(loadLog(late), T, 1);
+  check('WK1 the parent week sheet is the same on every device: practice made as a guest, on the tablet and on the phone all add up, nothing twice', first && same(pad, phone, late) && w.min === Math.round(880 / 60) && w.plays === 3 && w.stars === 6 && w.courses === 1 && w.plans === 1 && w.touches === 175 && w.train.speed === 4 && back.stars === 1 && back.min === 3, { first, pad: sheet(pad), phone: sheet(phone), late: sheet(late) });
+  check('WK14 a day practised as a guest counts as a practice day on the other devices too', [pad, phone, late].every((s) => loadDaily(s, T).days.join() === [dayKey(T - 7 * DAY), today].join()), [pad, phone, late].map((s) => loadDaily(s, T).days));
+  check('WK2 the weekly goal chosen on one device is the goal on the others', [pad, phone, late].every((s) => goalOf(loadLog(s), T) === 4));
+  for (const s of [pad, phone, late]) open(s); const before = [pad, phone, late].map((s) => sheet(s) + JSON.stringify(roomHere(s))); for (const s of [late, pad, phone, pad, late]) open(s); check('WK3 opening the devices again and again, in any order, changes nothing', before.join() === [pad, phone, late].map((s) => sheet(s) + JSON.stringify(roomHere(s))).join() && !putRoom(saved, pad));
+  // 둘이 동시에, 인터넷이 끊긴 채로
+  for (let i = 0; i < 3; i++) { play(pad, { stars: 1 }, 60); logActivity({ sec: 30, play: true, touches: 7 }, phone, T); } open(phone); open(pad); open(phone); open(late);
+  check('WK4 both devices in use at the same time, one of them without internet: everything is counted once the two have met', same(pad, phone, late) && weekSummary(loadLog(late), T).min === Math.round((880 + 180 + 90) / 60) && weekSummary(loadLog(late), T).plays === 9 && weekSummary(loadLog(late), T).touches === 196, { pad: sheet(pad), late: sheet(late) });
+  for (let i = 0; i < 12; i++) play(pad, {}, 70); open(pad); open(late); open(phone); check('WK5 "better than last week" is the same on the other devices, also after more games than the account remembers one by one', same(pad, phone, late) && JSON.parse(sheet(late))[1][0]?.plus > 0 && act.recent['v2_quick@60'].length === 10, { pad: sheet(pad), late: sheet(late) });
+  // 칸을 나누기 전(2026-12-25)의 날: 시간은 계정에도 있고 다른 기기에도 옮겨져 있다. 별과 터치는 한 기기에만
+  const [mon] = weekKeys(T), oldAct = cleanActivity({ days: { [mon]: { n: 3, s: 700 } } }, 'V'), a = box({ week: { days: { [mon]: { sec: 700, plays: 3, courses: 1, stars: 5, plans: 0, touches: 141, train: { wide: 2 } } } } }), b = box({ week: { days: { [mon]: { sec: 700, plays: 3, courses: 0, stars: 0, plans: 0, train: {} } } } }), c = box(); let room = null;
+  for (const s of [a, b, c, a, b]) { room = mixRooms(cleanRoom(room), roomHere(s)); putRoom(room, s); fillFromAccount(oldAct, null, s, T); } const olds = [a, b, c].map((s) => weekSummary(loadLog(s), T));
+  check('WK6 days from before this change come along too: the same minutes are not added up twice, stars and touches come from the device that had them', new Set(olds.map((x) => JSON.stringify(x))).size === 1 && olds[2].min === 12 && olds[2].stars === 5 && olds[2].touches === 141 && olds[2].train.wide === 2, olds);
+  // 목표를 아직 모르는 기기가 다음 주에 먼저 연습해도, 고른 목표가 이어진다
+  const mom = box(), kid = box(), next = T + 7 * DAY; let r2 = null; const meet = (s) => { r2 = mixRooms(cleanRoom(r2), roomHere(s)); putRoom(r2, s); }; logActivity({ sec: 60 }, kid, T); meet(kid); setGoal(4, mom, T); meet(mom); logActivity({ sec: 700 }, kid, next); meet(kid); logActivity({ sec: 700 }, kid, next); meet(kid); meet(mom);
+  const auto = box({ week: { days: {}, goals: { [weekKeys(T)[0]]: 2, [weekKeys(next)[0]]: 2 } } }); meet(auto); const goals = [mom, kid, auto].map((s) => [goalOf(loadLog(s), T), goalOf(loadLog(s), next), goalOf(loadLog(s), T, 1)].join('')); const older = box({ week: { days: {}, goal: 3, goals: { [weekKeys(T, 1)[0]]: 3, [weekKeys(T)[0]]: 3, [weekKeys(next)[0]]: 3 } } }); meet(older); goals.push([goalOf(loadLog(older), T), goalOf(loadLog(older), next), goalOf(loadLog(older), T, 1)].join('')); setGoal(3, kid, next); meet(kid); meet(mom); goals.push([goalOf(loadLog(mom), T), goalOf(loadLog(mom), next)].join(''));
+  const bare = box({ week: { days: {}, goal: 5 } }), other = box(); let r6 = null; for (const s of [bare, other, bare]) { r6 = mixRooms(cleanRoom(r6), roomHere(s)); putRoom(r6, s); } goals.push([goalOf(loadLog(bare), T), goalOf(loadLog(other), T), goalOf({ days: {} }, T)].join('')); // 고른 주가 안 적힌 것
+  check('WK8 a goal lasts until the next one is chosen, also on a device that practised before it heard of it; an earlier week keeps its own', goals.join() === '442,442,442,443,43,552', goals);
+  // 부모가 새 아이디로 목표만 골라 둔 방은 빈 방: 아이가 손님으로 모은 것을 이어받는다 (main.js takeGuest)
+  const only = box(); setGoal(4, only, T); const made1 = box(); logActivity({ sec: 60, play: true }, made1, T); check('WK9 a room with only a weekly goal still counts as empty, one with practice does not', bareRoom(cleanRoom(null)) && bareRoom(roomHere(only)) && !bareRoom(roomHere(made1)) && !bareRoom(roomHere(box({ stars: { 'quick.normal': 1 } }))));
+  // 두 기기에서 서로 모른 채 한 코스: 선수 카드에도 모두
+  const c1 = box(), c2 = box(); let r3 = null; const pair = (s) => { r3 = mixRooms(cleanRoom(r3), roomHere(s)); putRoom(r3, s); fillFromAccount(cleanActivity(null, 'P'), null, s, T); }; for (const [s, plus] of [[c1, 4], [c2, 3]]) { applyProgress({ courseDone: 'speed', courseStars: plus, ability: 'speed' }, { totalStars: 0 }, s); logActivity({ course: true, train: { id: 'speed', plus } }, s, T); } for (const s of [c1, c2, c1]) pair(s);
+  check('WK10 courses finished on two devices that had not met add up on the player card as well', [c1, c2].every((s) => loadProgress(s).courseRuns === 2 && loadProgress(s).train.speed === 7), [c1, c2].map((s) => loadProgress(s)));
+  // 옛 화면이 며칠 열려 있던 기기: 그 시간은 계정에서 채운 다른 기기의 것까지라 더하지 않는다. 별은 그 기기에만 있던 것
+  const D = new Date(2027, 0, 5, 12).getTime(), dk = dayKey(D), tab = box({ week: { days: { [dk]: { sec: 900, plays: 3, courses: 0, stars: 2, plans: 0, touches: 9, train: {} } } } }), fine = box(); logActivity({ sec: 600, play: true, stars: 1 }, fine, D); const act4 = cleanActivity({ days: { [dk]: { n: 3, s: 900 } } }, 'T'); let r4 = null; for (const s of [fine, tab, fine]) { r4 = mixRooms(cleanRoom(r4), roomHere(s)); putRoom(r4, s); fillFromAccount(act4, null, s, D); }
+  check('WK11 a page left open from before the change does not make the minutes count twice', [fine, tab].every((s) => loadLog(s).days[dk].sec === 900 && loadLog(s).days[dk].stars === 3), [fine, tab].map((s) => loadLog(s).days[dk]));
+  // 나누기 전에 열 판 넘게 한 게임의 평균: 계정에는 최근 열 판뿐이라, 그 기기의 것을 나눈다
+  const g1 = box(), g2 = box(), wk0 = new Date(2026, 11, 24, 12).getTime(), wk1 = wk0 + 7 * DAY; let act5 = cleanActivity(null, 'G'), r5 = null; g1.setItem('puck-trainer.week.v1', JSON.stringify({ days: { [dayKey(wk0)]: { sec: 1200, plays: 20, courses: 0, stars: 0, plans: 0, train: {} } } }));
+  for (let i = 0; i < 20; i++) { const raw = i < 10 ? 20 : 30; logScore('quick.normal.60', raw * 2, g1, wk0); act5 = addActivity(act5, { key: 'v2_quick@60', score: raw, sec: 60, mode: 'quick' }, wk0); } const meet5 = (s) => { r5 = mixRooms(cleanRoom(r5), roomHere(s)); putRoom(r5, s); fillFromAccount(act5, null, s, wk1); }; meet5(g1);
+  for (let i = 0; i < 4; i++) { logScore('quick.normal.60', 70, g1, wk1); logActivity({ sec: 60, play: true, score: { key: 'quick.normal.60', shown: 70 } }, g1, wk1); act5 = addActivity(act5, { key: 'v2_quick@60', score: 35, sec: 60, mode: 'quick' }, wk1); } for (const s of [g1, g2, g1]) meet5(s);
+  check('WK12 the average of a week before the change is the same on the other device, also with more than ten games', JSON.stringify(growList(true, g1, wk1)) === JSON.stringify(growList(true, g2, wk1)) && growList(true, g2, wk1)[0]?.from === 50, [g1, g2].map((s) => growList(true, s, wk1)));
+  // 하다 멈춘 판: 계정의 판 수에는 있지만 '오늘 게임'에는 넣지 않는다. 기기들의 것이 늦게 와도
+  const h1 = box(), h2 = box(); logActivity({ sec: 60, play: true }, h1, T); logActivity({ sec: 20 }, h1, T); const act6 = cleanActivity({ days: { [today]: { n: 2, s: 80 } } }, 'H'); fillFromAccount(act6, null, h2, T); const soon = loadLog(h2).days[today].plays; putRoom(roomHere(h1), h2); check('WK13 games stopped half way are not counted as games on the other device once the room has come', soon === 2 && loadLog(h2).days[today].plays === 1 && loadLog(h2).days[today].sec === 80, { soon, now: loadLog(h2).days[today] });
+  // 오래 쓰면: 기기가 여럿이어도 모두 합쳐 연습한 날 70일, 기기 스무 칸까지만. 이상한 값은 버린다
+  const long = box(), day = (i) => T - i * DAY; for (let i = 90; i >= 0; i--) logActivity({ sec: 60 }, long, day(i)); const crowd = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`d${i + 10}`, { [dayKey(day(i))]: { sec: 60 } }]));
+  const big = cleanRoom({ ...roomHere(long), made: { ...roomHere(long).made, ...crowd } }), odd = cleanRoom({ made: { d1: { [today]: { sec: 'x', stars: -3, train: { 'BAD!': 3 }, scores: { 'quick.normal.60': 'x', 'a.b': [1] } } }, 'no way': { [today]: { sec: 5 } }, d2: { nonsense: { sec: 5 } }, d3: 7 }, old: { [today]: null }, goal: { n: 9, at: 5 } });
+  const oldPad = box(), newPad = box(); for (let i = 300; i > 230; i--) logActivity({ sec: 60 }, oldPad, day(i)); for (let i = 100; i >= 0; i--) logActivity({ sec: 60 }, newPad, day(i)); const union = Object.values(mixRooms(roomHere(oldPad), roomHere(newPad)).made).flatMap((d) => Object.keys(d));
+  check('WK7 70 days in all and twenty devices are kept, the newest ones; odd values are dropped', new Set(union).size === 70 && union.length === 70 && Object.keys(Object.values(roomHere(long).made)[0]).length === 70 && Object.keys(big.made).length === 20 && big.made.d10 && !big.made.d39 && sameRoom(big, cleanRoom(big)) && !Object.keys(odd.made).length && !Object.keys(odd.old).length && !odd.goal, { made: Object.keys(big.made), odd });
+}
+{ // 손님에게 가입을 권하는 한 줄
+  const s = box(), got = (id) => fillRoom({ ...loadRoom(s), got: { ...loadRoom(s).got, [id]: '2026-12-25' } }, s); got('first'); const a = joinAsk(s); joinLater(s); const b = joinAsk(s); got('star'); const c = joinAsk(s); joinLater(s); got('cup'); const d = joinAsk(s);
+  check('JN1 a guest is invited to sign up after decorating; "Later" waits for the next new thing, and after the second "Later" it is never asked again', a && !b && c && !d, { a, b, c, d });
+}
 { // 믿지 않는 값
   const junk = cleanRoom({ jersey: { at: 5, body: 'url(x)', name: '<b>abcdefghijklmnop', num: '12a3' }, got: { speed: ['2026-12-25'], cup: '2026-12-25', 'BAD KEY': '2026-12-25', later2: '2026-12-26' }, mag: { bear: [2, 0], puck: [0.1, 0.1], fox: 'x' }, magAt: 'soon', stars: { 'quick.normal': 9, 'wide.easy': 2, x: 1 }, progress: { badges: { first: 'yesterday', perfect: true }, comboBest: -3, courses: [{}, 'speed', 'speed'], train: { speed: NaN } }, guest: Infinity, locker: { at: 1, frame: {} } });
   check('RS12 a broken or odd document cannot break the room; a thing this version does not know yet is kept', junk.jersey.body === 'navy' && junk.jersey.name === 'babcdefghi' && junk.jersey.num === '12' && Object.keys(junk.got).join() === 'cup,later2' && Object.keys(junk.mag).join() === 'puck' && junk.magAt === 0 && JSON.stringify(junk.stars) === '{"wide.easy":2}' && JSON.stringify(junk.progress) === '{"badges":{"perfect":true},"comboBest":0,"any3":false,"courses":["speed"],"courseRuns":0,"games":[],"train":{}}' && junk.guest === 0 && junk.locker.frame === null && [null, 7, [], 'x'].every((v) => sameRoom(cleanRoom(v), cleanRoom({}))), junk);
@@ -62,7 +120,7 @@ const [sa, sb] = body('smallMap'), [va, vb] = body('validRoom');
 const may = (what, me, uid, data = {}) => { try { return !!new Function('request', 'uid', 'is', 'isAdmin', `const smallMap = (${sa}) => ${sb}, validRoom = (${va}) => ${vb}; return ${allow(what)};`)({ auth: me && { uid: me }, resource: { data: val(data) } }, uid, is, () => me === 'boss'); } catch { return false; } };
 {
   const s = box({ stars: { 'quick.normal': 3 }, progress: { comboBest: 22, badges: { first: '2026-12-20' } }, room: { got: { first: '' }, seen: {}, mag: Object.fromEntries(MAGNETS.map((m) => [m.id, [0.5, 0.5]])), magAt: 5 }, touch: { n: 4, base: 4 } }), doc = (more = {}) => ({ ...roomHere(s), uid: 'U1', updatedAt: Date.now(), ...more });
-  const plain = may('create', 'U1', 'U1', doc()); saveJersey({ ...RED, name: '👨‍👩‍👧‍👦번개손번개손' }, s); saveLocker({ frame: 'frame-ink' }, s); const full = may('update', 'U1', 'U1', doc());
+  logActivity({ sec: 300, play: true, stars: 2, train: { id: 'speed', plus: 3 }, score: { key: 'quick.normal.60', shown: 40 } }, s); setGoal(5, s); const plain = may('create', 'U1', 'U1', doc()) && Object.values(doc().made)[0][dayKey()].stars === 2 && doc().goal.n === 5; saveJersey({ ...RED, name: '👨‍👩‍👧‍👦번개손번개손' }, s); saveLocker({ frame: 'frame-ink' }, s); const full = may('update', 'U1', 'U1', doc());
   check('RS14 the rules accept what the app writes, with and without a jersey', plain && full, { plain, full, doc: doc() });
   check('RS15 only the person can read and write the room; the operator can only delete it', may('get', 'U1', 'U1') && !may('get', 'U2', 'U1') && !may('get', 'boss', 'U1') && !may('get', null, 'U1') && !may('update', 'U2', 'U1', doc()) && !may('update', 'boss', 'U1', doc()) && !may('update', null, 'U1', doc()) && may('delete', 'boss', 'U1') && may('delete', 'U1', 'U1') && !may('delete', 'U2', 'U1') && !/allow [^:]*\blist\b|allow read/.test(block));
   const wrong = { otherUid: doc({ uid: 'U2' }), extra: doc({ admin: true }), longName: doc({ jersey: { ...RED, name: 'x'.repeat(41) } }), noName: doc({ jersey: { body: 'red', num: '1' } }), text: doc({ mag: 'x' }), many: doc({ stars: Object.fromEntries(Array.from({ length: 121 }, (_, i) => [`s${i}`, 1])) }), noMag: (({ mag, ...d }) => d)(doc()) };

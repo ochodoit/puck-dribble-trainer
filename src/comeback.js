@@ -50,6 +50,13 @@ export function logScore(key, score, store = mine, now = Date.now()) {
   for (const k of Object.keys(all).slice(0, -GROW_KEYS)) delete all[k];
   write(GROW, all, store);
 }
+/** 다른 기기에서 한 것까지 그날 칸을 채운다 (from-account.js). rows: [[열쇠, 날짜, [판 수, 합]]]. 적힌 판이 더 많으면 그대로. 바뀌었으면 true */
+export function fillScores(rows, store = mine) {
+  const all = read(GROW, store) || {}; let more = false;
+  for (const [key, day, v] of rows) if (v[0] > (all[key]?.[day]?.[0] || 0)) { (all[key] ||= {})[day] = v; more = true; }
+  if (more) write(GROW, all, store);
+  return more;
+}
 /**
  * 이번 주(이번 주에 처음 한 게임이면 오늘)가 앞보다 늘었나: { from, to, plus, back } 또는 null. back: 몇 주 전과 견줬는지, 0 이면 이번 주 안의 지난번.
  * byWeek: 주끼리만 (보호자 주간 한 장), 아니면 오늘 한 게임만

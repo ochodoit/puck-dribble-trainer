@@ -373,6 +373,15 @@ export async function checkRanks() {
     FW.waitForPendingWrites = () => new Promise(() => {}); const t0 = Date.now(); await quick.settled(120); const waited = Date.now() - t0;
     check('A3 leaving right after a game: waits until the game is saved, but not forever when offline', kept === 1 && waited >= 100 && waited < 1500, { kept, waited });
 
+    // A4) 보호자가 휴대폰으로 창을 켜 둔 사이 (2026-12-25): 1분이 지났으면 다시 읽고, 읽는 사이에 이 기기에서 끝낸 판은 옛 답으로 덮지 않는다
+    {
+      const FP = fakeFirestore(), read = FP.getDoc; let lag = 0; FP.getDoc = async (ref) => { const s = await read(ref); await new Promise((r) => setTimeout(r, lag)); return s; };
+      const one = () => Object.assign(new FirebaseAccountStore({}), { F: FP, db: {}, site: {}, user: { ...u } }), kid = one(), parent = one(), n = async (p) => (await p).totals.games;
+      await parent.getActivity(60000); await kid.recordActivity(play); const early = await n(parent.getActivity(60000)); parent._act.at -= 61000; const later = await n(parent.getActivity(60000));
+      parent._act.at -= 61000; lag = 40; const slowRead = parent.getActivity(60000); parent._act.at = Date.now(); await parent.recordActivity(play); const during = await n(slowRead), end = await n(parent.getActivity());
+      check('A4 a window left open reads the account again after a minute, and an older answer never replaces a game finished meanwhile', early === 0 && later === 1 && during === 2 && end === 2, { early, later, during, end });
+    }
+
     // A2) 저장된 로그인의 프로필을 못 읽어도(끊긴 인터넷) 첫 화면이 '계정 불러오는 중'에 갇히지 않는다
     const src = await (await import('node:fs/promises')).readFile(new URL('../src/account-firebase.js', import.meta.url), 'utf8');
     const sx = new FirebaseAccountStore({}); let tries = 0; sx._settle = async () => { tries++; throw new Error('offline'); };

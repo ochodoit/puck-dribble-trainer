@@ -83,7 +83,7 @@
               <li><button type="button" data-goto="3"><b>3P</b> Review</button></li>
             </ol>
             <p id="auth-carry" class="auth-carry hidden">The score you just made will be saved to this account.</p>
-            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">Sign-up is free and open to everyone: no code, no email. It adds leaderboards, score posts and the community.</p>
+            <p id="auth-code-hint" class="reg-only hidden auth-hint auth-why" data-step="1">Sign-up is free and open to everyone: no code, no email. It saves your room and adds leaderboards and the community.</p>
             <div class="auth-grid">
               <p class="upgrade-id-only hidden auth-hint">You now log in with an ID. Create an ID and a new password. Your nickname and records stay the same. <span class="muted">Old account:</span> <b id="auth-upgrade-nick" data-ugc></b></p>
               <p class="upgrade-pw-only hidden auth-hint">You logged in with a temporary password. Set a new password only you know to continue. <span class="muted">ID:</span> <b id="auth-temp-id" data-ugc></b></p>
@@ -712,12 +712,13 @@
         <div class="pause-btns"><button type="button" id="btn-pause-resume" class="btn btn-primary">Resume</button><button type="button" id="btn-pause-restart" class="btn">Restart</button><button type="button" id="btn-pause-modes" class="btn">Pick a game</button></div>
       </div>
     </div>
-    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 계정에 쌓인 시간까지 센다 -->
+    <!-- 보호자 주간 한 장 (2026-12-19): 손님은 이 기기에서 한 연습만, 회원은 어느 기기에서 했든 모두 센다 -->
     <!-- 내 방 (2026-12-24, src/room.js): 열 때 그린다. 물건은 진짜 기록으로만 생긴다. 제목은 로그인하면 '○○의 방'. 이 기기에, 회원은 계정에도 저장 (src/room-save.js) -->
     <div id="panel-room" class="panel modal hidden">
       <div class="modal-card">
         <header><h2>My room</h2><p class="rm-sum"><b><span>Collected</span> <em></em></b><span class="rm-bar"><i></i></span></p><button class="btn btn-ghost btn-close" data-close="panel-room">Close</button></header>
         <div id="room-ask" class="rm-ask" hidden><p>Save this jersey to your account too? You will see it on your other devices.</p><button type="button" class="yes" data-keep="yes">Save</button><button type="button" data-keep="no">Only here</button></div>
+        <div id="room-join" class="rm-ask" hidden><p>Sign up to save this room to your account. You will see it on your other devices.</p><button type="button" class="yes" data-join="yes">Sign up free</button><button type="button" data-join="later">Later</button></div>
         <div id="room-view" class="room-view"></div>
       </div>
     </div>

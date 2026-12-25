@@ -1,4 +1,4 @@
-// 보호자 주간 한 장 (2026-12-19): 이번 주 연습한 날, 시간, 코스, 별, 훈련 포인트, 다음 주 제안. 화면과 저장 그림 (이 기기 기록만)
+// 보호자 주간 한 장 (2026-12-19): 이번 주 연습한 날, 시간, 코스, 별, 훈련 포인트, 다음 주 제안. 화면과 저장 그림. 손님은 이 기기의 기록, 회원은 어느 기기에서나 같은 기록 (practice.js loadLog)
 // 아이 이름과 얼굴은 넣지 않는다. 숫자는 practice.js 의 weekSummary 그대로
 import { STAMP_MIN, weekStamps, weekSummary, todayMin, dayCapMin, nextWeekTip } from './practice.js';
 

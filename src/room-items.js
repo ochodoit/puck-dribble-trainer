@@ -69,6 +69,12 @@ export function syncRoom(facts, store = mine, now = Date.now(), quiet = false) {
   if (more) save(v, store);
   return { got: v.got, fresh };
 }
+// 손님에게 가입을 권하는 한 줄 (2026-12-25 운영자와 정함): 먼저 마음껏 꾸미고, 유니폼이 방에 걸린 뒤에 권한다. '나중에'를 누르면, 그 뒤에 새 물건을 받았을 때 한 번만 더
+const JOIN = 'puck-trainer.join-ask.v1';
+const joinSaid = (store) => { try { return JSON.parse(store?.getItem(JOIN) || 'null') || { n: 0, got: 0 }; } catch { return { n: 0, got: 0 }; } }, gotCount = (store) => Object.keys(loadRoom(store).got).length;
+export function joinAsk(store = mine) { const v = joinSaid(store); return !v.n || (v.n === 1 && gotCount(store) > v.got); }
+export function joinLater(store = mine) { try { store?.setItem(JOIN, JSON.stringify({ n: joinSaid(store).n + 1, got: gotCount(store) })); } catch { /* 다음에 또 권할 뿐 */ } }
+
 /** 아직 방에서 못 본 물건 (끝내기 창의 '오늘 받은 것', 방에 들어갔을 때 하나씩 나타나기) */
 export const unseen = (store = mine) => { const v = loadRoom(store); return ITEMS.filter((it) => it.id in v.got && !v.seen[it.id]).map((it) => it.id); };
 export function markSeen(store = mine) { const v = loadRoom(store); for (const id of Object.keys(v.got)) v.seen[id] = 1; save(v, store); }

@@ -138,8 +138,8 @@ check('SZ4 no two buttons cover each other, and nothing inside a game row does',
 check('SZ5 rows of cards have no lonely last card', !found.hole.length, few(found.hole));
 check('SZ6 the picture of my room always fills its window, whatever size the window becomes', !found.wall.length, few(found.wall));
 
-if (!ONLY.length || ONLY.includes('room')) { // 방을 손가락으로 민다. 크기는 아이폰 크롬: 주소창이 접히면 402x790, 펴지면 402x690
-  const p = await open('/play/', { width: 402, height: 790 }), cdp = await p.context().newCDPSession(p); await room(p);
+if (!ONLY.length || ONLY.includes('room')) { // 방을 손가락으로 민다 (가입을 권하는 줄은 닫아 둔 손님). 크기는 아이폰 크롬: 주소창이 접히면 402x790, 펴지면 402x690
+  const p = await open('/play/', { width: 402, height: 790 }, { store: { ...STORE, 'puck-trainer.join-ask.v1': { n: 2, got: 0 } } }), cdp = await p.context().newCDPSession(p); await room(p);
   const view = () => p.evaluate(() => { const a = document.querySelector('.rm-pan').getBoundingClientRect(), s = document.querySelector('.rm-scene').getBoundingClientRect(), go = document.querySelector('.rm-dot.play').getBoundingClientRect(); return { ...document.querySelector('#room-view').room.view(), full: s.left <= a.left + 0.6 && s.right >= a.right - 0.6, w: s.width, go: go.left >= 0 && go.right <= innerWidth, side: [...document.querySelectorAll('.rm-side')].map((b) => !b.hidden).join() }; });
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), rest = (ms) => p.waitForTimeout(ms);
   const swipe = async (x0, x1, ms, y = 600) => { await touch('touchStart', x0, y); for (let i = 1; i <= 6; i++) { await touch('touchMove', x0 + ((x1 - x0) * i) / 6, y); await rest(ms / 6); } await touch('touchEnd'); };

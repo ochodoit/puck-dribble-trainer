@@ -106,9 +106,10 @@ export function applyProgress(ev, ctx, store = mine) {
  * 계정의 기록으로 알 수 있는 만큼 채운다 (src/from-account.js): 판 수, 해 본 게임, 별 3개, 거기서 나오는 배지(받은 날은 모름)와 레벨.
  * 전에 이미 받은 것이라 축하하지 않는다. 바뀌었으면 true
  */
-export function fillProgress({ plays, games, any3 }, ctx, store = mine) {
+export function fillProgress({ plays, games, any3, courseRuns = 0, train = {} }, ctx, store = mine) {
   const p = loadProgress(store), was = JSON.stringify(p);
-  p.plays = Math.max(p.plays, plays); p.any3 = p.any3 || any3;
+  p.plays = Math.max(p.plays, plays); p.any3 = p.any3 || any3; p.courseRuns = Math.max(p.courseRuns, courseRuns);
+  for (const [id, n] of Object.entries(train)) p.train[id] = Math.max(p.train[id] || 0, n);
   p.games = [...new Set([...p.games, ...games.filter((id) => MAIN_GAMES.includes(id))])];
   const c = facts(p, ctx);
   for (const b of BADGES) if (!p.badges[b.id] && b.test(c)) p.badges[b.id] = true;

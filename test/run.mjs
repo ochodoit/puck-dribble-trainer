@@ -2402,7 +2402,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await c.close();
 }
 
-// ---- 처음 온 사람의 고르기 창 (2026-12-23): 오늘의 연습, 랭킹, 설정만. 한 판 뒤에는 모두, 방금 한 게임의 카드로 ----
+// ---- 처음 온 사람의 고르기 창 (2026-12-23): 오늘의 연습, 랭킹, 설정, 내 방만 (내 방은 2026-12-25 부터: 가입 없이 먼저 꾸며 보게). 한 판 뒤에는 모두, 방금 한 게임의 카드로 ----
 {
   const c = await newCtx({ viewport: { width: 1180, height: 820 }, newbie: true, back: true }), p = await c.newPage();
   await p.goto(`${base}/play/`); await p.waitForFunction(() => window.__puckTrainer?.account);
@@ -2412,8 +2412,8 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await p.evaluate(async () => { document.querySelector('#mode-list .deck-pager button[data-i="4"]').click(); document.querySelector('.deck-card.cur .deck-game[data-mode="arcade"]').click(); document.querySelector('#mode-list .deck-pager button[data-i="0"]').click(); document.querySelector('#btn-start').click(); const g = window.__puckTrainer.game; for (let q = 0; q < 80 && !g.running; q++) await new Promise((z) => setTimeout(z, 25)); g.stop('time'); });
   await p.waitForSelector('#panel-result:not(.hidden)'); await p.evaluate(() => document.querySelector('[data-close="panel-result"]').click()); await p.waitForSelector('#panel-mode:not(.hidden)');
   const then = await seen();
-  const okNew = first.list.join() === 'true,true,true,false,false,false,false' && then.list.every(Boolean) && then.dots === 2 && then.card === '센스';
-  console.log(`${okNew ? 'PASS' : 'FAIL'} a newcomer's picker shows only practice, ranking and settings; after one game everything shows, on the card of the game just played, with one dot per weekly goal (${JSON.stringify({ first, then })})`); if (!okNew) failed = true;
+  const okNew = first.list.join() === 'true,true,true,false,true,false,false' && then.list.every(Boolean) && then.dots === 2 && then.card === '센스';
+  console.log(`${okNew ? 'PASS' : 'FAIL'} a newcomer's picker shows only practice, ranking, settings and my room; after one game everything shows, on the card of the game just played, with one dot per weekly goal (${JSON.stringify({ first, then })})`); if (!okNew) failed = true;
   await c.close();
 }
 

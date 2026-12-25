@@ -1,8 +1,8 @@
 // 오늘의 연습, 이번 주 도장판과 목표 횟수, 쉬는 화면, 부모 주간 한 장 (2026-12-19, docs/player-journey-2026-12-19.md 5절)
 // 원칙: 짧은 코스를 이어서 연습 한 번을 만든다. 15분마다 쉰다. 주 단위 목표만 두고 끊긴 날로 벌주지 않는다.
-// 아이에게 알림을 직접 보내지 않는다 (알림은 보호자 기기의 달력 파일만, hub.js practiceIcs). 모두 이 기기에, 사람마다 따로 저장 (mine.js)
+// 아이에게 알림을 직접 보내지 않는다 (알림은 보호자 기기의 달력 파일만, hub.js practiceIcs). 이 기기에, 사람마다 따로 저장하고 (mine.js), 회원은 계정에도 (room-save.js): 보호자 주간 창이 어느 기기에서나 같게
 import { dayKey } from './activity.js';
-import { mine } from './mine.js';
+import { changedAt, mine } from './mine.js';
 
 /** 연습에 넣는 코스 순서. 시야 코스는 빼기로 해서 넣지 않는다 (2026-12-18 결정) */
 export const PLAN_COURSES = ['speed', 'wide', 'control', 'react', 'sense'];
@@ -95,43 +95,80 @@ export function restDone(clock, now = Date.now(), skipped = false) {
 }
 
 // ---------- 날마다 기록 (도장판, 부모 주간 한 장) ----------
-const KEY = 'puck-trainer.week.v1';
-/** { days: { 'YYYY-MM-DD': { sec, plays, courses, stars, plans, train: { 능력id: 포인트 } } } } 최근 70일 */
+const KEY = 'puck-trainer.week.v1', DAYS = 70, COUNTS = ['sec', 'plays', 'courses', 'stars', 'plans', 'touches'];
+const plus = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+const named = (v, f) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([k]) => /^[a-z0-9.]{2,32}$/.test(k)).map(([k, x]) => [k, f(x)]).filter(([, x]) => x).sort(([a], [b]) => (a < b ? -1 : 1)));
+/** 하루 한 장: 시간(초), 끝까지 한 판, 코스, 새로 받은 별, 오늘의 연습, 터치, train: { 능력: 훈련 포인트 }, scores: { 게임(comeback.js growKey): [판 수, 점수 합] }. 저장된 값을 믿지 않고 모양을 맞춘다 */
+export const cleanDay = (v) => ({ ...Object.fromEntries(COUNTS.map((k) => [k, Math.round(plus(v?.[k]))])), train: named(v?.train, (n) => Math.round(plus(n))), scores: named(v?.scores, (s) => (Array.isArray(s) && plus(s[0]) && plus(s[1]) ? [Math.round(s[0]), s[1]] : 0)) });
+export const hasDay = (d) => COUNTS.some((k) => d[k] > 0) || Object.keys(d.train).length > 0;
+function joinDays(a, b, add) {
+  const x = cleanDay(a), y = cleanDay(b), n = (p, q) => (add ? p + q : Math.max(p, q));
+  for (const k of COUNTS) x[k] = n(x[k], y[k]);
+  for (const [k, v] of Object.entries(y.train)) x.train[k] = n(x.train[k] || 0, v);
+  for (const [k, v] of Object.entries(y.scores)) { const u = x.scores[k] || [0, 0]; x.scores[k] = add ? [u[0] + v[0], u[1] + v[1]] : v[0] > u[0] || (v[0] === u[0] && v[1] > u[1]) ? v : u; }
+  return cleanDay(x);
+}
+const addDay = (a, b) => joinDays(a, b, true);
+export const maxDay = (a, b) => joinDays(a, b, false);
+
+/**
+ * { days: { 'YYYY-MM-DD': 하루 한 장 } } 최근 70일. 화면은 이것만 읽는다: 이 사람이 어느 기기에서든 한 것을 모두 더한 것
+ * id: 이 기기 칸의 번호(아무 글자), made: { 번호: { 날짜: 한 장 } } 기기마다 제가 한 것만. 계정에 저장해 서로 나눈다 (room-save.js).
+ *   제 칸만 늘리니 어떤 차례로 합쳐도 두 번 세거나 빠지지 않고, 가입하기 전이나 인터넷 없이 한 것도 나중에 더해진다
+ * old: 칸을 나누기 전(2026-12-25)의 날들. 다른 기기의 시간이 섞여 있을 수 있어서, 기기끼리 더하지 않고 큰 쪽으로
+ * goal: 지금 1주일 목표, goalAt: 고른 때, goals: { 고른 주의 월요일: 목표 }. 다음에 고를 때까지 그대로 이어진다 (goalOf)
+ */
 export function loadLog(store = mine) {
   try { const v = JSON.parse(store?.getItem(KEY) || '{}'); return v && typeof v.days === 'object' ? v : { days: {} }; } catch { return { days: {} }; }
 }
 function saveLog(v, store) {
-  const keys = Object.keys(v.days).sort();
-  for (const k of keys.slice(0, Math.max(0, keys.length - 70))) delete v.days[k];
+  for (const days of [v.days, v.old || {}, ...Object.values(v.made || {})]) for (const k of Object.keys(days).sort().slice(0, -DAYS)) delete days[k];
   try { store?.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 못 해도 게임은 계속 */ }
 }
-/** 활동 하나 적기. a = { sec, play, course, stars, plan, touches, train: { id, plus } }. 반환: 그날 기록과 이번에 도장을 새로 받았는지 */
-export function logActivity(a, store = mine, now = Date.now()) {
-  const v = loadLog(store), day = dayKey(now);
-  const d = v.days[day] || { sec: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {} };
-  const mon = weekKeys(now)[0];
-  v.goals = v.goals || {}; v.goals[mon] = v.goals[mon] || v.goal || WEEK_GOAL; // 이 주의 목표를 적어 둔다 (나중에 바꿔도 지난주는 그대로)
-  const before = d.sec >= STAMP_MIN * 60;
-  d.sec += Math.max(0, Math.round(a.sec || 0));
-  if (a.play) d.plays += 1;
-  if (a.course) d.courses += 1;
-  if (a.stars) d.stars += a.stars;
-  if (a.plan) d.plans += 1;
-  if (a.touches) d.touches = (d.touches || 0) + a.touches;
-  if (a.train?.id) d.train[a.train.id] = (d.train[a.train.id] || 0) + (a.train.plus || 0);
-  v.days[day] = d;
-  saveLog(v, store);
-  return { day: d, stamped: !before && d.sec >= STAMP_MIN * 60 };
+const SPLIT = '2026-12-26'; // 칸을 나눈 다음 날. 이날부터 old 로 들어오는 날은 옛 화면이 계속 열려 있던 것: 그 시간은 계정에도 있고 다른 기기의 것까지 섞여 있어서 뺀다
+/** 이 기기 칸의 번호. days 를 고치기 전에 늘 부른다 (처음 한 번 그때까지의 날들을 old 로, grow: 그날 게임마다의 점수도 comeback.js 의 것에서) */
+function own(v, grow = null) {
+  if (v.id) return v;
+  const old = Object.fromEntries(Object.entries(v.days).map(([day, d]) => [day, day < SPLIT ? { ...d } : { ...d, sec: 0, plays: 0 }]));
+  for (const [key, days] of Object.entries(grow || {})) for (const [day, s] of Object.entries(days)) if (old[day]) old[day].scores = { ...old[day].scores, [key]: s };
+  return Object.assign(v, { id: `d${Math.random().toString(36).slice(2, 10)}`, made: {}, old });
 }
-/** 계정에 적힌 그날 시간이 더 길면 그것으로 (다른 기기에서 한 것까지, src/from-account.js). rows: [[날짜, { n: 판 수, s: 초 }]] 날짜순. 바뀌었으면 true */
-export function fillLog(rows, store = mine) {
-  const v = loadLog(store); let more = false;
-  for (const [day, { n, s }] of rows.slice(-70)) {
-    const d = v.days[day] || { sec: 0, plays: 0, courses: 0, stars: 0, plans: 0, train: {} };
-    if (s > d.sec) { v.days[day] = { ...d, sec: s, plays: Math.max(d.plays, n) }; more = true; }
+const growOf = (store) => { try { return JSON.parse(store?.getItem('puck-trainer.grow.v1') || 'null'); } catch { return null; } };
+/** days 를 다시 센다: 기기마다 한 것을 더하고 old 도. acct: 계정에 쌓인 그날의 시간과 판 수 (더 길 때만. 이 판 수에는 하다 멈춘 판도 있어서, 기기들의 것이 오면 그것으로 바꾼다). 나머지는 이미 센 것보다 줄지 않는다. 바뀌었으면 true */
+function count(v, acct = {}) {
+  const all = Object.values(v.made); let more = false;
+  for (const day of [...new Set([v.old, acct, ...all].flatMap((x) => Object.keys(x)))].sort().slice(-DAYS)) {
+    const was = cleanDay(v.days[day]), sum = all.reduce((d, m) => (m[day] ? addDay(d, m[day]) : d), cleanDay(v.old[day]));
+    const got = acct[day]?.sec > sum.sec ? maxDay(sum, acct[day]) : sum, now = { ...maxDay(was, got), plays: got.plays };
+    if (JSON.stringify(now) !== JSON.stringify(was)) { v.days[day] = now; more = true; }
   }
+  return more;
+}
+/** 활동 하나 적기. a = { sec, play, course, stars, plan, touches, train: { id, plus }, score: { key, shown } }. 반환: 그날 기록과 이번에 도장을 새로 받았는지 */
+export function logActivity(a, store = mine, now = Date.now()) {
+  const v = own(loadLog(store)), day = dayKey(now), mark = STAMP_MIN * 60, was = v.days[day]?.sec || 0, here = v.made[v.id] || {};
+  const done = { sec: a.sec, plays: a.play ? 1 : 0, courses: a.course ? 1 : 0, stars: a.stars, plans: a.plan ? 1 : 0, touches: a.touches, train: a.train?.id && { [a.train.id]: a.train.plus }, scores: a.score && { [a.score.key]: [1, a.score.shown] } };
+  v.made[v.id] = { ...here, [day]: addDay(here[day], done) };
+  const d = v.days[day] = addDay(v.days[day], done);
+  saveLog(v, store);
+  return { day: d, stamped: was < mark && d.sec >= mark };
+}
+/** 계정에 쌓인 날마다의 시간과 판 수로 채운다 (src/from-account.js). rows: [[날짜, { n: 판 수, s: 초 }]] 날짜순. 바뀌었으면 true */
+export function fillLog(rows, store = mine) {
+  const v = own(loadLog(store), growOf(store)), more = count(v, Object.fromEntries(rows.slice(-DAYS).map(([day, { n, s }]) => [day, { plays: n, sec: s }])));
   if (more) saveLog(v, store);
   return more;
+}
+/** 계정에 저장할 것 (room-save.js): 기기마다 한 날들, old, 1주일 목표 { n, goals, at } (고른 적이 없으면 null) */
+export function weekHere(store = mine) {
+  const v = own(loadLog(store), growOf(store));
+  return { made: v.made, old: v.old, goal: v.goal ? { n: v.goal, goals: v.goals, at: v.goalAt || 1 } : null };
+}
+/** 계정에서 온 것과 합친 것을 적고 다시 센다 */
+export function fillWeek({ made, old, goal }, store = mine) {
+  const v = Object.assign(own(loadLog(store), growOf(store)), { made, old }); count(v);
+  if (goal) Object.assign(v, { goal: goal.n, goals: goal.goals, goalAt: goal.at });
+  saveLog(v, store);
 }
 /** 이번 주(월요일부터) 7일 열쇠 */
 export function weekKeys(now = Date.now(), back = 0) {
@@ -139,15 +176,15 @@ export function weekKeys(now = Date.now(), back = 0) {
   const mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - dow - back * 7).getTime();
   return Array.from({ length: 7 }, (_, i) => dayKey(mon + i * 86400000 + 3600000)); // +1시간: 서머타임 경계
 }
-/** 그 주의 목표 횟수 (back=0 이번 주). 안 골랐으면 2 */
+/** 그 주의 목표 횟수 (back=0 이번 주): 그 주나 그 전에 마지막으로 고른 것 (나중에 바꿔도 지난주는 그대로). 고른 적이 없으면 2 */
 export function goalOf(log, now = Date.now(), back = 0) {
-  const n = Number(log.goals?.[weekKeys(now, back)[0]] || log.goal) || WEEK_GOAL;
-  return Math.min(7, Math.max(1, Math.round(n)));
+  const week = weekKeys(now, back)[0], weeks = Object.keys(log.goals || {}).sort(), last = weeks.filter((k) => k <= week).at(-1);
+  return Math.min(7, Math.max(1, Math.round(Number(weeks.length ? log.goals[last] : log.goal) || WEEK_GOAL))); // 고른 주를 모르면 지금 목표로
 }
 /** 1주일에 몇 번 연습할지 정하기: 이번 주부터 바로 */
 export function setGoal(n, store = mine, now = Date.now()) {
   const v = loadLog(store), g = Math.min(7, Math.max(1, Math.round(n)));
-  v.goal = g; v.goals = { ...(v.goals || {}), [weekKeys(now)[0]]: g };
+  v.goal = g; v.goalAt = changedAt(v.goalAt); v.goals = { ...(v.goals || {}), [weekKeys(now)[0]]: g };
   for (const k of Object.keys(v.goals).sort().slice(0, -12)) delete v.goals[k];
   saveLog(v, store);
   return g;

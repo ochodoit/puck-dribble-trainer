@@ -218,6 +218,9 @@ ${localBlock(lang)}`;
     for (const s of c.related || []) if (!byLang[lang].some((x) => x.slug === s)) throw new Error(`칼럼 ${c.slug}: related ${s} 없음`);
     const ctaHead = c.ctaLead ? `<p>${md(c.ctaLead)}</p>` : game ? `<p><b>${esc(game[lang].name)}</b>: ${esc(game[lang].skills)}</p>` : '';
     const ctaBlock = `<aside class="col-cta">${ctaHead}<p class="col-acts"><a class="btn" data-cta="colcta" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(c.ctaBtn || (game ? GAME_CTA[lang](game[lang].name) : p.cta))}</a>${laterBtn(lang, 'colcta', c.game)}</p></aside>`;
+    // 글 가운데 작은 게임 상자 (c.mid): 답을 찾자마자 떠나는 절 안에. at = [절 번호, 그 절의 몇 번째 덩어리 뒤]
+    if (c.mid && !(c.sections[c.mid.at[0] - 1]?.length > c.mid.at[1] && c.mid.at[1] >= 1)) throw new Error(`칼럼 ${c.slug}: mid 자리가 없음`);
+    const midBox = c.mid ? `\n    <aside class="col-mid"><p>${md(c.mid.lead)}</p><p><a class="btn" data-cta="colmid" href="${pathOf(lang, 'play')}${game ? `?ch=${game.id}.60.normal` : ''}">${esc(c.mid.btn)}</a></p></aside>` : '';
     const body = `    <article class="column">
     <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <a href="${pathOf(lang, 'columns')}">${esc(p.crumb)}</a> › <span>${esc(c.h1)}</span></nav>
     <h1>${esc(c.h1)}</h1>
@@ -228,7 +231,7 @@ ${localBlock(lang)}`;
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
     ${c.taste ? tasteBox(lang, c.taste) : ''}
     <nav class="col-toc" aria-label="${esc(p.toc)}"><p>${esc(p.toc)}</p><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></nav>
-${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b) => `    ${block(b)}`).join('\n')}</section>${c.ctaAt === i + 1 ? `\n    ${ctaBlock}` : ''}`).join('\n')}
+${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b, j) => `    ${block(b)}${c.mid?.at[0] === i + 1 && c.mid.at[1] === j + 1 ? midBox : ''}`).join('\n')}</section>${c.ctaAt === i + 1 ? `\n    ${ctaBlock}` : ''}`).join('\n')}
     ${c.ctaAfter || c.ctaAt ? '' : ctaBlock}
     ${c.faq?.length ? `<section id="faq" class="faq"><h2>${esc(p.faq)}</h2>${c.faq.map(([q, a]) => `<section class="qa"><h3>${esc(q)}</h3><p>${md(a)}</p></section>`).join('')}</section>` : ''}
     <section class="sources"><h2>${esc(p.sources)}</h2><ol>${c.sources.map(([n, u]) => (u ? `<li><a href="${esc(u)}" rel="noopener" target="_blank">${esc(n)}</a></li>` : `<li>${esc(n)}</li>`)).join('')}</ol></section>

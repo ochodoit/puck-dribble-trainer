@@ -15,7 +15,7 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   location.replace(location.pathname.replace(/index\.html$/, '') + 'play/' + location.search + location.hash);
 } else {
   initAnalytics();
-  // 게임으로 가는 링크를 누르면: 어느 단추였는지 (data-cta: hero, try, trytop, week, close, dock, 칼럼 맛보기의 끝 taste, 칼럼 안내 상자 colcta, 위 메뉴 '게임 하기'는 nav, 나머지 글 속 링크는 link)
+  // 게임으로 가는 링크를 누르면: 어느 단추였는지 (data-cta: hero, try, trytop, week, close, dock, 칼럼 맛보기의 끝 taste, 칼럼 안내 상자 colcta, 글 가운데 작은 상자 colmid, 위 메뉴 '게임 하기'는 nav, 나머지 글 속 링크는 link)
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]');
     const info = a && playLinkInfo(a.href, a.dataset.cta || (a.classList.contains('play') ? 'nav' : 'link'), location.origin);

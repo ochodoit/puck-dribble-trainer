@@ -26,15 +26,17 @@ export function initSeen(track, doc = document, { prefix = '', stays = [5, 30] }
   w.addEventListener('pagehide', leave);
 }
 
-// 칼럼 글을 화면 순서대로 조각낸다: 00_top(제목), 01_s1 처럼 소제목 절(section#s1..), 맛보기 taste, 게임 안내 상자 cta,
+// 칼럼 글을 화면 순서대로 조각낸다: 00_top(제목), 01_s1 처럼 소제목 절(section#s1..), 맛보기 taste, 게임 안내 상자 cta, 글 가운데 작은 상자 mid,
 // 자주 묻는 질문 faq, 참고 자료 src, 다른 칼럼 more, 소식 받기 news. 조각 수를 돌려준다
 export function markColumn(doc = document) {
   if (!doc.querySelector('article.column')) return 0;
-  const kind = (e) => (e.matches('h1') ? 'top' : e.matches('[data-taste]') ? 'taste' : e.matches('.col-cta') ? 'cta' : e.id === 'faq' ? 'faq'
+  const kind = (e) => (e.matches('h1') ? 'top' : e.matches('[data-taste]') ? 'taste' : e.matches('.col-cta') ? 'cta' : e.matches('.col-mid') ? 'mid' : e.id === 'faq' ? 'faq'
     : e.matches('.sources') ? 'src' : e.matches('.related') ? 'more' : e.id === 'news' ? 'news' : /^s\d+$/.test(e.id) ? e.id : '');
-  const parts = [...doc.querySelectorAll('article.column h1, article.column section[id], main [data-taste], main .col-cta, main .sources, main .related, main #news')].filter(kind);
-  parts.forEach((e, i) => {
-    e.dataset.see = `${String(i).padStart(2, '0')}_${kind(e)}`;
+  const parts = [...doc.querySelectorAll('article.column h1, article.column section[id], main [data-taste], main .col-cta, main .col-mid, main .sources, main .related, main #news')].filter(kind);
+  let no = -1; // 글 가운데 상자(mid)는 앞 절의 번호를 같이 쓴다: 나머지 조각의 번호가 밀리면 앞 숫자와 견줄 수 없다
+  parts.forEach((e) => {
+    if (kind(e) !== 'mid') no++;
+    e.dataset.see = `${String(no).padStart(2, '0')}_${kind(e)}`;
     const h = e.matches('h1') ? e : e.querySelector('h2, b');
     if (h) e.dataset.seePart = h.textContent.trim().slice(0, 90);
   });

@@ -394,6 +394,10 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 .col-cta p { color: var(--paper); margin: 4px 0; }
 .col-cta .btn { margin-top: 6px; }
 .col-cta .btn:hover { background: #FFD65C; color: var(--ink); }
+/* 글 가운데 작은 게임 상자: 읽는 흐름을 끊지 않게 큰 안내 상자(.col-cta)보다 옅게 */
+.col-mid { border: 1.5px solid var(--ink); border-radius: 14px; padding: 12px 16px; margin: 20px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.col-mid p { margin: 0; }
+.col-mid p:first-child { flex: 1 1 300px; }
 /* 나중에 할 링크 (src/later.js): 주 단추 옆의 글자 단추. .m 은 컴퓨터(복사), .t 는 휴대폰(공유 창) */
 .col-cta .col-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 8px; }
 .col-acts .btn { margin-top: 0; }

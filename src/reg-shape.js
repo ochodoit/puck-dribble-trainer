@@ -101,6 +101,8 @@ export function regVerdict(target, s, w, areaW, puck = null, likePuck = false, n
 export const REG_TIME = { ready: 2, empty: 1, clear: 2, turn: 2 };
 /** 원 안에 보이는 두 덩어리가 같은 자리의 같은 것인가 (바닥 무늬는 가만히 있고, 손과 스틱은 움직인다) */
 const sameSpot = (a, b) => a.status === b.status && (a.status !== 'ok' || (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 2 && Math.abs(a.area - b.area) <= Math.max(6, b.area * 0.25)));
+/** 자리는 처음 본 그대로여야 하고, 크기는 조금씩 바뀌는 것을 따라간다 (밝기에 따라 커지고 줄어드는 전등 반사) */
+const follows = (m, s) => { if (!sameSpot(m, s)) return false; m.area = s.area; return true; };
 export class RegFlow {
   /** target: 'puck' (준비 2초 -> 원이 1초 빔 -> 놓기) | 'stick' (퍽을 빼 원이 2초 빔 -> 이번엔 스틱 2초 -> 놓기) */
   constructor(target) { this.target = target; this.phase = target === 'stick' ? 'clear' : 'ready'; this.t = 0; this.busy = false; this.why = ''; this.whyT = 0; this.marks = []; this.odd = null; this.still = 0; }
@@ -114,11 +116,11 @@ export class RegFlow {
   clear(s, odd, dt = 0) {
     if (s.status === 'none') return true;
     if (odd) {
-      if (!this.odd || !sameSpot(this.odd, s)) { this.odd = s; this.still = 0; } else this.still += dt;
+      if (this.odd && follows(this.odd, s)) this.still += dt; else { this.odd = { ...s }; this.still = 0; }
       return this.target === 'puck' && this.still >= 5;
     }
-    if (this.marks.some((m) => sameSpot(m, s))) return true;
-    this.marks.push(s); if (this.marks.length > 6) this.marks.shift();
+    if (this.marks.some((m) => follows(m, s))) return true;
+    this.marks.push({ ...s }); if (this.marks.length > 6) this.marks.shift();
     return null;
   }
   _to(phase) { this.phase = phase; this.t = 0; }

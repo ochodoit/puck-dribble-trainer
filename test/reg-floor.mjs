@@ -26,13 +26,15 @@ const check = (name, ok, info) => { if (!ok) bad++; console.log(`${ok ? 'PASS' :
   check('RF1 the size gate: a puck close to an upright phone passes, a glove does not, near or far; a puck with a dark side and shadow is not "touched"',
     got.tall === 'ok' && got.tallGlove !== 'ok' && got.tallOdd !== 'ok' && got.wide === 'ok' && got.glove !== 'ok' && got.farGlove !== 'ok' && got.nearPuck === 'ok' && got.shaded === 'ok' && got.touched === 'held', got);
   const run = (f, target, frames) => { let t = 0; for (const [sample, odd, sec] of frames) for (let i = 0; i < sec * 30; i++) { f.step(f.clear(typeof sample === 'function' ? sample(t) : sample, odd, 1 / 30), 1 / 30); t += 1 / 30; } return f.phase; };
+  const glare = (t) => s({ cx: 55, cy: 41, area: Math.round(180 + 90 * Math.sin(t)) }); // 밝기에 따라 서서히 커지고 줄어드는 전등 반사
   const none = { status: 'none' }, seam = s({ cx: 50, cy: 38, area: 120 }), hand = (t) => s({ cx: 40 + (t * 37) % 40, cy: 30 + (t * 23) % 20, area: 100 + (t * 991) % 300 });
   const flow = {
     seam: run(new R.RegFlow('puck'), 'puck', [[seam, false, 3.4]]), blank: run(new R.RegFlow('puck'), 'puck', [[none, false, 3.2]]), hand: run(new R.RegFlow('puck'), 'puck', [[hand, false, 8]]),
     puckThere: run(new R.RegFlow('puck'), 'puck', [[seam, true, 6]]), puckLong: run(new R.RegFlow('puck'), 'puck', [[seam, true, 9]]), stickWaits: run(new R.RegFlow('stick'), 'stick', [[seam, true, 60]]), stickSeam: run(new R.RegFlow('stick'), 'stick', [[seam, false, 2.4]]),
+    glare: run(new R.RegFlow('puck'), 'puck', [[glare, true, 9]]), glareOdd: run(new R.RegFlow('puck'), 'puck', [[glare, false, 3.6]]),
   };
   check('RF2 an empty circle: still floor marks count as empty, a moving hand does not, a puck left there is waited for (without a limit before the stick)',
-    flow.seam === 'place' && flow.blank === 'place' && flow.hand === 'empty' && flow.puckThere === 'empty' && flow.puckLong === 'place' && flow.stickWaits === 'clear' && flow.stickSeam === 'turn', flow);
+    flow.seam === 'place' && flow.blank === 'place' && flow.hand === 'empty' && flow.puckThere === 'empty' && flow.puckLong === 'place' && flow.stickWaits === 'clear' && flow.stickSeam === 'turn' && flow.glare === 'place' && flow.glareOdd === 'place', flow);
 }
 
 // ---- 앱을 켜서 끝까지 ----

@@ -5378,7 +5378,8 @@ function updateRegFlow(c, sample, dt) {
   if (!r.open) {
     autoCal.reset(); c.sample = null; c.status = 'none';
     // 비었는지: 바닥 무늬는 물건으로 치지 않는다. 다 비면 그때의 바닥을 적어 두고, 그 뒤로 나타난 것만 본다
-    const odd = sample.status === 'ok' && (stick ? isPuckNotStick(sample, settings.puckModel) : puckVerdict(sample) === 'ok');
+    // 처음부터 있던 것 가운데 퍽 지름의 1/3 이 안 되는 것(얼룩, 옹이)은 퍽으로 보지 않는다
+    const odd = sample.status === 'ok' && (stick ? isPuckNotStick(sample, settings.puckModel) : sample.area > 0.35 * vision.expectedPuckR() ** 2 && puckVerdict(sample) === 'ok');
     if (r.step(r.clear(sample, odd, dt), dt)) {
       if (r.phase === 'turn' || r.open) sfx.uiConfirm?.();
       // 스틱 차례는 퍽 차례에 적은 바닥을 이어 쓴다. 그것이 없으면(스틱만 다시, 해상도가 바뀜) 날처럼 생긴 것이 벌써 놓여 있지 않을 때 새로 적는다

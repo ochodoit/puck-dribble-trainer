@@ -86,7 +86,6 @@ export const EN = {
   '그러면 3초 뒤 시작': 'then it starts in 3 s',
   // 모드 창: 시간 + 난이도
   '랭킹은 게임 시간과 난이도별로 따로 매겨요. 자유 연습은 어려울수록 점수가 조금 더 커요.': 'Separate rankings per game time and difficulty. In Free Practice, harder levels score a bit more.',
-  '난이도 (와이드와 퀵 핸즈 빼고)': 'Difficulty (all but Wide Dribble and Quick Hands)',
   '코스 기록은 보통 난이도로 완주한 기록만 남아요': 'Course records are kept only for runs on Normal difficulty',
   // 결과 화면
   '가운데로 옮겼다가 다시': 'Move to the middle, then again',
@@ -145,7 +144,8 @@ export const EN = {
   '오른쪽 위(또는 아래) 메뉴에서 ‘다른 브라우저로 열기’를 누르세요.': 'Use the menu at the top (or bottom) right to choose “Open in browser”.',
   '열린 Safari나 Chrome에서 다시 ‘바로가기 만들기’를 누르세요.': 'Then press “Add a shortcut” again in Safari or Chrome.',
   '마우스나 손가락으로 해 봐요. 기록은 안 남아요': 'Use your mouse or finger. Scores aren’t saved',
-  '체험 모드: 마우스나 손가락이 퍽이에요. 기록은 저장되지 않아요': 'Trial mode: your mouse or finger is the puck. Scores are not saved',
+  '체험 중': 'Trial',
+  '지금은 없는 게임이에요': 'This game is no longer available',
   '카메라로 하기': 'Play with camera',
   '테스트 관리자 전용': 'Test admin only',
   '관리자 계정으로 로그인해야 합니다': 'Log in with the admin account first',

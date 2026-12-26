@@ -6,7 +6,7 @@ import { renderAbility } from './ability-ui.js';
 import { passName } from './account.js';
 import { needsGuardian } from './clip-report.js';
 import { postTag } from './community-ui.js';
-import { shownScore } from './game.js';
+import { shownScore, findMode } from './game.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const STATE_LABEL = { kept: '정회원 (운영자 유지)', lapsed: '베타 종료, 정회원 기간 끝남' };
@@ -42,7 +42,7 @@ export function initMe(deps) {
   const ymd = (ms) => dayKey(ms).replace(/-/g, '.');
 
   const { KEYS, keyLabel, keyOrder } = gameKeyTools(deps);
-  const gameName = (id) => deps.MODES.find((m) => m.id === id)?.name || id;
+  const gameName = (id) => findMode(id)?.name || id;
 
   // 프로필 수정 칸 (국가 목록·스틱 버튼)
   const sel = $('#me-country');

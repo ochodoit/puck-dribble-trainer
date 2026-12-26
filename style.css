@@ -8202,6 +8202,11 @@ html #panel-mode #daily-strip .dc-chip.go, html #panel-mode #daily-strip .dc-chi
 @media (max-height: 520px) and (orientation: landscape) { html #panel-mode #daily-strip .dc-chip { min-height: 44px; } }
 @media (max-height: 326px) and (orientation: landscape) { #panel-mode #daily-strip.daily-strip.dc { display: none !important; } }
 
+/* 제목 옆 '체험 중' 꼬리표 (main.js paintPickHint). 2026-12-26: 넘기기 단추를 덮던 알림 대신 */
+#panel-mode .mode-head > h2[data-trial]:not([data-trial=""])::after { content: attr(data-trial); display: inline-block; margin-left: 0.5em; padding: 4px 9px; border-radius: 99px; background: #E6EEF7; color: var(--blue); font: 700 12.5px/1.2 var(--sans); letter-spacing: 0; vertical-align: 0.2em; white-space: nowrap; }
+@media (max-width: 600px) { #panel-mode .mode-head > h2[data-trial]:not([data-trial=""])::after { display: block; width: max-content; margin: 3px 0 0; padding: 3px 8px; font-size: 11.5px; } } /* 휴대폰은 제목 아래 (옆은 단추 자리) */
+.post-gone { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* =============== 다시 올 이유 (2026-12-24, src/comeback.js, src/jersey.js): 지금까지 터치, 지난주보다, 다음에 할 게임, 내 유니폼 =============== */
 /* 지금까지 터치 한 줄: 합계와 이번에 더한 수, 다음 이정표까지 막대. 파랑 = 앞으로 갈 곳 (노랑은 단추와 별에만) */
 .tw { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 6px 14px; }

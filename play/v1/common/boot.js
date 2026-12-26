@@ -146,17 +146,18 @@ export function boot(cfg) {
     [...$('stars').children].forEach((s, i) => { s.classList.toggle('on', i < n); s.style.animationDelay = 0.3 + i * 0.45 + 's'; });
   }
 
-  let last = performance.now();
+  let last = performance.now(), still = 0;
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!v1.paused) game.step(dt);
-    view.frame(dt, now); hud();
+    still = v1.covered ? still + 1 : 0;
+    if (still < 4) { view.frame(dt, now); hud(); } // 고르기 창이나 설정이 덮고 있으면 쉰다: 안 보이는 판을 계속 그리느라 휴대폰이 바빴다 (2026-12-26)
     requestAnimationFrame(loop);
   }
 
   /** 실제 게임(src/main.js)이 부르는 곳 */
   const v1 = window.v1 = {
-    name, game, view, paused: false,
+    name, game, view, paused: false, covered: false, // covered: 실제 게임의 창이 이 화면을 덮고 있다
     /** 실제 게임의 바닥 좌표 (u 왼쪽 0 오른쪽 1, v 먼 쪽 0 내 쪽 1) 로 퍽 옮기기 */
     aim(u, v) { game.aim(u - 0.5, game.top + v * (HALF - game.top), true); },
     /** 새 판 준비. sec: 한 단계 길이(초), 0 이면 원래 길이 */
@@ -193,7 +194,7 @@ export function boot(cfg) {
     },
   };
 
-  new ResizeObserver(() => view.resize()).observe($('cv'));
+  new ResizeObserver(() => { still = 0; view.resize(); }).observe($('cv'));
   if (DEMO) demo(game, view, stage);
   requestAnimationFrame(loop);
   window.parent?.postMessage?.({ v1: 'ready' }, location.origin);

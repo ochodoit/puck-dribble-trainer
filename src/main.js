@@ -1461,7 +1461,7 @@ function renderSaveUI() {
 function renderVisionAdmin() {
   $('#adm-rec').checked = rec.enabled;
   renderSaveUI();
-  const gameName = (id) => MODES.find((m) => m.id === id)?.name || id || '';
+  const gameName = (id) => findMode(id)?.name || id || '';
   const hm = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   // 장면마다 폴더 저장 상태 (자동 저장을 켰을 때만)
   const SAVE_LABEL = { wait: '저장 대기', saved: '폴더에 저장됨', error: '저장 실패', skip: '저장 못 함' };
@@ -1502,7 +1502,7 @@ function renderPlayerClips() {
   const size = (n) => (num(n) >= 1e6 ? `${(num(n) / 1e6).toFixed(1)}MB` : `${Math.max(1, Math.round(num(n) / 1e3))}KB`);
   const saveLabel = clipSaver.dir ? '폴더에 저장' : '내려받기';
   box.innerHTML = rows.length ? rows.map((r) => `<div class="adm-rec-clip" data-pclip="${esc(r.id)}"><span>${esc(r.at ? hm(r.at) : '-')}, <b data-ugc>${esc(r.nick)}</b>${Number.isInteger(r.memberNo) ? ` ${esc(memberNoLabel(r.memberNo))}` : ''}`
-    + `, ${esc(MODES.find((m) => m.id === r.mode)?.name || r.mode || '')}, ${esc(String(r.reason || '').split(',').map((x) => REC_REASONS[x] || x).join(', '))}, ${num(r.frames)}프레임, ${size(r.size)}</span>`
+    + `, ${esc(findMode(r.mode)?.name || r.mode || '')}, ${esc(String(r.reason || '').split(',').map((x) => REC_REASONS[x] || x).join(', '))}, ${num(r.frames)}프레임, ${size(r.size)}</span>`
     + `<span class="adm-acts"><button type="button" class="btn" data-act="save">${saveLabel}</button><button type="button" class="btn btn-ghost btn-del" data-act="del">지우기</button></span></div>`).join('')
     : '<p class="muted">아직 받은 장면이 없습니다</p>';
 }
@@ -1737,7 +1737,7 @@ function renderAdminStats(d) {
   ].join('');
   $('#adm-chart').innerHTML = statsChart(s.daily);
   const chips = (rows, label) => rows.map(([k, n]) => '<span class="adm-chip"><span>' + esc(label(k)) + '</span> <b>' + n + '</b></span>').join(' ');
-  const modeName = (id) => MODES.find((m) => m.id === id)?.name || id;
+  const modeName = (id) => findMode(id)?.name || id;
   $('#adm-stats-more').innerHTML = [
     ['게임별 판 수', s.modes.length ? chips(s.modes, modeName) : '<span class="muted">아직 판이 없습니다</span>'],
     ['연령대', chips(s.ages, (g) => g)],
@@ -1862,7 +1862,7 @@ function bindUI() {
     if (game.mode.id === 'free' && app.challenge && settings.difficulty !== 'normal') toast('코스 기록은 보통 난이도로 완주한 기록만 남아요', 3500);
   }));
   $('#btn-mode-community').hidden = !!ITCH; // itch.io 판에는 커뮤니티가 없다
-  $('#btn-mode-community').addEventListener('click', () => { close(els.panelMode); community?.open(); });
+  $('#btn-mode-community').addEventListener('click', () => community?.open()); // 고르기 창은 밑에 그대로 둔다 (2026-12-26: 먼저 닫아서, 돌아오기가 늦으면 아케이드 판이 보였다)
   $('#btn-mode-settings').addEventListener('click', () => els.btnSettings.click());
   els.invisibleToggle.addEventListener('change', () => {
     if (game.running) game.stop('manual');
@@ -1873,7 +1873,7 @@ function bindUI() {
   });
   $('#set-autoStart').addEventListener('change', (e) => { settings.autoStart = e.target.checked; app.idleHold = 0; persist(); });
   $('#set-reverseDepth').addEventListener('change', (e) => { settings.reverseDepth = e.target.checked; applyDepthDirection(); persist(); });
-  $$('.btn-close').forEach((b) => b.addEventListener('click', () => { close($('#' + b.dataset.close)); setTimeout(backToPicker, 0); }));
+  $$('.btn-close').forEach((b) => b.addEventListener('click', () => { close($('#' + b.dataset.close)); soonPicker(); }));
 
   // 고르기 창 아래 한 줄: 지금 시간과 난이도. 누르면 펼친다 (2026-12-23)
   $('#btn-opt').addEventListener('click', () => setOptOpen(!optOpen()));
@@ -2025,6 +2025,12 @@ function backToPicker() {
   if ($$('.modal').some((p) => !p.classList.contains('hidden'))) return;
   renderModeList(); open(els.panelMode);
 }
+/**
+ * 이번 누름의 다른 처리(다른 창 열기)가 끝난 뒤 고르기로. 0초 뒤(setTimeout)만 믿으면 화면을 그리느라 바쁜 아이폰에서 밀려
+ * 뒤의 아케이드 판이 보였다. 그래서 다음 그림을 그리기 전(loop)에도 한다. 먼저 온 쪽이 한 번만 (2026-12-26 운영자)
+ */
+function soonPicker() { app.toPicker = true; setTimeout(flushPicker, 0); }
+function flushPicker() { if (app.toPicker) { app.toPicker = false; backToPicker(); } }
 
 /** 전체 화면으로 (이미 전체 화면이거나 설치한 앱이면 그대로). 누른 순간에만 되므로 단추 눌림에서 부른다 */
 function enterFullscreen() {
@@ -2076,7 +2082,7 @@ function startMouse() {
   requestAnimationFrame(loop);
   openModeAfterStart();
   if (!isAdmin(app.account?.current())) track('trial_start', { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse' });
-  toast('체험 모드: 마우스나 손가락이 퍽이에요. 기록은 저장되지 않아요', 4000);
+  // 체험이라는 것은 고르기 창 제목 옆 '체험 중' 꼬리표로 (paintPickHint). 알림으로 띄우면 넘기기 단추를 덮었다 (2026-12-26 운영자). 기록이 남지 않는다는 말은 결과 창에 있다
 }
 
 /** 체험 결과 화면: 기록은 저장 안 됨 + 카메라로 해 보기 (첫 화면으로 = 새로고침, 로그인은 그대로) */
@@ -2970,13 +2976,15 @@ function fpsChipTitle() {
 function loop(raw) {
   if (!app.started) return;
   requestAnimationFrame(loop);
+  if (toastEnd && performance.now() > toastEnd) hideToast(); // 시계가 밀려도 제때 지운다
   // 설정·운영자·보정·랭킹·로그인·커뮤니티 창이 떠 있으면 뒤의 모든 것을 멈춘다 (게임 시간·날아오는 퍽·대기 원 모두)
   if (optionPanelOpen()) {
     if (clock.pausedAt == null) { clock.pausedAt = raw; app.paused = true; pauseIdle(); updateHud(); }
     previewWhilePaused(raw - clock.offset);
-    const w = v1Api(); if (w) w.paused = true; // 새 화면 게임도 같이 멈춤
+    const w = v1Api(); if (w) { w.paused = true; w.covered = true; } // 새 화면 게임도 같이 멈추고, 가려져 있으니 그리기도 쉰다
     return;
   }
+  flushPicker(); // 방금 닫은 창이 있으면, 뒤의 판을 그리거나 시작하기 전에 고르기 창부터
   if (clock.pausedAt != null) { clock.offset += raw - clock.pausedAt; clock.pausedAt = null; app.paused = false; }
   const now = raw - clock.offset; // 멈춘 시간을 뺀 게임 시계 (clockNow() 와 같은 기준)
   const video = els.video;
@@ -3113,7 +3121,8 @@ function v1Frame() {
     if (v1.el) { v1.el.hidden = true; const w = v1Api(); if (w) w.paused = true; }
     if (v1.old) { v1.old.remove(); v1.old = null; }
     v1.start = null;
-    els.view.parentElement.classList.remove('v1-on'); if (!game.running) game.v1 = false;
+    if (els.view.parentElement.classList.contains('v1-on')) els.view.parentElement.classList.remove('v1-on');
+    if (!game.running) game.v1 = false;
     return;
   }
   const name = V1_NAME[game.mode.id], src = v1Src();
@@ -3132,12 +3141,14 @@ function v1Frame() {
   v1.el.hidden = false; if (v1.old) v1.old.hidden = false;
   paintV1Cover(!v1.old && v1.el.classList.contains('loading'));
   setV1Tall(V1_PORTRAIT.has(name) && screenTall()); // 세로로 돌리면 바로 (판 맞춤은 화면 안에서)
-  els.view.parentElement.classList.add('v1-on');
+  if (!els.view.parentElement.classList.contains('v1-on')) els.view.parentElement.classList.add('v1-on'); // 장면마다 헛쓰기를 하지 않게
   // 게임판은 아래 단추 줄 위에 (2026-12-19: 단추 줄이 판 아래쪽을 가렸다). 게임 중에도 같은 높이라 판 크기가 바뀌지 않는다. 낮은 가로 화면(휴대폰)은 판을 키우려고 전처럼 겹친다
   const bar = innerWidth > innerHeight && innerHeight < 600 ? 0 : game.running ? v1.bar || 0 : (v1.ctl ||= $('#controls')).offsetHeight;
   if (bar !== v1.bar) { v1.bar = bar; els.view.style.setProperty('--v1-bar', `${bar}px`); }
   const w = v1Api();
   if (!w) return;
+  const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelFinish, els.panelCommunity].every((x) => x.classList.contains('hidden'));
+  w.covered = panelsOpen && !game.running; // 창이 덮고 있으면 두어 장만 그리고 쉰다 (play/v1/common/boot.js)
   if (v1.el.classList.contains('loading') && ++v1.seen > 3) { v1.el.classList.remove('loading'); if (v1.old) { v1.old.remove(); v1.old = null; } } // 몇 장 그린 뒤에 보이기
   if (!game.running) game.v1 = true; // 판 도중에는 바꾸지 않는다
   if (v1.orientSent !== `${name}:${v1.tall}:${v1.src}`) { v1.orientSent = `${name}:${v1.tall}:${v1.src}`; w.orient?.(v1.tall ? 'portrait' : 'landscape'); }
@@ -3159,7 +3170,6 @@ function v1Frame() {
     const flip = game.mode.id === 'arcade' ? game.arcade.flipY : !settings.reverseDepth;
     w.aim(p.x, flip ? 1 - p.y : p.y);
   } else w.game.idle = 0;
-  const panelsOpen = ![els.panelMode, els.panelResult, els.panelBreak, els.panelWeek, els.panelFinish, els.panelCommunity].every((x) => x.classList.contains('hidden'));
   if (!game.running) {
     const late = v1.start; v1.start = null; // 화면을 기다리던 시작 (그사이 다른 게임을 골랐거나 창을 열었으면 버린다)
     if (late && late.mode === game.mode.id && !panelsOpen) { startRun(late.opts); if (game.running) return; }
@@ -3286,7 +3296,7 @@ function updateResultChoice(dt) {
   $('#btn-replace-puck').classList.add('hidden');
   const ch = app.choice;
   // 중지 버튼으로 멈춘 결과는 퍽으로 고르지 않는다 (멈추자마자 다시 시작되는 일 방지) — 버튼만
-  const enabled = settings.autoStart && !ch.manual;
+  const enabled = settings.autoStart && !ch.manual && !(app.mouseMode && mouse.touch); // 손가락 체험은 단추로만 (손을 뗀 자리가 저절로 고르지 않게)
   $('#choice-track').classList.toggle('hidden', !enabled);
   $('#result-choice').classList.toggle('no-puck', !enabled);
   const tracked = enabled && tracker.state === 'tracked' && !!tracker.pos;
@@ -3326,6 +3336,8 @@ function paintPickHint() {
   hintEl.classList.toggle('hidden', !settings.autoStart || !!app.mouseMode || !app.started);
   els.modeList.classList.toggle('puck-pick', !hintEl.classList.contains('hidden')); // 옆 카드 이름표의 '퍽을 두면 넘어가요'도 퍽으로 고를 때만
   if (!hintEl.dataset.k) { hintEl.dataset.k = 'card'; hintEl.textContent = PICK_HINT; }
+  const h = $('#panel-mode .mode-head > h2'), tag = app.mouseMode ? tr('체험 중') : ''; // 제목 옆 꼬리표 (style.css ::after)
+  if ((h.dataset.trial || '') !== tag) h.dataset.trial = tag;
 }
 /**
  * 퍽으로 넘기는 중 표시 (2026-12-20 운영자 요청: 화살표에 갖다 대면 옆 칸으로 간다는 것을 한눈에).
@@ -3365,8 +3377,8 @@ const pickWhole = () => matchMedia('(max-width: 600px), (max-height: 520px)').ma
 const pickArea = () => (pickWhole() ? $('#panel-mode .modal-card') : els.modeList);
 function updateModeChoice(dt) {
   const c = app.calib; c.active = false; c.hold = 0; app.idleHold = 0; autoCal.reset();
-  $('#btn-replace-puck').classList.add('hidden');
-  const cursor = $('#mode-cursor');
+  hideIf($('#btn-replace-puck'));
+  const cursor = $('#mode-cursor'), resting = app.mouseMode && mouse.resting; // 체험에서 손가락을 뗐다: 누르는 것만 받는다
   const whole = pickWhole(), opts = optOpen(); // 시간과 난이도 상자가 펴져 있으면 그 안의 단추만 (큰 화면은 마우스로)
   const enabled = settings.autoStart && !app.dailyPop && (whole || !opts); // 연습, 미션, 이번 주 상자가 떠 있는 동안은 뒤의 게임을 퍽으로 고르지 않는다
   paintPickHint();
@@ -3378,26 +3390,30 @@ function updateModeChoice(dt) {
   // 넘기기 칸(화살표, 옆 카드, 아래 능력 줄)이 앞쪽: 넘긴 뒤에도 같은 번호라 퍽을 화살표에 두고 있으면 계속 넘어간다
   const nav = opts ? [] : $$('#mode-list .deck-arrow, #mode-list .deck-card.side .dk-peek, #mode-list .deck-pager button:not(.sel)');
   const cards = opts ? extra : [...nav, ...$$('#mode-list .deck-card.cur .deck-game, #mode-list .deck-card.cur .course-go'), ...extra];
-  const tracked = enabled && tracker.state === 'tracked' && !!tracker.pos;
+  const tracked = enabled && !resting && tracker.state === 'tracked' && !!tracker.pos;
   let idx = null;
   if (tracked) {
     const r = pickArea().getBoundingClientRect();
     const u = clamp(tracker.pos.x, 0, 1), v = clamp(!settings.reverseDepth ? 1 - tracker.pos.y : tracker.pos.y, 0, 1); // 기본: 카메라 쪽으로 밀면 커서가 위로
     const cx = r.left + u * r.width, cy = r.top + v * r.height;
-    cursor.style.left = `${cx}px`; cursor.style.top = `${cy}px`;
-    cursor.classList.remove('hidden');
+    if (mp.cx !== cx || mp.cy !== cy) { mp.cx = cx; mp.cy = cy; cursor.style.left = `${cx}px`; cursor.style.top = `${cy}px`; }
+    if (cursor.classList.contains('hidden')) cursor.classList.remove('hidden');
     const hit = cards.findIndex((card) => inCardCore(card.getBoundingClientRect(), cx, cy)); // 테두리 근처는 고르지 않음
     idx = hit >= 0 ? hit : null;
     if (mp.blocked === undefined) mp.blocked = idx;               // 열릴 때 올라가 있던 카드
     else if (mp.blocked !== null && idx !== mp.blocked) mp.blocked = null; // 한 번 벗어나면 해제
-  } else cursor.classList.add('hidden');
+  } else hideIf(cursor);
   const armed = performance.now() >= mp.armAt;
   const key = tracked && armed && idx !== null && (idx !== mp.blocked || idx < nav.length) ? idx : null; // 넘기기는 열릴 때 올라가 있던 칸이어도 바로 (넘어가는 것은 실수여도 해가 없고 숫자로 보인다)
   const holdS = mp.key !== null && mp.key !== undefined && mp.key < nav.length ? NAV_HOLD_S : CHOICE_HOLD_S;
-  const fire = stepDwell(mp, key, dt, holdS, enabled && !tracked); // 잠깐 놓치면 진행 유지
+  const fire = stepDwell(mp, key, dt, holdS, enabled && !tracked && !resting); // 잠깐 놓치면 진행 유지
   if (mp.key !== mp.soundKey) { if (mp.key !== null && mp.key !== undefined) sfx.uiMove?.(); mp.soundKey = mp.key; } // 다른 카드에 올라감
   const pct = Math.min(100, (mp.hold / holdS) * 100);
-  cards.forEach((card, i) => { card.style.setProperty('--dwell', i === mp.key ? `${pct}%` : '0%'); card.classList.toggle('hover', i === idx); });
+  cards.forEach((card, i) => { // 바뀐 칸만: 스무 칸에 장면마다 다시 쓰면 휴대폰이 화면 계산에 묶인다
+    const d = i === mp.key ? `${pct}%` : '0%';
+    if (card.dwellNow !== d) { card.dwellNow = d; card.style.setProperty('--dwell', d); }
+    card.classList.toggle('hover', i === idx);
+  });
   if (mp.key !== null && mp.key !== undefined && mp.hold > 0 && holdS === NAV_HOLD_S) { const remain = Math.ceil(NAV_HOLD_S - mp.hold); if (remain !== mp.navTick) { mp.navTick = remain; sfx.tick(); } }
   if (mp.key !== null && mp.hold > 0 && holdS === CHOICE_HOLD_S) { const remain = Math.ceil(CHOICE_HOLD_S - mp.hold); if (remain !== mp.tick) { mp.tick = remain; sfx.tick(); if (idx !== null) cards[idx].scrollIntoView({ block: 'nearest' }); } } else mp.tick = -1;
   paintNavGo(nav, mp, enabled && tracked);
@@ -4764,13 +4780,14 @@ function setupCommunity() {
     blocked: () => (lapsedNow() ? LAPSED : null), // 베타가 끝나 정회원이 유지되지 않은 계정: 글쓰기·응원 막음
     getStore: () => app.communityStore,
     toast,
-    modeName: (id) => MODES.find((m) => m.id === id)?.name || id,
+    modeName: (id) => findMode(id)?.name || id, // 뺀 게임(퍽 피하기)의 예전 글도 이름으로
+    playable: (id) => MODES.some((m) => m.id === id),
     modes: MODES.map(({ id, name, stages }) => ({ id, name, stages })),
     countryLabel,
     shareDraft,
     onPractice: practicePost,
     onChallengeMode: challengeMode,
-    onOpen: () => { close(els.panelMode); close(els.panelResult); },
+    onOpen: () => close(els.panelResult),
   });
 }
 
@@ -5050,7 +5067,7 @@ function restorePlayTime() { game.overrideSec = 0; game.playSeconds = settings.p
  */
 function courseStepEnd(result) {
   const c = app.course;
-  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; setTimeout(backToPicker, 0); return true; }
+  if (result.reason === 'manual') { app.course = null; restorePlayTime(); updateHud(); toast(app.practice ? '오늘의 연습을 멈췄어요' : '코스를 그만뒀어요'); app.practice = null; app.idleBlocked = true; soonPicker(); return true; }
   c.touches = (c.touches || 0) + (result.back?.touches || 0); c.mark = Math.max(c.mark || 0, result.back?.mark || 0);
   c.results.push({ mode: result.mode, score: result.score, shown: result.shown ?? result.score, items: result.items, trackRate: result.trackRate, stars: result.starInfo?.stars ?? null });
   if (c.i + 1 < c.steps.length) {
@@ -5687,7 +5704,12 @@ function close(panel) { panel.classList.add('hidden'); if (panel.id === 'panel-l
 function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
 function showSplashError(msg) { els.splashError.textContent = msg; els.splashError.classList.remove('hidden'); }
 
-let toastTimer = 0;
+let toastTimer = 0, toastEnd = 0, toastAt = 0;
+/** 켜져 있을 때만 감춘다: 장면마다 부르는 곳에서 헛쓰기를 줄인다 */
+function hideIf(el) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); }
+/** 알림 지우기. 시계(setTimeout)가 밀리는 기기가 있어 화면을 그릴 때(loop)와 화면을 눌렀을 때도 지운다 (2026-12-26 운영자: 아이폰에서 안 없어짐) */
+function hideToast() { toastEnd = 0; clearTimeout(toastTimer); els.toast.classList.add('hidden'); }
+addEventListener('pointerdown', () => { if (toastEnd && performance.now() - toastAt > 400) hideToast(); }, { capture: true, passive: true });
 /**
  * 늦게 뜨는 축하 알림(미션, 배지, 레벨 업): 방금(2.5초 안) 다른 알림이 떴으면 덮지 않고 건너뛴다
  * (결과 화면을 닫고 다른 것을 누른 뒤 배지 알림이 그 안내를 가리지 않게). 배지와 레벨은 선수 카드에서 다시 보여 준다
@@ -5705,5 +5727,6 @@ function toast(msg, ms = 2600, soft = false) {
   els.toast.textContent = msg;
   els.toast.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), ms);
+  toastAt = performance.now(); toastEnd = toastAt + ms;
+  toastTimer = setTimeout(hideToast, ms);
 }

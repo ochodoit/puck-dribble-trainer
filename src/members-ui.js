@@ -6,7 +6,7 @@ import { memberRows, memberDetail, filterMembers, sortMembers, membersSummary, t
 import { monthGrid, dayKey, sparkPoints, hoursMinutes, keyInfo } from './activity.js';
 import { gameKeyTools } from './me-ui.js';
 import { renderAbility } from './ability-ui.js';
-import { shownScore } from './game.js';
+import { shownScore, findMode } from './game.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -24,7 +24,7 @@ export function initMembers(deps) {
   const hm = (sec) => { const t = hoursMinutes(sec); return t.h ? `${t.h}시간 ${t.m}분` : `${t.m}분`; };
   const ago = (idle) => (idle == null ? '없음' : idle === 0 ? '오늘' : idle === 1 ? '어제' : `${idle}일 전`);
   const tile = (v, label, sub) => `<div class="me-stat"><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const modeName = (id) => deps.MODES.find((m) => m.id === id)?.name || id;
+  const modeName = (id) => findMode(id)?.name || id;
   // 상태 칸: 계정에 손볼 것만 (임시 비밀번호를 받은 채 · 아이디를 아직 안 만든 예전 계정). 없으면 '-'
   const stateHtml = (r) => {
     const tags = [];

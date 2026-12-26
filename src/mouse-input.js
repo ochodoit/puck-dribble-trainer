@@ -9,12 +9,16 @@ export class MouseInput {
   constructor() {
     this.x = null; this.y = null; // 마지막 포인터 위치 (CSS px, 화면 기준)
     this.enabled = false;
+    this.touch = false; this.down = false; // 손가락인가, 지금 닿아 있나
     const onMove = (e) => { if (this.enabled) { this.x = e.clientX; this.y = e.clientY; } };
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onMove, { passive: true });
+    window.addEventListener('pointerdown', (e) => { this.touch = e.pointerType === 'touch'; this.down = true; onMove(e); }, { passive: true });
+    for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { this.down = false; }, { passive: true });
   }
 
   get has() { return this.x !== null; }
+  /** 손가락을 뗐다: 마지막 자리는 남지만 창에서는 '그 칸에 머문다'로 세지 않는다 (2026-12-26: 손을 떼도 카드가 저절로 넘어가고 게임이 골라졌다) */
+  get resting() { return this.touch && !this.down; }
 }
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));

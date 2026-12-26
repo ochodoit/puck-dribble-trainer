@@ -33,7 +33,7 @@ export function courseSvg(points, w = 132, h = 92) {
 
 /**
  * host: {
- *   getUser(), blocked(): 막힌 이유 | null (베타 종료 등), getStore(): Promise<store>, toast(msg), modeName(id), countryLabel(code), modes: [{id, name}],
+ *   getUser(), blocked(): 막힌 이유 | null (베타 종료 등), getStore(): Promise<store>, toast(msg), modeName(id), playable(id): 지금 있는 게임인가, countryLabel(code), modes: [{id, name}],
  *   shareDraft(): { course: {points, cycles, record}|null, result: {modeId, seconds, score, invisible, level}|null },
  *   onPractice(post), onChallengeMode(post), onOpen()
  * }
@@ -53,7 +53,7 @@ export function initCommunity(host) {
 
   /** 기록 자랑의 모드 표시: 아케이드 · 1분 · 어려움 · 투명 (난이도는 쉬움·어려움만 — 보통은 예전처럼 쓰지 않음) */
   const stagesOf = (id) => host.modes.find((m) => m.id === id)?.stages || 0;
-  const minLabel = (p) => (stagesOf(p.modeId) ? `${Math.round(p.seconds / 60)}분 × ${stagesOf(p.modeId)}` : `${Math.round(p.seconds / 60)}분`);
+  const minLabel = (p) => (p.ver !== 2 && stagesOf(p.modeId) ? `${Math.round(p.seconds / 60)}분 × ${stagesOf(p.modeId)}` : `${Math.round(p.seconds / 60)}분`);
   const levelText = (p) => (postLevel(p) === 'normal' ? '' : levelLabel(postLevel(p)));
   const modeLabel = (p) => [host.modeName(p.modeId), p.seconds ? minLabel(p) : '', levelText(p), p.invisible ? '투명' : ''].filter(Boolean).join(', ');
   const jersey = (n) => (Number.isInteger(n) ? `<span class="jersey">#${n}</span>` : '');
@@ -78,6 +78,9 @@ export function initCommunity(host) {
     return `<p class="post-sum"><span class="cnt">도전 ${n}명</span>${lead}${limit !== null ? `<span class="age">${num(limit)}세 이하 기록</span>` : ''}<i>상위 ${BOARD_TOP}위 ›</i></p>`;
   }
 
+  /** 기록 자랑의 단추. 지금은 뺀 게임(퍽 피하기)의 예전 글이면 누를 것 대신 한 줄 (2026-12-26: 눌러도 아무 일이 없었다) */
+  const playAct = (p) => (host.playable && !host.playable(p.modeId) ? '<span class="muted post-gone">지금은 없는 게임이에요</span>' : '<button type="button" class="btn btn-primary" data-act="mode">나도 연습하기</button>');
+
   /** 상위 5위 기록 (글을 눌렀을 때) */
   function detailHtml(p) {
     if (!p) return `<p class="detail-empty">글을 누르면 도전한 사람 수와 상위 ${BOARD_TOP}위 기록이 여기에 보입니다.</p>`;
@@ -99,7 +102,7 @@ export function initCommunity(host) {
     const top = rows[0];
     const taken = bp.type !== 'record' && top && !top.author && bp.record ? `<p class="post-taken"><span>글쓴이의 기록이 깨졌습니다. 현재 1위</span> <b data-ugc>${esc(top.nick)}</b></p>` : '';
     const act = p.type === 'record'
-      ? '<button type="button" class="btn btn-primary" data-act="mode">나도 연습하기</button>'
+      ? playAct(p)
       : '<button type="button" class="btn btn-primary" data-act="practice">이 코스 연습하기</button>';
     return `${head}<p class="detail-count"><b>${n}</b><span>명 도전</span></p>${rule}<small class="board-title">Top ${BOARD_TOP}</small>${board}${taken}<div class="detail-act">${act}</div>`;
   }
@@ -119,7 +122,7 @@ export function initCommunity(host) {
       main = `<div class="course-box">${courseSvg(p.course)}<div class="post-meta"><span class="post-size">${num(p.course.length)} 포인트, ${num(p.cycles)} 사이클</span>${beat}</div></div>`;
     }
     const act = p.type === 'record'
-      ? '<button type="button" class="btn btn-primary" data-act="mode">나도 연습하기</button>'
+      ? playAct(p)
       : '<button type="button" class="btn btn-primary" data-act="practice">이 코스 연습하기</button>';
     const sel = state.selected === p.id;
     return `<article class="post post-${p.type}${sel ? ' selected' : ''}" data-id="${esc(p.id)}" tabindex="0" aria-selected="${sel}">
@@ -149,7 +152,9 @@ export function initCommunity(host) {
   }
 
   async function refresh() {
-    const store = await host.getStore();
+    if (!state.posts.length) list.innerHTML = '<p class="muted comm-empty">불러오는 중…</p>'; // 느린 인터넷에서 빈 창으로 보이지 않게
+    let store;
+    try { store = await host.getStore(); } catch (err) { list.innerHTML = `<p class="error">글을 불러오지 못했습니다: ${esc(err?.message || err)}</p>`; return; }
     const u = host.getUser();
     note.innerHTML = `<span>${store.kind === 'firebase'
       ? '온라인 커뮤니티: 모든 기기의 글과 기록이 함께 보입니다.'

@@ -155,6 +155,14 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-4) 바쁜 휴대폰: 시계 약속이 밀려도 알림이 지워지고 창을 닫으면 고르기로, 손을 뗀 자리는 고르지 않음 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'busy-phone.mjs')], { encoding: 'utf8', timeout: 180000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');
@@ -1344,8 +1352,8 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
   await page.click('#btn-mode-community');
   await page.waitForSelector('#panel-community:not(.hidden)'); await page.waitForSelector('#comm-list .post');
-  const feed = await page.evaluate(() => ({ modeHidden: document.querySelector('#panel-mode').classList.contains('hidden'), n: document.querySelectorAll('#comm-list .post').length, titles: [...document.querySelectorAll('#comm-list .post h3')].map((h) => h.textContent), svg: document.querySelectorAll('#comm-list .course-svg').length, note: document.querySelector('#comm-note').textContent }));
-  ok(feed.modeHidden && feed.n === 3 && feed.titles.includes('Side-to-side wide') && feed.svg === 3 && /this device only/.test(feed.note), 'cell 9 opens the community with starter courses', JSON.stringify(feed.titles));
+  const feed = await page.evaluate(() => ({ over: !document.querySelector('#panel-mode').classList.contains('hidden') && document.querySelector('#panel-community').contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)), n: document.querySelectorAll('#comm-list .post').length, titles: [...document.querySelectorAll('#comm-list .post h3')].map((h) => h.textContent), svg: document.querySelectorAll('#comm-list .course-svg').length, note: document.querySelector('#comm-note').textContent }));
+  ok(feed.over && feed.n === 3 && feed.titles.includes('Side-to-side wide') && feed.svg === 3 && /this device only/.test(feed.note), 'community opens over the picker with starter courses', JSON.stringify(feed.titles));
   ok((await leftover()).length === 0, 'community panel is in English', JSON.stringify(await leftover()));
   // 코스 도전: 불러오기 -> 자유 연습
   await page.click('#comm-list .post[data-id="starter-wide"] [data-act="practice"]');

@@ -677,7 +677,7 @@ export const JA = {
         ],
         [
           "ひと目で比較",
-          "2026年11月26日に、各サービスの公式ページと米国のApp Store・Steamで確認した内容です。PuckFluxとHockey Beatsは2026年12月7日に確認しました。",
+          "2026年11月26日に、各サービスの公式ページと米国のApp Store・Steamで確認した内容です。Hockey Beatsは12月7日、PuckFluxは12月26日に確認しました。",
           [
             "table",
             {
@@ -735,8 +735,8 @@ export const JA = {
                   "[PuckFlux](https://www.puckflux.com)",
                   "スマホのWebブラウザ（Webアプリ）、インストール不要。画面ミラーリングでテレビにも",
                   "スマホのカメラ。明るい緑のパック、または緑か赤のボール（白いボールは不可）",
-                  "Catcherゲームは登録なしで無料、無料登録でDanglesも追加。9つのゲームすべてはPro（月99 CZK、年799 CZK）",
-                  "いいえ（英語、チェコ語）"
+                  "Catcherゲームは登録なしで無料、無料登録でDanglesとIcebreakerも追加。10種類のゲームすべてはPro（月99 CZK、年799 CZK）",
+                  "いいえ（英語、チェコ語、フィンランド語）"
                 ],
                 [
                   "[Hockey Beats](https://www.hockeybeats.app)",

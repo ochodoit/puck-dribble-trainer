@@ -18,7 +18,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-15', privacy: '2026-12-25' };
+export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-26', privacy: '2026-12-25' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -463,7 +463,7 @@ export const PAGES = [
     },
   },
   {
-    // 비교 페이지: AI 검색이 '추천해줘' 질문에 답할 때 인용하기 좋게, 사실만 날짜와 함께. 값은 각 공식 페이지, 미국 앱스토어, Steam (2026-11-26 확인, PuckFlux 와 Hockey Beats 는 2026-12-07 확인).
+    // 비교 페이지: AI 검색이 '추천해줘' 질문에 답할 때 인용하기 좋게, 사실만 날짜와 함께. 값은 각 공식 페이지, 미국 앱스토어, Steam (2026-11-26 확인, Hockey Beats 는 2026-12-07, PuckFlux 는 2026-12-26 확인).
     // 가격·기능이 바뀌면 고치고 UPDATED.compare 날짜도 바꾼다
     slug: 'compare',
     ko: {
@@ -483,7 +483,7 @@ export const PAGES = [
             '**애플 기기 2대로 비디오 게임처럼**: Dangleverse.',
           ]]],
         ['한눈에 비교',
-          '2026년 11월 26일, 각 서비스 공식 페이지, 미국 앱스토어, Steam에서 확인한 내용입니다. PuckFlux와 Hockey Beats는 2026년 12월 7일에 확인했습니다.',
+          '2026년 11월 26일, 각 서비스 공식 페이지, 미국 앱스토어, Steam에서 확인한 내용입니다. Hockey Beats는 12월 7일, PuckFlux는 12월 26일에 확인했습니다.',
           ['table', {
             head: ['서비스', '어디서 실행', '카메라와 추적', '가격 (무료 범위)', '한국어'],
             rows: [
@@ -493,7 +493,7 @@ export const PAGES = [
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone, iPad, Android 앱 설치', '휴대폰 카메라 색 추적, 거치대 필요', '무료 (터치 플레이와 카메라 체험), Pro $9.99~$99.99', '아니요 (영어)'],
               ['[Hotdangle](https://hotdangle.com)', 'Windows PC (Steam) 설치', 'USB 웹캠 필수, 바닥과 색이 다른 퍽이나 공', '$17.99 (한국 Steam ₩19,500), 무료 데모', '아니요'],
               ['[Puckcam Arena](https://alberta-interactive-games.itch.io/puckcam-arena)', '웹 브라우저 (itch.io)', '휴대폰이나 태블릿 카메라로 퍽 추적', '기본판 무료 (광고 없음), 개발 중', '표기 없음'],
-              ['[PuckFlux](https://www.puckflux.com)', '휴대폰 웹 브라우저 (웹앱), 설치 없음. 화면 미러링으로 TV에서도', '휴대폰 카메라. 밝은 초록 퍽, 또는 초록이나 빨간 공 (흰 공은 안 됨)', 'Catcher 게임은 가입 없이 무료, 무료 가입하면 Dangles 추가. 9가지 게임 전체는 Pro (월 99 CZK, 연 799 CZK)', '아니요 (영어, 체코어)'],
+              ['[PuckFlux](https://www.puckflux.com)', '휴대폰 웹 브라우저 (웹앱), 설치 없음. 화면 미러링으로 TV에서도', '휴대폰 카메라. 밝은 초록 퍽, 또는 초록이나 빨간 공 (흰 공은 안 됨)', 'Catcher 게임은 가입 없이 무료, 무료 가입하면 Dangles와 Icebreaker 추가. 10가지 게임 전체는 Pro (월 99 CZK, 연 799 CZK)', '아니요 (영어, 체코어, 핀란드어)'],
               ['[Hockey Beats](https://www.hockeybeats.app)', '컴퓨터(Windows, Mac, Linux)나 태블릿 웹 브라우저, 설치 없음. 휴대폰 앱은 준비 중. 13세 이상 대상', '휴대폰 카메라를 QR로 연결해 바닥을 비춤. 바닥과 색이 다른 공 (하키공, 골프공 등)', 'Slalom 게임 무료, 프리미엄(게임 12가지 이상)은 7일 무료 체험 뒤 유료, 1년 이용권 €79.99', '표기 없음'],
               ['[Dangleverse](https://apps.apple.com/us/app/dangleverse/id6744417537)', '애플 기기 앱 설치, 기기 2대 필요', '두 번째 기기의 후면 카메라 (90~120cm 높이)', '무료 다운로드, 게임은 구매 ($19.99~$49.99), 30분 체험', '아니요 (영어)'],
               ['[PuckPro](https://apps.apple.com/us/app/puckpro/id6776488581)', 'iPhone 앱 설치', 'iPhone 카메라, 퍽 색 지정', '무료, Pro 구독 있음 (가격 표기 없음)', '아니요 (영어)'],
@@ -543,7 +543,7 @@ export const PAGES = [
             '**A video-game feel with two Apple devices**: Dangleverse.',
           ]]],
         ['At a glance',
-          'Checked on 26 November 2026 against each official page and the US App Store and Steam. PuckFlux and Hockey Beats were checked on 7 December 2026.',
+          'Checked on 26 November 2026 against each official page and the US App Store and Steam. Hockey Beats was checked on 7 December and PuckFlux on 26 December 2026.',
           ['table', {
             head: ['Product', 'Runs on', 'Camera and tracking', 'Price (what is free)', 'Japanese / Korean'],
             rows: [
@@ -553,7 +553,7 @@ export const PAGES = [
               ['[Quick Hands Hockey](https://athnexa.com/quickhandshockey)', 'iPhone, iPad and Android app', 'Phone camera color tracking; needs a phone stand', 'Free (touch play and camera demo); Pro $9.99 to $99.99', 'No (English)'],
               ['[Hotdangle](https://hotdangle.com)', 'Windows PC (Steam)', 'USB webcam required; puck or ball that contrasts with the floor', '$17.99 (₩19,500 on Korean Steam); free demo', 'No'],
               ['[Puckcam Arena](https://alberta-interactive-games.itch.io/puckcam-arena)', 'Web browser (itch.io)', 'Phone or tablet camera tracks a real puck', 'Standard edition free, no ads; in development', 'Not stated'],
-              ['[PuckFlux](https://www.puckflux.com)', 'Phone web browser (web app), nothing to install; on a TV by screen mirroring', 'Phone camera; a bright green puck or a green or red ball (not white)', 'Catcher game free with no account; a free sign-up adds Dangles; all 9 games with Pro (99 CZK a month or 799 CZK a year)', 'No (English, Czech)'],
+              ['[PuckFlux](https://www.puckflux.com)', 'Phone web browser (web app), nothing to install; on a TV by screen mirroring', 'Phone camera; a bright green puck or a green or red ball (not white)', 'Catcher game free with no account; a free sign-up adds Dangles and Icebreaker; all 10 games with Pro (99 CZK a month or 799 CZK a year)', 'No (English, Czech, Finnish)'],
               ['[Hockey Beats](https://www.hockeybeats.app)', 'Computer (Windows, Mac, Linux) or tablet web browser, nothing to install; phone apps coming soon; ages 13+', 'Phone camera linked by QR code, pointed at the floor; any ball that contrasts with the floor (hockey ball, golf ball)', 'Slalom game free; Premium (12+ games) after a 7-day free trial; one-year pass €79.99', 'Not stated'],
               ['[Dangleverse](https://apps.apple.com/us/app/dangleverse/id6744417537)', 'Apple devices app; needs two devices', 'Rear camera on a second device, 36–48 in. high', 'Free download; games are paid ($19.99 to $49.99); 30-minute demo', 'No (English)'],
               ['[PuckPro](https://apps.apple.com/us/app/puckpro/id6776488581)', 'iPhone app', 'iPhone camera; puck color picker', 'Free; optional Pro subscription (price not stated)', 'No (English)'],

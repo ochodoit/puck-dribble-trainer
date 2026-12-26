@@ -231,7 +231,7 @@ ${localBlock(lang)}`;
 ${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b) => `    ${block(b)}`).join('\n')}</section>${c.ctaAt === i + 1 ? `\n    ${ctaBlock}` : ''}`).join('\n')}
     ${c.ctaAfter || c.ctaAt ? '' : ctaBlock}
     ${c.faq?.length ? `<section id="faq" class="faq"><h2>${esc(p.faq)}</h2>${c.faq.map(([q, a]) => `<section class="qa"><h3>${esc(q)}</h3><p>${md(a)}</p></section>`).join('')}</section>` : ''}
-    <section class="sources"><h2>${esc(p.sources)}</h2><ol>${c.sources.map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener" target="_blank">${esc(n)}</a></li>`).join('')}</ol></section>
+    <section class="sources"><h2>${esc(p.sources)}</h2><ol>${c.sources.map(([n, u]) => (u ? `<li><a href="${esc(u)}" rel="noopener" target="_blank">${esc(n)}</a></li>` : `<li>${esc(n)}</li>`)).join('')}</ol></section>
     </article>
     ${others.length ? `<section class="related"><h2>${esc(p.related)}</h2>${columnCards(lang, others)}</section>` : ''}
     ${c.ctaAfter ? ctaBlock : ''}
@@ -241,7 +241,7 @@ ${localBlock(lang)}`;
       { '@type': 'Article', '@id': `${url(path)}#article`, headline: c.h1, description: c.description, inLanguage: lang, datePublished: c.published, dateModified: c.updated || c.published,
         author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` }, mainEntityOfPage: url(path),
         image: { '@type': 'ImageObject', url: url(coverPath(c)), width: COVER.width, height: COVER.height, caption: shareAlt(c) }, keywords: (c.keywords || []).join(', '),
-        isPartOf: { '@id': `${SITE}/#website` }, ...(c.sources?.length ? { citation: c.sources.map(([, u]) => u) } : {}) },
+        isPartOf: { '@id': `${SITE}/#website` }, ...(c.sources?.length ? { citation: c.sources.map(([, u]) => u).filter(Boolean) } : {}) },
       { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) }, { '@type': 'ListItem', position: 2, name: p.crumb, item: url(pathOf(lang, 'columns')) }, { '@type': 'ListItem', position: 3, name: c.h1, item: url(path) }] },
       ...(c.faq?.length ? [{ '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }] : [])] };
     const full = `${c.title} | ${SITE_NAME[lang]}`;

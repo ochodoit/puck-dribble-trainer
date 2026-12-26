@@ -2,7 +2,7 @@
 // 저장은 visibility/{YYYY-MM-DD} (운영자만 읽고 씀, firestore.rules). 기기 내 저장소에서는 localStorage.
 // 점검은 운영자 PC 에서 한다: 매일 VIS_AUTO_HOUR 시에 Claude 앱의 예약 작업(C:\Users\power\.claude\scheduled-tasks\
 // puck-trainer-daily-visibility)이 ego-browser 로 검색 결과·콘솔·AI 답변을 보고 아래 cleanSnapshot 형식의 JSON 을 만들어
-// '점검 결과 넣기'로 저장한다. 따로 하고 싶으면 Claude 에게 "노출 점검해줘" (README '검색·AI 노출 점검').
+// '점검 결과 넣기'로 저장한다. 따로 하고 싶으면 Claude 에게 "노출 점검해줘" (docs/dev-notes.md '검색·AI 노출 점검').
 //
 // 점검 결과 한 건 (모든 칸은 없어도 됨, date 만 꼭):
 // { v: 1, date: '2026-11-30', at: '09:12' (점검을 마친 시각), auto: true (예약 작업이 넣었으면), summary: '한 줄 요약',

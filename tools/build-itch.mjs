@@ -26,14 +26,43 @@ const PAGES = [['en/play/index.html', 'index.html'], ['play/index.html', 'ko.htm
 const ITCH_PAGES = { en: 'index.html', ko: 'ko.html', ja: 'ja.html' }; // src/edition.js 의 ITCH_PAGES 와 같게
 // 게임 화면이 쓰는 파일 (src 폴더는 통째로). hero-art 는 결과 공유 카드(src/share-card.js)가 쓴다
 const FILES = ['style.css', 'favicon.ico', 'icons/itch-art.png', 'icons/itch-art.webp', 'icons/hero-art.png', 'icons/hero-art.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon.svg', 'img/ice-top.webp'];
-// 첫 화면 그림: itch.io 판만 게임 느낌 그림(icons/itch-art, 2026-12-07 ChatGPT 로 그림)으로 바꾸고 크게.
+// 첫 화면 그림: itch.io 판만 게임 느낌 그림(icons/itch-art, 2026-12-07 ChatGPT 로 그림)으로 바꾼다.
 // 공식 사이트는 icons/hero-art 와 style.css 그대로 (아래 ITCH_CSS 는 묶음 안의 style.css 에만 덧붙인다)
 const ART = { w: 720, h: 409 };
 const ITCH_CSS = `
-/* itch.io 판만 (tools/build-itch.mjs 가 덧붙임): 첫 화면 게임 그림을 크게. 좁은 화면에서는 로고 위로 (옆에 두면 로고가 두 줄로 깨진다) */
-.itch .hero-art { width: clamp(160px, 32vw, 300px); }
-@media (max-width: 600px) { .itch .hero-art { width: min(66vw, 252px); } }
-@media (max-height: 520px) and (orientation: landscape) { .itch .hero-art { width: 112px; } }
+/* itch.io 판만 (tools/build-itch.mjs 가 덧붙임, 2026-12-26 새 첫 화면에 맞춤) */
+/* 카메라 단추가 하나뿐이라(휴대폰을 카메라로 쓰는 것은 공식 사이트에서만) 가로로 긴 한 장으로 */
+.itch .sp-btns { grid-template-columns: 1fr; max-width: 440px; }
+.itch .sp-card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 2px; min-height: 0; padding: 14px 44px 14px 14px; }
+.itch .sp-card .sp-ic { grid-row: 1 / span 2; }
+.itch .sp-card .t { max-width: none !important; margin: 0; padding: 0; }
+.itch .sp-card::after { top: 50%; margin-top: -6px; }
+/* itch.io 손님은 거의 퍽이 옆에 없다: 카메라 없이 체험하기도 같은 폭의 단추로 */
+.itch .trial-start { display: block; max-width: 440px; margin: 8px auto 0; text-align: center; }
+.itch #btn-mouse { display: flex; justify-content: center; width: 100%; min-height: 48px; border: 2.5px solid var(--ink); border-radius: 22px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; }
+.itch #btn-mouse:hover { background: #F3F7FB; }
+.itch .trial-start-note { margin-top: 6px; }
+.itch .sp-steps { justify-content: center; margin-left: auto; margin-right: auto; }
+.itch .sp-itch img { width: auto; max-width: min(100%, 440px); max-height: 23vh; margin: 0 auto; }
+@media (max-width: 699px) and (max-height: 760px) { .itch .sp-itch img { max-height: 19vh; } }
+@media (max-width: 699px) and (min-height: 521px) and (max-height: 620px) { .itch .sp-itch { display: none; } }
+/* itch.io 의 틀(960×640)과 낮은 화면: 그림은 왼쪽, 글과 단추는 오른쪽. 한 줄로 쌓으면 단추가 화면 밖으로 밀려 그림만 보였다 */
+@media (min-width: 700px) and (max-height: 900px), (min-width: 560px) and (max-height: 520px) {
+  .itch .ready { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 36px; align-content: center; width: min(1080px, 100%); padding: 0 36px 10px; text-align: left; }
+  .itch .ready > * { grid-column: 2; margin-left: 0; margin-right: 0; }
+  .itch .ready > .sp-itch { grid-column: 1; grid-row: 1 / span 20; align-self: center; margin: 0; }
+  .itch .sp-itch img { width: 100%; max-width: 100%; max-height: none; }
+  .itch .sp-steps { justify-content: flex-start; gap: 6px 14px; }
+  .itch .sp-steps li { font-size: 14px; gap: 6px; }
+  .itch .sp-steps li::after { display: none; }
+}
+/* 눕힌 휴대폰: 제목과 단추만 */
+@media (min-width: 560px) and (max-height: 520px) {
+  .itch .ready { column-gap: 24px; padding: 0 20px 6px; }
+  .itch .sp-eyebrow, .itch .ready-sub, .itch .sp-steps, .itch .trial-start-note { display: none !important; }
+  .itch .ready-h { max-width: none; font-size: 26px; }
+  .itch #btn-mouse { min-height: 44px; }
+}
 `;
 // itch.io 의 HTML 게임 한도: 파일 1,000개, 풀었을 때 200MB (https://itch.io/docs/creators/html5)
 const MAX_FILES = 1000, MAX_BYTES = 200 * 1024 * 1024;

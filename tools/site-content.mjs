@@ -18,7 +18,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-15', faq: '2026-12-24', compare: '2026-12-26', privacy: '2026-12-25' };
+export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-25' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -71,8 +71,8 @@ export const GAMES = [
     ko: { name: '8자 드리블', what: '두 콘 사이를 8자로 돌며 게이트를 통과합니다. 먼저 돌 콘과 방향은 직접 골라요.', skills: '포핸드와 백핸드 전환, 퍽 보호, 돌면서 퍽 유지' },
     en: { name: 'Figure 8', what: 'Take the puck through the gates in a figure 8 around two cones. You pick the first cone and the direction.', skills: 'Forehand–backhand transitions, protecting the puck, keeping control through turns' } },
   { id: 'quick',
-    ko: { name: '퀵 핸즈', what: '오른쪽 → 앞쪽 → 왼쪽. 세 구역에서 차례로 퍽을 최대한 빠르게 좌우로 움직여요 (구역마다 1분, 3분, 5분 중 고른 시간).', skills: '손목 속도, 부드러운 손(소프트 핸즈), 짧은 터치' },
-    en: { name: 'Quick Hands', what: 'Right, far front, then left. In each of three boxes, move the puck side to side as fast as you can (1, 3 or 5 minutes per box, your pick).', skills: 'Wrist speed, soft hands, short touches' } },
+    ko: { name: '퀵 핸즈', what: '오른쪽 → 앞쪽 → 왼쪽. 세 구역에서 차례로 퍽을 최대한 빠르게 좌우로 움직여요. 고른 시간(1분, 3분, 5분)을 세 구역이 똑같이 나눠 써요.', skills: '손목 속도, 부드러운 손(소프트 핸즈), 짧은 터치' },
+    en: { name: 'Quick Hands', what: 'Right, far front, then left. In each of three boxes, move the puck side to side as fast as you can. The time you pick (1, 3 or 5 minutes) is split evenly between the three boxes.', skills: 'Wrist speed, soft hands, short touches' } },
   { id: 'reaction',
     ko: { name: '반응 타겟', what: '아무 데나 나타나는 타겟으로 최대한 빨리 퍽을 가져갑니다. 점수는 반응 속도에 비례해요. 타겟이 나온 뒤 0.1초 안에 출발하면 가장 높고, 0.1초 늦을 때마다 줄어듭니다. 반응 시간과 이동 시간을 따로 잽니다.', skills: '반응 속도, 첫 터치, 방향 전환' },
     en: { name: 'Reaction Target', what: 'Get the puck to targets that pop up anywhere, as fast as you can. Points follow your reaction speed: starting within 0.1s of a target appearing scores the most, and each 0.1s later scores less. Reaction time and travel time are timed separately.', skills: 'Reaction speed, first touch, changing direction' } },
@@ -328,7 +328,7 @@ export const PAGES = [
       gamesTitle: '게임별 훈련 효과',
       skillsLabel: '키우는 기술',
       sections: [
-        ['기록과 랭킹', '아케이드, 와이드 드리블, 퀵 핸즈는 1분, 3분, 5분 중에 골라요(와이드 드리블과 퀵 핸즈는 세 번 이어서). 정회원이 끝까지 한 판의 최고 기록은 전체, 국가, 팀, 연령대 랭킹에 올라요(자유 연습 제외).'],
+        ['기록과 랭킹', '한 판은 1분, 3분, 5분 중에 골라요(8자 드리블과 반응 타겟은 1분). 난이도는 쉬움, 보통, 어려움이 있어요. 랭킹은 아케이드, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟 다섯 게임에 있고, 정회원이 끝까지 한 판의 최고 기록이 전체, 국가, 팀, 연령대 랭킹에 올라요.'],
       ],
     },
     en: {
@@ -349,12 +349,12 @@ export const PAGES = [
       gamesTitle: 'What each game trains',
       skillsLabel: 'Skills',
       sections: [
-        ['Scores and leaderboards', 'Arcade, Wide Dribble and Quick Hands: pick 1, 3 or 5 minutes (Wide Dribble and Quick Hands run it three times). A member’s best finished score goes on the world, country, team and age-group boards (not Free Practice).'],
+        ['Scores and leaderboards', 'Rounds run 1, 3 or 5 minutes, your pick (Figure 8 and Reaction Target always run 1 minute), on Easy, Normal or Hard. Five games have leaderboards: Arcade, Wide Dribble, Figure 8, Quick Hands and Reaction Target. A member’s best finished score goes on the world, country, team and age-group boards.'],
         ['How does a stick handling game with a camera work?',
           ['ol', [
             '**Stand the camera up.** Put a phone, iPad or laptop 1–1.5 m (3–5 ft) high, looking down at the floor.',
             '**Fit the floor.** Drag the four corners on screen onto your practice area.',
-            '**Show it the puck.** Put a puck or ball in the circle, press Register and wait 3 seconds. Then do the same with your stick blade. The game learns what to follow.',
+            '**Show it the puck.** Hold a puck or ball in the center circle for 3 seconds. There is nothing to press. Move it out, then do the same with your stick blade. The game learns what to follow.',
             '**Play.** Handle the real puck on the floor. The puck on screen moves with it, and the game keeps score.',
           ]],
           'There is nothing to download, and the video stays on your device by default. The [setup guide](/en/guide/) has pictures of each step.'],
@@ -413,7 +413,7 @@ export const PAGES = [
         ['스틱이나 스케이트가 퍽을 가리면 어떻게 되나요?', '잠깐 가려지면 화면의 퍽이 최대 1.5초 그 자리에 흐리게 남고, 그동안은 판정하지 않습니다. ‘퍽과 스틱 등록’에서 스틱을 등록하면 블레이드 옆에 가려진 퍽도 이어서 따라가요.'],
         ['몇 살부터 할 수 있나요?', '나이 제한은 없습니다. 랭킹은 U8~U18, 성인, 시니어 연령대별로 나뉘고, 어린 선수는 보호자와 함께 시작하세요. 만 14세 미만은 가입할 때 보호자가 함께 읽고 동의해야 해요.'],
         ['인라인하키나 롤러하키 연습에도 쓸 수 있나요?', '네. 퍽이나 공을 스틱으로 다루는 연습이라 인라인하키와 롤러하키에도 좋습니다.'],
-        ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 게임을 끝까지 하면(자유 연습 제외) 최고 기록이 전체, 국가, 팀, 연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
+        ['랭킹에는 어떻게 오르나요?', '정회원으로 로그인하고 아케이드, 와이드 드리블, 8자 드리블, 퀵 핸즈, 반응 타겟 중 하나를 끝까지 하면 최고 기록이 전체, 국가, 팀, 연령대 랭킹에 오릅니다. 게스트 기록은 오르지 않아요.'],
         ['가입 코드가 있어야 하나요?', '아니요. [게임 화면](/play/)의 회원가입에서 누구나 무료로 가입할 수 있어요. 친구의 초대 링크로 오면 초대한 사람이 함께 기록될 뿐이고, SNS에 영상을 올릴 필요도 없습니다.'],
         ['다른 카메라 스틱핸들링 앱과 무엇이 다른가요?', '앱 설치 없이 브라우저에서 바로 하고, 한국어, 영어, 일본어를 지원하며, 모든 게임을 무료로 합니다. Stick Control, Hockey Home, Hotdangle 등과의 비교는 [다른 앱과 비교](/compare/)에 정리했어요.'],
         ['영어나 일본어로도 되나요?', '네. 첫 화면의 English 또는 日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
@@ -451,7 +451,7 @@ export const PAGES = [
         ['What happens when the stick or a skate covers the puck?', 'For a moment the puck stays on screen, faded, for up to 1.5 seconds, and nothing is scored. Register the stick in Register puck & stick and a puck hidden next to the blade is followed too.'],
         ['What age is it for?', 'There is no age limit. Leaderboards are split by age group from U8 to U18, adult and senior; young players should start with a parent. Children under 14 need a parent or guardian to read and agree when they join.'],
         ['Can I use it for inline or roller hockey?', 'Yes. It trains stickhandling with a puck or a ball, so it works for inline and roller hockey too.'],
-        ['How do I get on the leaderboard?', 'Finish a game (except Free Practice) while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
+        ['How do I get on the leaderboard?', 'Finish Arcade, Wide Dribble, Figure 8, Quick Hands or Reaction Target while logged in as a member, and your best score goes on the world, country, team and age-group leaderboards. Guest scores are not ranked.'],
         ['Do I need an invite code?', 'No. Every game works without an account, and anyone can sign up for free on the [game screen](/en/play/) to join the leaderboards. Sign-up has been open to everyone since December 2026. A friend’s invite link only records who invited you.'],
         ['How is it different from other camera stickhandling apps?', 'It runs in the browser with nothing to install, it is available in English, Japanese and Korean, and every game is free. See [Compare apps](/en/compare/) for how it stacks up against Stick Control, Hockey Home, Hotdangle and others.'],
         ['Is it available in English?', 'Yes. Press English on the home page, or open puck-trainer.com/en/.'],

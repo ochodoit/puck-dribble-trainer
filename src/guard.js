@@ -16,7 +16,7 @@ export function isDevHost(loc) {
   return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h.endsWith('.localhost');
 }
 
-/** 같은 Wi-Fi에서 컴퓨터를 서버로 쓸 때 (README 방법 A, 예: https://192.168.0.12:8443): 사설 IP 주소 */
+/** 같은 Wi-Fi에서 컴퓨터를 서버로 쓸 때 (docs/dev-notes.md 방법 A, 예: https://192.168.0.12:8443): 사설 IP 주소 */
 export function isLanHost(loc) {
   const h = String(loc?.hostname || '');
   return /^10\.\d+\.\d+\.\d+$/.test(h) || /^192\.168\.\d+\.\d+$/.test(h) || /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h) || h.endsWith('.local');

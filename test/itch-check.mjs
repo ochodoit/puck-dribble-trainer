@@ -44,7 +44,7 @@ ok(/<source srcset="icons\/itch-art\.webp"/.test(en) && /<img class="hero-art" s
 ok(/<html lang="en" class="itch">/.test(en), '처음 그릴 때부터 itch.io 판 모양(.itch)');
 const sitePlay = await readFile(join(ROOT, 'play/index.html'), 'utf8');
 const siteCss = await readFile(join(ROOT, 'style.css'), 'utf8');
-ok(/icons\/hero-art\.webp/.test(sitePlay) && !/itch-art/.test(sitePlay) && !/\.itch \.hero-art/.test(siteCss), '공식 사이트는 원래 그림(hero-art)과 style.css 그대로');
+ok(/icons\/hero-art\.webp/.test(sitePlay) && !/itch-art/.test(sitePlay) && !/\.itch #btn-mouse/.test(siteCss), '공식 사이트는 원래 그림(hero-art)과 style.css 그대로');
 
 // 5) zip 만들기: 직접 풀어서 이름, 내용, CRC 가 같은지 (itch.io 가 푸는 표준 형식)
 function unzip(buf) {
@@ -77,8 +77,9 @@ ok(problems.length === 0, `묶음 검사 (파일 ${files}개)${problems.length ?
 const entries = unzip(await readFile(zip));
 ok(entries.has('index.html') && entries.has('ko.html') && entries.has('ja.html') && entries.has('src/main.js'), 'zip 맨 위에 index.html (itch.io 가 여는 파일)');
 ok(/^export const ITCH = true;$/m.test(entries.get('src/edition.js').toString()), 'zip 안의 edition.js 는 ITCH = true');
-ok(entries.has('icons/itch-art.webp') && entries.has('icons/itch-art.png') && /\.itch \.hero-art/.test(entries.get('style.css').toString()), 'zip 에 itch.io 판 그림과 그림 크기 규칙');
+ok(entries.has('icons/itch-art.webp') && entries.has('icons/itch-art.png') && /\.itch \.sp-itch img \{ width: auto/.test(entries.get('style.css').toString()), 'zip 에 itch.io 판 그림과 첫 화면 모양 규칙');
 ok(!/apiKey/.test(entries.get('src/firebase-config.js').toString()), 'zip 안에 온라인 저장소 설정 없음');
+ok(['quickhands', 'shuttle', 'reaction', 'signal', 'choice', 'fig8', 'fig8v', 'shape', 'widths', 'n2w', 'wide', 'arcade', 'coinrun'].every((n) => entries.has(`play/v1/${n}/index.html`)), 'zip 에 코스 게임 13개의 화면이 모두 있음');
 ok([...entries.keys()].every((n) => !/firebase-adminsdk|service-?account|\.env|puck-clip-|오류모음/i.test(n)), 'zip 에 비밀 파일이나 녹화 장면 없음');
 
 if (fails) { console.error(`\nitch.io 판 검사 실패 ${fails}개`); process.exit(1); }

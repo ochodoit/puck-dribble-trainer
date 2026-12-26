@@ -187,6 +187,8 @@ export function boot(cfg) {
       view.meAlpha = a;
       for (const o of view.me.children) { if (!o.userData.own) { o.material = o.material.clone(); o.userData.own = true; } o.material.opacity = a; }
     },
+    /** 무엇으로 하나: '' 카메라 속 퍽, 'touch' 손가락, 'mouse' 마우스 (카메라 없이 체험). 안내 카드의 시작 방법이 달라진다 */
+    hand(k) { introTick.hand(k); },
     /** 준비를 마치고 저절로 시작하는 첫 판: '원에 두면 시작' 줄을 감춘다 */
     auto(on) { document.documentElement.toggleAttribute('data-auto', !!on); },
     async sound(on) {

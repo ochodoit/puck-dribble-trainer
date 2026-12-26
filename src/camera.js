@@ -120,6 +120,9 @@ export class Camera {
     }
   }
 
+  /** 아주 끈다: 켜는 중이던 것도 버리고 영상 칸도 비운다 (퍽이 없어 체험으로 갈 때, 2026-12-26) */
+  off() { this.turn = (this.turn || 0) + 1; this.stop(); this.video.srcObject = null; }
+
   async listDevices() {
     if (!navigator.mediaDevices?.enumerateDevices) return [];
     const devices = await navigator.mediaDevices.enumerateDevices();

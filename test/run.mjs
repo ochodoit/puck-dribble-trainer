@@ -163,6 +163,22 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-5) 퍽이 없는 사람의 길: 퍽 등록에서 카메라를 끄고 손가락 체험으로, 게임 시작과 결과, 카메라로 돌아가기 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'no-puck.mjs')], { encoding: 'utf8', timeout: 240000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
+// ---- 1-7-6) 퍽과 스틱 등록이 흔한 집 바닥에서: 세운 휴대폰, 마루, 타일, 두 색 매트, 가까운 카메라 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'reg-floor.mjs')], { encoding: 'utf8', timeout: 400000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');
@@ -382,7 +398,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.evaluate(() => document.querySelector('#panel-mode').classList.add('hidden'));
   const menu0 = await page.evaluate(() => ({ ctl: [...document.querySelectorAll('#controls .btn')].filter((b) => b.offsetParent).map((b) => b.id).join(','),
     items: [...document.querySelectorAll('#more-menu .btn')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join(','),
-    icons: document.querySelectorAll('#more-menu .btn .ic').length }));
+    icons: [...document.querySelectorAll('#more-menu .btn .ic')].filter((x) => x.closest('.btn').offsetParent).length })); // '카메라로 하기'는 체험 중에만
   await page.click('#btn-more-settings');
   const menu2 = { settings: await page.isVisible('#panel-settings') };
   await page.click('[data-close="panel-settings"]');
@@ -1346,7 +1362,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
     if (panel === 'panel-mode') await page.evaluate(() => document.querySelector('#panel-mode').classList.add('hidden')); else await page.click(`[data-close="${panel}"]`);
   }
   const hud = await page.evaluate(() => ({ mode: document.querySelector('#hud-mode').textContent, start: document.querySelector('#btn-start').textContent, ctl: [...document.querySelectorAll('#controls .btn')].map((b) => b.textContent).join('|') }));
-  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Settings|Start|More|Fit the floor|Register puck & stick|Ranking|My info|Settings|Full screen', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
+  ok(left.length === 0 && /^Arcade/.test(hud.mode) && hud.start === 'Start' && hud.ctl === 'Pick a game|Settings|Start|More|Fit the floor|Register puck & stick|Play with camera|Ranking|My info|Settings|Full screen', 'stage, HUD and every panel are in English', JSON.stringify({ left, hud }));
 
   // ---- 커뮤니티: 9번 칸 ----
   await page.click('#btn-mode'); await page.waitForSelector('#panel-mode:not(.hidden)');
@@ -1928,7 +1944,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await context.close();
 }
 
-// ---- 9-1) 키보드 없는 아이패드: 2/3 에서 퍽이 안 잡혀도 화면 단추로 빠져나간다 (터치로 지정, 도움말, 나중에 하기) ----
+// ---- 9-1) 키보드 없는 아이패드: 2/3 에서 퍽이 안 잡혀도 화면 단추로 빠져나간다 (터치로 지정, 도움말, 퍽은 '지금 퍽이 없어요', 스틱은 '나중에 하기') ----
 {
   const context = await newCtx({ viewport: { width: 1024, height: 768 }, permissions: ['camera'], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await context.newPage();
@@ -1952,9 +1968,9 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.tap('#setup-go');
   await page.waitForFunction(() => document.querySelector('#setup-help').textContent.length > 0, null, { timeout: 8000 });
   const p1 = await shown();
-  const later = await page.evaluate(() => { const b = document.querySelector('#setup-later'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
-  ok(p0.btns === 'setup-go,setup-ways' && p0.help === '' && p0b.help === '' && /^퍽이 잘 안 잡히나요\?/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-later,setup-mode' && later.h >= 44 && later.role === 'status' && later.font === '15px',
-    'puck step without a registered puck: "Register puck", "tap to set" and "do it later" from the start; a while after pressing Register a help line appears (no keyboard needed)', JSON.stringify({ p0, p0b, p1, later }));
+  const later = await page.evaluate(() => { const b = document.querySelector('#setup-nopuck'), h = document.querySelector('#setup-help'); return { h: Math.round(b.getBoundingClientRect().height), role: h.getAttribute('role'), font: getComputedStyle(h).fontSize }; });
+  ok(p0.btns === 'setup-go,setup-ways' && p0.help === '' && p0b.help === '' && /^퍽이 (잘 안 잡히나요\?|없으면 공이나)/.test(p1.help) && p1.btns === 'setup-back,setup-touch,setup-nopuck,setup-mode' && later.h >= 44 && later.role === 'status' && later.font === '15px',
+    'puck step without a registered puck: "Register puck", then "tap to set" and "I have no puck" under other ways; a while after pressing Register a help line appears (no keyboard needed)', JSON.stringify({ p0, p0b, p1, later }));
   // 터치로 지정: 퍽을 누르게 하고, 못 잡으면 원으로 돌아와 도움말을 다시 보인다. 잡으면 스틱 등록으로
   await page.tap('#setup-touch');
   const p2 = await shown();
@@ -1966,7 +1982,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await tapView();
   await page.waitForFunction(() => window.__puckTrainer.app.setup === 'stick');
   const p4 = await page.evaluate(() => ({ puck: window.__puckTrainer.settings.puckModel, ...{ help: document.querySelector('#setup-help').textContent, title: document.querySelector('#setup-title').textContent } }));
-  ok(p2.pick === 'puck' && p2.help === '' && /퍽을 터치/.test(p2.tap) && p3.setup === 'puck' && p3.manual && p3.target === 'puck' && /^퍽이 잘/.test(p3.help)
+  ok(p2.pick === 'puck' && p2.help === '' && /퍽을 터치/.test(p2.tap) && p3.setup === 'puck' && p3.manual && p3.target === 'puck' && /^퍽이 (잘|없으면)/.test(p3.help)
     && p4.puck.r === 20 && p4.puck.area > 0 && p4.title === '3 / 4 스틱 등록' && p4.help === '',
     'puck step "tap to set": a missed tap goes back to the circle with the help line; a hit registers the puck and moves on to the stick', JSON.stringify({ p2, p3, p4 }));
   // 스틱도 스틱 등록하기를 누른 뒤 못 잡으면 같은 도움말과 '나중에 하기' -> 준비를 마치고 게임 고르기 창, 무엇이 달라지는지 알림
@@ -2348,7 +2364,7 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   await page.click(await deckTo(page, 'quick'));
   await page.waitForFunction(() => window.__v1?.el?.contentWindow?.v1?.name === 'quickhands' && window.__v1.el.contentWindow.v1.game.dur === 60, null, { timeout: 60000 });
   const quick = await page.evaluate(() => ({ src: window.__v1.el.getAttribute('src'), dur: window.__v1.el.contentWindow.v1.game.dur }));
-  ok(before.on && before.src === '/play/v1/arcade/' && before.ph === 'ready' && before.dur === 60 && before.ctl === 8
+  ok(before.on && before.src === '/play/v1/arcade/' && before.ph === 'ready' && before.dur === 60 && before.ctl === 7 /* 체험: 바닥 맞추기와 등록 대신 '카메라로 하기' */
     && /점수/.test(res.body) && res.key === 'v2_arcade@60' && res.v1 && quick.src === '/play/v1/quickhands/' && quick.dur === 60 && !errors.length,
     'v1 screens: the new arcade screen fills the stage, Start plays it, the end shows the real result panel on the new ranking (v2_arcade@60); picking quick hands loads its screen, 1 min in all (3 sets of 20 s)',
     JSON.stringify({ before, res: { ...res, body: res.body.slice(0, 80) }, quick, errors: errors.slice(0, 3) }));

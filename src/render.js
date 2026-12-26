@@ -668,7 +668,7 @@ export class Renderer {
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'
       : calib.registered ? '3초 두면 시작' : '공, 뚜껑, 퍽: 배경과 색만 다르면 됩니다';
-    if (!calib.puckIn && !(calib.reg && (calib.reg !== 'place' || calib.why || calib.hold > 0))) caption(ctx, calib.reg ? '천천히 놓아도 돼요' : sub, cx, cy + r + fs * 1.5, Math.max(13 * this.dpr, fs * 0.74), { weight: 500, alpha: 0.72 });
+    if (!calib.puckIn && !(calib.reg && (calib.reg !== 'place' || calib.why || calib.hold > 0))) caption(ctx, !calib.reg ? sub : calib.target === 'stick' ? '천천히 놓아도 돼요' : '공이나 뚜껑도 돼요', cx, cy + r + fs * 1.5, Math.max(13 * this.dpr, fs * 0.74), { weight: 500, alpha: 0.72 });
   }
 }
 

@@ -1818,6 +1818,7 @@ function bindUI() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && btnMore.getAttribute('aria-expanded') === 'true') { setMoreOpen(false); btnMore.focus(); } });
   els.btnCalib.addEventListener('click', () => { refreshCalibUI(); open(els.panelCalib); });
   els.btnFloorLock.addEventListener('click', toggleAreaEdit);
+  $('#btn-to-camera').addEventListener('click', trialToCamera);
   $('#area-done').addEventListener('click', () => endAreaEdit());
   $('#area-remote').addEventListener('click', openRemote);
   $('#area-reset').addEventListener('click', () => { settings.manualQuad = defaultQuad(); positionHandles(); persist(); });
@@ -1828,8 +1829,9 @@ function bindUI() {
   $('#setup-repuck').addEventListener('click', () => beginPuckSetup());
   // 퍽이나 스틱 날을 원에 두어도 안 잡힐 때: 화면에서 그 물체를 눌러 지정 (원 자동 지정은 잠시 멈췄다가, 지정을 못 하면 다시)
   $('#setup-touch').addEventListener('click', () => { quietCalibReset(); $('#setup-help').textContent = ''; beginCalibration(app.setup === 'stick' ? 'stick' : 'puck'); });
-  // 오래 못 잡을 때 나오는 '나중에 하기': Esc 와 같다 (퍽은 건너뛰고 게임 고르기로, 스틱은 건너뛰고 끝. 무엇이 달라지는지는 토스트로 알린다)
+  // 스틱의 '나중에 하기': Esc 와 같다 (스틱 없이 준비를 마친다. 무엇이 달라지는지는 토스트로 알린다)
   $('#setup-later').addEventListener('click', () => cancelAutoCalibration());
+  $('#setup-nopuck').addEventListener('click', noPuck);
   // 저절로 이어서 등록 <-> 하나씩 단추로 (2026-12-23). 고른 방식은 이 기기에 남는다
   $('#setup-mode').addEventListener('click', () => { settings.setupByButton = !settings.setupByButton; persist(); if (app.setup === 'stick') beginStickSetup(); else beginPuckSetup(); });
   $('#setup-ways').addEventListener('click', () => openWays(!$('#setup-bar').classList.contains('ways')));
@@ -2065,6 +2067,7 @@ function applyMouseSource() {
 }
 
 function startMouse() {
+  const live = app.started; // 카메라로 준비하다 왔다 (noPuck): 화면 고리는 이미 돌고 있다
   sfx.unlock();
   sfx.enabled = settings.sound;
   app.mouseMode = true;
@@ -2072,6 +2075,8 @@ function startMouse() {
   vision.mirror = false;
   els.view.classList.remove('mirror');
   els.view.classList.add('mouse-mode');
+  for (const b of [els.btnFloorLock, els.btnCalib]) b.classList.add('hidden'); // 카메라가 있어야 쓰는 단추 대신 돌아가는 길 (2026-12-26: '퍽과 스틱 등록'이 막다른 창이었다)
+  $('#btn-to-camera').classList.remove('hidden');
   applyMouseSource();
   layout();
   els.splash.classList.add('hidden');
@@ -2079,19 +2084,37 @@ function startMouse() {
   app.started = true;
   app.startedAt = clockNow();
   app.lastFrameAt = clockNow();
-  requestAnimationFrame(loop);
+  if (!live) requestAnimationFrame(loop);
   openModeAfterStart();
   if (!isAdmin(app.account?.current())) track('trial_start', { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse' });
   // 체험이라는 것은 고르기 창 제목 옆 '체험 중' 꼬리표로 (paintPickHint). 알림으로 띄우면 넘기기 단추를 덮었다 (2026-12-26 운영자). 기록이 남지 않는다는 말은 결과 창에 있다
 }
 
+/**
+ * 퍽 등록에서 '지금 퍽이 없어요' (2026-12-26): 바닥까지 맞춘 9명 중 2명만 퍽을 등록했다. '나중에 하기'로 나가도 고른 게임이
+ * 다시 퍽을 찾아 막혔다. 카메라(이어 둔 휴대폰 카메라도)를 끄고 손가락이나 마우스 체험의 게임 고르기로 바로 잇는다.
+ * 맞춰 둔 바닥은 남아 있어 다음에 카메라를 켜면 그대로 쓴다
+ */
+function noPuck() {
+  if (app.setup !== 'puck' || app.mouseMode) return;
+  track('no_puck');
+  if (app.calibTarget) endPick(); // 터치로 지정하던 중
+  quietCalibReset(); setSetup(null);
+  camera.off(); app.remoteMode = false; cancelRemote(); $('#remote-badge').classList.add('hidden');
+  app.wakeLock?.release?.().catch(() => {}); app.wakeLock = null;
+  resetTracking(); stickBridge.reset();
+  startMouse();
+}
+
 /** 체험 결과 화면: 기록은 저장 안 됨 + 카메라로 해 보기 (첫 화면으로 = 새로고침, 로그인은 그대로) */
 function renderTrialNotice() {
-  els.resultRank.innerHTML = '체험 기록은 저장되지 않아요. 카메라로 진짜 퍽을 움직여 보세요! <button type="button" class="btn btn-primary" id="btn-trial-camera">카메라로 하기</button>';
+  els.resultRank.innerHTML = '체험 기록은 저장되지 않아요. 카메라로 진짜 퍽이나 공을 움직여 보세요! <button type="button" class="btn btn-primary" id="btn-trial-camera">카메라로 하기</button>';
   els.resultRank.classList.remove('hidden');
   els.resultBody.before(els.resultRank); // 결과 숫자보다 위에: 휴대폰에서 아래 '한 번 더' 줄에 가려 카메라 단추를 못 누르던 것 (2026-12-20 점검)
-  $('#btn-trial-camera').addEventListener('click', () => { track('trial_to_camera'); location.reload(); });
+  $('#btn-trial-camera').addEventListener('click', trialToCamera);
 }
+/** 체험을 끝내고 카메라로: 첫 화면부터 다시 */
+function trialToCamera() { track('trial_to_camera'); location.reload(); }
 
 // =============== 휴대폰 카메라 (QR 연결, 로그인 없이도: 손님은 익명 로그인) ===============
 // 휴대폰은 촬영만 하고 영상을 WebRTC 로 이 기기에 보낸다. 받은 영상을 내 카메라 자리(els.video)에 넣으므로
@@ -2262,6 +2285,7 @@ function onRemoteStats(s) {
 function newSource(width, height) {
   const oldAr = app.started && !app.mouseMode && vision.srcW && vision.srcH ? vision.srcW / vision.srcH : null, ar = width / height;
   vision.setSourceSize(width, height);
+  if (app.reg) { app.reg = new RegFlow(app.reg.target); app.regFloor = null; } // 등록하다 카메라를 바꿈: 새 화면의 빈 원부터
   els.view.style.aspectRatio = `${width} / ${height}`;
   if (oldAr && (oldAr > 1) !== (ar > 1)) setTimeout(() => onOrientationFlip(oldAr, ar), 0); // 부른 쪽이 배치를 마친 뒤에
 }
@@ -2310,6 +2334,7 @@ function setSetup(step) {
   app.reg = (step === 'puck' || step === 'stick') && !settings.setupByButton ? new RegFlow(step) : null; // 저절로 이어서 (기본)
 
   if (step === 'puck' || step === 'stick') paintSetupBar();
+  if (step !== 'stick') app.regFloor = null; // 등록 원이 비었을 때의 바닥 (updateRegFlow)
   armSetupHelp(); paintEg();
   if (step !== 'stick') app.regFirst = false;
   if (step !== 'test') app.test = null;
@@ -2367,7 +2392,7 @@ function regHint() {
   if (r.phase === 'clear') return app.regFirst ? '퍽 등록 끝! 퍽을 원 밖으로 빼세요' : '원 안을 비워 주세요';
   if (r.phase === 'turn') return '이번엔 스틱이에요';
   if (app.calib.hold > 0.2) return '좋아요, 그대로 있어요';
-  return REG_WHY[r.why] || (stick ? '스틱 날(테이프)을 원 안에 놓아요' : '퍽을 원 안에 놓아요');
+  return REG_WHY[r.why] || (stick ? '스틱 날(테이프)을 원 안에 놓아요' : r.still >= 5 ? '퍽을 들었다가 원 안에 놓아요' : '퍽을 원 안에 놓아요'); // still: 처음부터 원 안에 있던 것
 }
 const REG_WHY = { big: '퍽보다 커요. 퍽이나 공만 놓아 주세요', shape: '퍽이나 공만 놓아 주세요', held: '손과 스틱을 떼면 등록돼요', puck: '먼저 퍽을 원 밖으로 빼세요', short: '스틱 날을 원 안에 눕혀 주세요' };
 const stickHint = () => (app.reg ? regHint() : app.setupGo ? '스틱 날(테이프)을 원 안에 그대로 3초' : '스틱 등록하기를 누르고 스틱 날(테이프)을 원에 놓으세요');
@@ -2385,13 +2410,21 @@ function paintSetupBar() {
   $('#setup-repuck').classList.toggle('hidden', !stick);
   $('#setup-skip').textContent = stick ? '등록된 스틱 쓰기' : '등록된 퍽 쓰기';
   $('#setup-skip').classList.toggle('hidden', !(stick ? !!settings.stickModel : settings.puckModel.area > 0));
-  // 빠져나갈 길은 처음부터: 등록된 퍽(스틱)이 있으면 '등록된 퍽 쓰기'가 그 길이고, 없으면 '나중에 하기' (둘은 같은 일을 한다)
-  $('#setup-later').classList.toggle('hidden', !$('#setup-skip').classList.contains('hidden'));
+  paintWayOut();
+}
+/**
+ * 빠져나갈 길은 처음부터. 등록된 퍽(스틱)이 있으면 '등록된 퍽 쓰기'가 그 길이다. 없으면 스틱은 '나중에 하기', 퍽은 '지금 퍽이 없어요':
+ * 퍽이 없는 사람이 찾지 않아도 되게 접지 않는다. 등록된 퍽이 있거나 '하나씩 단추로'를 고른(노란 단추가 따로 있는) 기기에서는 '다른 방법' 안에 (style.css .fold)
+ */
+function paintWayOut(urge = false) {
+  const stick = app.setup === 'stick', known = !$('#setup-skip').classList.contains('hidden'), no = $('#setup-nopuck');
+  $('#setup-later').classList.toggle('hidden', !stick || known);
+  no.classList.toggle('hidden', stick); no.classList.toggle('fold', known || settings.setupByButton); no.classList.toggle('urge', urge && !known);
 }
 
 /**
  * 2/3 에서 원에 두어도 한참 못 잡으면(조명, 바닥과 비슷한 색) 막대 아래에 도움말 줄을 띄운다.
- * '나중에 하기'는 처음부터 보인다 (paintSetupBar): 예전에는 빠져나갈 단추가 늦게 나와 Esc 가 없는 아이패드와 휴대폰에서 2/3 에 갇혔다.
+ * 빠져나갈 단추는 처음부터 보인다 (paintWayOut): 예전에는 늦게 나와 Esc 가 없는 아이패드와 휴대폰에서 2/3 에 갇혔다.
  * 화면 터치로 지정하는 중이면 끝날 때까지, 원 안에서 1초 넘게 세는 중이면(곧 등록될 듯) 두 번까지만 3초씩 더 기다린다.
  * 잡혔다 놓쳤다를 되풀이하는 퍽(조명, 바닥 색)이 바로 도움이 필요한 경우라, 짧게 잡힌 것으로는 미루지 않는다
  */
@@ -2399,18 +2432,20 @@ const SETUP_HELP_MS = 12000;
 let setupHelpTimer = 0;
 function armSetupHelp() {
   clearTimeout(setupHelpTimer);
-  app.setupHelp = false;
+  app.setupHelp = false; app.regSeen = 0; // regSeen: 놓을 차례가 된 뒤 원 안에 무언가 보인 시간(초)
   $('#setup-help').textContent = '';
   const step = app.setup;
-  if ((step !== 'puck' && step !== 'stick') || !(app.setupGo || app.reg?.open)) return; // 등록하기를 누른 뒤부터 (저절로일 때는 놓을 차례가 된 뒤부터) 잰다 (놓고 누를 때까지는 기다린다)
+  if ((step !== 'puck' && step !== 'stick') || !(app.setupGo || app.reg?.open || app.reg?.phase === 'empty')) return; // 등록하기를 누른 뒤부터 (저절로일 때는 원이 비기를 기다릴 때와 놓을 차례) 잰다. 퍽을 빼기를 기다릴 때는 재촉하지 않는다
   let extra = 0;
   const check = () => {
     if (app.setup !== step) return;
     if (app.calibTarget || (app.calib.hold >= 1 && extra++ < 2)) { setupHelpTimer = setTimeout(check, 3000); return; }
     showSetupHelp();
+    track(step === 'stick' ? 'stick_stuck' : app.reg?.phase === 'empty' ? 'puck_stuck_ring' : app.regSeen < REG_EMPTY ? 'puck_stuck_empty' : 'puck_stuck_seen'); // 빈 원을 못 알아보나, 아무것도 안 놓았나(퍽이 없나), 놓았는데 못 잡았나
   };
   setupHelpTimer = setTimeout(check, app.setupHelpMs || SETUP_HELP_MS); // app.setupHelpMs: 테스트가 기다림을 줄일 때만
 }
+const REG_EMPTY = 0.5; // 원 안에 보인 시간이 이보다 짧으면 아무것도 놓지 않은 것으로 본다
 /** 2/3 등록하기: 이제부터 원 안의 물체를 3초 센다 */
 function startSetupCount() {
   if (app.setup !== 'puck' && app.setup !== 'stick') return;
@@ -2422,13 +2457,14 @@ function startSetupCount() {
 }
 
 function showSetupHelp() {
-  const stick = app.setup === 'stick';
+  const stick = app.setup === 'stick', ring = app.reg?.phase === 'empty', empty = !stick && !ring && app.regSeen < REG_EMPTY;
   app.setupHelp = true; openWays(true); // 막혔을 때는 다른 길을 모두 펼친다
   $('#setup-help').textContent = stick
     ? '스틱 날이 잘 안 잡히나요? 테이프 감은 날을 원 한가운데에 눕혀 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 테이프를 손가락으로 누르세요.'
+    : ring ? '원 안의 물건을 빼 주세요. 비어 있는데도 그대로면 바닥 다시를 눌러 네모를 조금 옮겨 보세요.'
+    : empty ? '퍽이 없으면 공이나 병뚜껑도 돼요. 놓았는데 그대로면 불을 더 밝게 켜 보세요.'
     : '퍽이 잘 안 잡히나요? 불을 더 밝게 켜고 퍽을 원 한가운데에 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 퍽을 손가락으로 누르세요.';
-  // 등록된 퍽(스틱)이 있으면 '등록된 퍽 쓰기'가 이미 빠져나가는 길이다
-  $('#setup-later').classList.toggle('hidden', !$('#setup-skip').classList.contains('hidden'));
+  paintWayOut(empty); // 한참 비어 있으면 '지금 퍽이 없어요'를 노랗게
 }
 
 // 4/4 움직여 보기: 바닥 네 모서리 근처의 표적에 퍽을 가져가 끝까지 잘 잡히는지 확인
@@ -3159,6 +3195,7 @@ function v1Frame() {
   // 새 판 준비: 모드나 길이가 바뀌었거나, 판이 끝났거나 그만둔 뒤
   if (!game.running && (sig !== v1.sig || (ph !== 'ready' && ph !== 'count' && !(ph === 'end' && resultOpen)))) { w.ready(sec); v1.sig = sig; } // count = 시작 원에서 다 기다림 (아래에서 시작)
   w.paused = !!(game.running && game.lostPaused);
+  w.hand?.(!app.mouseMode ? '' : mouse.touch ? 'touch' : 'mouse'); // 체험: 안내 카드의 시작 글을 손가락, 마우스에 맞게
   w.alpha?.(renderer.puckAlpha); // 내 퍽 투명도: 막대를 움직이면 바로. 100%면 기다리는 동안에도 하나도 안 보인다 (2026-12-22 운영자: 감으로. 시작 원은 퍽이 들어오면 차오른다)
   paintV1Lost(game.running && game.lostPaused);
   // 퍽 자리: 실제 게임과 같은 앞뒤 방향 (v: 먼 쪽 0, 내 쪽 1)
@@ -3607,7 +3644,8 @@ function updateIdleCircle(dt) {
   if (app.mouseMode) { autoCal.reset(); c.hold = 0; c.status = 'none'; c.sample = null; return; } // 마우스 모드: 물체 학습 없음
   const sample = vision.autoCalibSample();
   const registered = settings.puckModel.area > 0;
-  const decision = decideIdle({ registered, puckInCircle: false, sample, model: settings.puckModel, tol: settings.puckTol });
+  let decision = decideIdle({ registered, puckInCircle: false, sample, model: settings.puckModel, tol: settings.puckTol });
+  if (decision === 'learn' && vision.tall && puckVerdict(sample) !== 'ok') decision = 'too_big'; // 세운 영상의 넉넉한 원에는 발도 다 들어온다: 퍽처럼 생긴 것만 배운다
   c.sample = sample;
   if (decision === 'learn' || decision === 'refresh') {
     // 등록된 퍽이 없으면 첫 물체 학습, 같은 색의 퍽이 추적만 안 되면 크기·색 갱신
@@ -4040,7 +4078,7 @@ function resultWhy(result) {
   if (cam && tr < 0.5) return { title: '퍽이 잘 안 보였어요', text: zero ? '부모님과 카메라를 다시 맞춰 봐요' : '그래서 이 판은 기록에 넣지 않았어요. 부모님과 카메라를 다시 맞춰 봐요', act: 'area', bad: true };
   if (!zero) return null;
   if (cam && tr < 0.8) return { title: '퍽이 가끔 안 보였어요', text: '퍽을 다시 등록하면 더 잘 봐요', act: 'puck' };
-  if (result.moved != null && result.moved < 0.5) return { title: '퍽을 움직여 봐요!', text: '스틱으로 퍽을 좌우로 밀어 봐요' };
+  if (result.moved != null && result.moved < 0.5) return { title: '퍽을 움직여 봐요!', text: !app.mouseMode ? '스틱으로 퍽을 좌우로 밀어 봐요' : mouse.touch ? '손가락을 대고 좌우로 움직여 봐요' : '마우스를 좌우로 움직여 봐요' };
   return { title: '이번엔 점수가 없어요', text: '목표 쪽으로 퍽을 옮겨 봐요. 시작 전 그림을 한 번 더 봐요' };
 }
 /** 결과 창의 '카메라 다시 맞추기'(바닥 네 모서리부터), '퍽 다시 등록하기' */
@@ -5336,19 +5374,23 @@ function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.are
 function updateRegFlow(c, sample, dt) {
   const r = app.reg, say = () => { const t = regHint(), el = $('#setup-hint'); if (el.dataset.ko !== t) { el.dataset.ko = t; el.textContent = t; } };
   c.wait = false; c.reg = r.phase; c.hold = 0; c.puckIn = false;
+  const stick = c.target === 'stick';
   if (!r.open) {
     autoCal.reset(); c.sample = null; c.status = 'none';
-    if (r.step(sample.status === 'none', dt)) { if (r.phase === 'turn' || r.open) sfx.uiConfirm?.(); if (r.open) armSetupHelp(); }
+    // 비었는지: 바닥 무늬는 물건으로 치지 않는다. 다 비면 그때의 바닥을 적어 두고, 그 뒤로 나타난 것만 본다
+    const odd = sample.status === 'ok' && (stick ? isPuckNotStick(sample, settings.puckModel) : puckVerdict(sample) === 'ok');
+    if (r.step(r.clear(sample, odd, dt), dt)) {
+      if (r.phase === 'turn' || r.open) sfx.uiConfirm?.();
+      // 스틱 차례는 퍽 차례에 적은 바닥을 이어 쓴다. 그것이 없으면(스틱만 다시, 해상도가 바뀜) 날처럼 생긴 것이 벌써 놓여 있지 않을 때 새로 적는다
+      if (stick ? r.phase === 'turn' && !vision.fitsFloor(app.regFloor) && !(sample.status === 'ok' && !regWhy(c, sample)) : r.open) app.regFloor = vision.floorPhoto();
+      if (r.open || r.phase === 'empty') armSetupHelp();
+    }
     c.reg = r.phase; say(); paintEg(); return;
   }
-  let why = '', use = sample;
-  if (sample.status === 'too_big') why = 'big';
-  else if (sample.status === 'ok') {
-    const m = vision.regShape(sample);
-    why = regVerdict(c.target, sample, m?.shape, m?.areaW, settings.puckModel, c.target === 'stick' && colorsTooClose(sample, settings.puckModel));
-    if (why === 'ok') why = '';
-  }
-  if (why) use = { status: 'none' };
+  // 놓기를 기다리며 비어 있는 동안은 바닥을 새로 적는다: 처음부터 있던 퍽이나 스틱을 치운 자리, 서서히 바뀌는 밝기
+  r.blank = sample.status === 'none' ? (r.blank || 0) + dt : 0;
+  if (r.blank > 0.6) { r.blank = 0; app.regFloor = vision.floorPhoto(); if (r.still >= 5 && r.left(vision.autoCalibSample('puck'))) r.still = 0; }
+  const why = regWhy(c, sample), use = why ? { status: 'none' } : sample;
   r.reason(why, dt);
   const done = autoCal.update(use, dt);
   c.hold = autoCal.hold; c.status = why || sample.status !== 'ok' ? 'none' : autoCal.status; c.sample = why ? null : autoCal.sample; c.why = r.why;
@@ -5359,10 +5401,45 @@ function updateRegFlow(c, sample, dt) {
   app.regFirst = target === 'puck'; // 스틱 차례의 첫 글은 방금 퍽을 등록했을 때만 다르다
   commitLearnedModel(target, done);
 }
+/** 저절로 등록에서 견줄 빈 바닥: 퍽은 놓을 차례부터, 스틱은 처음부터 (퍽 차례에 적어 두었다) */
+const regFloor = (c) => (app.reg && (app.reg.open || c.target === 'stick') ? app.regFloor : null);
+/** 저절로 등록: 원 안의 것을 받지 않는 까닭 (받으면 ''). 빈 바닥에 없던 것만 본다 */
+function regWhy(c, s) {
+  if (s.status !== 'ok') return s.status === 'too_big' ? 'big' : '';
+  if (c.target === 'puck') { const v = puckVerdict(s, regFloor(c)); return v === 'ok' ? '' : v; }
+  const m = vision.regShape(s, regFloor(c)), v = regVerdict('stick', s, m?.shape, m?.areaW, settings.puckModel, colorsTooClose(s, settings.puckModel));
+  return v === 'ok' ? '' : v;
+}
+/** 원 안의 것이 퍽이나 공처럼 생겼나 (src/reg-shape.js): 'ok' 또는 까닭 */
+function puckVerdict(s, floor = null) {
+  if (s.verdict && s.verdictFloor === floor) return s.verdict; // 같은 영상 한 장
+  const see = (trim) => { const m = vision.regShape(s, floor, trim); return trim && !(m?.shape?.n >= s.area * 0.6) ? '' : regVerdict('puck', s, m?.shape, m?.areaW, null, false, m?.near); }, v = see(false);
+  s.verdictFloor = floor;
+  return (s.verdict = v !== 'ok' && see(true) === 'ok' ? 'ok' : v); // 판자 이음새나 줄눈이 이어져 보이면 가는 선을 떼고 한 번 더. 거의 다 떼어져 조각만 남으면 무늬다
+}
+/**
+ * 원보다 큰 물체: 넓은 원으로 다시 재서 퍽처럼 생겼으면 받는다 (2026-12-26: 카메라가 가까우면 진짜 퍽이 '너무 큼'이었다).
+ * 저절로 등록할 때는 까닭까지 말해 주도록 그대로 넘긴다 (모양은 updateRegFlow 의 문지기가 본다)
+ */
+function bigPuck(floor) {
+  const s = vision.autoCalibSample('puck', { wide: true, floor });
+  if (s.status !== 'ok') return null;
+  s.wide = true; // 문지기가 더 둥근지 본다
+  return app.reg || puckVerdict(s) === 'ok' ? s : null;
+}
+/** 등록 원 안을 잰다. 같은 영상 한 장은 한 번만 (화면은 초당 60번, 영상은 30번) */
+function regSample(c, floor) {
+  if (c.seen && c.seenAt === app.lastFrameAt && c.seenFloor === floor) return c.seen;
+  let s = vision.autoCalibSample(c.target, { floor });
+  if (s.status === 'too_big' && c.target === 'puck') s = bigPuck(floor) || s;
+  c.seenAt = app.lastFrameAt; c.seenFloor = floor;
+  return (c.seen = s);
+}
 function updateAutoCalibration(dt) {
   const c = app.calib;
   c.circle = vision.calibCircle(1, c.target);
-  const sample = c.wait && c.target !== 'stick' ? null : vision.autoCalibSample(c.target);
+  const sample = c.wait && c.target !== 'stick' ? null : regSample(c, regFloor(c));
+  if (sample && sample.status !== 'none') app.regSeen = (app.regSeen || 0) + dt;
   if (app.reg && c.manual && (app.setup === 'puck' || app.setup === 'stick')) { updateRegFlow(c, sample, dt); return; }
   const wasIn = !!c.puckIn; c.puckIn = c.target === 'stick' && isPuckNotStick(sample, settings.puckModel);
   if (wasIn !== c.puckIn && app.setup === 'stick') { $('#setup-hint').textContent = c.puckIn ? '먼저 퍽을 원 밖으로 빼세요' : stickHint(); } // 위 글과 원 위 글이 다른 말을 하지 않게

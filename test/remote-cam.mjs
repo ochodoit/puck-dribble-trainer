@@ -151,6 +151,17 @@ await phone4.click('#btn-go');
 await phone4.waitForFunction(() => document.querySelector('#status').textContent.includes('찾지 못했습니다'), null, { timeout: 8000 });
 check(true, 'unknown code is reported');
 
+// 휴대폰 카메라로 하다가 '지금 퍽이 없어요' (2026-12-26): 연결을 끝내고 이 기기에서 체험으로. 휴대폰에는 끊겼다고 알린다
+await host.evaluate(() => { document.querySelectorAll('.modal:not(.hidden) [data-close]').forEach((b) => b.click()); window.__puckTrainer.settings.puckModel.area = 0; });
+await host.evaluate(() => { const T = window.__puckTrainer; if (T.app.setup !== 'puck') { if (T.app.setup === 'area') document.querySelector('#area-done').click(); else if (T.app.setup === 'stick') document.querySelector('#setup-repuck').click(); } });
+await host.waitForFunction(() => window.__puckTrainer.app.setup === 'puck', null, { timeout: 8000 });
+await host.click('#setup-nopuck');
+await host.waitForSelector('#panel-mode:not(.hidden)', { timeout: 5000 });
+await host.waitForTimeout(2500); // 늦게 오는 상태나 지연 표시가 있어도 그대로인지
+const off = await host.evaluate(() => { const T = window.__puckTrainer, v = document.querySelector('video'); return { trial: T.app.mouseMode, remote: T.app.remoteMode, video: v.srcObject === null, badge: document.querySelector('#remote-badge').classList.contains('hidden'), toast: document.querySelector('#toast').classList.contains('hidden') ? '' : document.querySelector('#toast').textContent }; });
+const gone = await phone2.waitForFunction(() => !document.querySelector('#dot').classList.contains('on'), null, { timeout: 25000 }).then(() => true, () => false);
+check(off.trial && !off.remote && off.video && off.badge && !off.toast && gone, "'I have no puck' ends the phone link and goes on as a trial on this device", JSON.stringify({ ...off, gone }));
+
 check(errors.length === 0, 'no page errors', errors.join(' | '));
 await browser.close();
 server.close();

@@ -1,0 +1,104 @@
+// 퍽과 스틱 등록이 흔한 집 바닥에서 되는지 (2026-12-26): 바닥까지 맞춘 9명 중 2명만 퍽을 등록했다. 바닥 사진 40장으로 재 보니
+//  - 세운 휴대폰은 바닥이 좁게 보여 원이 퍽보다 작았고, 진짜 퍽이 '퍽보다 커요'로 거절됐다 (1m 앞에서 0/51)
+//  - 나무결, 타일 줄눈, 전등 반사, 매트 이음새가 있으면 빈 원을 비었다고 보지 못해 시작도, '퍽을 빼세요' 다음도 가지 못했다 (빈 자리 넷 중 하나)
+// 바닥과 퍽, 색 테이프 날을 그린 화면을 카메라로 주고 앱을 끝까지 돌린다. 사용: NODE_PATH=<playwright 가 있는 node_modules> node test/reg-floor.mjs   (run.mjs 에서도 부른다)
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, dirname, normalize } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), '..'));
+let bad = 0;
+const check = (name, ok, info) => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ` ${JSON.stringify(info)}`}`); };
+
+// ---- 규칙만 (화면 없이) ----
+{
+  const R = await import(pathToFileURL(join(ROOT, 'src', 'reg-shape.js')).href);
+  const w = (long, ratio = 1.1, solid = 0.97, o = {}) => ({ n: Math.round(long * long * 0.7), long, ratio, solid, edge: 0, angle: 0.5, ...o }), s = (o = {}) => ({ status: 'ok', area: 300, cx: 60, cy: 40, ...o });
+  const near = 240 * R.TALL_PUCK_MAX;
+  const got = {
+    tall: R.regVerdict('puck', s(), w(26), 164, null, false, near), tallGlove: R.regVerdict('puck', s(), w(62, 1.36), 164, null, false, near), tallOdd: R.regVerdict('puck', s(), w(30, 1.36), 164, null, false, near),
+    wide: R.regVerdict('puck', s(), w(12), 144), glove: R.regVerdict('puck', s(), w(20, 1.36, 0.98), 112), farGlove: R.regVerdict('puck', s({ wide: true }), w(17, 1.36, 0.98), 144), nearPuck: R.regVerdict('puck', s({ wide: true }), w(17, 1.12), 144),
+    shaded: R.regVerdict('puck', s({ separated: true, area: 66 }), w(13, 1.17, 0.99, { n: 118 }), 144), touched: R.regVerdict('puck', s({ separated: true, area: 66 }), w(18, 1.9, 0.8, { n: 160 }), 144),
+  };
+  check('RF1 the size gate: a puck close to an upright phone passes, a glove does not, near or far; a puck with a dark side and shadow is not "touched"',
+    got.tall === 'ok' && got.tallGlove !== 'ok' && got.tallOdd !== 'ok' && got.wide === 'ok' && got.glove !== 'ok' && got.farGlove !== 'ok' && got.nearPuck === 'ok' && got.shaded === 'ok' && got.touched === 'held', got);
+  const run = (f, target, frames) => { let t = 0; for (const [sample, odd, sec] of frames) for (let i = 0; i < sec * 30; i++) { f.step(f.clear(typeof sample === 'function' ? sample(t) : sample, odd, 1 / 30), 1 / 30); t += 1 / 30; } return f.phase; };
+  const none = { status: 'none' }, seam = s({ cx: 50, cy: 38, area: 120 }), hand = (t) => s({ cx: 40 + (t * 37) % 40, cy: 30 + (t * 23) % 20, area: 100 + (t * 991) % 300 });
+  const flow = {
+    seam: run(new R.RegFlow('puck'), 'puck', [[seam, false, 3.4]]), blank: run(new R.RegFlow('puck'), 'puck', [[none, false, 3.2]]), hand: run(new R.RegFlow('puck'), 'puck', [[hand, false, 8]]),
+    puckThere: run(new R.RegFlow('puck'), 'puck', [[seam, true, 6]]), puckLong: run(new R.RegFlow('puck'), 'puck', [[seam, true, 9]]), stickWaits: run(new R.RegFlow('stick'), 'stick', [[seam, true, 60]]), stickSeam: run(new R.RegFlow('stick'), 'stick', [[seam, false, 2.4]]),
+  };
+  check('RF2 an empty circle: still floor marks count as empty, a moving hand does not, a puck left there is waited for (without a limit before the stick)',
+    flow.seam === 'place' && flow.blank === 'place' && flow.hand === 'empty' && flow.puckThere === 'empty' && flow.puckLong === 'place' && flow.stickWaits === 'clear' && flow.stickSeam === 'turn', flow);
+}
+
+// ---- 앱을 켜서 끝까지 ----
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.wav': 'audio/wav', '.woff2': 'font/woff2' };
+const server = http.createServer(async (req, res) => {
+  const path = decodeURIComponent(req.url.split('?')[0]), file = join(ROOT, path.endsWith('/') ? path + 'index.html' : path);
+  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' }); res.end(data); } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch();
+
+/** 그린 바닥을 카메라로 주고 바닥 완료까지. floor: 바닥 무늬, puck: 영상 폭 대비 퍽 지름, put: 처음부터 놓인 것 */
+async function open({ tall, floor, puck, put = null, byButton = false }) {
+  const c = await browser.newContext({ viewport: tall ? { width: 402, height: 690 } : { width: 1180, height: 746 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ko-KR' });
+  await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "export const firebaseConfig = null;\nexport const appCheckSiteKey = '';\n" }));
+  await c.route(/gstatic\.com\/firebasejs|google-analytics|googletagmanager/, (r) => r.abort());
+  await c.addInitScript(({ tall, floor, puck, put }) => {
+    const W = tall ? 720 : 1280, H = tall ? 1280 : 720, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
+    const S = window.__scene = { put, at: [0.5, 0.5], u: puck * W }; let n = 0;
+    const back = document.createElement('canvas'); back.width = W; back.height = H; const b = back.getContext('2d'); let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    if (floor === 'wood') { b.fillStyle = '#C39B6B'; b.fillRect(0, 0, W, H); for (let y = -20; y < H; y += 74) { b.fillStyle = `rgba(90,55,25,${0.1 + rnd() * 0.16})`; b.fillRect(0, y, W, 74); b.strokeStyle = 'rgba(52,32,14,.8)'; b.lineWidth = 4; b.beginPath(); b.moveTo(0, y); b.lineTo(W, y + 12); b.stroke(); for (let x = rnd() * 300; x < W; x += 330) { b.beginPath(); b.moveTo(x, y); b.lineTo(x + 4, y + 74); b.stroke(); } } }
+    if (floor === 'tile') { b.fillStyle = '#DAD5CB'; b.fillRect(0, 0, W, H); b.strokeStyle = '#7C776E'; b.lineWidth = 9; for (let x = 40; x < W; x += 170) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x + 30, H); b.stroke(); } for (let y = 30; y < H; y += 150) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y - 16); b.stroke(); } }
+    if (floor === 'mat') { const q = 300, ox = W / 2 - 40, oy = H * 0.5; b.fillStyle = '#8C8F94'; b.fillRect(0, 0, W, H); b.fillStyle = '#D8669A'; for (let i = -4; i < 5; i++) for (let k = -5; k < 6; k++) if ((i + k) & 1) b.fillRect(ox + i * q, oy + k * q, q, q); }
+    if (floor === 'plain') { b.fillStyle = '#E4E6E8'; b.fillRect(0, 0, W, H); }
+    setInterval(() => { n++; const jx = Math.sin(n / 7) * 0.6, jy = Math.cos(n / 9) * 0.6, u = S.u, X = S.at[0] * W, Y = S.at[1] * H; g.drawImage(back, jx, jy, W, H);
+      const oval = (rx, ry, turn = 0) => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(X + u * 0.09, Y + u * 0.14, rx * 1.03, ry, turn, 0, 7); g.fill(); g.fillStyle = '#17181C'; g.beginPath(); g.ellipse(X, Y, rx, ry, turn, 0, 7); g.fill(); };
+      if (S.put === 'puck') oval(u / 2, u * 0.42); else if (S.put === 'glove') oval(u * 1.3, u * 0.95, 0.6);
+      else if (S.put === 'blade') { g.lineCap = 'round'; g.strokeStyle = '#2B2B30'; g.lineWidth = u * 0.34; g.beginPath(); g.moveTo(X + 1.5 * u, Y); g.lineTo(X + 2.4 * u, Y + 2.6 * u); g.stroke(); g.strokeStyle = '#1F5FD0'; g.lineWidth = u * 0.78; g.beginPath(); g.moveTo(X - 1.7 * u, Y + 0.28 * u); g.quadraticCurveTo(X, Y - 0.2 * u, X + 1.55 * u, Y + 0.05 * u); g.stroke(); }
+      g.fillStyle = `rgba(0,0,0,${0.02 + 0.015 * Math.sin(n / 40)})`; g.fillRect(0, 0, W, H); }, 33);
+    const md = navigator.mediaDevices || {}; md.getUserMedia = async () => cv.captureStream(30); md.enumerateDevices = async () => []; try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch { /* 이미 있음 */ }
+  }, { tall, floor, puck, put });
+  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${base}/play/`); await p.waitForFunction(() => window.__puckTrainer?.account, null, { timeout: 20000 });
+  await p.evaluate((byButton) => { document.documentElement.requestFullscreen = undefined; window.__puckTrainer.settings.setupByButton = byButton; }, byButton);
+  await p.tap('#btn-camera'); await p.waitForSelector('#area-step:not(.hidden)', { timeout: 20000 }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const v = window.__puckTrainer.vision, r = v.calibCircle(1, 'puck'); window.__scene.at = [v.mirror ? 1 - r.x / v.PW : r.x / v.PW, r.y / v.PH]; });
+  await p.waitForTimeout(200); await p.tap('#area-done'); await p.waitForSelector('#setup-bar:not(.hidden)');
+  const now = () => p.evaluate(() => { const T = window.__puckTrainer, v = T.vision, a = T.app; return { setup: a.setup, phase: a.reg?.phase || '', hint: document.querySelector('#setup-hint').textContent, puck: T.settings.puckModel.area, stick: T.settings.stickModel?.b || 0, ring: +(2 * v.calibCircle(1, 'puck').r / v.PW).toFixed(3) }; });
+  const to = (f, ms = 12000) => p.waitForFunction(({ f }) => { const a = window.__puckTrainer.app; return f === 'place' ? a.reg?.phase === 'place' : a.setup === f; }, { f }, { timeout: ms }).then(() => true, () => false);
+  return { c, p, errs, now, to, put: (x) => p.evaluate((x) => { window.__scene.put = x; }, x) };
+}
+
+// 3~6) 바닥마다: 빈 원에서 시작, 퍽 등록, 빼면 넘어감, 스틱 등록, 움직여 보기까지
+for (const [id, name, o] of [['RF3', 'an upright phone over a wood floor', { tall: true, floor: 'wood', puck: 0.088 }], ['RF4', 'an upright phone close to tiles', { tall: true, floor: 'tile', puck: 0.115 }], ['RF5', 'a tablet over a two-color mat, the circle on a seam', { tall: false, floor: 'mat', puck: 0.05 }], ['RF6', 'a tablet close to a plain floor', { tall: false, floor: 'plain', puck: 0.066 }]]) {
+  const t = await open(o), step = []; const ring = (await t.now()).ring;
+  if (await t.to('place')) { step.push('started'); await t.p.waitForTimeout(1200); if (!(await t.now()).puck) step.push('nothing yet'); await t.put('puck');
+    if (await t.to('stick', 9000)) { step.push('puck'); await t.p.waitForTimeout(3200); if ((await t.now()).phase === 'clear') step.push('waits'); await t.put(null);
+      if (await t.to('place')) { step.push('cleared'); await t.p.waitForTimeout(1200); if ((await t.now()).setup === 'stick') step.push('nothing yet'); await t.put('blade'); if (await t.to('test', 9000)) step.push('stick'); } } }
+  const end = await t.now(); check(`${id} ${name}: starts, takes the puck, waits until it is moved away, takes the blade, and never takes the bare floor`, step.join() === 'started,nothing yet,puck,waits,cleared,nothing yet,stick' && end.stick > 150 && (!o.tall || ring >= o.puck) && !t.errs.length, { step, end, ring, errs: t.errs });
+  await t.c.close();
+}
+// 7) 장갑만 한 것은 새로 놓아도 받지 않는다. 처음부터 놓여 있던 퍽은 들었다 놓아야 한다
+{
+  const t = await open({ tall: false, floor: 'wood', puck: 0.034 }); await t.to('place'); await t.put('glove'); await t.p.waitForTimeout(5200); const g = await t.now(); await t.c.close();
+  const u = await open({ tall: true, floor: 'wood', puck: 0.088, put: 'puck' }); await u.p.waitForTimeout(4600); const first = await u.now(), later = await u.to('place', 9000), mid = await u.now(); await u.p.waitForTimeout(3600); const kept = await u.now(); await u.put(null); await u.p.waitForTimeout(1400); await u.put('puck'); const taken = await u.to('stick', 9000); await u.c.close();
+  check('RF7 a glove put in the circle is not taken; a puck that was there from the start is asked to be lifted, and is taken only when it is put back', g.setup === 'puck' && !g.puck && first.phase === 'empty' && !first.puck && later && /들었다가/.test(mid.hint) && !kept.puck && taken, { g, first, later, mid, kept, taken });
+}
+// 8) 하나씩 단추로: 가까운 카메라의 퍽도 '너무 커요'가 아니다
+{
+  const t = await open({ tall: false, floor: 'plain', puck: 0.066, byButton: true }); await t.put('puck'); await t.p.waitForTimeout(300); await t.p.tap('#setup-go'); const ok = await t.to('stick', 9000), n = await t.now(); await t.c.close();
+  check('RF8 one at a time with buttons: a puck close to the camera is taken too', ok && n.puck > 100 && !t.errs.length, { ok, n, errs: t.errs });
+}
+
+await browser.close(); server.close();
+console.log(bad ? `\nREG FLOOR: ${bad} FAILED` : '\nREG FLOOR: ALL PASSED');
+process.exit(bad ? 1 : 0);

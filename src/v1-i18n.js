@@ -76,8 +76,10 @@ const ROWS = [
   ['빨간 콘 두 개 사이를 {0}자로 돌며 파란 원을 지나요. {1}', 'Move the puck in a figure 8 around the two red cones and through the blue circles. {1}', '2つの赤いコーンの間を8の字に回って、青い円を通ろう。{1}'],
   ['위아래 빨간 콘 사이를 {0}자로 돌며 파란 원을 지나요. {1}', 'Move the puck in a figure 8 around the top and bottom red cones and through the blue circles. {1}', '上下の赤いコーンの間を8の字に回って、青い円を通ろう。{1}'],
   ['세모가 가리키는 쪽으로 점을 차례로 지나 모양을 그려요. {0}', 'Follow the arrows through the dots in order to draw the shape. {0}', '矢印の向きに沿って、点を順番に通って形を描こう。{0}'],
-  ['퍽을 가운데 파란 원에 두면 시작', 'Put the puck in the center blue circle to start', 'パックを真ん中の青い円に置くとスタート'],
-  ['퍽을 아래쪽 파란 원에 두면 시작', 'Put the puck in the lower blue circle to start', 'パックを下の青い円に置くとスタート'],
+  ['퍽을 가운데 파란 원에 두면 시작', 'Put the puck in the center blue circle to start', 'パックを\u200b真ん中の青い円に\u200b置くとスタート'],
+  ['퍽을 아래쪽 파란 원에 두면 시작', 'Put the puck in the lower blue circle to start', 'パックを\u200b下の青い円に\u200b置くとスタート'],
+  ['손가락을 파란 원에 대면 시작', 'Put your finger on the blue circle to start', '指を青い円に\u200bあてるとスタート'],
+  ['마우스를 파란 원에 두면 시작', 'Move your mouse to the blue circle to start', 'マウスを\u200b青い円に\u200b置くとスタート'],
   // 안내 카드: 점수 설명
   ['코인 줍기', 'Grab a coin', 'コインを取る'],
   ['빨간 퍽에 닿으면', 'Touch a red puck', '赤いパックに当たると'],

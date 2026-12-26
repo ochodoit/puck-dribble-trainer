@@ -129,7 +129,8 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #stage .intro .ic b.neg{color:#ff8a8a}
 #stage .intro .ic span{color:#c4d2e4}
 #stage .intro .is{display:flex;align-items:center;justify-content:center;gap:.55em;margin:.55em 0 0;font-weight:700;color:#e8f1f8}
-#stage .intro .is i{width:1em;height:1em;border-radius:50%;border:2px solid #4d8fe6;animation:introPulse 1.4s ease-out infinite}
+#stage .intro .is span{min-width:0;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere} /* 일본어는 사전에 넣은 끊는 자리(폭 없는 칸)에서만 */
+#stage .intro .is i{flex:none;width:1em;height:1em;border-radius:50%;border:2px solid #4d8fe6;animation:introPulse 1.4s ease-out infinite}
 #stage .intro[data-full="0"] .ic{display:none}
 #stage .intro .ico{flex:none;width:1.6em;height:1.6em;border-radius:50%;object-fit:contain}
 #stage .intro .ico.gate{background:var(--blue);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}

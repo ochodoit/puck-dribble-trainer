@@ -357,7 +357,8 @@
       <figure id="area-eg" class="area-eg" data-eg="floor" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g class="eg-floor" fill="#fff" stroke="#1666C5" stroke-width="4"><circle class="d1" cx="46" cy="24" r="6"/><circle class="d2" cx="114" cy="24" r="6"/><circle class="d3" cx="142" cy="78" r="6"/><circle class="d4" cx="18" cy="78" r="6"/></g><ellipse class="eg-ring" cx="80" cy="54" rx="21" ry="14" fill="#fff" fill-opacity=".6" stroke="#1666C5" stroke-width="3"/><ellipse class="eg-puck" cx="80" cy="54" rx="8" ry="5" fill="#0B1B33"/><g class="eg-stick" fill="none" stroke-linecap="round"><path d="M92 55L128 4" stroke="#2A2A2E" stroke-width="4"/><path d="M92 55Q84 60 70 56" stroke="#DE5424" stroke-width="7"/></g></svg><figcaption id="area-eg-t">이렇게 맞춰요</figcaption></figure>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
-           처음에는 건너뛰기 단추가 없다. 누른 뒤 원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나오고, '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도) -->
+           퍽이 없는 사람은 '지금 퍽이 없어요'로 손가락(마우스) 체험에 간다 (2026-12-26). 스틱은 '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도).
+           원에서 오래 못 잡으면 도움말 줄(#setup-help)이 나온다 -->
       <div id="setup-bar" class="area-bar hidden">
         <b id="setup-title" class="setup-step">2 / 4 퍽 등록</b>
         <span id="setup-hint" class="area-hint">퍽 등록하기를 누르고 퍽을 원에 놓으세요</span>
@@ -368,6 +369,7 @@
           <button id="setup-touch" class="btn btn-ghost">터치로 지정</button>
           <button id="setup-skip" class="btn btn-ghost hidden">등록된 퍽 쓰기</button>
           <button id="setup-later" class="btn btn-ghost hidden">나중에 하기</button>
+          <button id="setup-nopuck" type="button" class="btn hidden">지금 퍽이 없어요</button>
           <button id="setup-mode" type="button" class="btn btn-ghost">하나씩 단추로</button>
           <button id="setup-ways" type="button" class="btn btn-ghost" aria-expanded="false">다른 방법</button>
         </div>
@@ -428,6 +430,8 @@
           <div id="more-menu" class="more-menu tools-row">
             <button id="btn-floor-lock" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 7 6h10l4 12z"/><path d="M12 6v12M5 12h14"/></svg><span>바닥 맞추기</span></button>
             <button id="btn-calib" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="15" rx="5" ry="2.6"/><path d="M14 15V12.4M4 15v-2.6"/><ellipse cx="9" cy="12.4" rx="5" ry="2.6"/><path d="M15 4l5 5-3 2"/></svg><span>퍽과 스틱 등록</span></button>
+            <!-- 카메라 없이 체험 중에만: 위의 두 단추(카메라가 있어야 쓰는 것) 대신 -->
+            <button type="button" id="btn-to-camera" class="btn tool hidden"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg><span>카메라로 하기</span></button>
             <button id="btn-rank" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg><span>랭킹</span></button>
             <button id="btn-me" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>내 정보</span></button>
             <button type="button" id="btn-more-settings" class="btn tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>설정</span></button>

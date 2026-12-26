@@ -59,8 +59,11 @@ export function mountIntro(stage, key, data) {
   el.dataset.full = seen < 3 ? '1' : '0';
   el.innerHTML = demoSvg(key) + `<div class="ix"><p class="ig">${data.goal}</p>`
     + `<ul class="ic">${data.tips.map(([k, v, t]) => `<li>${icon(k)}<b class="${String(v).startsWith('-') ? 'neg' : ''}">${v}</b><span>${t}</span></li>`).join('')}</ul>`
-    + `<p class="is"><i></i>${data.start || '퍽을 가운데 파란 원에 두면 시작'}</p></div>`;
+    + '<p class="is"><i></i><span></span></p></div>';
   stage.appendChild(el);
+  // 시작 방법 한 줄. 카메라 없이 하는 체험은 손가락이나 마우스가 곧 퍽 (2026-12-26: 퍽이 없다는 사람에게 퍽을 두라고 했다)
+  const START = { '': data.start || '퍽을 가운데 파란 원에 두면 시작', touch: '손가락을 파란 원에 대면 시작', mouse: '마우스를 파란 원에 두면 시작' };
+  let hand = null;
   let last = '';
   const tick = (phase) => {
     if (phase === last) return;
@@ -70,5 +73,7 @@ export function mountIntro(stage, key, data) {
   };
   // 처음 3판은 카드가 뜬 뒤 2.5초가 지나야 시작 고리가 차기 시작 (퍽이 처음부터 원 안에 있어도 안내를 읽을 시간)
   tick.wait = () => (seen < 3 ? 2.5 : 0);
+  tick.hand = (k) => { if (k !== hand) { hand = k; el.querySelector('.is span').textContent = START[k]; } };
+  tick.hand('');
   return tick;
 }

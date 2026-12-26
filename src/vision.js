@@ -1,6 +1,6 @@
 // 영상 처리: 흰 바닥 영역, 퍽, 스틱 인식 (의존성 없는 순수 JS)
 import { makeFloorMapping, quadBounds, quadScanlines, insetQuad } from './geometry.js';
-import { wholeShape } from './reg-shape.js';
+import { wholeShape, TALL_PUCK_MAX } from './reg-shape.js';
 
 const FLOOR_EMA = 0.15;        // 자동 바닥 영역 스무딩 계수
 const FLOOR_ON_FRAMES = 10;    // 흰 바닥으로 전환하기 위한 연속 검출 프레임
@@ -9,6 +9,7 @@ const ROW_RATIO = 0.10;        // 바닥으로 인정할 행/열의 흰색 비�
 const MIN_FLOOR_SPAN = 0.25;   // 바닥 최소 크기(프레임 대비)
 const PUCK_DIAMETER_M = 0.076; // 하키 퍽 지름 (등록 전 퍽 크기 추정)
 const CIRCLE_PUCK_RATIO = 2;   // 가운데 원 지름 = 퍽 지름 × 2
+const DEFAULT_WIDTH_M = 1.5;   // 게임 영역 실제 폭의 처음 값 (storage.js floorWidthM): 이 값이면 사람이 재서 적은 것이 아니다
 // V9 (2026-12-13 ChatGPT 회의 5~8차, 드릴 영상 41구간 정답으로 고름. 개발 CORE 놓침 7.35% -> 4.03%, 오류 0 유지)
 // SP3: 퍽 넓이의 1.5배 넘는 중간 크기 덩어리(퍽 + 날 끝)도 예측 자리에 걸치면 떼어 내기를 해 본다 (그 전엔 '너무 큼' 기준을 넘어야만 했음)
 const SP3_AREA = 1.5;
@@ -1469,11 +1470,14 @@ export class Vision {
 
   /**
    * 퍽이 영역 한가운데에서 보일 반지름(처리 px) 추정.
-   * 등록된 퍽이 있으면 그 면적으로, 없으면 영역 폭 × (퍽 지름 7.6cm / 영역 실제 폭) — 실제 폭을 모르면 영역 폭의 3%
+   * 등록된 퍽이 있으면 그 면적으로, 없으면 영역 폭 × (퍽 지름 7.6cm / 영역 실제 폭) — 실제 폭을 모르면 영역 폭의 3%.
+   * 세운 영상은 바닥이 가로로 50~90cm 만 보인다: 폭을 1.5m 로 어림하면 원이 퍽보다 작아져 진짜 퍽이 '너무 큼'이 되었다 (2026-12-26).
+   * 1.2m 앞의 퍽(영상 폭의 8%)으로 본다. 설정에서 실제 폭을 적어 두었으면 그 값으로
    */
   expectedPuckR() {
     const h = this.puckHint;
     if (h && h.area > 0) return Math.sqrt(h.area / Math.PI);
+    if (this.tall && !(h?.widthM > 0 && h.widthM !== DEFAULT_WIDTH_M)) return this.PW * 0.04;
     const w = this.areaWidthPx || this.PW * 0.96;
     const frac = h && h.widthM > 0 ? PUCK_DIAMETER_M / h.widthM : 0.03;
     return (w * frac) / 2;
@@ -1525,12 +1529,14 @@ export class Vision {
    * 가운데 원 안에서 주변 배경(고리 영역)과 색이 다른 픽셀 덩어리를 찾는다.
    * 반환: { status: 'none'|'too_big'|'ok', r,g,b, area, cx, cy, bg:{r,g,b}, dist }
    */
-  autoCalibSample(target = 'puck') {
+  autoCalibSample(target = 'puck', { wide = false, floor = null } = {}) {
     if (!this.frame) return { status: 'none' };
     const { PW, PH } = this; const d = this.frame.data;
+    const F = this.fitsFloor(floor) ? floor : null; // 비었을 때의 바닥: 그대로인 픽셀은 물건이 아니다
     const c = this.calibCircle(1.3, target); // 그린 원보다 조금 넓게 (원에 걸친 퍽도 인식)
     // 배경 고리는 예전(큰) 원 크기 바깥에서 잰다: 원보다 큰 물체가 고리까지 덮어 '너무 큼'을 놓치지 않게
     const ringR = Math.min(PW, PH) * 0.19;
+    if (wide) c.r = Math.max(c.r, ringR); // 원보다 큰 물체를 온전히: 가까운 카메라의 퍽인지 다시 볼 때 (main.js bigPuck)
     const r2 = c.r * c.r, ring0 = (ringR * 1.1) ** 2, ring1 = (ringR * 1.5) ** 2;
     const x0 = Math.max(0, Math.floor(c.x - ringR * 1.5)), x1 = Math.min(PW - 1, Math.ceil(c.x + ringR * 1.5));
     const y0 = Math.max(0, Math.floor(c.y - ringR * 1.5)), y1 = Math.min(PH - 1, Math.ceil(c.y + ringR * 1.5));
@@ -1560,7 +1566,8 @@ export class Vision {
       inside++;
       const p = (y * PW + x) * 4;
       const er = d[p] - bgc.r, eg = d[p + 1] - bgc.g, eb = d[p + 2] - bgc.b;
-      if (er * er + eg * eg + eb * eb < TH2) continue;
+      if (er * er + eg * eg + eb * eb < TH2) { if (F) calmFloor(F, d, p); continue; }
+      if (F) { F.calm[p >> 2] = 0; if (sameAsFloor(F.d, d, p)) continue; }
       mask[(y - y0) * w + (x - x0)] = 1; cand++;
     }
     const bgOut = { r: bgc.r, g: bgc.g, b: bgc.b };
@@ -1596,13 +1603,24 @@ export class Vision {
   }
 
   /** 저절로 등록할 때: 원 안 물체 전체의 모양과 그 줄의 게임 영역 폭 (src/reg-shape.js). sample: autoCalibSample 결과 */
-  regShape(sample) {
+  regShape(sample, floor = null, trim = false) {
     if (!this.frame || sample?.status !== 'ok') return null;
     const y = Math.min(this.PH - 1, Math.max(0, Math.round(sample.cy))), s = this.scan;
     const areaW = s && s[y * 2] >= 0 ? s[y * 2 + 1] - s[y * 2] : this.areaWidthPx || this.PW;
     // 경계는 바닥색과 물체색의 가운데: 하는 사람의 그림자까지 이어 붙이지 않게
-    return { shape: wholeShape(this.frame, { x: sample.cx, y: sample.cy, area: sample.area }, sample.bg, Math.max(sample.th, (sample.dist || 0) * 0.5), Math.min(this.PW, this.PH) * 0.35), areaW };
+    return { shape: wholeShape(this.frame, { x: sample.cx, y: sample.cy, area: sample.area }, sample.bg, Math.max(sample.th, (sample.dist || 0) * 0.5), Math.min(this.PW, this.PH) * 0.35, this.fitsFloor(floor) ? floor.d : null, trim), areaW,
+      near: this.tall ? this.PW * TALL_PUCK_MAX : 0 };
   }
+
+  /**
+   * 등록 원이 비었을 때의 바닥 모습 (2026-12-26). 나무결, 타일 줄눈, 전등 반사, 매트 이음새도 바닥색과 달라 '무언가 있다'고 보았다:
+   * 바닥 사진 40장의 빈 자리 넷 중 하나에서 등록이 시작되지 않았다. 이 모습 그대로인 픽셀은 물건이 아니다. 카메라가 움직이면 맞지 않아 없는 것과 같다
+   */
+  floorPhoto() { return this.frame ? { d: new Uint8ClampedArray(this.frame.data), calm: new Uint8Array(this.PW * this.PH), w: this.PW, h: this.PH } : null; }
+  fitsFloor(f) { return !!f && f.w === this.PW && f.h === this.PH; }
+
+  /** 세운 영상인가 (휴대폰, 아이패드를 세로로) */
+  get tall() { return this.srcH > this.srcW; }
 
   // ---------------- 자동 맞춤(autotune)이 쓰는 측정 ----------------
 
@@ -2200,6 +2218,12 @@ export function coreColor(d, px, toP, bg) {
 }
 
 /** 가운데 원 안의 물체가 3초간 같은 색·크기로 머물면 확정 */
+/** 빈 바닥 사진과 같은 색인가 (노출이 조금 바뀌어도 같게) */
+const FLOOR_SAME2 = 38 * 38;
+export const sameAsFloor = (f, d, p) => { const a = d[p] - f[p], b = d[p + 1] - f[p + 1], c = d[p + 2] - f[p + 2]; return a * a + b * b + c * c < FLOOR_SAME2; };
+/** 바닥색으로 돌아온 픽셀: 잠깐(15장, 반 초쯤) 이어지면 사진에도 적는다. 사진을 찍을 때 원에 걸쳐 있던 스틱이나 손, 처음부터 있던 퍽의 자리가 지워진다 */
+function calmFloor(F, d, p) { const i = p >> 2; if (F.calm[i] < 15) { F.calm[i]++; return; } F.d[p] = d[p]; F.d[p + 1] = d[p + 1]; F.d[p + 2] = d[p + 2]; }
+
 export class AutoCalibrator {
   constructor(holdSec = 3) { this.holdSec = holdSec; this.reset(); }
   reset() { this.hold = 0; this.avg = null; this.status = 'none'; this.sample = null; }

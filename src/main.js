@@ -3,6 +3,7 @@ import { isDevHost } from './guard.js'; // 맨 먼저: 공식 주소·내 컴퓨
 import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
 import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
 import { RegFlow, regVerdict } from './reg-shape.js';
+import { HandWatch } from './steady.js';
 import { Tracker } from './tracker.js';
 import { SecondEye } from './second-eye.js';
 import { tapeReadable } from './blade.js';
@@ -89,6 +90,7 @@ let puckView = tracker;            // 게임 판정과 화면에 주는 퍽: tra
 /** 추적을 처음부터 (퍽을 다시 등록함, 화면이 돌아감). at: 퍽이 있는 자리를 알면 {x, y} (처리 px) */
 function resetTracking(at = null) { tracker.reset(); puckView = tracker; if (at) secondEye.seed(at.x, at.y); else secondEye.reset(); }
 const stickBridge = new StickBridge(); // 스틱이 퍽을 가린 동안 블레이드로 퍽 자리를 잇는다 (스틱 지정 시)
+const hand = new HandWatch(); // 준비하는 동안 카메라(휴대폰)를 손에 들고 있는지 (src/steady.js)
 const visionLog = new VisionLog();     // 인식 품질 기록 (한 판마다 숫자만 — vision-log.js)
 const rec = new VisionRecorder();      // 운영자용 인식 녹화 (이상한 순간의 앞뒤 장면 — vision-rec.js)
 // 플레이어 녹화: 장면 보내기에 동의한 회원만, 운영자 녹화가 꺼져 있을 때 (메모리에만 — 결과 화면에서 직접 보낼 때만 보냄, clip-report.js)
@@ -146,7 +148,7 @@ const SLIDER_KEYS = ['puckTol', 'stickTol', 'floorWidthM', 'bgTransparency', 'pu
 
 // 디버그/테스트용 훅 (브라우저 콘솔에서 상태 확인: __puckTrainer.tracker 등).
 // 내 컴퓨터(localhost)에서 열었을 때만 만든다. 공개 사이트에서는 콘솔로 게임 상태를 바꿔 기록을 조작하는 데 쓰일 수 있어서
-if (isDevHost(location)) window.__puckTrainer = { authStep: (n) => authStep(n), settings, vision, tracker, secondEye, get puckView() { return puckView; }, game, app, mouse, courseResult: (c) => showCourseResult(c), visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
+if (isDevHost(location)) window.__puckTrainer = { authStep: (n) => authStep(n), settings, vision, tracker, secondEye, hand, get puckView() { return puckView; }, game, app, mouse, courseResult: (c) => showCourseResult(c), visionLog, rec, pRec, clipSaver, i18n: { tr, setLang, getLang, missing: i18nMissing } };
 
 // =============== 초기화 ===============
 if (!redirecting) init(); // 예전에 고른 다른 언어 주소로 옮겨 가는 중이면 시작하지 않음
@@ -160,6 +162,7 @@ function init() {
   initLineBreaks();
   beforeLangChange((next) => { if (next !== 'ko') undoLineBreaks(); });
   bindLangButtons(document, pickLang);
+  if (getLang() === 'en') $('#art-stand text').textContent = '1–1.5 m'; // 세우는 그림의 높이 (한글이 없는 글자는 번역기를 지나지 않는다)
   showLangHint();
   onLangChange(() => { renderModeList(); updateHud(true); refreshCalibUI(); if (!els.panelCommunity.classList.contains('hidden')) community?.refresh(); });
   applySettingsToUI();
@@ -1819,8 +1822,9 @@ function bindUI() {
   els.btnCalib.addEventListener('click', () => { refreshCalibUI(); open(els.panelCalib); });
   els.btnFloorLock.addEventListener('click', toggleAreaEdit);
   $('#btn-to-camera').addEventListener('click', trialToCamera);
-  $('#area-done').addEventListener('click', () => endAreaEdit());
+  $('#area-done').addEventListener('click', areaDone);
   $('#area-remote').addEventListener('click', openRemote);
+  $('#area-nocam').addEventListener('click', noFloor);
   $('#area-reset').addEventListener('click', () => { settings.manualQuad = defaultQuad(); positionHandles(); persist(); });
   // 시작 준비 2/3·3/3 막대의 버튼
   $('#setup-back').addEventListener('click', () => beginAreaSetup());
@@ -2091,14 +2095,17 @@ function startMouse() {
 }
 
 /**
- * 퍽 등록에서 '지금 퍽이 없어요' (2026-12-26): 바닥까지 맞춘 9명 중 2명만 퍽을 등록했다. '나중에 하기'로 나가도 고른 게임이
- * 다시 퍽을 찾아 막혔다. 카메라(이어 둔 휴대폰 카메라도)를 끄고 손가락이나 마우스 체험의 게임 고르기로 바로 잇는다.
+ * 카메라 준비를 그만두고 손가락이나 마우스 체험의 게임 고르기로. 카메라(이어 둔 휴대폰 카메라도)를 끈다.
  * 맞춰 둔 바닥은 남아 있어 다음에 카메라를 켜면 그대로 쓴다
+ *  - 퍽 등록의 '지금 퍽이 없어요' (2026-12-26): 바닥까지 맞춘 9명 중 2명만 퍽을 등록했다. '나중에 하기'로 나가도 고른 게임이 다시 퍽을 찾아 막혔다
+ *  - 바닥 맞추기의 '카메라 없이 체험하기' (2026-12-27): 카메라를 켠 15명 중 6명이 여기서 떠났다. 휴대폰을 세울 곳이 지금 없는 사람도 해 볼 수 있게
  */
-function noPuck() {
-  if (app.setup !== 'puck' || app.mouseMode) return;
-  track('no_puck');
+function noPuck() { if (app.setup === 'puck' && !app.mouseMode) leaveCamera('no_puck'); }
+function noFloor() { if (app.setup === 'area' && !app.mouseMode) leaveCamera('no_floor'); }
+function leaveCamera(from) {
+  track(from);
   if (app.calibTarget) endPick(); // 터치로 지정하던 중
+  if (app.areaEditing) closeAreaEdit();
   quietCalibReset(); setSetup(null);
   camera.off(); app.remoteMode = false; cancelRemote(); $('#remote-badge').classList.add('hidden');
   app.wakeLock?.release?.().catch(() => {}); app.wakeLock = null;
@@ -2336,15 +2343,16 @@ function setSetup(step) {
   if (step === 'puck' || step === 'stick') paintSetupBar();
   if (step !== 'stick') app.regFloor = null; // 등록 원이 비었을 때의 바닥 (updateRegFlow)
   armSetupHelp(); paintEg();
+  removeEventListener('devicemotion', feelTurn); if (step && step !== 'test' && step !== 'quick' && standFirst()) addEventListener('devicemotion', feelTurn); // 손에 들고 있는지 (준비하는 동안만)
   if (step !== 'stick') app.regFirst = false;
   if (step !== 'test') app.test = null;
   els.toast.classList.add('hidden'); // 안내는 위 막대가 맡는다 (토스트와 겹치지 않게)
 }
 
 /** 아래쪽 작은 그림: 지금 할 일을 움직임으로 (바닥 네 점, 퍽 놓기, 퍽 빼기, 스틱 날 놓기). 움직여 보기는 노란 원이 알려 주니 없다 */
-const EG = { floor: '이렇게 맞춰요', puck: '퍽을 원 안에', out: '퍽을 원 밖으로', stick: '스틱 날을 원 안에' };
+const EG = { stand: '이렇게 세워요', floor: '이렇게 맞춰요', puck: '퍽을 원 안에', out: '퍽을 원 밖으로', stick: '스틱 날을 원 안에' };
 function paintEg() {
-  const k = app.setup === 'area' ? 'floor' : app.setup === 'puck' ? 'puck' : app.setup === 'stick' ? (app.reg?.phase === 'clear' ? 'out' : 'stick') : '';
+  const k = app.setup === 'area' ? (standFirst() ? 'stand' : 'floor') : app.calib.shaky ? 'stand' : app.setup === 'puck' ? 'puck' : app.setup === 'stick' ? (app.reg?.phase === 'clear' ? 'out' : 'stick') : '';
   const el = $('#area-eg');
   if (el.dataset.eg === k) return;
   el.dataset.eg = k; $('#area-eg-t').textContent = EG[k] || '';
@@ -2362,6 +2370,7 @@ const SETUP_STEPS = new Set(['area', 'puck', 'stick', 'test']);
 function beginAreaSetup() {
   if (app.calib.manual) quietCalibReset();
   app.testDone = null; // 바닥을 다시 잡으면 카메라 위치 점검(네 모서리)도 다시
+  app.shaky = false; app.shakyTold = false;
   setSetup('area');
   paintAreaHelp();
   if (!app.areaEditing) toggleAreaEdit();
@@ -2388,6 +2397,7 @@ function openWays(on) { $('#setup-bar').classList.toggle('ways', on); $('#setup-
 function regHint() {
   const r = app.reg, stick = app.setup === 'stick';
   if (r.phase === 'ready') return '퍽을 준비해요';
+  if (app.calib.shaky) return app.calib.shaky; // 손에 들고 있다: 원 이야기보다 이것부터
   if (r.phase === 'empty') return '원 안을 비워 주세요';
   if (r.phase === 'clear') return app.regFirst ? '퍽 등록 끝! 퍽을 원 밖으로 빼세요' : '원 안을 비워 주세요';
   if (r.phase === 'turn') return '이번엔 스틱이에요';
@@ -2459,7 +2469,9 @@ function startSetupCount() {
 function showSetupHelp() {
   const stick = app.setup === 'stick', ring = app.reg?.phase === 'empty', empty = !stick && !ring && app.regSeen < REG_EMPTY;
   app.setupHelp = true; openWays(true); // 막혔을 때는 다른 길을 모두 펼친다
-  $('#setup-help').textContent = stick
+  $('#setup-help').textContent = hand.moving && (standFirst() || app.remoteMode) // 화면이 통째로 움직인다: 손에 들었는지 물어본다 (사람이 바로 앞에 서 있어도 그렇게 보여 잘라 말하지 않는다)
+    ? (phoneCam() ? '휴대폰을 손에 들고 있나요? 세워 두면 등록돼요.' : '태블릿을 손에 들고 있나요? 세워 두면 등록돼요.')
+    : stick
     ? '스틱 날이 잘 안 잡히나요? 테이프 감은 날을 원 한가운데에 눕혀 두세요. 그래도 안 되면 터치로 지정을 누른 뒤 화면 속 테이프를 손가락으로 누르세요.'
     : ring ? '원 안의 물건을 빼 주세요. 비어 있는데도 그대로면 바닥 다시를 눌러 네모를 조금 옮겨 보세요.'
     : empty ? '퍽이 없으면 공이나 병뚜껑도 돼요. 놓았는데 그대로면 불을 더 밝게 켜 보세요.'
@@ -3045,6 +3057,7 @@ function loop(raw) {
     if (app.frozenWarned) { app.frozenWarned = false; if (!app.cameraLost) toast('카메라 영상이 다시 들어옵니다'); }
     result = processFrame(video);
     app.lastVision = result;
+    if (app.setup) watchHand(video);
     autoCameraRate(performance.now());
 
     // 조작 대상(퍽 또는 스틱 블레이드) 측정값 -> 정규화 바닥 좌표
@@ -3078,8 +3091,8 @@ function loop(raw) {
 
   }
   if (!result) return;
-  // 시작 준비: 첫 영상 처리 뒤 잠깐(자동 바닥 감지가 잡힐 시간) 기다렸다가 영역 설정을 연다
-  if (app.setup === 'area-wait' && now - app.startedAt > 700) beginAreaSetup();
+  // 시작 준비: 첫 영상이 들어오면 바로 바닥 맞추기. 0.7초 기다리는 동안 얼굴 위에 '너무 커요. 카메라에서 더 멀리'가 떴다 (2026-12-27)
+  if (app.setup === 'area-wait') beginAreaSetup();
   // 영상이 2초 넘게 멈추면 경고 (카메라 점유·절전 등)
   if (!app.mouseMode && !app.frozenWarned && !app.cameraLost && now - app.lastFrameAt > 2000) {
     app.frozenWarned = true;
@@ -5258,11 +5271,42 @@ function renderModeList() {
 // =============== 영역 (원근 사다리꼴) ===============
 // 처음 틀(초기화): 화면 가운데 아래쪽의 사다리꼴 (뒤쪽 좁게, 앞쪽 넓게). 여기서 네 모서리를 끌어 실제 바닥에 맞춘다
 // 세운 휴대폰은 위쪽을 안내 막대가 덮어 뒤쪽 손잡이를 못 잡았다: 조금 아래에서 시작 (2026-12-22)
-function defaultQuad() { return matchMedia('(orientation: portrait) and (max-width: 700px)').matches ? [[0.2, 0.42], [0.8, 0.42], [0.9, 0.78], [0.1, 0.78]] : [[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]; }
+function firstQuad(tall) { return tall ? [[0.2, 0.42], [0.8, 0.42], [0.9, 0.78], [0.1, 0.78]] : [[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]; }
+function defaultQuad() { return firstQuad(matchMedia('(orientation: portrait) and (max-width: 700px)').matches); }
+/** 아직 아무도 손대지 않은 네모인가 (세운 화면과 눕힌 화면의 처음 자리 둘) */
+function untouchedQuad() { const q = JSON.stringify(settings.manualQuad); return q === JSON.stringify(firstQuad(true)) || q === JSON.stringify(firstQuad(false)); }
 
+/** 손에 들고 쓰는 기기(휴대폰, 태블릿)의 자기 카메라: 세워 두어야 시작할 수 있다 */
+function standFirst() { return !app.remoteMode && matchMedia('(pointer: coarse)').matches; }
+/** 카메라가 휴대폰인가 (QR 로 이은 것도). 글에서 '휴대폰'이라 부른다 */
+function phoneCam() { return !!app.remoteMode || (standFirst() && Math.min(screen.width, screen.height) < 600); }
+/**
+ * 바닥 맞추기의 안내 (2026-12-27): 카메라를 켠 15명 중 6명이 여기서 떠났고 모두 휴대폰이었다. 앞 카메라라 자기 얼굴 위에 네모가 떴는데
+ * 휴대폰을 세우라는 말은 어디에도 없었다. 손에 들고 쓰는 기기는 세워서 바닥을 담으라는 말과 그림부터 (.put).
+ * 컴퓨터는 예전 글 그대로, 이 기기 카메라로 바닥이 안 보일 때(노트북이 얼굴만 비춤) 휴대폰 카메라로 바꾸는 길 '바닥이 안 보여요'
+ */
+function paintAreaHelp() {
+  const setup = app.setup === 'area', put = setup && (standFirst() || !!app.shaky), say = $('#area-put');
+  const text = !put ? '' : app.shaky ? (phoneCam() ? '휴대폰이 움직여요. 세워 두고 다시 눌러요' : '태블릿이 움직여요. 세워 두고 다시 눌러요')
+    : phoneCam() ? '휴대폰을 높이 세워 파란 네모에 바닥을 담아요' : '태블릿을 높이 세워 파란 네모에 바닥을 담아요';
+  if (say.dataset.ko !== text) { say.dataset.ko = text; say.textContent = text; }
+  $('#area-bar').classList.toggle('put', put); $('#area-bar').classList.toggle('shaky', put && !!app.shaky);
+  $('#area-remote').classList.toggle('hidden', !setup || !!app.remoteMode || !!ITCH || !matchMedia('(pointer: fine)').matches);
+  $('#area-nocam').classList.toggle('hidden', !setup);
+}
+/** 준비하는 동안 카메라를 손에 들고 있는지 본다 (src/steady.js) */
+function watchHand(video) {
+  hand.look(video, performance.now());
+  if (app.shaky && !hand.held()) { app.shaky = false; paintAreaHelp(); } // 세워 두었다: 하던 안내로
+}
+/** 휴대폰의 움직임 센서. 아이폰은 허락을 따로 물어야 값이 온다: 묻지 않는다 (창이 하나 더 뜬다) */
+function feelTurn(e) { const r = e.rotationRate; if (r && r.alpha != null) hand.turn(r.alpha, r.beta, r.gamma, performance.now()); }
+/** 바닥 맞추기의 완료. 손에 든 채 누르면 다음 단계(퍽 등록)가 될 수 없으니 까닭을 한 번 알려 준다. 다시 누르면 그대로 간다 (잘못 보았어도 막히지 않게) */
+function areaDone() {
+  if (app.setup === 'area' && !app.shakyTold && hand.held()) { app.shakyTold = app.shaky = true; track('area_shaky'); paintAreaHelp(); sfx.tick(); return; }
+  endAreaEdit();
+}
 /** 영역 편집 시작: 저장된 틀이 있으면 그대로 (화면 끝에 붙어 있어도), 없으면 처음 틀 */
-/** 바닥 맞추기: 이 기기 카메라로 바닥이 안 보일 때(노트북이 얼굴만 비춤) 휴대폰 카메라로 바꾸는 길. 이미 휴대폰 카메라거나 이 기기가 휴대폰이면 없다 */
-function paintAreaHelp() { $('#area-remote').classList.toggle('hidden', app.setup !== 'area' || !!app.remoteMode || !!ITCH || !matchMedia('(pointer: fine)').matches); }
 function toggleAreaEdit() {
   paintAreaHelp();
   if (app.areaEditing) { endAreaEdit(); return; }
@@ -5279,13 +5323,17 @@ function toggleAreaEdit() {
   els.btnFloorLock.classList.add('active');
 }
 
-function endAreaEdit(announce = true) {
+/** 네 점과 막대를 치우고 바닥을 저장한다 */
+function closeAreaEdit() {
   app.areaEditing = false;
   $('#app').classList.remove('area-editing');
   $('#area-bar').classList.add('hidden');
   els.handles.classList.add('hidden');
   els.btnFloorLock.classList.remove('active');
   persist();
+}
+function endAreaEdit(announce = true) {
+  closeAreaEdit();
   if (app.setup === 'area') { if (!app.mouseMode) track('area_fit'); beginPuckSetup(); return; } // 시작 준비 중: 다음 단계 (퍽 등록)
   // 화면 방향이 바뀌어 연 영역 편집: 그때 모드 창이 열려 있었으면 다시 연다
   if (app.areaReturnMode) { app.areaReturnMode = false; if (!game.running) { renderModeList(); open(els.panelMode); } }
@@ -5302,10 +5350,12 @@ function applyFloorMode() {
 
 function positionHandles() {
   if (settings.floorMode !== 'manual' || !settings.manualQuad) return;
+  if (app.areaEditing && untouchedQuad()) settings.manualQuad = defaultQuad(); // 맞추는 중에 휴대폰을 돌렸다: 손대지 않은 네모는 새 방향의 처음 자리로
   $$('#floor-handles .handle').forEach((h) => {
     const [u, v] = settings.manualQuad[Number(h.dataset.i)];
     h.style.left = `clamp(24px, ${u * 100}%, calc(100% - 24px))`; h.style.top = `clamp(24px, ${v * 100}%, calc(100% - 24px))`;
   });
+  $('#area-reset').classList.toggle('hidden', untouchedQuad()); // 처음 자리 그대로면 되돌릴 것이 없다
 }
 
 function bindFloorHandles() {
@@ -5372,8 +5422,14 @@ function backToModeAfterCalib() {
 function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.area > 0 && colorsTooClose(s, puck) && s.area > puck.area * 0.5 && s.area < puck.area * 1.5); }
 /** 저절로 이어서 등록 (2026-12-23 회의): 원이 비어야 시작하고, 퍽이나 날처럼 생긴 것이 가만히 있을 때만 센다. 시간 제한은 없다 */
 function updateRegFlow(c, sample, dt) {
-  const r = app.reg, say = () => { const t = regHint(), el = $('#setup-hint'); if (el.dataset.ko !== t) { el.dataset.ko = t; el.textContent = t; } };
-  c.wait = false; c.reg = r.phase; c.hold = 0; c.puckIn = false;
+  const r = app.reg, say = () => { const t = regHint(), el = $('#setup-hint'); if (el.dataset.ko !== t) { el.dataset.ko = t; el.textContent = t; paintEg(); } };
+  c.wait = false; c.reg = r.phase; c.puckIn = false;
+  const held = hand.held();
+  c.shaky = held && !(c.hold > 0.2) ? (phoneCam() ? '휴대폰이 움직여요. 먼저 세워 두세요' : '태블릿이 움직여요. 먼저 세워 두세요') : '';
+  c.hold = 0;
+  // 손에 들고 있다가 세웠다: 움직이는 동안 적은 바닥은 이제 맞지 않는다
+  if (held) app.regHeld = true;
+  else if (held === false && app.regHeld) { app.regHeld = false; if (r.open) { restartReg(c.target); return; } app.regFloor = null; }
   const stick = c.target === 'stick';
   if (!r.open) {
     autoCal.reset(); c.sample = null; c.status = 'none';
@@ -5383,16 +5439,20 @@ function updateRegFlow(c, sample, dt) {
     if (r.step(r.clear(sample, odd, dt), dt)) {
       if (r.phase === 'turn' || r.open) sfx.uiConfirm?.();
       // 스틱 차례는 퍽 차례에 적은 바닥을 이어 쓴다. 그것이 없으면(스틱만 다시, 해상도가 바뀜) 날처럼 생긴 것이 벌써 놓여 있지 않을 때 새로 적는다
-      if (stick ? r.phase === 'turn' && !vision.fitsFloor(app.regFloor) && !(sample.status === 'ok' && !regWhy(c, sample)) : r.open) app.regFloor = vision.floorPhoto();
+      if (stick ? r.phase === 'turn' && !vision.fitsFloor(app.regFloor) && !(sample.status === 'ok' && !regWhy(c, sample)) : r.open) takeRegFloor();
       if (r.open || r.phase === 'empty') armSetupHelp();
     }
     c.reg = r.phase; say(); paintEg(); return;
   }
   // 놓기를 기다리며 비어 있는 동안은 바닥을 새로 적는다: 처음부터 있던 퍽이나 스틱을 치운 자리, 서서히 바뀌는 밝기
+  // 화면이 통째로 달라졌으면 사람 몸이 가렸거나(곧 물러난다: 그 몸을 바닥으로 적지 않는다) 카메라가 옮겨졌다(계속 그렇다)
+  const far = hand.strayed(app.regView); r.off = far ? (r.off || 0) + (hand.quiet ? dt : 0) : 0;
+  const off = r.off > (app.regView?.sure ? REG_OFF : 1);
   r.blank = sample.status === 'none' ? (r.blank || 0) + dt : 0;
-  if (r.blank > 0.6) { r.blank = 0; app.regFloor = vision.floorPhoto(); if (r.still >= 5 && r.left(vision.autoCalibSample('puck'))) r.still = 0; }
+  if (far ? off && r.blank > 0.1 : r.blank > 0.6) { r.blank = 0; takeRegFloor(); if (r.still >= 5 && r.left(vision.autoCalibSample('puck'))) r.still = 0; }
   const why = regWhy(c, sample), use = why ? { status: 'none' } : sample;
   r.reason(why, dt);
+  if (off && why && r.why) { restartReg(c.target); return; }
   const done = autoCal.update(use, dt);
   c.hold = autoCal.hold; c.status = why || sample.status !== 'ok' ? 'none' : autoCal.status; c.sample = why ? null : autoCal.sample; c.why = r.why;
   say();
@@ -5401,6 +5461,18 @@ function updateRegFlow(c, sample, dt) {
   app.calib = { active: false, manual: false, target: 'puck', hold: 0, status: 'none', sample: null, circle: null };
   app.regFirst = target === 'puck'; // 스틱 차례의 첫 글은 방금 퍽을 등록했을 때만 다르다
   commitLearnedModel(target, done);
+}
+const REG_OFF = 4; // 적어 둔 바닥과 화면이 이만큼(초) 계속 어긋나면 카메라가 옮겨진 것. 바닥을 적을 때 화면이 흔들렸으면(손에 듦, 사람이 앞에 섬) 1초
+/** 원이 비었을 때의 바닥과 그때의 카메라 자리를 적는다 */
+function takeRegFloor() { app.regFloor = vision.floorPhoto(); app.regView = hand.view(); }
+/**
+ * 적어 둔 바닥과 카메라가 어긋났다 (손에 들고 있다가 세움, 준비하다 휴대폰을 건드림, 2026-12-27): 줄눈과 나무결이 물건으로 보여
+ * '손과 스틱을 떼면 등록돼요'에 까닭 없이 머물렀다. 원이 비었는지부터 다시 본다
+ */
+function restartReg(target) {
+  app.reg = new RegFlow(target); app.regFloor = null; app.regView = null;
+  if (target === 'puck') app.reg.phase = 'empty'; // 퍽은 이미 준비했다
+  autoCal.reset(); app.calib.hold = 0; app.calib.sample = null; armSetupHelp();
 }
 /** 저절로 등록에서 견줄 빈 바닥: 퍽은 놓을 차례부터, 스틱은 처음부터 (퍽 차례에 적어 두었다) */
 const regFloor = (c) => (app.reg && (app.reg.open || c.target === 'stick') ? app.regFloor : null);

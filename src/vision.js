@@ -1556,6 +1556,9 @@ export class Vision {
     // 임계값: 바닥 질감(고리 픽셀이 중앙값에서 떨어진 거리의 중앙값)에 비례. 다리 등 섞인 물체에는 흔들리지 않는다
     const th = Math.max(42, Math.min(90, 2.8 * distQuantile(d, ring, bgc, 0.5)));
     const TH2 = th * th;
+    // 원 둘레 색이 적어 둔 바닥의 둘레 색과 다르면 숙인 사람의 옷이 덮은 것이다: 그동안은 바닥을 고쳐 적지 않는다 (옷 색이 바닥으로 적혀, 물러난 뒤 줄눈이 물건으로 보였다)
+    const spot = `${c.x | 0},${c.y | 0}`; if (F && F.spot !== spot) { F.spot = spot; F.bg = medianColor(F.d, ring); }
+    const calm = F && (bgc.r - F.bg.r) ** 2 + (bgc.g - F.bg.g) ** 2 + (bgc.b - F.bg.b) ** 2 < 40 * 40;
     // 원 안: 배경과 충분히 다른 픽셀을 후보 마스크로
     const w = x1 - x0 + 1, h = y1 - y0 + 1;
     const mask = new Uint8Array(w * h);
@@ -1566,7 +1569,7 @@ export class Vision {
       inside++;
       const p = (y * PW + x) * 4;
       const er = d[p] - bgc.r, eg = d[p + 1] - bgc.g, eb = d[p + 2] - bgc.b;
-      if (er * er + eg * eg + eb * eb < TH2) { if (F) calmFloor(F, d, p); continue; }
+      if (er * er + eg * eg + eb * eb < TH2) { if (calm) calmFloor(F, d, p); continue; }
       if (F) { F.calm[p >> 2] = 0; if (sameAsFloor(F.d, d, p)) continue; }
       mask[(y - y0) * w + (x - x0)] = 1; cand++;
     }

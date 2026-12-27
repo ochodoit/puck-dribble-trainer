@@ -64,7 +64,7 @@ export class Renderer {
     if (areaTint && floor?.quad) {
       ctx.beginPath();
       floor.quad.forEach(([x, y], i) => { const [cx, cy] = toC(x, y); i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy); });
-      ctx.closePath(); ctx.fillStyle = rgba(C.blue, 0.2); ctx.fill();
+      ctx.closePath(); ctx.fillStyle = rgba(C.blue, areaEditing ? 0.34 : 0.2); ctx.fill(); // 바닥 맞추기: 글에서 '파란 네모'라 부르니 갈색 바닥에서도 파랗게
     }
     const mapping = floor?.mapping;
     const uvToC = (u, v) => { const [px, py] = mapping.toPx(u, v); return toC(px, py); };
@@ -88,7 +88,7 @@ export class Renderer {
       if (full) { ctx.lineWidth = hair; ctx.strokeStyle = rgba(C.ink, 0.25); ctx.stroke(); }
       else {
         ctx.setLineDash(floor.locked || floor.mode !== 'auto' ? [] : [unit * 0.018, unit * 0.012]);
-        inkStroke(ctx, hair * 1.3, floor.detected ? C.ink : C.red);
+        if (areaEditing && areaTint) inkStroke(ctx, hair * 2.6, C.blue, 1.4); else inkStroke(ctx, hair * 1.3, floor.detected ? C.ink : C.red);
         ctx.setLineDash([]);
       }
     }
@@ -651,7 +651,7 @@ export class Renderer {
 
     const REG = { ready: '퍽을 준비해요', empty: '원 안을 비워 주세요', clear: calib.target === 'stick' ? '퍽을 원 밖으로' : '원 안을 비워 주세요', turn: '이번엔 스틱이에요' };
     const WHY = { big: '퍽이나 공만 놓아 주세요', shape: '퍽이나 공만 놓아 주세요', held: '손과 스틱을 떼면 등록돼요', puck: '먼저 퍽을 원 밖으로 빼세요', short: '스틱 날을 원 안에 눕혀 주세요' }; // 위 막대와 같은 말
-    const label = REG[calib.reg] ? REG[calib.reg] : calib.reg && WHY[calib.why] ? WHY[calib.why] : starting ? `퍽 인식됨, ${Math.max(1, Math.ceil(3 - idleHold))}초 후 시작`
+    const label = calib.shaky && calib.reg !== 'ready' ? '손에 들지 말고 세워 두세요' : REG[calib.reg] ? REG[calib.reg] : calib.reg && WHY[calib.why] ? WHY[calib.why] : starting ? `퍽 인식됨, ${Math.max(1, Math.ceil(3 - idleHold))}초 후 시작`
       : mismatch ? '등록된 퍽과 다른 물체입니다'
       : calib.status === 'blocked' ? '퍽을 원 밖으로 뺐다가 다시'
       : calib.status === 'refresh' ? '등록된 퍽 다시 인식 중, 가만히'
@@ -668,7 +668,7 @@ export class Renderer {
       : calib.status === 'blocked' ? '그러면 3초 뒤 시작'
       : mismatch ? '등록된 퍽을 놓거나, 아래 버튼으로 교체하세요'
       : calib.registered ? '3초 두면 시작' : '공, 뚜껑, 퍽: 배경과 색만 다르면 됩니다';
-    if (!calib.puckIn && !(calib.reg && (calib.reg !== 'place' || calib.why || calib.hold > 0))) caption(ctx, !calib.reg ? sub : calib.target === 'stick' ? '천천히 놓아도 돼요' : '공이나 뚜껑도 돼요', cx, cy + r + fs * 1.5, Math.max(13 * this.dpr, fs * 0.74), { weight: 500, alpha: 0.72 });
+    if (!calib.puckIn && !calib.shaky && !(calib.reg && (calib.reg !== 'place' || calib.why || calib.hold > 0))) caption(ctx, !calib.reg ? sub : calib.target === 'stick' ? '천천히 놓아도 돼요' : '공이나 뚜껑도 돼요', cx, cy + r + fs * 1.5, Math.max(13 * this.dpr, fs * 0.74), { weight: 500, alpha: 0.72 });
   }
 }
 

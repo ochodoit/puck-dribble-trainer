@@ -56,16 +56,17 @@ async function open({ tall, floor, puck, put = null, byButton = false }) {
   await c.route(/gstatic\.com\/firebasejs|google-analytics|googletagmanager/, (r) => r.abort());
   await c.addInitScript(({ tall, floor, puck, put }) => {
     const W = tall ? 720 : 1280, H = tall ? 1280 : 720, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
-    const S = window.__scene = { put, at: [0.5, 0.5], u: puck * W }; let n = 0;
+    const S = window.__scene = { put, at: [0.5, 0.5], u: puck * W, off: null, lean: 0 }; let n = 0;
     const back = document.createElement('canvas'); back.width = W; back.height = H; const b = back.getContext('2d'); let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     if (floor === 'wood') { b.fillStyle = '#C39B6B'; b.fillRect(0, 0, W, H); for (let y = -20; y < H; y += 74) { b.fillStyle = `rgba(90,55,25,${0.1 + rnd() * 0.16})`; b.fillRect(0, y, W, 74); b.strokeStyle = 'rgba(52,32,14,.8)'; b.lineWidth = 4; b.beginPath(); b.moveTo(0, y); b.lineTo(W, y + 12); b.stroke(); for (let x = rnd() * 300; x < W; x += 330) { b.beginPath(); b.moveTo(x, y); b.lineTo(x + 4, y + 74); b.stroke(); } } }
     if (floor === 'tile') { b.fillStyle = '#DAD5CB'; b.fillRect(0, 0, W, H); b.strokeStyle = '#7C776E'; b.lineWidth = 9; for (let x = 40; x < W; x += 170) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x + 30, H); b.stroke(); } for (let y = 30; y < H; y += 150) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y - 16); b.stroke(); } }
     if (floor === 'mat') { const q = 300, ox = W / 2 - 40, oy = H * 0.5; b.fillStyle = '#8C8F94'; b.fillRect(0, 0, W, H); b.fillStyle = '#D8669A'; for (let i = -4; i < 5; i++) for (let k = -5; k < 6; k++) if ((i + k) & 1) b.fillRect(ox + i * q, oy + k * q, q, q); }
     if (floor === 'plain') { b.fillStyle = '#E4E6E8'; b.fillRect(0, 0, W, H); }
-    setInterval(() => { n++; const jx = Math.sin(n / 7) * 0.6, jy = Math.cos(n / 9) * 0.6, u = S.u, X = S.at[0] * W, Y = S.at[1] * H; g.drawImage(back, jx, jy, W, H);
+    setInterval(() => { n++; const jx = Math.sin(n / 7) * 0.6, jy = Math.cos(n / 9) * 0.6, u = S.u, X = S.at[0] * W, Y = S.at[1] * H; g.drawImage(back, jx, jy, W, H); if (S.off) g.drawImage(back, S.off[0] * W + jx, S.off[1] * H + jy, W, H); // off: 휴대폰을 건드려 보이는 바닥이 밀렸다
       const oval = (rx, ry, turn = 0) => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(X + u * 0.09, Y + u * 0.14, rx * 1.03, ry, turn, 0, 7); g.fill(); g.fillStyle = '#17181C'; g.beginPath(); g.ellipse(X, Y, rx, ry, turn, 0, 7); g.fill(); };
       if (S.put === 'puck') oval(u / 2, u * 0.42); else if (S.put === 'glove') oval(u * 1.3, u * 0.95, 0.6);
       else if (S.put === 'blade') { g.lineCap = 'round'; g.strokeStyle = '#2B2B30'; g.lineWidth = u * 0.34; g.beginPath(); g.moveTo(X + 1.5 * u, Y); g.lineTo(X + 2.4 * u, Y + 2.6 * u); g.stroke(); g.strokeStyle = '#1F5FD0'; g.lineWidth = u * 0.78; g.beginPath(); g.moveTo(X - 1.7 * u, Y + 0.28 * u); g.quadraticCurveTo(X, Y - 0.2 * u, X + 1.55 * u, Y + 0.05 * u); g.stroke(); }
+      if (S.lean) { const sx = W * 0.02 * Math.sin(n / 13); g.fillStyle = '#35507E'; g.fillRect(-20, -20, W + 40, H * S.lean); g.strokeStyle = '#D9A47C'; g.lineCap = 'round'; g.lineWidth = u * 0.8; g.beginPath(); g.moveTo(W * 0.75 + sx, H * S.lean - 40); g.lineTo(X + u * 0.7 + sx * 0.4, Y - u * 0.2); g.stroke(); } // 퍽을 놓으려고 숙인 사람: 몸이 위에서부터 가리고 팔이 원까지
       g.fillStyle = `rgba(0,0,0,${0.02 + 0.015 * Math.sin(n / 40)})`; g.fillRect(0, 0, W, H); }, 33);
     const md = navigator.mediaDevices || {}; md.getUserMedia = async () => cv.captureStream(30); md.enumerateDevices = async () => []; try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch { /* 이미 있음 */ }
   }, { tall, floor, puck, put });
@@ -99,6 +100,20 @@ for (const [id, name, o] of [['RF3', 'an upright phone over a wood floor', { tal
 {
   const t = await open({ tall: false, floor: 'plain', puck: 0.066, byButton: true }); await t.put('puck'); await t.p.waitForTimeout(300); await t.p.tap('#setup-go'); const ok = await t.to('stick', 9000), n = await t.now(); await t.c.close();
   check('RF8 one at a time with buttons: a puck close to the camera is taken too', ok && n.puck > 100 && !t.errs.length, { ok, n, errs: t.errs });
+}
+
+// 9) 준비하다 휴대폰을 건드려 바닥이 조금 밀림: 줄눈이 물건으로 보여 '손과 스틱을 떼면'에 머물지 않고, 스스로 빈 원부터 다시 보고 퍽을 받는다 (2026-12-27)
+{
+  const t = await open({ tall: true, floor: 'tile', puck: 0.1 }); const first = await t.to('place'); await t.p.waitForTimeout(700); await t.p.evaluate(() => { window.__scene.off = [0.07, 0.03]; }); await t.p.waitForTimeout(6600); const after = await t.now();
+  await t.put('puck'); const ok = await t.to('stick', 9000), end = await t.now(); await t.c.close();
+  check('RF9 the phone is bumped while waiting for the puck: it looks at the empty circle again by itself and still takes the puck', first && after.phase === 'place' && /퍽을\s원\s안에/.test(after.hint) && !after.puck && ok && end.puck > 100 && !t.errs.length, { first, after, ok, end, errs: t.errs });
+}
+
+// 10) 퍽을 놓으려고 숙인 사람의 몸이 화면을 거의 다 가려도 카메라가 옮겨진 것으로 보지 않는다: 처음으로 돌아가지 않고, 물러나면 바로 센다
+{
+  const t = await open({ tall: true, floor: 'tile', puck: 0.1 }); const first = await t.to('place'); await t.p.waitForTimeout(900); await t.p.evaluate(() => { window.__back = 0; setInterval(() => { if (window.__puckTrainer.app.reg?.phase === 'empty') window.__back++; }, 20); window.__scene.lean = 0.8; });
+  await t.p.waitForTimeout(700); await t.put('puck'); await t.p.waitForTimeout(1800); await t.p.evaluate(() => { window.__scene.lean = 0; }); const ok = await t.to('stick', 6000), back = await t.p.evaluate(() => window.__back), end = await t.now(); await t.c.close();
+  check('RF10 someone leaning over the circle to put the puck down hides most of the picture: nothing starts over, and it is taken as soon as they step back', first && ok && back === 0 && end.puck > 100 && !t.errs.length, { first, ok, back, end, errs: t.errs });
 }
 
 await browser.close(); server.close();

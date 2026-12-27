@@ -169,7 +169,7 @@
       <div class="sp-stage">
         <picture class="sp-art" aria-hidden="true"><source media="(max-width: 700px)" srcset="img/play/start-1000.webp" /><img src="img/play/start-1600.webp" alt="" decoding="async" /></picture>
         <!-- 카메라를 어디에 두는지 한 장으로 (2026-12-22: 노트북 카메라로 시작했다가 얼굴이 나와 떠나는 것을 막는다) -->
-        <figure class="sp-cam"><svg viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption>Put the camera on the TV or a tripod (1 to 1.5 m high) and tilt it until the whole practice floor is in view</figcaption></figure>
+        <figure class="sp-cam"><svg class="cam-phone" viewBox="0 0 300 200" aria-hidden="true"><use href="#art-stand"/></svg><svg class="cam-any" viewBox="0 0 320 178" aria-hidden="true"><path d="M160 24L42 166H278Z" fill="#1666C5" opacity=".16"/><rect x="92" y="28" width="136" height="70" rx="7" fill="#0B1B33"/><rect x="99" y="35" width="122" height="56" rx="3" fill="#EAF2FB"/><rect x="99" y="35" width="20" height="56" fill="#8DB8E8"/><rect x="201" y="35" width="20" height="56" fill="#8DB8E8"/><circle cx="182" cy="66" r="7" fill="#0B1B33"/><rect x="146" y="12" width="28" height="15" rx="5" fill="#0B1B33"/><circle cx="160" cy="19.500" r="4" fill="#FFC72C"/><path d="M84 122H236L272 168H48Z" fill="#fff" stroke="#1666C5" stroke-width="3" stroke-dasharray="8 6"/><path d="M262 84L214 146" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/><path d="M214 147L190 151" stroke="#D9572B" stroke-width="9" stroke-linecap="round"/><ellipse cx="176" cy="150" rx="10" ry="6.500" fill="#0B1B33"/></svg><figcaption><span class="cam-any">Put the camera on the TV or a tripod (1 to 1.5 m high) and tilt it until the whole practice floor is in view</span><span class="cam-phone">Prop your phone up 3 to 5 ft high and tilt it down to see the floor</span></figcaption></figure>
         <section class="ready" aria-labelledby="ready-h">
           <!-- itch.io 판에서만 보이는 첫 그림 (tools/build-itch.mjs 가 그림을 바꾼다) -->
           <picture class="sp-itch">
@@ -202,7 +202,7 @@
           </details>
           <!-- 두 갈래: 게임 화면과 카메라가 같은 기기인가 (노트북에 꽂은 웹캠도 '이 기기') -->
           <div class="sp-btns">
-            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></svg><b class="t">Start with this device's camera</b><small>When asked to use the camera, press Allow</small></button>
+            <button type="button" id="btn-camera" class="sp-card go"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><g class="ic-laptop"><rect x="14" y="14" width="20" height="14" rx="2"/><path d="M10 33h28"/><circle class="dot" cx="24" cy="21" r="1.6"/></g><g class="ic-phone"><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></g></svg><b class="t">Start with this device's camera</b><small>When asked to use the camera, press Allow</small></button>
             <!-- 휴대폰 카메라 (QR 연결): 누구나, 손님은 익명 로그인 (firestore.rules 12). 휴대폰은 촬영만, 이 기기 화면을 보며 플레이 -->
             <div id="remote-start" class="remote-start"><button type="button" id="btn-remote" class="sp-card"><svg class="sp-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><rect x="17" y="11" width="14" height="26" rx="2.6"/><path d="M22 33h4"/></svg><b class="t">Use another device as the camera</b><small>Good when a laptop camera only sees your face. Connect a phone by QR</small></button></div>
           </div>
@@ -282,6 +282,8 @@
       </div></footer>
     </div>
 
+    <!-- 휴대폰을 높이 세워 바닥을 비추는 그림 (2026-12-27): 바닥 맞추기 안내와 휴대폰 첫 화면이 함께 쓴다. 도움말(/howto/)의 그림과 같은 모양 -->
+    <svg class="art-defs" width="0" height="0" aria-hidden="true"><symbol id="art-stand" viewBox="0 0 300 200"><rect width="300" height="200" fill="#EAF2FB"/><path d="M0 102h300v98H0z" fill="#D3B084"/><path d="M0 99h300v5H0z" fill="#fff"/><path d="M98 122H202L244 186H56Z" fill="#fff"/><path d="M98 122H202L244 186H56Z" fill="#1666C5" fill-opacity=".28" stroke="#1666C5" stroke-width="4" stroke-linejoin="round"/><path class="beam" d="M150 58L98 122L56 186H244L202 122Z" fill="#1666C5" opacity=".18"/><path d="M150 58L56 186M150 58L244 186" stroke="#1666C5" stroke-width="2.500" stroke-dasharray="6 6" opacity=".8"/><path d="M150 62V112M150 80L128 118M150 80L172 118" stroke="#3A4B68" stroke-width="6" stroke-linecap="round" fill="none"/><rect x="110" y="18" width="80" height="46" rx="9" fill="#0B1B33"/><rect x="116" y="24" width="60" height="34" rx="3" fill="#EAF2FB"/><path d="M134 31H158L168 53H124Z" fill="#8DB8E8" stroke="#1666C5" stroke-width="2.500" stroke-linejoin="round"/><circle cx="183" cy="41" r="3.500" fill="#FFC72C"/><path d="M232 152L170 161" stroke="#2A2A2E" stroke-width="5" stroke-linecap="round"/><path d="M171 161Q162 166 148 161" stroke="#DE5424" stroke-width="7.500" stroke-linecap="round" fill="none"/><ellipse cx="134" cy="161" rx="9" ry="5" fill="#15181F"/><g transform="translate(262 132) scale(.34)"><ellipse cy="196" rx="92" ry="16" fill="#0B1B33" opacity=".18"/><path d="M-30 90L-40 186M30 90L42 186" stroke="#22355A" stroke-width="42" stroke-linecap="round"/><path d="M-52 192h28M30 192h28" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M-62 -48Q0 -78 62 -48L56 100Q0 118 -56 100Z" fill="#1666C5"/><path d="M-60 34Q0 48 59 34" stroke="#fff" stroke-width="13" fill="none"/><path d="M-56 -36Q-108 10 -96 62" stroke="#1666C5" stroke-width="34" stroke-linecap="round" fill="none"/><path d="M56 -36Q86 20 -34 40" stroke="#1257A8" stroke-width="34" stroke-linecap="round" fill="none"/><circle cy="-104" r="47" fill="#F1C7A3"/><path d="M-51 -96Q-58 -160 0 -160Q58 -160 51 -96Q40 -66 0 -64Q-40 -66 -51 -96Z" fill="#4A2E1F"/><circle cx="-96" cy="64" r="20" fill="#0B1B33"/><circle cx="-34" cy="42" r="20" fill="#0B1B33"/></g><path d="M50 22V118M42 22h16M42 118h16" stroke="#0B1B33" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="3" y="52" width="94" height="36" rx="18" fill="#FFC72C"/><text x="50" y="78" text-anchor="middle" font-weight="800" font-size="23" fill="#0B1B33">1~1.5m</text></symbol></svg>
     <!-- 카메라 영상 + 오버레이 -->
     <section id="stage">
       <div id="view" class="view">
@@ -338,23 +340,30 @@
       </header>
 
       <span id="remote-badge" class="remote-badge hidden" title="Phone camera delay (estimate)"></span>
-      <button id="btn-flip" class="btn-flip" aria-label="Switch front/rear camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14.5-3.5M20 4v4h-4M20 15a8 8 0 0 1-14.5 3.5M4 20v-4h4"/></svg></button>
+      <button id="btn-flip" class="btn-flip" aria-label="Switch front/rear camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l1.600-2.500h6.800L17 7h3a1.500 1.500 0 011.500 1.500v9A1.500 1.500 0 0120 19H4a1.500 1.500 0 01-1.500-1.500v-9A1.500 1.500 0 014 7z"/><path d="M8.300 12.300a3.800 3.800 0 016.700-1.500M15.700 13.700A3.800 3.800 0 019 15.200M15.200 8.600v2.300h-2.300M8.800 17.400v-2.300h2.300"/></svg></button>
       <button id="btn-replace-puck" class="btn btn-primary btn-replace hidden">Use this object as the puck (3 s)</button>
 
       <!-- 영역 편집 바 -->
       <!-- 시작 준비: 1/3 영역 -> 2/3 퍽 등록 -> 4/4 움직여 보기 -> 모드 선택. 안내는 한 줄, 화면 맨 위 -->
       <div id="area-bar" class="area-bar hidden">
-        <b id="area-step" class="setup-step hidden">1 / 4 Fit the floor</b>
-        <span class="area-hint"><span>Can you see the whole floor?</span> <span>Drag the four dots onto the floor where the puck will move</span></span>
-        <span class="area-tip">No mat needed, and close is fine. Clear the area around you</span>
+        <!-- .put: 휴대폰, 태블릿은 세워 두라는 말부터 (main.js paintAreaHelp). .fit: 컴퓨터와, 준비를 마친 뒤 다시 맞출 때 -->
+        <div class="area-say">
+          <svg class="stand-art" aria-hidden="true"><use href="#art-stand"/></svg>
+          <b id="area-step" class="setup-step hidden">1 / 4 Fit the floor</b>
+          <span class="area-hint fit"><span>Can you see the whole floor?</span> <span>Drag the four dots onto the floor where the puck will move</span></span>
+          <span id="area-put" class="area-hint put" role="status" aria-live="polite"></span>
+          <span class="area-tip fit">No mat needed, and close is fine. Clear the area around you</span>
+          <span class="area-tip put">Drag the dots to adjust it</span>
+        </div>
         <div class="area-actions">
           <button id="area-remote" class="btn btn-ghost hidden">I can’t see the floor</button>
-          <button id="area-reset" class="btn btn-ghost">Reset</button>
+          <button id="area-nocam" type="button" class="btn btn-ghost hidden">Try it without a camera</button>
+          <button id="area-reset" class="btn btn-ghost hidden">Reset</button>
           <button id="area-done" class="btn btn-primary">Done</button>
         </div>
       </div>
       <!-- 바닥 맞추기 예시: 네 점을 바닥 모서리에 맞춘 모습 (2026-12-23). 시작 준비 1/4 에서만 -->
-      <figure id="area-eg" class="area-eg" data-eg="floor" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g class="eg-floor" fill="#fff" stroke="#1666C5" stroke-width="4"><circle class="d1" cx="46" cy="24" r="6"/><circle class="d2" cx="114" cy="24" r="6"/><circle class="d3" cx="142" cy="78" r="6"/><circle class="d4" cx="18" cy="78" r="6"/></g><ellipse class="eg-ring" cx="80" cy="54" rx="21" ry="14" fill="#fff" fill-opacity=".6" stroke="#1666C5" stroke-width="3"/><ellipse class="eg-puck" cx="80" cy="54" rx="8" ry="5" fill="#0B1B33"/><g class="eg-stick" fill="none" stroke-linecap="round"><path d="M92 55L128 4" stroke="#2A2A2E" stroke-width="4"/><path d="M92 55Q84 60 70 56" stroke="#DE5424" stroke-width="7"/></g></svg><figcaption id="area-eg-t">Like this</figcaption></figure>
+      <figure id="area-eg" class="area-eg" data-eg="floor" aria-hidden="true"><svg viewBox="0 0 160 90"><rect width="160" height="90" rx="8" fill="#C9A983"/><path d="M46 24H114L142 78H18Z" fill="#fff"/><path d="M46 24H114L142 78H18Z" fill="#1666C5" fill-opacity=".25" stroke="#0B1B33" stroke-width="2"/><g class="eg-floor" fill="#fff" stroke="#1666C5" stroke-width="4"><circle class="d1" cx="46" cy="24" r="6"/><circle class="d2" cx="114" cy="24" r="6"/><circle class="d3" cx="142" cy="78" r="6"/><circle class="d4" cx="18" cy="78" r="6"/></g><ellipse class="eg-ring" cx="80" cy="54" rx="21" ry="14" fill="#fff" fill-opacity=".6" stroke="#1666C5" stroke-width="3"/><ellipse class="eg-puck" cx="80" cy="54" rx="8" ry="5" fill="#0B1B33"/><g class="eg-stick" fill="none" stroke-linecap="round"><path d="M92 55L128 4" stroke="#2A2A2E" stroke-width="4"/><path d="M92 55Q84 60 70 56" stroke="#DE5424" stroke-width="7"/></g></svg><svg class="eg-stand" viewBox="0 0 300 200"><use href="#art-stand"/></svg><figcaption id="area-eg-t">Like this</figcaption></figure>
       <!-- 2/3 은 두 번: 퍽 -> 스틱 날(테이프). 스틱도 꼭 등록한다 (등록한 테이프만 스틱으로 읽고, 퍽 색 자루·그림자는 퍽으로 보지 않게).
            원에 놓고 [퍽 등록하기], [스틱 등록하기]를 눌러야 3초를 센다 (퍽을 마치자마자 스틱을 세지 않게, 하나씩 천천히).
            퍽이 없는 사람은 '지금 퍽이 없어요'로 손가락(마우스) 체험에 간다 (2026-12-26). 스틱은 '나중에 하기'로 빠져나간다 (아이패드처럼 Esc 가 없는 기기도).

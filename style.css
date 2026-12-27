@@ -8411,3 +8411,61 @@ html[lang="ja"] #splash .sp-wel h2, html:lang(ja) body .pc-lk-row > button.pc-lk
   html:lang(ja) .player-card .pc-train small { font-size: 8px; letter-spacing: -0.08em; }
 }
 @media (prefers-reduced-motion: reduce) { .tw.on .tw-bar { animation: none; } .sp-room canvas, .pc-jersey canvas { transition: none; } }
+
+/* ---------- 바닥 맞추기, 손에 드는 기기 (2026-12-27) ----------
+   카메라를 켠 15명 중 6명이 여기서 떠났고 모두 휴대폰이었다. 세우라는 말이 없었고, 영어와 일본어에서는 안내 상자가 화면 절반을 덮어
+   끌어야 할 뒤쪽 두 점이 가려졌다 (누를 수 있는 넓이 0~25%). 휴대폰은 안내를 위에 낮게, 단추는 엄지가 닿는 아래로 나눈다 (test/stand-phone.mjs) */
+.art-defs { position: absolute; width: 0; height: 0; }
+.area-say { display: contents; }
+.stand-art, .area-eg .eg-stand, .sp-cam .cam-phone, #btn-camera .ic-phone { display: none; }
+#area-bar.put .fit, #area-bar:not(.put) .put { display: none; }
+#area-bar.shaky .area-hint { color: var(--yellow); }
+#area-bar.shaky .area-tip.put { display: none; }
+/* 태블릿: 아래 가운데 예시 그림 자리에 세우는 그림을 크게 */
+.area-eg[data-eg="stand"] { width: 236px; }
+.area-eg[data-eg="stand"] svg { display: none; }
+.area-eg[data-eg="stand"] .eg-stand { display: block; }
+@media (max-width: 700px), (max-height: 500px) {
+  #area-bar { left: calc(var(--safe-left) + 8px); right: calc(var(--safe-right) + 8px); top: calc(var(--safe-top) + 8px); bottom: calc(var(--safe-bottom) + 8px); transform: none; width: auto; max-width: none;
+    display: flex; flex-flow: column nowrap; justify-content: space-between; align-items: stretch; gap: 0; padding: 0; background: none; border-radius: 0; }
+  #area-bar.hidden { display: none; }
+  #area-bar .area-say { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 4px 14px; padding: 10px 14px 11px; border-radius: 18px; background: rgba(11, 27, 51, 0.92); }
+  #area-bar.put .area-say { grid-template-columns: min(41%, 168px) minmax(0, 1fr); justify-items: start; padding-left: 10px; }
+  #area-bar.put .stand-art { display: block; grid-row: 1 / span 3; width: 100%; height: auto; aspect-ratio: 3 / 2; align-self: center; border-radius: 11px; }
+  #area-bar .area-hint { font-size: 18px; line-height: 1.28; text-align: center; white-space: normal; overflow: visible; }
+  #area-bar.put .area-hint, #area-bar.put .area-tip { text-align: left; text-wrap: pretty; }
+  #area-bar .area-tip { flex: none; font-size: 14px; line-height: 1.35; }
+  #area-bar .area-tip.fit { display: none; }
+  #area-bar .setup-step { font-size: 13px; padding: 3px 10px; }
+  #area-bar .area-actions { flex: none; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; gap: 8px; margin: 0; padding-right: 56px; pointer-events: none; }
+  #area-bar .area-actions .btn { pointer-events: auto; }
+  #area-bar .area-actions:has(#area-remote:not(.hidden)) { flex-wrap: wrap; } /* 컴퓨터의 좁은 창: 단추가 셋 */
+  #area-bar .area-actions #area-done.btn { flex: 1 1 40%; min-height: 54px; padding: 6px 14px; }
+  #area-bar .area-actions .btn.btn-ghost:not(.fix) { flex: 0 1 auto; min-height: 54px; padding: 6px 16px; border: 2px solid #FFFFFF; background: rgba(11, 27, 51, 0.92); font-size: 15px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: normal; text-wrap: balance; }
+  #area-bar .area-actions #area-reset.btn { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); min-height: 44px; padding: 4px 18px; font-size: 14px; white-space: nowrap; } /* 점을 옮긴 뒤에만 나온다 */
+  #app.area-editing .btn-flip { bottom: calc(var(--safe-bottom) + 13px); }
+  #floor-handles .handle::after { display: none; } /* 점 이름은 화면 끝에서 잘리고, 네모만 봐도 안다 */
+  #app.setting-up.area-editing .area-eg { display: none; } /* 그림은 안내 상자 안에 */
+  .area-eg[data-eg="stand"] { width: 150px; }
+  #app.area-editing .toast { bottom: calc(var(--safe-bottom) + 74px); } /* 아래 단추를 덮지 않게 */
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #area-bar { top: 4px; bottom: calc(var(--safe-bottom) + 6px); }
+  #area-bar .area-say { align-self: center; padding: 5px 16px 6px; border-radius: 14px; }
+  #area-bar.put .area-say { align-self: flex-start; width: min(370px, 54%); grid-template-columns: 90px minmax(0, 1fr); gap: 1px 12px; padding: 5px 12px 5px 6px; }
+  #area-bar .area-hint { font-size: 15.5px; line-height: 1.22; }
+  #area-bar .area-tip.put { display: none; }
+  #area-bar .setup-step { font-size: 12px; padding: 2px 9px; }
+  #area-bar .area-actions { justify-content: center; }
+  #area-bar .area-actions #area-done.btn { flex: 0 0 auto; min-width: 124px; min-height: 44px; }
+  #area-bar .area-actions .btn.btn-ghost:not(.fix) { min-height: 44px; font-size: 14px; white-space: nowrap; }
+  #area-bar .area-actions #area-reset.btn { left: auto; right: 0; bottom: auto; top: 2px; transform: none; }
+}
+/* 휴대폰을 거치하는 순간이 가로로 돌릴 때다: 세운 화면은 바닥이 절반만 보인다. 안내 상자와 네모 사이에서 5초 (낮은 화면은 자리가 없다) */
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 620px) and (pointer: coarse) { #app.setting-up.area-editing .rotate-hint { display: block; top: calc(var(--safe-top) + 170px); bottom: auto; font-size: 13px; opacity: 1; } }
+/* 휴대폰 첫 화면: 웹캠과 TV 그림 대신 휴대폰을 세우는 그림 */
+@media (orientation: portrait) and (max-width: 700px) and (pointer: coarse) {
+  .sp-cam .cam-any, #btn-camera .ic-laptop { display: none; }
+  .sp-cam svg.cam-phone { display: block; border-radius: 10px; }
+  .sp-cam span.cam-phone, #btn-camera .ic-phone { display: inline; }
+}

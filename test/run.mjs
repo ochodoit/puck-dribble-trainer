@@ -179,6 +179,14 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-7) 휴대폰으로 처음 켠 사람의 바닥 맞추기: 세우라는 말과 그림, 가려지지 않는 네 점, 손에 든 것 알아채기, 빠져나갈 길 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'stand-phone.mjs')], { encoding: 'utf8', timeout: 400000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');
@@ -283,8 +291,8 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.keyboard.press('Escape');
   await page.waitForSelector('#panel-mode:not(.hidden)');
   const setupOk = await page.evaluate(() => window.__puckTrainer.app.setup === null && document.querySelector('#setup-bar').classList.contains('hidden') && !document.querySelector('#app').classList.contains('setting-up'))
-    && setupUi.cls && setupUi.hud === 'none' && setupUi.ctl === 'none' && setupUi.btns === 'area-remote,area-reset,area-done' && setupUi.mode === 'manual' && setupUi.quad === JSON.stringify([[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]);
-  console.log(`${setupOk ? 'PASS' : 'FAIL'} start setup: area (drag + reset only, starting frame, HUD hidden) -> puck registration -> mode window (${JSON.stringify(setupUi)})`);
+    && setupUi.cls && setupUi.hud === 'none' && setupUi.ctl === 'none' && setupUi.btns === 'area-remote,area-nocam,area-done' && setupUi.mode === 'manual' && setupUi.quad === JSON.stringify([[0.25, 0.3], [0.75, 0.3], [0.85, 0.8], [0.15, 0.8]]);
+  console.log(`${setupOk ? 'PASS' : 'FAIL'} start setup: area (phone camera, try without a camera, done; starting frame, HUD hidden) -> puck registration -> mode window (${JSON.stringify(setupUi)})`);
   if (!setupOk) failed = true;
   await page.evaluate(() => document.querySelector('#panel-mode').classList.add('hidden'));
   await page.waitForTimeout(2300);

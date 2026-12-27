@@ -1,7 +1,7 @@
 // 앱 오케스트레이션: 카메라 -> 영상처리 -> 추적 -> 게임 -> 렌더/HUD
 import { isDevHost } from './guard.js'; // 맨 먼저: 공식 주소·내 컴퓨터가 아니면 여기서 멈춤 (복제 사이트·iframe 막기)
 import { Camera, CameraRateAuto, describeCameraError } from './camera.js';
-import { Vision, AutoCalibrator, colorsTooClose, stickSizeUnknown } from './vision.js';
+import { Vision, AutoCalibrator, colorsTooClose, looksLike, stickSizeUnknown } from './vision.js';
 import { RegFlow, regVerdict } from './reg-shape.js';
 import { HandWatch } from './steady.js';
 import { Tracker } from './tracker.js';
@@ -9,7 +9,7 @@ import { SecondEye } from './second-eye.js';
 import { tapeReadable } from './blade.js';
 import { StickBridge } from './occlusion.js';
 import { placementCheck } from './placement.js';
-import { chooseTolerance, needFromTest, chooseProcWidth, preferLowRate, needOrGuess } from './autotune.js';
+import { tuneColor, readShare, needFromTest, chooseProcWidth, preferLowRate, needOrGuess, SEEN } from './autotune.js';
 import { sepCheck, SHAFT_CUT_MIN, SEP_ALL_GOOD, liveSep, liveWindow, liveFlags } from './sep-check.js';
 import { regSizeWindow, regSizePush, REG_SIZE_NOTE, REG_SIZE_HINT } from './reg-size.js';
 import { Game, MODES, PLAY_MINUTES, V1_MODES, rankKey, levelLabel, PUCK_R, F8_HOLD_R, shownScore, findMode, modeKind, modeLevel, scoreScale, FEVER_S, COLLECT_COIN, COLLECT_HIT, DECOY_PENALTY } from './game.js';
@@ -3655,7 +3655,7 @@ function updateIdleCircle(dt) {
   // 8자 흰 화면 시작 원: 카메라 원 안의 물체 학습은 하지 않는다 (퍽 교체는 다른 게임 화면이나 보정에서)
   if (c.plane) { autoCal.reset(); c.hold = 0; c.status = 'none'; c.sample = null; $('#btn-replace-puck').classList.add('hidden'); return; }
   if (app.mouseMode) { autoCal.reset(); c.hold = 0; c.status = 'none'; c.sample = null; return; } // 마우스 모드: 물체 학습 없음
-  const sample = vision.autoCalibSample();
+  const sample = wholePuck(vision.autoCalibSample(), null, 'puck', autoCal.sample);
   const registered = settings.puckModel.area > 0;
   let decision = decideIdle({ registered, puckInCircle: false, sample, model: settings.puckModel, tol: settings.puckTol });
   if (decision === 'learn' && vision.tall && puckVerdict(sample) !== 'ok') decision = 'too_big'; // 세운 영상의 넉넉한 원에는 발도 다 들어온다: 퍽처럼 생긴 것만 배운다
@@ -3693,9 +3693,10 @@ function syncTolUI() {
 /**
  * 색 허용 오차 자동 맞춤. zones: 지금 영상에서 빼고 볼 자리 (등록한 물체·지금 퍽이 있는 자리), which: 맞출 대상 (먼저 쓴 것부터).
  * 대상 물체가 영상에 없는 상태(자리를 모름)로 맞추면 그 물체 자신이 '같은 색 물체'로 잡히므로, 부르는 쪽이 자리를 아는 것만 넣는다.
+ * at, bg: 방금 등록한 퍽의 자리와 바닥색. 주면 견주는 방법까지 고른다 (autotune.tuneColor). hist: 움직여 보기에서 잰 퍽 색 거리
  * 반환: { puck?: {tol, need, status}, stick?: {...}, luma } (status: 'ok' | 'narrow' 바닥과 겹쳐 조금 좁힘 | 'same' 같은 색 물체가 보임)
  */
-function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
+function tuneTolerances({ zones = [], which = ['puck'], at = null, bg = null, hist = null } = {}) {
   const out = {};
   if (app.mouseMode) return out;
   for (const target of which) {
@@ -3703,13 +3704,14 @@ function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
     if (!(self?.area > 0)) continue;
     const otherModel = target === 'puck' ? settings.stickModel : settings.puckModel;
     const other = otherModel?.area > 0 ? { model: otherModel, tol: target === 'puck' ? settings.stickTol : settings.puckTol } : null;
-    const map = vision.distanceMap(self, { exclude: zones, other });
     const key = target === 'puck' ? 'puckTol' : 'stickTol';
     // 물체가 다 잡히는 값(need)을 모르면 처음 값으로 어림 (지금 값으로 어림하면 맞출 때마다 커져 180까지 올라갔다 — autotune.needOrGuess)
-    const r = chooseTolerance({ need: needOrGuess(self.need, DEFAULT_SETTINGS[key]), map, area: self.area, bgDist: self.bgDist || 0, kind: target });
+    const r = tuneColor(vision, self, { need: needOrGuess(self.need, DEFAULT_SETTINGS[key]), zones, other, kind: target, at, bg, read: target === 'puck' && hist ? (t) => readShare(hist, t) : null });
+    if (r.model) Object.assign(self, r.model);
+    if (r.room >= 1) self.need = r.need; // 구멍이나 반사로 크게 나온 값 대신 다시 잰 값
     settings[key] = r.tol;
     out[target] = r;
-    if (map) out.luma = map.luma;
+    if (r.luma) out.luma = r.luma;
   }
   syncTolUI();
   app.autoTune = { ...(app.autoTune || {}), ...out, at: Date.now() };
@@ -3720,7 +3722,7 @@ function tuneTolerances({ zones = [], which = ['puck'] } = {}) {
 /** 자동 맞춤이 '같은 색 물체가 영역에 보인다'고 하면 알린다 (허용 오차로는 못 고치는 경우). 알렸으면 true */
 function warnTune(r, target) {
   if (r?.status !== 'same') return false;
-  toast(target === 'puck'
+  toast(target === 'puck' && r.flood ? '퍽과 바닥 색이 비슷해요. 색이 다른 퍽이나 공이면 더 잘 따라가요' : target === 'puck'
     ? '게임 판 안에 퍽과 거의 같은 색과 크기의 물체가 보여요 (다른 퍽, 병뚜껑, 얼룩). 치우면 더 정확해요'
     : '게임 판 안에 스틱 테이프와 같은 색이 보여요. 치우거나 퍽이나 바닥과 다른 색 테이프를 감아 보세요', 6000);
   return true;
@@ -3755,7 +3757,7 @@ function autoTuneAfterTest(meas) {
   if (ppos) zones.push(objectZone(ppos[0], ppos[1], settings.puckModel.area));
   const stickSeen = !!(res?.stick && settings.stickModel);
   if (stickSeen) { const [x0, y0, x1, y1] = res.stick.bbox; zones.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 + 3 }); }
-  const tuned = ppos ? tuneTolerances({ zones, which: stickSeen ? ['puck', 'stick'] : ['puck'] }) : { luma: vision.distanceMap(settings.puckModel)?.luma || 0 };
+  const tuned = ppos ? tuneTolerances({ zones, which: stickSeen ? ['puck', 'stick'] : ['puck'], hist: meas.hist }) : { luma: vision.distanceMap(settings.puckModel)?.luma || 0 };
   // 2) 인식 해상도: 먼 쪽 퍽이 충분한 픽셀로 읽히는 가장 가벼운 값 (기기가 버거우면 올리지 않음)
   if (meas.far.length && settings.procWidth === vision.PW) {
     const pw = chooseProcWidth({ far: Math.min(...meas.far), pw: vision.PW, budget: vision.roi?.budget || 1, srcW: vision.srcW || 0, fps: app.fps || 0 });
@@ -3777,7 +3779,7 @@ function autoTuneAfterTest(meas) {
   }
   app.autoTune = { ...(app.autoTune || {}), noise: +noise.toFixed(2), luma: Math.round(luma), procWidth: vision.PW, at: Date.now() };
   persist(); paintTuneStatus();
-  if (tuned.puck?.status === 'same') notes.push('게임 판 안에 퍽과 비슷한 물체가 보여요');
+  if (tuned.puck?.status === 'same') notes.push(tuned.puck.flood ? '퍽과 바닥 색이 비슷해요' : '게임 판 안에 퍽과 비슷한 물체가 보여요');
   return notes.join('. ');
 }
 
@@ -3798,7 +3800,7 @@ function paintTuneStatus() {
   const el = $('#tune-status'), a = app.autoTune;
   if (!el) return;
   if (!a?.puck) { el.textContent = ''; return; }
-  const status = a.puck.status === 'same' ? '. 게임 판 안에 퍽과 비슷한 물체가 있어요' : a.puck.status === 'narrow' ? '. 바닥과 겹쳐 조금 좁게' : '';
+  const status = a.puck.status === 'same' ? (a.puck.flood ? '. 퍽과 바닥 색이 비슷해요' : '. 게임 판 안에 퍽과 비슷한 물체가 있어요') : a.puck.status === 'narrow' ? '. 바닥과 겹쳐 조금 좁게' : '';
   // 자동이 고른 값을 보이고, 슬라이더로 바꿨으면 지금 쓰는 값을 따로 (예전엔 늘 지금 값만 보여 슬라이더와 어긋나 보였다)
   const stick = settings.stickModel ? (a.stick?.tol ?? settings.stickTol) : null;
   const hand = a.puck.tol !== settings.puckTol || (stick != null && stick !== settings.stickTol);
@@ -3823,7 +3825,7 @@ function commitLearnedModel(target, done, refresh = false) {
   // need·bgDist: 자동 맞춤(autotune)의 기준 — 물체가 다 잡히는 허용 오차, 바닥과의 색 차이
   const model = { r: done.r, g: done.g, b: done.b, area: done.area, need: done.need || 0, bgDist: Math.round(done.dist || 0) };
   $('#btn-replace-puck').classList.add('hidden');
-  let boosted = false, zone;
+  let boosted = false, zone; const pw0 = vision.PW;
   if (target === 'puck') {
     if (!app.mouseMode) track('puck_registered');
     // 아주 작게 보이는 퍽은 인식 해상도를 올려 따라간다 (면적·자리는 새 해상도로 환산)
@@ -3838,7 +3840,15 @@ function commitLearnedModel(target, done, refresh = false) {
     zone = objectZone(done.cx, done.cy, model.area);
   }
   // 이 집 영상(바닥·그림자·얼룩·신발)에 맞춰 허용 오차를 정한다 (등록한 물체 자리는 빼고 본다)
-  const tuned = tuneTolerances({ zones: [zone], which: [target] })[target];
+  let tuned = tuneTolerances({ zones: [zone], which: [target], at: zone, bg: done.bg })[target];
+  // 상표에 색이 여럿인 퍽을 통째로 쟀는데 그대로는 안 읽히면 한가운데 색 조각으로 (2026-12-27 전에는 늘 조각이었다)
+  if (target === 'puck' && done.piece && !(tuned?.status !== 'same' && (vision.readBack(settings.puckModel, settings.puckTol, zone) ?? 1) >= SEEN)) {
+    const p = done.piece, k = vision.PW / pw0, area = Math.round(p.area * k * k), x = p.cx * k, y = p.cy * k;
+    settings.puckModel = { r: done.r, g: done.g, b: done.b, area, need: done.need || 0, bgDist: Math.round(p.dist || 0) }; // 색과 need 는 3초 동안 모은 조각의 값 (wholePuck)
+    vision.seedPuck(x, y, area); resetTracking({ x, y }); zone = objectZone(x, y, area);
+    tuned = tuneTolerances({ zones: [zone], which: ['puck'], at: zone, bg: p.bg }).puck;
+  }
+  if (target === 'puck' && !app.mouseMode && (tuned?.flood || tuned?.room)) track(tuned.flood ? 'puck_like_floor' : 'puck_tuned');
   autoCal.reset();
   persist(); refreshCalibUI();
   sfx.target();
@@ -5419,7 +5429,7 @@ function backToModeAfterCalib() {
 }
 
 /** 스틱 등록 원 안의 물체가 방금 등록한 퍽인가: 색이 퍽과 거의 같고 크기도 퍽만 할 때 (퍽과 같은 색 테이프를 감은 날은 퍽보다 훨씬 커서 걸리지 않는다) */
-function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.area > 0 && colorsTooClose(s, puck) && s.area > puck.area * 0.5 && s.area < puck.area * 1.5); }
+function isPuckNotStick(s, puck) { return !!(s && s.status === 'ok' && puck?.area > 0 && looksLike(s, puck) && s.area > puck.area * 0.5 && s.area < puck.area * 1.5); }
 /** 저절로 이어서 등록 (2026-12-23 회의): 원이 비어야 시작하고, 퍽이나 날처럼 생긴 것이 가만히 있을 때만 센다. 시간 제한은 없다 */
 function updateRegFlow(c, sample, dt) {
   const r = app.reg, say = () => { const t = regHint(), el = $('#setup-hint'); if (el.dataset.ko !== t) { el.dataset.ko = t; el.textContent = t; paintEg(); } };
@@ -5480,7 +5490,7 @@ const regFloor = (c) => (app.reg && (app.reg.open || c.target === 'stick') ? app
 function regWhy(c, s) {
   if (s.status !== 'ok') return s.status === 'too_big' ? 'big' : '';
   if (c.target === 'puck') { const v = puckVerdict(s, regFloor(c)); return v === 'ok' ? '' : v; }
-  const m = vision.regShape(s, regFloor(c)), v = regVerdict('stick', s, m?.shape, m?.areaW, settings.puckModel, colorsTooClose(s, settings.puckModel));
+  const m = vision.regShape(s, regFloor(c)), v = regVerdict('stick', s, m?.shape, m?.areaW, settings.puckModel, looksLike(s, settings.puckModel));
   return v === 'ok' ? '' : v;
 }
 /** 원 안의 것이 퍽이나 공처럼 생겼나 (src/reg-shape.js): 'ok' 또는 까닭 */
@@ -5500,11 +5510,25 @@ function bigPuck(floor) {
   s.wide = true; // 문지기가 더 둥근지 본다
   return app.reg || puckVerdict(s) === 'ok' ? s : null;
 }
+/**
+ * 상표에 색이 여럿인 퍽 (2026-12-27): 한가운데 글자 조각만 등록하면 그 조각만 따라간다. 다른 색이 붙었는데(날이 닿은 것으로 보임) 전체가 퍽처럼 둥글면 크기와 자리는 통째로 다시 잰다.
+ * 색은 조각의 것 그대로: 통째의 색은 흰색과 검정을 섞은 값이라 영상마다 흔들려 3초를 못 채운다. 그 색으로 퍽이 덜 읽히면 등록할 때 알맞은 색을 고른다 (autotune.tuneColor).
+ * 스틱 차례에는 원 안의 그것이 방금 통째로 등록한 퍽일 때만. last: 바로 앞 영상에서 잰 것 (통째와 조각이 번갈아 나와 3초를 못 채우지 않게, 앞의 것과 같은 쪽으로)
+ */
+function wholePuck(s, floor, target, last) {
+  if (!s || s.status !== 'ok' || !s.separated) return s;
+  const puck = target === 'puck', near = s.wide ? { wide: true } : {}, more = last?.status !== 'ok' ? 1.6 : last.separated ? Infinity : 1.15;
+  if (puck && !(vision.regShape(s, floor)?.shape?.n > s.area * more && puckVerdict(s, floor) === 'ok')) return s;
+  const t = vision.autoCalibSample(target, { ...near, floor, whole: true });
+  Object.assign(t, near, { r: s.r, g: s.g, b: s.b, dist: s.dist, need: s.need, piece: s }); // piece: 통째로는 잘 안 읽히면 이것으로 (commitLearnedModel)
+  return t.status === 'ok' && (puck ? puckVerdict(t, floor) === 'ok' : isPuckNotStick(t, settings.puckModel)) ? t : s;
+}
 /** 등록 원 안을 잰다. 같은 영상 한 장은 한 번만 (화면은 초당 60번, 영상은 30번) */
 function regSample(c, floor) {
   if (c.seen && c.seenAt === app.lastFrameAt && c.seenFloor === floor) return c.seen;
   let s = vision.autoCalibSample(c.target, { floor });
   if (s.status === 'too_big' && c.target === 'puck') s = bigPuck(floor) || s;
+  s = wholePuck(s, floor, c.target, autoCal.sample);
   c.seenAt = app.lastFrameAt; c.seenFloor = floor;
   return (c.seen = s);
 }
@@ -5590,7 +5614,7 @@ function onViewTap(e) {
   // 허용 오차: 물체 자신의 색 퍼짐(need)과 이 집 영상의 바닥·그림자·얼룩을 보고 자동으로 (원 안에 3초 자동 지정과 같은 기준).
   // 물체에 붙지 못하고 누른 자리 색만 잰 경우(snapped 아님)는 need 를 모르므로 지금 값을 기준으로
   if (!sample.snapped) model.need = Math.round((target === 'puck' ? settings.puckTol : settings.stickTol) / 1.2);
-  const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target] })[target];
+  const tuned = tuneTolerances({ zones: [objectZone(sx, sy, model.area)], which: [target], at: sample.snapped ? { x: sx, y: sy } : null, bg: sample.bg })[target];
   persist(); refreshCalibUI();
   if (app.setup === 'puck' && target === 'puck') { if (!app.mouseMode) track('puck_registered'); beginStickSetup(); warnTune(tuned, target); return; } // 시작 준비: 2/3 스틱 등록으로
   if (app.setup === 'stick' && target === 'stick') { if (!app.mouseMode) track('stick_registered'); beginTestSetup(); warnColorClash(target) || warnTune(tuned, target); return; } // 시작 준비: 4/4 움직여 보기로

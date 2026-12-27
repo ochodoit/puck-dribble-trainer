@@ -187,6 +187,14 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-8) 바닥과 색이 비슷하거나 윗면이 빛나는 퍽, 큰 상표가 있는 퍽도 등록한 뒤 따라가는지 (Node 만, 따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'puck-color.mjs')], { encoding: 'utf8', timeout: 120000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');

@@ -23,6 +23,7 @@
 //   내 방 (src/room.js): room_open { from: home | start | back | pick | finish }   room_wins { item: all 또는 물건 이름 } (트로피와 메달 창)
 //   시작 준비 단계 (src/main.js): area_fit (1/3 네 모서리 맞춤 끝)   stick_registered (2/3 스틱 등록 끝)   puck_registered 는 위
 //     no_floor (바닥 맞추기에서 '카메라 없이 체험하기' -> 이어서 trial_start)   area_shaky (휴대폰을 손에 든 채 완료를 눌러 '세워 두고 다시'를 봄)
+//     puck_tuned (등록한 화면에서 퍽이 잘 안 읽혀 견주는 방법이나 허용 오차를 고침)   puck_like_floor (퍽과 바닥 색이 비슷해 못 가름)
 //     no_puck (퍽 등록에서 '지금 퍽이 없어요' -> 이어서 trial_start). 12초 동안 등록이 안 됐을 때 한 번:
 //     puck_stuck_empty (원에 아무것도 안 놓음)   puck_stuck_seen (놓았는데 못 잡음)   puck_stuck_ring (빈 원을 비었다고 못 봄)   stick_stuck
 // 통계 스위치 (주소 끝 ?stats=..., 그 브라우저에 기억된다):

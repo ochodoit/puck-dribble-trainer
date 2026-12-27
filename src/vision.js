@@ -1526,10 +1526,10 @@ export class Vision {
   }
 
   /**
-   * 가운데 원 안에서 주변 배경(고리 영역)과 색이 다른 픽셀 덩어리를 찾는다.
+   * 가운데 원 안에서 주변 배경(고리 영역)과 색이 다른 픽셀 덩어리를 찾는다. whole: 붙은 다른 색을 떼지 않고 통째로 (상표에 색이 여럿인 퍽, main.js wholePuck)
    * 반환: { status: 'none'|'too_big'|'ok', r,g,b, area, cx, cy, bg:{r,g,b}, dist }
    */
-  autoCalibSample(target = 'puck', { wide = false, floor = null } = {}) {
+  autoCalibSample(target = 'puck', { wide = false, floor = null, whole = false } = {}) {
     if (!this.frame) return { status: 'none' };
     const { PW, PH } = this; const d = this.frame.data;
     const F = this.fitsFloor(floor) ? floor : null; // 비었을 때의 바닥: 그대로인 픽셀은 물건이 아니다
@@ -1589,7 +1589,7 @@ export class Vision {
     // 기준 자리: 원 한가운데가 물체 위면 거기, 아니면(퍽을 원 가장자리에 둠) 덩어리 중심
     const lcx = c.x - x0, lcy = c.y - y0;
     const onCenter = best.px.some((j) => { const lx = j % w; return Math.hypot(lx - lcx, (j - lx) / w - lcy) <= 1.5; });
-    const sep = separateTouching(d, best.px, w, h, toP, onCenter ? lcx : best.sx / best.px.length, onCenter ? lcy : best.sy / best.px.length, bgc);
+    const sep = whole ? null : separateTouching(d, best.px, w, h, toP, onCenter ? lcx : best.sx / best.px.length, onCenter ? lcy : best.sy / best.px.length, bgc);
     if (sep) best = sep.blob;
     if (best.px.length < minObj) return { status: 'none', bg: bgOut, th };
     const n = best.px.length;
@@ -1631,9 +1631,10 @@ export class Vision {
    * 게임 영역 안 모든 픽셀이 model 색에서 얼마나 먼지 (matchDistance, 처리 해상도 화면 전체 기준).
    * exclude: [{x,y,r}] 빼고 볼 자리 (등록한 물체와 그 그림자). other: {model, tol} 다른 물체(퍽↔스틱) — 두 색이 충분히 다르면
    * 추적할 때처럼 다른 쪽 허용 오차 안이면서 다른 쪽 색에 더 가까운 픽셀은 이 색으로 잡히지 않으므로 뺀다.
-   * 반환: { D (영역 밖·뺀 자리 = Infinity), w, h, n (영역 픽셀 수), luma (영역 평균 밝기 0~255) } — 화면·영역이 없으면 null
+   * at: { x, y, area } 물체 자리를 주면 그 물체 픽셀들의 거리도 self 로 (작은 것부터. 뺄 자리 안이어도 잰다)
+   * 반환: { D (영역 밖·뺀 자리 = Infinity), w, h, n (영역 픽셀 수), luma (영역 평균 밝기 0~255), scan (행별 영역 범위), self } — 화면·영역이 없으면 null
    */
-  distanceMap(model, { exclude = [], other = null } = {}) {
+  distanceMap(model, { exclude = [], other = null, at = null } = {}) {
     const { PW, PH } = this, f = this.frame;
     // 인식 해상도를 막 바꿨으면 영역 행 범위가 비어 있다 -> 마지막 영역을 새 해상도로
     const s = this.scan || (this._quadN ? quadScanlines(this._quadN.map(([u, v]) => [u * PW, v * PH]), PH) : null);
@@ -1646,7 +1647,8 @@ export class Vision {
     // 그림자: 추적할 때처럼 그 자리 바닥 대비 문턱보다 밝으면 이 색으로 잡히지 않는다 (그림자 때문에 허용 오차를 좁히지 않게)
     const fl = this._floorLuma(d, PW, PH, s, 0, PH - 1);
     const cut = fl ? shadowCut(model, m, fl.global) : 0;
-    const D = new Float32Array(PW * PH).fill(Infinity);
+    const D = new Float32Array(PW * PH).fill(Infinity), core = at ? new Uint8Array(PW * PH) : null, self = [];
+    if (at) for (const i of this._disc(at, 0.9)) core[i] = 1;
     let n = 0, lum = 0;
     for (let y = 0; y < PH; y++) {
       const xa = s[y * 2], xb = s[y * 2 + 1];
@@ -1655,13 +1657,55 @@ export class Vision {
         const i = y * PW + x, p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
         const Y = 0.299 * r + 0.587 * g + 0.114 * b;
         n++; lum += Y;
-        if (exclude.some((e) => (x - e.x) ** 2 + (y - e.y) ** 2 <= e.r * e.r)) continue;
-        if (exclusive && matchPixel(om, r, g, b) && colorDist2(r, g, b, oKey) < colorDist2(r, g, b, key)) continue;
-        if (cut && Y / fl.val[fl.cy[y] * fl.GX + fl.cx[x]] > cut) continue;
-        D[i] = matchDistance(m, r, g, b);
+        const out = exclude.some((e) => (x - e.x) ** 2 + (y - e.y) ** 2 <= e.r * e.r), inner = core !== null && core[i] === 1;
+        if (out && !inner) continue;
+        const off = (exclusive && matchPixel(om, r, g, b) && colorDist2(r, g, b, oKey) < colorDist2(r, g, b, key)) || (cut && Y / fl.val[fl.cy[y] * fl.GX + fl.cx[x]] > cut);
+        const v = off ? Infinity : matchDistance(m, r, g, b);
+        if (inner) self.push(v);
+        if (!out) D[i] = v;
       }
     }
-    return { D, w: PW, h: PH, n, luma: n ? lum / n : 0 };
+    return { D, w: PW, h: PH, n, luma: n ? lum / n : 0, scan: s, self: core ? Float32Array.from(self).sort() : null };
+  }
+
+  /** 물체 자리의 원 안 픽셀 번호. at: { x, y, area } 처리 px, k: 넓이로 셈한 반지름의 배수 */
+  _disc({ x, y, area }, k) {
+    const { PW, PH } = this, r = k * Math.sqrt(Math.max(1, area) / Math.PI), out = [];
+    for (let yy = Math.max(0, Math.ceil(y - r)); yy <= Math.min(PH - 1, Math.floor(y + r)); yy++) for (let xx = Math.max(0, Math.ceil(x - r)); xx <= Math.min(PW - 1, Math.floor(x + r)); xx++) if ((xx - x) ** 2 + (yy - y) ** 2 <= r * r) out.push(yy * PW + xx);
+    return out;
+  }
+  /** 물체 한가운데(넓이의 절반)의 색. 등록 색(coreColor)은 바닥과 가장 다른 곳이라 윗면이 아니라 어두운 옆면일 때가 있다 */
+  middleColor(at) {
+    const px = this.frame ? this._disc(at, 0.7) : [];
+    return px.length ? medianColor(this.frame.data, px.map((i) => i * 4)) : null;
+  }
+  /** 물체를 이루는 색 셋까지, 넓은 것부터 (검은 퍽의 흰 상표와 글자: 등록 색은 이들을 섞은 회색이 되기도 한다) */
+  partColors(at) {
+    const d = this.frame?.data, px = d ? this._disc(at, 0.9).map((i) => i * 4) : [];
+    if (px.length < 8) return [];
+    const far = (p, c) => (d[p] - c.r) ** 2 + (d[p + 1] - c.g) ** 2 + (d[p + 2] - c.b) ** 2, at3 = (p) => ({ r: d[p], g: d[p + 1], b: d[p + 2] });
+    const next = (cs) => { let b = px[0], bq = -1; for (const p of px) { const q = Math.min(...cs.map((k) => far(p, k))); if (q > bq) { bq = q; b = p; } } return at3(b); };
+    let cs = [next([medianColor(d, px)])]; cs.push(next(cs)); cs.push(next(cs));
+    let sets = [];
+    for (let k = 0; k < 6; k++) {
+      sets = cs.map(() => []);
+      for (const p of px) { let b = 0; for (let i = 1; i < cs.length; i++) if (far(p, cs[i]) < far(p, cs[b])) b = i; sets[b].push(p); }
+      cs = cs.map((k0, i) => (sets[i].length ? medianColor(d, sets[i]) : k0));
+    }
+    return cs.map((k, i) => ({ k, n: sets[i].length })).filter((q) => q.n >= px.length * 0.2).sort((a, b) => b.n - a.n).map((q) => q.k);
+  }
+  /**
+   * 이 퍽 설정으로 방금 읽은 영역을 실제 인식 과정에 한 번 넣어 본다 (등록 직후, autotune.tuneColor). 추적 상태는 건드리지 않는다.
+   * 반환: 등록한 자리에서 퍽을 온전히 찾으면 그 점수(0~1), 못 찾으면 0, 읽어 둔 영역이 없으면(해상도를 막 바꿈) null
+   */
+  readBack(model, tol, { x, y }) {
+    const { roi, _quadN: q } = this;
+    if (!roi || !q || !(model.area > 0)) return null;
+    const v = new Vision(this.PW), R = Math.sqrt(model.area / Math.PI);
+    if (this.srcW) v.setSourceSize(this.srcW, this.srcH);
+    v.seedPuck(x, y, model.area);
+    const p = v.processRoi(roi, { floorMode: 'manual', manualQuad: q, puckModel: model, puckTol: tol, stickModel: null }).puck;
+    return p && !p.doubtful && p.area >= model.area * 0.4 && Math.hypot(p.x - x, p.y - y) < 0.6 * R ? Math.min(1, p.score) : 0;
   }
 
   /**
@@ -1888,7 +1932,8 @@ export function makeMatcher(model, tol) {
   const sat = mx > 0 ? (mx - mn) / mx : 0;
   // 색도 비교는 진짜 색 있는 물체만 (채널 차이 CHROMA_MIN 이상). 검정 퍽이 카메라 색 때문에 살짝 초록·파랑을 띠면
   // (2026-11-30 녹화: rgb(41,65,54), 채도 0.37 · 차이 24) 색도로만 비교해 밝기를 보지 않아, 베이지 매트 가장자리·밝은 회색까지 '퍽 색'이 됐다
-  if (sat > 0.35 && mx > 60 && mx - mn >= CHROMA_MIN) {
+  // model.rgb: 바닥과 색상이 같아(파란 매트의 푸르게 비친 검은 퍽) 밝기까지 봐야 갈리는 퍽 (autotune.tuneColor 가 등록할 때 정한다, 2026-12-27)
+  if (!model.rgb && sat > 0.35 && mx > 60 && mx - mn >= CHROMA_MIN) {
     const sum = r + g + b;
     const tolC = tol * 0.6;
     return {
@@ -1980,6 +2025,8 @@ export function colorDist2(r, g, b, k) {
 export function colorDist(a, b) { return Math.sqrt(colorDist2(a.r, a.g, a.b, colorKey(b))); }
 /** 퍽·스틱으로 등록한 두 색이 너무 비슷해 서로 구분할 수 없는지 */
 export function colorsTooClose(a, b) { return !!(a && b) && colorDist(a, b) < SEPARATE_MIN; }
+/** 원 안의 것(autoCalibSample)이 등록한 그 퍽 색인지: 읽는 색을 바꾼 퍽(autotune.tuneColor)은 처음 잰 색(was)과 견준다 */
+export const looksLike = (sample, model) => colorsTooClose(sample, model?.was || model);
 
 /** 밝기에 덜 흔들리는 색상: (각 채널 - 밝기) 를 밝기로 나눈 값 (아주 어두운 픽셀이 튀지 않게 +20) */
 function hueOf(r, g, b) {
@@ -2248,7 +2295,7 @@ export class AutoCalibrator {
     this.hold += dt;
     if (this.hold < this.holdSec) return null;
     const tol = Math.round(Math.min(120, Math.max(45, sample.dist * 0.5)));
-    return { r: Math.round(a.r), g: Math.round(a.g), b: Math.round(a.b), area: Math.round(a.area), tol, cx: sample.cx, cy: sample.cy, bg: sample.bg, need: Math.round(a.need), dist: sample.dist };
+    return { r: Math.round(a.r), g: Math.round(a.g), b: Math.round(a.b), area: Math.round(a.area), tol, cx: sample.cx, cy: sample.cy, bg: sample.bg, need: Math.round(a.need), dist: sample.dist, piece: sample.piece || null };
   }
 }
 

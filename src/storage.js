@@ -62,7 +62,9 @@ export function sanitizeSettings(s) {
   s.puckTol = num(s.puckTol, 20, 200, d.puckTol);
   s.stickTol = num(s.stickTol, 20, 200, d.stickTol);
   // need·bgDist: 인식 자동 맞춤의 기준 (물체가 다 잡히는 허용 오차, 바닥과의 색 차이). 예전에 저장한 것에는 없다 (0 = 모름)
-  const model = (m) => ({ r: m.r, g: m.g, b: m.b, area: m.area, need: num(m.need, 0, 255, 0), bgDist: num(m.bgDist, 0, 450, 0) });
+  // rgb, was: 바닥과 색이 비슷한 퍽을 읽는 방법과 처음 잰 색 (autotune.tuneColor, 2026-12-27)
+  const rgb3 = (c) => !!c && [c.r, c.g, c.b].every((v) => Number.isFinite(v) && v >= 0 && v <= 255);
+  const model = (m) => ({ r: m.r, g: m.g, b: m.b, area: m.area, need: num(m.need, 0, 255, 0), bgDist: num(m.bgDist, 0, 450, 0), ...(m.rgb === true ? { rgb: true } : {}), ...(rgb3(m.was) ? { was: { r: m.was.r, g: m.was.g, b: m.was.b } } : {}) });
   s.puckModel = isColorModel(s.puckModel) ? model(s.puckModel) : structuredClone(d.puckModel);
   s.stickModel = isColorModel(s.stickModel) ? model(s.stickModel) : null;
   s.procWidth = [240, 320, 400].includes(s.procWidth) ? s.procWidth : d.procWidth;

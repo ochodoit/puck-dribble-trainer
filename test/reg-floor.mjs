@@ -62,8 +62,11 @@ async function open({ tall, floor, puck, put = null, byButton = false }) {
     if (floor === 'tile') { b.fillStyle = '#DAD5CB'; b.fillRect(0, 0, W, H); b.strokeStyle = '#7C776E'; b.lineWidth = 9; for (let x = 40; x < W; x += 170) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x + 30, H); b.stroke(); } for (let y = 30; y < H; y += 150) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y - 16); b.stroke(); } }
     if (floor === 'mat') { const q = 300, ox = W / 2 - 40, oy = H * 0.5; b.fillStyle = '#8C8F94'; b.fillRect(0, 0, W, H); b.fillStyle = '#D8669A'; for (let i = -4; i < 5; i++) for (let k = -5; k < 6; k++) if ((i + k) & 1) b.fillRect(ox + i * q, oy + k * q, q, q); }
     if (floor === 'plain') { b.fillStyle = '#E4E6E8'; b.fillRect(0, 0, W, H); }
+    if (floor === 'blue') { b.fillStyle = 'rgb(42,115,200)'; b.fillRect(0, 0, W, H); for (let i = 0; i < 9000; i++) { b.fillStyle = rnd() < 0.5 ? 'rgba(0,30,80,.12)' : 'rgba(120,180,255,.12)'; b.fillRect(rnd() * W, rnd() * H, 5, 3); } }
     setInterval(() => { n++; const jx = Math.sin(n / 7) * 0.6, jy = Math.cos(n / 9) * 0.6, u = S.u, X = S.at[0] * W, Y = S.at[1] * H; g.drawImage(back, jx, jy, W, H); if (S.off) g.drawImage(back, S.off[0] * W + jx, S.off[1] * H + jy, W, H); // off: 휴대폰을 건드려 보이는 바닥이 밀렸다
       const oval = (rx, ry, turn = 0) => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(X + u * 0.09, Y + u * 0.14, rx * 1.03, ry, turn, 0, 7); g.fill(); g.fillStyle = '#17181C'; g.beginPath(); g.ellipse(X, Y, rx, ry, turn, 0, 7); g.fill(); };
+      if (S.put === 'tinted') { const f = g.createLinearGradient(0, Y - u * 0.4, 0, Y + u * 0.4); f.addColorStop(0, 'rgb(50,76,104)'); f.addColorStop(1, 'rgb(16,40,74)'); oval(u / 2, u * 0.42); g.fillStyle = 'rgb(16,32,56)'; g.beginPath(); g.ellipse(X, Y + u * 0.1, u / 2, u * 0.36, 0, 0, 7); g.fill(); g.fillStyle = f; g.beginPath(); g.ellipse(X, Y - u * 0.06, u / 2, u * 0.36, 0, 0, 7); g.fill(); } // 파란 매트가 비쳐 푸른 검은 퍽
+      if (S.put === 'logo') { oval(u / 2, u * 0.42); const part = (rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, 7); g.fill(); }; part(u * 0.33, u * 0.275, '#D9D8D4'); part(u * 0.17, u * 0.1, '#B02A2E'); } // 흰 상표에 빨간 글자
       if (S.put === 'puck') oval(u / 2, u * 0.42); else if (S.put === 'glove') oval(u * 1.3, u * 0.95, 0.6);
       else if (S.put === 'blade') { g.lineCap = 'round'; g.strokeStyle = '#2B2B30'; g.lineWidth = u * 0.34; g.beginPath(); g.moveTo(X + 1.5 * u, Y); g.lineTo(X + 2.4 * u, Y + 2.6 * u); g.stroke(); g.strokeStyle = '#1F5FD0'; g.lineWidth = u * 0.78; g.beginPath(); g.moveTo(X - 1.7 * u, Y + 0.28 * u); g.quadraticCurveTo(X, Y - 0.2 * u, X + 1.55 * u, Y + 0.05 * u); g.stroke(); }
       if (S.lean) { const sx = W * 0.02 * Math.sin(n / 13); g.fillStyle = '#35507E'; g.fillRect(-20, -20, W + 40, H * S.lean); g.strokeStyle = '#D9A47C'; g.lineCap = 'round'; g.lineWidth = u * 0.8; g.beginPath(); g.moveTo(W * 0.75 + sx, H * S.lean - 40); g.lineTo(X + u * 0.7 + sx * 0.4, Y - u * 0.2); g.stroke(); } // 퍽을 놓으려고 숙인 사람: 몸이 위에서부터 가리고 팔이 원까지
@@ -114,6 +117,30 @@ for (const [id, name, o] of [['RF3', 'an upright phone over a wood floor', { tal
   const t = await open({ tall: true, floor: 'tile', puck: 0.1 }); const first = await t.to('place'); await t.p.waitForTimeout(900); await t.p.evaluate(() => { window.__back = 0; setInterval(() => { if (window.__puckTrainer.app.reg?.phase === 'empty') window.__back++; }, 20); window.__scene.lean = 0.8; });
   await t.p.waitForTimeout(700); await t.put('puck'); await t.p.waitForTimeout(1800); await t.p.evaluate(() => { window.__scene.lean = 0; }); const ok = await t.to('stick', 6000), back = await t.p.evaluate(() => window.__back), end = await t.now(); await t.c.close();
   check('RF10 someone leaning over the circle to put the puck down hides most of the picture: nothing starts over, and it is taken as soon as they step back', first && ok && back === 0 && end.puck > 100 && !t.errs.length, { first, ok, back, end, errs: t.errs });
+}
+
+/** 퍽을 세 곳으로 옮기며 첫 번째 인식이 퍽 자리에서 얼마나 떨어져 읽는지 (퍽 반지름의 배수, 못 읽으면 null) */
+async function walk(t, off) {
+  for (const to of [[0.36, 0.6], [0.64, 0.62], [0.5, 0.5]]) {
+    for (let i = 1; i <= 8; i++) { await t.p.evaluate(({ to, i }) => { const S = window.__scene, f = 1 / (9 - i); S.at = [S.at[0] + (to[0] - S.at[0]) * f, S.at[1] + (to[1] - S.at[1]) * f]; }, { to, i }); await t.p.waitForTimeout(40); }
+    await t.p.waitForTimeout(500);
+    off.push(await t.p.evaluate((to) => { const T = window.__puckTrainer, v = T.vision, q = T.app.lastVision.puck, r = Math.sqrt(T.settings.puckModel.area / Math.PI); return q ? +(Math.hypot(q.x - (v.mirror ? 1 - to[0] : to[0]) * v.PW, q.y - to[1] * v.PH) / r).toFixed(2) : null; }, to));
+  }
+}
+// 11) 파란 매트 위의 푸르게 비친 검은 퍽: 등록은 됐는데 매트까지 퍽 색으로 읽어 게임에서 놓쳤다. 옮겨도 첫 번째 인식이 따라가고, 없는 물건을 치우라고 하지 않는다 (2026-12-27)
+{
+  const t = await open({ tall: true, floor: 'blue', puck: 0.1 }); await t.to('place'); await t.p.waitForTimeout(900); await t.put('tinted'); const ok = await t.to('stick', 9000), off = []; await t.p.waitForTimeout(300);
+  const toast = await t.p.evaluate(() => { const e = document.querySelector('#toast'); return e.classList.contains('hidden') ? '' : e.textContent; });
+  await walk(t, off); await t.c.close();
+  check('RF11 a black puck tinted blue on a blue mat: after it is registered it is followed when it moves, and nothing asks to clear away an object that is not there', ok && !/치우면/.test(toast) && off.every((x) => x !== null && x < 0.8) && !t.errs.length, { ok, toast, off, errs: t.errs });
+}
+
+// 12) 마루 위, 흰 상표에 빨간 글자가 있는 검은 퍽: 빨간 글자만 떼어 등록하거나 검정과 흰색을 섞은 회색으로 등록해 못 따라갔다. 통째로 등록하고, 스틱 차례에는 그 퍽을 뺄 때까지 기다린다 (2026-12-27)
+{
+  const t = await open({ tall: true, floor: 'wood', puck: 0.1 }); await t.to('place'); await t.p.waitForTimeout(900); await t.put('logo'); const ok = await t.to('stick', 9000), off = []; await t.p.waitForTimeout(3200); const wait = await t.now();
+  const whole = await t.p.evaluate(() => { const T = window.__puckTrainer, m = T.settings.puckModel, r = window.__scene.u / 720 * T.vision.PW / 2; return +(m.area / (Math.PI * r * r * 0.84)).toFixed(2); });
+  await walk(t, off); await t.p.evaluate(() => { const v = window.__puckTrainer.vision, r = v.calibCircle(1, 'stick'); window.__scene.at = [v.mirror ? 1 - r.x / v.PW : r.x / v.PW, r.y / v.PH]; }); await t.p.waitForTimeout(400); await t.put(null); const next = await t.to('place'); await t.c.close();
+  check('RF12 a black puck with a white logo and red letters on a wood floor: the whole puck is registered, it is followed, and the stick step still waits until it is moved away', ok && whole > 0.7 && whole < 1.5 && wait.phase === 'clear' && off.every((x) => x !== null && x < 0.8) && next && !t.errs.length, { ok, whole, wait, off, next, errs: t.errs });
 }
 
 await browser.close(); server.close();

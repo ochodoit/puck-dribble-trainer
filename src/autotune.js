@@ -8,7 +8,8 @@
 //  - 안전 (위쪽): 이 값으로 영역을 칠했을 때 바닥·그림자·얼룩이 '퍽만 한 덩어리'로 생기지 않는 값 (vision.distanceMap 으로 확인)
 // need 보다 조금 넓게(× 1.35 → 1.2 → 1.1 중 안전한 가장 큰 값) 잡고, 그래도 안 되면 조금 좁혀 보고(퍽이 일부만 칠해져도
 // 추적은 됨), 그래도 안 되면 퍽과 거의 같은 색이 영역에 있는 것이라 need 그대로 두고 알린다.
-import { labelBlobs, mergeBlobs, THIN_RHO, THIN_LONG } from './vision.js';
+// 등록한 바로 그 화면에서 바닥이 통째로 칠해지거나 퍽이 안 읽히면, 견주는 방법을 바꿔 본다 (tuneColor, 2026-12-27).
+import { labelBlobs, mergeBlobs, makeMatcher, THIN_RHO, THIN_LONG } from './vision.js';
 
 export const TOL_MIN = 25;
 export const TOL_MAX = 180;
@@ -21,6 +22,18 @@ export const FLOOR_RATIO = 0.05;
 export const BG_CAP = 0.6;
 /** 등록이 흐려 need 가 커도 넘지 않는 절대 상한 비율 */
 export const BG_HARD = 0.7;
+/** 칠해진 자리가 판의 이만큼에 퍼져 있으면(spreadOf) 신발이나 스틱이 아니라 바닥 자체다. 집 녹화 5,079장은 모두 0.2 아래, 바닥이 칠해진 사진은 0.36 위 */
+export const SPREAD = 0.3;
+/** 등록한 퍽이 이만큼 안 읽히면 실제로 찾아지는지 확인해 본다. 잘 되는 조합은 거의 모두 0.7 위, 윗면이 지워진 퍽은 0.55 아래 */
+export const READ_MIN = 0.55;
+/** 방법을 고를 때 가장 작은 허용 오차: 이보다 좁으면 카메라 잡음과 밝기 차이를 못 견딘다 */
+export const TOL_LOW = 24;
+/** 고른 값의 이 배에서 바닥이 칠해지면 바닥에 너무 붙은 값이다 (조금만 밝기가 바뀌어도 칠해진다) */
+const EDGE = 1.15;
+/** 방법을 바꾸려면: 여유(roomOf 의 room)가 ROOM_MIN 은 되고 퍽이 HOLD 만큼은 읽히고 (상표가 큰 퍽은 테두리만 읽혀도 속을 메워 따라간다), 실제 인식이 그 자리에서 퍽을 SEEN 점 넘게 찾아야.
+ *  지금대로도 그 자리에서는 찾아지면(바닥만 칠해짐) FIRM 만큼 읽히는 것으로만. 이만하면 됐다고 볼 값은 READ_GOOD 과 ROOM_GOOD (색상만 견주는 방법은 밝기가 바뀌어도 그대로고 회색 물건을 안 집어 와서 ROOM_HUE 면 된다) */
+const ROOM_MIN = 1.2, ROOM_GOOD = 2, ROOM_HUE = 1.35, HOLD = 0.3, FIRM = 0.5, READ_GOOD = 0.7;
+export const SEEN = 0.4;
 
 /**
  * 허용 오차 tol 로 칠했을 때 영역에 생기는 '가짜' 덩어리 (등록한 물체 자리는 distanceMap 에서 이미 뺐다).
@@ -51,18 +64,102 @@ export function falseBlobs(map, tol, area, kind = 'puck') {
 
 /**
  * 허용 오차 고르기. need: 물체가 다 잡히는 값, map: vision.distanceMap 결과(없으면 영역 확인 없이 need 기준),
- * area: 등록 면적(처리 px), bgDist: 물체와 바닥 색 차이(모르면 0)
- * 반환: { tol, need, status: 'ok' | 'narrow' (바닥과 겹쳐 조금 좁힘) | 'same' (퍽과 거의 같은 색이 영역에 있음), worst }
+ * area: 등록 면적(처리 px), bgDist: 물체와 바닥 색 차이(모르면 0), read: 허용 오차 -> 퍽이 읽히는 비율 (모르면 null)
+ * 반환: { tol, need, status: 'ok' | 'narrow' (바닥과 겹쳐 조금 좁힘) | 'same' (퍽과 거의 같은 색이 영역에 있음), worst, flood (바닥 자체가 칠해짐), room, share (더 좁혔으면 그때의 여유와 퍽이 읽히는 비율), edge (칠해지지는 않았고 바닥에 붙어 있어 당겨 둠) }
  */
-export function chooseTolerance({ need, map = null, area = 0, bgDist = 0, kind = 'puck' }) {
+export function chooseTolerance({ need, map = null, area = 0, bgDist = 0, kind = 'puck', read = null }) {
   need = clamp(Math.round(need || 0), TOL_MIN, TOL_MAX);
   // need 가 바닥과의 차이보다 커도(흐린 등록) 허용치는 바닥 차이의 BG_HARD 배를 넘지 않는다: 넘으면 바닥이 퍽으로 칠해진다 (2026-12-13 v19 시험)
   const cap = Math.min(bgDist > 0 ? Math.max(need, bgDist * BG_CAP) : TOL_MAX, bgDist > 0 ? Math.max(TOL_MIN, bgDist * BG_HARD) : Infinity);
   const fit = (k) => clamp(Math.round(Math.min(need * k, cap)), 20, 200);
   if (!map || !(area > 0)) return { tol: fit(WIDEN[1]), need, status: 'ok', worst: 0 };
-  for (const k of WIDEN) { const t = fit(k), f = falseBlobs(map, t, area, kind); if (!f.bad) return { tol: t, need, status: 'ok', worst: 0 }; }
-  for (const k of NARROW) { const t = fit(k), f = falseBlobs(map, t, area, kind); if (!f.bad) return { tol: t, need, status: 'narrow', worst: 0 }; }
-  return { tol: fit(WIDEN[2]), need, status: 'same', worst: falseBlobs(map, fit(WIDEN[2]), area, kind).worst };
+  // 바닥 자체가 칠해지거나 조금만 더 넓으면 칠해질 때(EDGE): 구멍이나 반사 때문에 need 가 실제보다 크게 나왔을 수 있다. 퍽이 읽히는 데까지 좁힌다 (2026-12-27).
+  // 신발이나 스틱 하나 때문이면 좁히지 않는다: 빨리 움직여 번진 퍽을 놓친다
+  const squeeze = (t) => { const r = read && spreadOf(map, t) >= SPREAD ? roomOf(read, map, area, kind) : null; return r && r.room >= 1 && r.share >= FIRM ? { tol: r.tol, need: Math.round(r.lo), status: 'narrow', worst: 0, room: r.room, share: r.share } : null; };
+  for (const k of [...WIDEN, ...NARROW]) {
+    const t = fit(k); if (falseBlobs(map, t, area, kind).bad) continue;
+    const s = squeeze(t * EDGE); return s && s.tol < t ? { ...s, edge: true } : { tol: t, need, status: k > 1 ? 'ok' : 'narrow', worst: 0 };
+  }
+  const t = fit(WIDEN[2]), s = squeeze(t), flood = !s && spreadOf(map, t) >= SPREAD;
+  return s || { tol: t, need, status: 'same', worst: falseBlobs(map, t, area, kind).worst, ...(flood ? { flood } : {}) };
+}
+
+/** 칠해진 자리가 퍼진 정도: 판을 가로 8 × 세로 6 칸으로 나눠 10% 넘게 칠해진 칸의 비율 */
+export function spreadOf(map, tol) {
+  const { D, w, h, scan } = map, GX = 8, GY = 6;
+  if (!scan) return 0;
+  let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+  for (let y = 0; y < h; y++) if (scan[y * 2] >= 0) { x0 = Math.min(x0, scan[y * 2]); x1 = Math.max(x1, scan[y * 2 + 1]); y0 = Math.min(y0, y); y1 = y; }
+  x0 = Math.max(0, x0); x1 = Math.min(w - 1, x1);
+  const n = new Uint32Array(GX * GY), k = new Uint32Array(GX * GY);
+  for (let y = y0; y <= y1; y++) {
+    const row = Math.floor((y - y0) / (y1 - y0 + 1) * GY) * GX;
+    if (scan[y * 2] >= 0) for (let x = Math.max(0, scan[y * 2]); x <= Math.min(w - 1, scan[y * 2 + 1]); x++) { const c = row + Math.floor((x - x0) / (x1 - x0 + 1) * GX); n[c]++; if (D[y * w + x] <= tol) k[c]++; }
+  }
+  const full = Math.max(...n) * 0.3; // 모서리에 걸린 작은 칸은 뺀다
+  let all = 0, on = 0;
+  for (let c = 0; c < n.length; c++) if (n[c] && n[c] >= full) { all++; if (k[c] > n[c] * 0.1) on++; }
+  return all ? on / all : 0;
+}
+
+/** 허용 오차 tol 로 읽히는 비율. d: 작은 것부터 세운 색 거리(distanceMap 의 self) 또는 히스토그램(sampleCore 의 Uint32Array(257), 256 = 못 잡는 색) */
+export function readShare(d, tol) {
+  let k = 0, all = d.length;
+  if (d instanceof Uint32Array) { all = 0; for (let v = 0; v < d.length; v++) { all += d[v]; if (v <= tol && v < 256) k += d[v]; } } else while (k < all && d[k] <= tol) k++;
+  return all ? k / all : 0;
+}
+
+/**
+ * 한 방법으로 고를 수 있는 폭. hi: 바닥이 안전한 가장 큰 값, tol: 그 안에서 고른 값, share: 그때 퍽이 읽히는 비율,
+ * lo: 그만큼이 거의 다 읽히기 시작하는 값, room: hi / lo (1 에 가까우면 조금만 어두워져도 퍽을 놓치거나 바닥이 칠해진다). 가를 수 없으면 room 0
+ */
+export function roomOf(read, map, area, kind = 'puck') {
+  let hi = 0;
+  for (let t = TOL_LOW; t <= TOL_MAX; t *= 1.1) { if (falseBlobs(map, t, area, kind).bad) break; hi = t; }
+  if (!hi) return { hi, lo: Infinity, tol: 0, share: 0, room: 0 };
+  const best = read(Math.max(TOL_LOW, hi * 0.9)); let lo = TOL_LOW;
+  while (read(lo) < best * 0.85) lo *= 1.06;
+  // 여유가 있으면 그 가운데쯤(기하평균): 빨리 움직여 번지거나 어두운 구석으로 가도 읽히게, 바닥에서는 떨어지게
+  const top = Math.max(TOL_LOW, hi * 0.9), base = Math.min(lo * WIDEN[0], top), tol = Math.round(Math.sqrt(base * top));
+  return { hi, lo, tol, share: read(tol), room: hi / lo };
+}
+
+/**
+ * 허용 오차를 고르고, 등록한 바로 그 화면에서 지금 방법으로 안 되면 견주는 방법까지 바꾼다 (2026-12-27).
+ *  - 파란 매트의 푸르게 비친 검은 퍽: 색상만 견주면 매트도 같은 색이라 바닥이 다 칠해진다 -> 밝기까지 견준다 (model.rgb)
+ *  - 윗면이 회색으로 빛나는 검은 퍽: 등록 색이 어두운 옆면이라 윗면이 그림자로 지워진다 -> 한가운데 색으로
+ *  - 흰 상표가 큰 검은 퍽: 등록 색이 검정과 흰색을 섞은 회색이라 아무것도 안 읽힌다 -> 두 색 가운데 하나로
+ *  - 공의 구멍이나 반사 때문에 허용 오차가 너무 크다 -> 같은 방법으로 좁힌다
+ * 바닥이 안 칠해지고 퍽도 읽히면 아무것도 바꾸지 않는다. 바꿀 때는 그 설정으로 방금 그 화면을 실제로 읽어 보고, 퍽이 찾아지는 것만 쓴다.
+ * vision: distanceMap, middleColor, partColors, readBack 을 가진 것, at: 방금 등록한 자리 { x, y } (없으면 방법은 그대로), bg: 바닥색 (방법을 바꾸면 bgDist 를 다시 잼), read: 자리 대신 쓸 읽힌 비율
+ * 반환: chooseTolerance 의 것 + { luma, model (바꿨을 때: { r, g, b, rgb, bgDist, was (처음 잰 색: 원 안의 것이 이 퍽인지 알아볼 때) }) }
+ */
+export function tuneColor(vision, model, { need, zones = [], other = null, kind = 'puck', at = null, bg = null, read = null }) {
+  const { area, bgDist = 0 } = model, spot = kind === 'puck' && at ? { x: at.x, y: at.y, area } : null;
+  const look = (m) => { const map = vision.distanceMap(m, { exclude: zones, other, at: spot }); return map && { model: m, map, read: map.self ? (t) => readShare(map.self, t) : read }; };
+  const cur = look(model), now = chooseTolerance({ need, map: cur?.map || null, area, bgDist, kind, read: cur?.read || null });
+  now.luma = cur?.map.luma || 0;
+  if (!cur || !spot || !cur.map.self.length) return now;
+  const seen = (m, tol) => (vision.readBack(m, tol, spot) ?? 1) >= SEEN, tight = now.room < ROOM_GOOD && !now.edge, found = seen(model, now.tol);
+  if (!now.flood && !tight && (cur.read(now.tol) >= READ_MIN || found)) return now;
+  // 볼 순서: 색상만 견주는 방법이 밝기가 바뀌어도 그대로라 먼저. 넉넉한 것이 나오면 거기서 멈춘다
+  const dye = (c) => ({ ...model, ...c, rgb: false, bgDist: bg ? Math.round(Math.hypot(c.r - bg.r, c.g - bg.g, c.b - bg.b)) : bgDist });
+  const near = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < 14, hue = (m) => makeMatcher(m, 1).chroma, plan = [cur.model];
+  const mid = dye(vision.middleColor(spot)); if (!near(mid, model)) plan.push(mid);
+  if (hue(model)) plan.push({ ...model, rgb: true }); if (hue(mid) && !near(mid, model)) plan.push({ ...mid, rgb: true });
+  for (const c of vision.partColors(spot).map(dye)) if (!plan.some((m) => near(m, c))) plan.push(c, ...(hue(c) ? [{ ...c, rgb: true }] : []));
+  let best = null;
+  for (const m of plan) {
+    const w = m === cur.model ? cur : look(m), r = roomOf(w.read, w.map, area);
+    if (r.room < ROOM_MIN || r.share < (found ? FIRM : HOLD) || !seen(m, r.tol)) continue;
+    const good = hue(m) ? ROOM_HUE : ROOM_GOOD, worth = r.share * Math.min(1, r.room / good);
+    if (!best || worth > best.worth) best = { m, r, worth };
+    if (r.share >= READ_GOOD && r.room >= good) break;
+  }
+  if (!best) return now;
+  const { m, r } = best, out = { tol: r.tol, need: Math.round(r.lo), status: r.room >= ROOM_GOOD ? 'ok' : 'narrow', worst: 0, room: r.room, share: r.share, luma: now.luma };
+  if (m !== cur.model) out.model = { r: m.r, g: m.g, b: m.b, bgDist: m.bgDist, rgb: !!m.rgb, was: { r: model.r, g: model.g, b: model.b } };
+  return out;
 }
 
 /**

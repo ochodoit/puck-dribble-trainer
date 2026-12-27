@@ -24,9 +24,9 @@ export function decideIdle({ registered, puckInCircle, sample, model, tol }) {
   return sameColor(sample, model, tol) ? 'refresh' : 'mismatch';
 }
 
-/** 샘플 색이 등록된 퍽 색과 같은 범주인지 (채도 높은 색은 색도 비교, 어두운 색은 RGB 거리) */
+/** 샘플 색이 등록된 퍽 색과 같은 범주인지 (채도 높은 색은 색도 비교, 어두운 색은 RGB 거리). 읽는 색을 바꾼 퍽(autotune.tuneColor)은 처음 잰 색(was)과 */
 export function sameColor(sample, model, tol) {
-  const m = makeMatcher(model, Math.max(tol, 60) * 1.25);
+  const m = makeMatcher(model.was || model, Math.max(tol, 60) * 1.25);
   return matchPixel(m, sample.r, sample.g, sample.b);
 }
 

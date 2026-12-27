@@ -230,7 +230,7 @@ export class RemoteHost {
     pc.addTransceiver('video', { direction: 'recvonly' });
     const dc = this.dc = pc.createDataChannel('ctl');
     dc.onopen = () => { if (this.pc !== pc) return; this.everConnected = true; this._set('connected'); this._startStats(pc); };
-    dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } this._onMsg(m); };
+    dc.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this._onMsg(m); };
     dc.onclose = () => this._drop(pc);
     pc.ontrack = (e) => { if (this.pc !== pc) return; lowLatency(e.receiver); this.onStream?.(e.streams?.[0] || new MediaStream([e.track])); };
     pc.onconnectionstatechange = () => {
@@ -414,6 +414,7 @@ export class RemotePhone {
       dc.onopen = () => { if (this.pc === pc) { this._set('connected'); this._sendInfo(); } };
       dc.onmessage = (ev) => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
+        if (!m || typeof m !== 'object') return;
         if (m.t === 'ping') dc.send(JSON.stringify({ t: 'pong', at: m.at }));
         else if (m.t === 'rate') this.setRate(m.mode);
         else this.onCommand?.(m);

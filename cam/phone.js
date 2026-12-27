@@ -32,7 +32,7 @@ let phone = null;
 let wakeLock = null;
 
 // 주소의 #코드 (QR) 를 칸에 채워 둔다
-const fromHash = normCode(decodeURIComponent(location.hash.slice(1)));
+const fromHash = (() => { try { return normCode(decodeURIComponent(location.hash.slice(1))); } catch { return ''; } })();
 if (CODE_RE.test(fromHash)) els.code.value = fromHash;
 els.code.addEventListener('input', () => { els.code.value = normCode(els.code.value).slice(0, 6); els.err.classList.add('hidden'); });
 els.code.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });

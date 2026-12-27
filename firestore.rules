@@ -6,8 +6,7 @@ rules_version = '2';
 //  2) 사칭 금지: 랭킹·글·기록·의견의 별명·팀·나이대·등번호는 내 프로필과 같아야 한다. 별명은 가입할 때 한 번만 정하고,
 //     운영자·관리자·admin 같은 이름과 욕설·성적인 말은 쓸 수 없다 (가입할 때)
 //  3) 개인정보: 프로필(나이·가입 코드)은 본인과 운영자만 읽는다. 랭킹에는 화면에 보이는 칸만 남는다.
-//     공개 문서(랭킹·글·도전 기록)에는 정확한 나이를 쓰지 않는다 — 나이대(ageGroup)만. 예전 앱이 쓰던 '내 나이와 같은 값'은
-//     옮겨 가는 동안만 받는다 (ageOk). 별명 목록은 통째로 읽을 수 없다 (하나씩 있는지만)
+//     공개 문서(랭킹·글·도전 기록)에는 정확한 나이를 쓸 수 없다 — 나이대(ageGroup)만 (ageOk). 별명 목록은 통째로 읽을 수 없다 (하나씩 있는지만)
 //  4) 정리: 운영자는 글·도전 기록·랭킹 기록·의견을 지울 수 있다
 //  5) 랭킹: 최고 기록은 내려가지 않고, 같은 모드는 2초에 한 번만 쓸 수 있다 (서버 시간). 순위 색인 칸은 점수·묶음과 맞아야 한다.
 //     앱은 최고 기록이 오를 때만 쓰고 판수는 모아서 쓴다: 판수는 한 번에 1~50 늘고, 점수가 그대로면 기록 시각도 그대로
@@ -95,9 +94,9 @@ service cloud.firestore {
         // 욕설·성적인 말·혐오 표현 (앱의 src/nick-guard.js 가 더 넓게 막고, 이미 있는 별명은 공개 화면에서 가린다)
         && !d.nickLower.matches('.*(씨발|시발|씹|좆|존나|병신|지랄|개새|섹스|강간|짱깨|쪽바리|fuck|shit|bitch|cunt|nigg|fagg|whore|slut|porn|hitler|ちんこ|まんこ|チンコ|マンコ|死ね).*');
     }
-    // 공개 문서의 정확한 나이: 없어야 한다. 옮겨 가는 동안은 예전 앱이 쓰던 '내 프로필 나이와 같은 값'도 받는다
+    // 공개 문서의 정확한 나이: 없어야 한다. (2026-11-21 부터 예전 앱이 쓰던 '내 프로필 나이와 같은 값'도 받아 주다가, 남은 문서가 없는 것을 보고 2026-12-27 에 닫음)
     function ageOk(d, u) {
-      return !('age' in d) || d.age == u.get('age', null);
+      return !('age' in d);
     }
     // 나이대의 가장 많은 나이 (community.js 의 AGE_GROUP_MAX 와 같음)
     function ageGroupMax(g) {
@@ -244,7 +243,7 @@ service cloud.firestore {
         && request.resource.data.email is string && request.resource.data.email.size() <= 120 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
         && request.resource.data.lang in ['ko', 'en', 'ja']
         && request.resource.data.country in ['KR', 'JP', 'US', 'CA', 'OTHER']
-        && request.resource.data.topics is list && request.resource.data.topics.size() >= 1 && request.resource.data.topics.size() <= 3
+        && request.resource.data.topics is list && request.resource.data.topics.size() >= 1 && request.resource.data.topics.size() <= 3 && request.resource.data.topics.hasOnly(['news', 'recording'])
         && request.resource.data.consentPrivacy == true && request.resource.data.consentMarketing == true && request.resource.data.ageOk == true
         && request.resource.data.consentVer is string && request.resource.data.consentVer.size() <= 20
         && request.resource.data.source in ['hub', 'column', 'play', 'recording']
@@ -260,6 +259,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['loginId', 'nick', 'nickLower', 'number', 'country', 'team', 'age', 'ageGroup', 'createdAt', 'code', 'via', 'beta', 'memberNo', 'joinedAt', 'stick', 'clipOk', 'guardianOk', 'teamShow'])
         && validProfile(request.resource.data) && guardianOk(request.resource.data) && validNick(request.resource.data) && loginIdOk(request.resource.data, uid)
         && notAnon() && request.resource.data.ageGroup == ageGroupFor(request.resource.data.age)
+        && request.resource.data.createdAt is number && request.resource.data.joinedAt is number
         && ((request.resource.data.get('code', null) is string && joinOk(request.resource.data, uid)) || openJoinOk(request.resource.data, uid));
       // (나이를 바꾸면 연령대가 맞아야 하고, 13세 이하로 바꾸면 보호자 동의가 있어야 한다 — 15번)
       // 본인: 등번호·국가·팀·나이·스틱·장면 보내기 동의(clipOk)·보호자 동의(guardianOk)만 고칠 수 있다 (별명·가입 정보·회원 번호·정회원 유지는 못 바꿈)

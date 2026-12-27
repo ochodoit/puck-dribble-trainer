@@ -106,6 +106,8 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
   });
 
   let subs = [];
+  /** CSV 한 칸: = + - @ 로 시작하는 글은 엑셀과 구글 시트가 수식으로 실행할 수 있어 앞에 ' 를 붙인다 (메일 칸은 아무나 적을 수 있다) */
+  const q = (v) => `"${String(v ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
   const unsubUrl = (id) => `https://puck-trainer.com/unsubscribe/?id=${id}`;
   const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '');
   const renderSubs = () => {
@@ -121,7 +123,6 @@ export function initOps({ $, esc, toast, app, isAdmin }) {
   root.querySelector('#ops-subs-refresh').addEventListener('click', loadSubs);
   root.querySelector('#ops-subs-csv').addEventListener('click', async () => {
     if (!subs.length) await loadSubs();
-    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = ['email,country,lang,topics,consent_version,signed_up,source,unsubscribe_url', ...subs.map((x) => [x.email, x.country, x.lang, (x.topics || []).join('+'), x.consentVer, day(x.at), x.source, unsubUrl(x.id)].map(q).join(','))].join('\n');
     try { await navigator.clipboard.writeText(csv); toast(`${subs.length}명의 CSV 를 복사했습니다`); } catch { toast('복사하지 못했습니다'); }
   });

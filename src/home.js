@@ -69,12 +69,15 @@ const nav=()=>{root.classList.toggle('past',scrollY>hero.offsetHeight-90);root.c
 const view=$('#view'),seg=[...view.querySelectorAll('.seg button')];seg.forEach(b=>b.onclick=()=>{view.querySelectorAll('img').forEach(load);view.dataset.v=b.dataset.v;seg.forEach(o=>o.setAttribute('aria-pressed',o===b))});
 // 실제 녹화와 게임 나란히 (2026-12-23 운영자: 단추 없이 움직이는 그림처럼). 가까워지면 받아 두고, 보이면 저절로 되풀이한다. 누르면 멈추고 다시 누르면 움직인다.
 // 전에는 스크롤로 재생과 멈춤이 겹칠 때 나는 오류(AbortError)까지 '막혔다'로 보고 꺼 버렸다. 정말 막힌 때(저전력 모드)만 다음에 화면을 만지는 순간 다시 튼다
-{const pf=$('.pf');if(pf){const vs=[...pf.querySelectorAll('video')],bt=pf.querySelector('.pf-btn');let want=!calm.matches,seen=false;
+{const pf=$('.pf');if(pf){const vs=[...pf.querySelectorAll('video')],bt=pf.querySelector('.pf-btn');let want=!calm.matches,seen=false,t0=0;
+// 정지 그림(.pf-still)은 영상의 시간이 정말 흐를 때만 걷고, 다시 틀었는데 흐르지 않으면(끊긴 인터넷, 장면을 버린 아이폰) 도로 덮는다
+for(const v of vs){v.addEventListener('timeupdate',()=>{if(!v.paused&&v.currentTime>0)pf.classList.add('on')});for(const k of['error','emptied'])v.addEventListener(k,()=>{if(v===now())pf.classList.remove('on')})}
+const still=v=>{const a=v.currentTime;clearTimeout(t0);t0=setTimeout(()=>{if(!v.paused&&v.currentTime===a)pf.classList.remove('on')},900)};
 const now=()=>vs.find(v=>getComputedStyle(v).display!=='none'),paint=()=>{bt.textContent=want?bt.dataset.stop:bt.dataset.play;pf.classList.toggle('need',!want)};
 const get=v=>{if(v&&!v.src){v.preload='auto';v.src=v.dataset.src}};
-const run=()=>{const on=now();for(const v of vs)if(v!==on||!seen||!want)v.pause();if(on&&seen&&want){get(on);on.play().catch(e=>{if(e.name==='NotAllowedError')addEventListener('touchend',run,{once:true})})}paint()};
+const run=()=>{const on=now();for(const v of vs)if(v!==on||!seen||!want)v.pause();if(on&&seen&&want){get(on);if(on.error)on.load();still(on);on.play().catch(e=>{if(e.name==='NotAllowedError')addEventListener('touchend',run,{once:true})})}paint()};
 addEventListener('scroll',()=>{if(want)get(now())},{passive:true,once:true}); // 조금이라도 내리면 받기 시작한다 (첫 화면이 뜨는 것은 늦추지 않게)
-new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.15}).observe(pf);pf.addEventListener('click',()=>{want=!want;run()});matchMedia('(orientation:portrait)').addEventListener('change',run);document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()});paint()}}
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.15}).observe(pf);pf.addEventListener('click',()=>{want=!want;run()});matchMedia('(orientation:portrait)').addEventListener('change',()=>{pf.classList.remove('on');run()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()});paint()}}
 // 퍽 투명도: 막대를 밀면 퍽이 흐려진다. 퍽은 손가락이나 마우스로 끌어 볼 수 있다
 {const box=$('#fade'),r=$('#tp-r'),ice=$('.tp-ice'),out=box.querySelector('output');const set=()=>{box.style.setProperty('--o',r.value/100);out.textContent=r.value+'%'};r.addEventListener('input',set);set();
 const mv=e=>{const b=ice.getBoundingClientRect(),c=(v,m)=>Math.max(m,Math.min(1-m,v));ice.style.setProperty('--x',c((e.clientX-b.left)/b.width,.09)*100+'%');ice.style.setProperty('--y',c((e.clientY-b.top)/b.height,.17)*100+'%')};

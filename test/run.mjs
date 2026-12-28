@@ -2458,6 +2458,18 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
   const okPf = early === 0 && on.playing && on.muted && off && new Set(got).size === 1 && got[0] === 'pair-tall.mp4';
   console.log(`${okPf ? 'PASS' : 'FAIL'} home: the real floor video next to the game loads only when seen, one shape per screen, and a tap stops it (${JSON.stringify({ early, on, off, got: [...new Set(got)] })})`); if (!okPf) failed = true;
   await c.close();
+  // 영상이 늦거나 아예 안 와도 빈칸이 아니라 정지 그림 (2026-12-28 운영자 아이폰: 남색 빈칸)
+  const bare = [];
+  for (const [w, h, kind] of [[402, 690, 'tall'], [1366, 800, 'wide']]) {
+    const c2 = await browser.newContext({ locale: 'ko-KR', viewport: { width: w, height: h } }), q = await c2.newPage(); let free, gone = false; const hold = new Promise((r) => { free = r; });
+    await c2.route(/pair-\w+\.mp4/, async (r) => { await hold; return gone ? r.abort() : r.continue(); });
+    const see = () => q.evaluate(() => { const i = document.querySelector('.pf-still img'), b = i.getBoundingClientRect(), f = document.querySelector('.pf').getBoundingClientRect(); return { shown: i.naturalWidth > 0 && +getComputedStyle(i).opacity > 0.99, src: i.currentSrc.split('/').pop(), full: Math.abs(b.width - f.width) < 2 && Math.abs(b.height - f.height) < 2, played: !document.querySelector('.pf-' + (innerWidth < 900 ? 'tall' : 'wide')).paused }; });
+    await q.goto(`${base}/`); await q.waitForTimeout(600); await q.evaluate(() => { scrollBy(0, 2); document.querySelector('.pf').scrollIntoView({ block: 'center' }); }); await q.waitForTimeout(1800); const wait = await see();
+    free(); const came = await q.waitForFunction(() => +getComputedStyle(document.querySelector('.pf-still img')).opacity < 0.01, null, { timeout: 15000 }).then(() => true, () => false);
+    gone = true; await q.reload(); await q.waitForTimeout(400); await q.evaluate(() => document.querySelector('.pf').scrollIntoView({ block: 'center' })); await q.waitForTimeout(1800); const lost = await see();
+    if (!(wait.shown && wait.full && wait.played && wait.src === `pair-${kind}.webp` && came && lost.shown)) bare.push({ kind, wait, came, lost }); await c2.close();
+  }
+  console.log(`${bare.length ? 'FAIL' : 'PASS'} home: the still picture stays over the real floor video until it really moves, and stays when the video never comes ${bare.length ? JSON.stringify(bare) : ''}`); if (bare.length) failed = true;
 }
 
 // ---- 처음 온 사람의 고르기 창 (2026-12-23): 오늘의 연습, 랭킹, 설정, 내 방만 (내 방은 2026-12-25 부터: 가입 없이 먼저 꾸며 보게). 한 판 뒤에는 모두, 방금 한 게임의 카드로 ----

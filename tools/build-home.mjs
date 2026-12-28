@@ -57,7 +57,7 @@ export function homeTop(lang, { esc, pathOf }) {
 
     <section id="proof" data-see="01b_real" aria-labelledby="proof-h"><div class="in">
       <h2 id="proof-h">${esc(t.proofH)}</h2>
-      <figure class="pf" role="group" aria-label="${esc(t.proofAlt)}">${['wide', 'tall'].map((k) => `<video class="pf-${k}" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" width="${k === 'wide' ? 1600 : 800}" height="${k === 'wide' ? 544 : 1104}" poster="/img/home/${lang}/pair-${k}.webp" data-src="/img/home/${lang}/pair-${k}.mp4"></video>`).join('')}<span class="pf-a">${esc(t.proofL[0])}</span><span class="pf-b">${esc(t.proofL[1])}</span><button type="button" class="pf-btn" data-play="${esc(t.proofBtn[0])}" data-stop="${esc(t.proofBtn[1])}">${esc(t.proofBtn[1])}</button></figure>
+      <figure class="pf" role="group" aria-label="${esc(t.proofAlt)}">${['wide', 'tall'].map((k) => `<video class="pf-${k}" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" width="${k === 'wide' ? 1600 : 800}" height="${k === 'wide' ? 544 : 1104}" poster="/img/home/${lang}/pair-${k}.webp" data-src="/img/home/${lang}/pair-${k}.mp4"></video>`).join('')}<picture class="pf-still"><source media="(max-aspect-ratio:1/1) and (max-width:900px)" srcset="${IMG}/${lang}/pair-tall.webp"><img src="${IMG}/${lang}/pair-wide.webp" alt="" decoding="async"></picture><span class="pf-a">${esc(t.proofL[0])}</span><span class="pf-b">${esc(t.proofL[1])}</span><button type="button" class="pf-btn" data-play="${esc(t.proofBtn[0])}" data-stop="${esc(t.proofBtn[1])}">${esc(t.proofBtn[1])}</button></figure>
     </div></section>
 
     <section id="tvsec">

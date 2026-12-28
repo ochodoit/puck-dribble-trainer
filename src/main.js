@@ -277,7 +277,8 @@ async function setupAuth() {
   PLAY_MINUTES.forEach((min) => { const o = document.createElement('option'); o.value = String(min * 60); o.textContent = `${min}분`; $('#rank-time').appendChild(o); });
   AGE_GROUPS.forEach((g) => { const o = document.createElement('option'); o.value = g; o.textContent = g; els.rankAge.appendChild(o); });
 
-  app.account = await createAccountStore();
+  app.accountReady = createAccountStore(); // 로그인 도구가 준비될 때까지 기다려야 하는 곳에서 쓴다 (openRemote)
+  app.account = await app.accountReady;
   if (window.__puckTrainer) window.__puckTrainer.account = app.account;
   app.site = await app.account.getSiteConfig().catch(() => ({})); // 게스트 안내 · 베타 종료일
   els.authNote.textContent = app.account.kind === 'firebase'
@@ -2129,6 +2130,7 @@ function trialToCamera() { track('trial_to_camera'); location.reload(); }
 // 연결 문서를 쓰려면 로그인해야 한다 (규칙: 프로필이 있는 계정만 만든다 — 아무나 쓰게 열면 무료 쓰기 한도를 다른 사람이 써 버릴 수 있음).
 // 중계(TURN) 서버가 없으므로 휴대폰과 이 기기가 같은 Wi-Fi 여야 잘 이어진다 (화면에 안내)
 let remote = null; // { host, code, mod }
+let remoteTry = 0; // 몇 번째 준비인가: 준비하는 사이에 창을 닫거나 다시 열면 앞의 준비는 그만둔다
 
 function setRemoteStatus(text, tone = '') {
   const el = $('#remote-status');
@@ -2138,21 +2140,28 @@ function setRemoteStatus(text, tone = '') {
 
 async function openRemote() {
   if (!window.RTCPeerConnection) { toast('이 브라우저는 휴대폰 카메라 연결을 지원하지 않습니다'); return; }
-  // 손님도 쓴다 (2026-12-21): Firebase 를 쓰면 연결 문서를 쓰려고 익명 로그인만 한다. 기록과 랭킹은 여전히 가입한 회원만
-  if (app.account?.kind === 'firebase' && !app.account.current()) { // 방금 로그아웃했으면 다 나간 뒤에 (guestAuth)
-    try { await app.account.guestAuth(); }
-    catch { toast('휴대폰 카메라 연결을 준비하지 못했어요. 잠시 뒤 다시 해 보세요', 4500); return; }
-  }
   sfx.unlock();
   sfx.enabled = settings.sound;
   open($('#panel-remote'));
   if (remote) return; // 이미 열어 둔 연결 (창만 다시 보여 준다)
+  const mine = ++remoteTry, left = () => mine !== remoteTry;
+  blankRemote();
   setRemoteStatus('연결 준비 중…');
+  // 로그인 도구가 준비될 때까지 기다린다 (2026-12-28): 단추가 눌리기 시작하고도 1~2초(느린 인터넷은 5초)는 app.account 가 비어 있다.
+  // 그때 누르면 이 기기 안에서만 통하는 연결(localSignal)로 QR 을 그려서 휴대폰이 끝내 이어지지 않았다
+  const acc = await app.accountReady, fb = acc?.kind === 'firebase';
+  if (left()) return;
+  if (!acc || acc.offline) { setRemoteStatus('인터넷이 불안정해서 연결을 준비하지 못했어요. 화면을 새로 고치고 다시 해 보세요', 'bad'); return; } // 로그인 도구를 못 받음
+  // 손님도 쓴다 (2026-12-21): Firebase 를 쓰면 연결 문서를 쓰려고 익명 로그인만 한다. 기록과 랭킹은 여전히 가입한 회원만
+  if (fb && !acc.current()) { // 방금 로그아웃했으면 다 나간 뒤에 (guestAuth)
+    try { await acc.guestAuth(); }
+    catch (err) { console.warn(err); if (!left()) setRemoteStatus('휴대폰 카메라 연결을 준비하지 못했어요. 잠시 뒤 다시 해 보세요', 'bad'); return; }
+  }
   try {
     const [mod, { default: qrcode }] = await Promise.all([import('./remote-cam.js'), import('./vendor/qrcode.mjs')]);
+    if (left()) return;
     const code = mod.makeCode();
-    const fb = app.account?.kind === 'firebase';
-    const signal = fb ? mod.firestoreSignal(app.account.F, app.account.db, code, app.account.auth.currentUser?.uid) : mod.localSignal(code);
+    const signal = fb ? mod.firestoreSignal(acc.F, acc.db, code, acc.auth.currentUser?.uid) : mod.localSignal(code);
     const host = new mod.RemoteHost(signal, {
       rtcConfig: fb ? mod.RTC_CONFIG : { iceServers: [] },
       onState: onRemoteState, onStream: onRemoteStream, onStats: onRemoteStats, onMessage: onRemoteMessage,
@@ -2163,11 +2172,21 @@ async function openRemote() {
     drawQR(qrcode, `${camUrl.href}#${code}`);
     $('#remote-url').textContent = `${camUrl.host}${camUrl.pathname}`;
     $('#remote-code').textContent = code;
+    $('#remote-code').parentElement.classList.remove('blank');
     await host.start();
   } catch (err) {
     console.error(err);
-    setRemoteStatus(`연결을 준비하지 못했습니다: ${err?.message || err}`, 'bad');
+    if (!left()) setRemoteStatus(`연결을 준비하지 못했습니다: ${err?.message || err}`, 'bad');
   }
+}
+
+/** 새로 준비하는 동안 앞서 보여 준 QR 과 코드를 찍지 않게 비운다. 주소와 코드 줄은 나올 때까지 감추고 상태 한 줄만 보인다 (.blank) */
+function blankRemote() {
+  const cv = $('#remote-qr');
+  cv.width = cv.height = 264; // 크기를 다시 넣으면 그림이 지워진다
+  $('#remote-url').textContent = '';
+  $('#remote-code').textContent = '------';
+  $('#remote-code').parentElement.classList.add('blank');
 }
 
 /** QR 그리기: 흰 바탕 + 검정 칸, 둘레 여백 4칸 */
@@ -2187,7 +2206,9 @@ function drawQR(qrcode, text) {
 
 /** 창을 닫으면: 아직 게임을 시작하지 않았으면 연결을 끝낸다 (시작한 뒤에는 연결을 그대로 둔다) */
 function cancelRemote() {
-  if (!remote || app.remoteMode) return; // 이미 휴대폰 영상을 쓰고 있으면 연결은 그대로
+  if (app.remoteMode) return; // 이미 휴대폰 영상을 쓰고 있으면 연결은 그대로
+  remoteTry++; // 아직 준비 중이면 그만둔다
+  if (!remote) return;
   const done = remote.host.close();
   remote = null;
   Promise.resolve(done).then(() => { try { localStorage.removeItem('puck-rtc-left'); } catch { /* 없음 */ } });

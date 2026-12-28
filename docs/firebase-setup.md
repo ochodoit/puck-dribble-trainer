@@ -82,7 +82,7 @@ const firebaseConfig = {
 ### 8. 보안 겹 더하기 (권장)
 1. **운영자 비밀번호**: 운영자 화면 > **운영자 비밀번호**에서 12자 이상으로 바꾸기 (숫자만 써도 됨)
 2. **예전 로그인 도메인**: 예전 `@puck-trainer.app` 가상 이메일 계정은 2026-11-17에 모두 새 주소로 옮겨서 그 도메인을 사 둘 필요 없음. 예전 주소 계정이 다시 생기면: Authentication > 설정 > 사용자 작업 > **이메일 열거 보호**를 잠깐 끄고, 그 계정으로 한 번 로그인한 뒤 다시 켜기
-3. (선택) **API 키 제한**: Google Cloud 콘솔 > API 및 서비스 > 사용자 인증 정보 > Browser key > 애플리케이션 제한 = HTTP 리퍼러, 허용: `https://puck-trainer.com/*`, `https://ochodoit.github.io/*`, `http://localhost/*`, `http://127.0.0.1/*` — 복사한 사이트는 로그인·가입을 못 함
+3. **API 키 제한 (2026-12-28 켬)**: Google Cloud 콘솔 > API 및 서비스 > 사용자 인증 정보 > Browser key > 애플리케이션 제한사항 = 웹사이트. 네 주소를 두 모양씩(끝에 아무것도 없는 것과 `/*` 붙은 것) 넣는다: `https://puck-trainer.com`, `https://www.puck-trainer.com`, `https://ochodoit.github.io`, `https://headsuppuck.firebaseapp.com`(비밀번호 재설정과 메일 확인 화면이 쓰는 주소라 빼면 안 됨). 다른 사이트는 이 키로 로그인, 가입, 비밀번호 재설정을 할 수 없다. Firestore 는 키를 보지 않고 `firestore.rules` 만 본다. 내 컴퓨터(localhost)에서 진짜 서버로 로그인하는 것도 막히니 시험은 가짜 저장소로 한다. 새 주소를 쓰게 되면 배포하기 전에 여기에 먼저 더한다
 4. (선택) **App Check**: Firebase 콘솔 > App Check > 웹 앱에 reCAPTCHA v3 등록 → 코드에 App Check 초기화를 넣은 뒤 Firestore·Authentication 적용(enforce). 스크립트·복사 사이트의 접근을 막음
 
 ## 설정값을 받은 뒤 Claude가 할 일

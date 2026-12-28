@@ -107,7 +107,9 @@ for (const [id, name, o] of [['RF3', 'an upright phone over a wood floor', { tal
 
 // 9) 준비하다 휴대폰을 건드려 바닥이 조금 밀림: 줄눈이 물건으로 보여 '손과 스틱을 떼면'에 머물지 않고, 스스로 빈 원부터 다시 보고 퍽을 받는다 (2026-12-27)
 {
-  const t = await open({ tall: true, floor: 'tile', puck: 0.1 }); const first = await t.to('place'); await t.p.waitForTimeout(700); await t.p.evaluate(() => { window.__scene.off = [0.07, 0.03]; }); await t.p.waitForTimeout(6600); const after = await t.now();
+  const t = await open({ tall: true, floor: 'tile', puck: 0.1 }); const first = await t.to('place'); await t.p.waitForTimeout(700); await t.p.evaluate(() => { window.__scene.off = [0.07, 0.03]; });
+  // 밀린 것을 알아채고(빈 원부터 다시) 스스로 돌아올 때까지. 정해진 시간만 기다리면 컴퓨터가 바쁠 때 실패했다 (2026-12-28)
+  await t.p.waitForFunction(() => window.__puckTrainer.app.reg?.phase !== 'place', null, { timeout: 6600 }).catch(() => {}); await t.to('place', 25000); await t.p.waitForTimeout(300); const after = await t.now();
   await t.put('puck'); const ok = await t.to('stick', 9000), end = await t.now(); await t.c.close();
   check('RF9 the phone is bumped while waiting for the puck: it looks at the empty circle again by itself and still takes the puck', first && after.phase === 'place' && /퍽을\s원\s안에/.test(after.hint) && !after.puck && ok && end.puck > 100 && !t.errs.length, { first, after, ok, end, errs: t.errs });
 }

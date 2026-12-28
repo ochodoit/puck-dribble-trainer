@@ -1227,6 +1227,7 @@ details.adm-sec.adm-legacy { border-top: 1px solid rgba(11, 27, 51, 0.18); paddi
 .remote-grid { display: flex; gap: 22px; align-items: center; margin: 14px 0 6px; }
 .remote-qr { flex: none; width: 220px; height: 220px; border: var(--line) solid var(--ink); border-radius: 14px; background: #fff; image-rendering: pixelated; }
 .remote-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.remote-side.blank > :not(.remote-status) { display: none; }
 .remote-label { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
 .remote-url { font-size: 15px; word-break: break-all; }
 .remote-code { font: 700 40px/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .18em; }

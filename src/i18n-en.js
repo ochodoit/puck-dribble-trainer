@@ -1638,6 +1638,7 @@ export const EN = {
   '휴대폰 카메라 지연 (추정)': 'Phone camera delay (estimate)',
   '휴대폰 연결 QR 코드': 'QR code to connect a phone',
   '연결 준비 중…': 'Preparing connection…',
+  '인터넷이 불안정해서 연결을 준비하지 못했어요. 화면을 새로 고치고 다시 해 보세요': "Your internet connection looks unstable, so we couldn't get ready. Refresh the page and try again",
   '휴대폰 카메라를 쓰는 중입니다': 'Using the phone camera',
   '이 브라우저는 휴대폰 카메라 연결을 지원하지 않습니다': "This browser doesn't support the phone camera link",
   '휴대폰으로 QR을 찍어 연결하세요': 'Scan the QR code with your phone to connect',

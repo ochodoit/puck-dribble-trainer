@@ -32,6 +32,64 @@ let failed = false;
 const check = (ok, name, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' ' + detail : ''}`); if (!ok) failed = true; };
 const errors = [];
 
+// ---------- 로그인 도구가 준비되기 전에 누르면 (2026-12-28) ----------
+// 단추가 눌리기 시작하고도 1~2초(느린 인터넷은 5초)는 로그인 도구가 아직 없다. 그때 누르면 이 기기 안에서만 통하는 QR 이 나와서 휴대폰이 끝내 이어지지 않았다.
+// 온라인 저장소는 가짜로 바꿔 끼운다: 늦게 준비되고, 손님 로그인과 연결 문서 쓰기를 적어 둔다
+const FAKE_STORE = (guest) => `import { LocalAccountStore } from './account.js';
+export class FirebaseAccountStore extends LocalAccountStore {
+  constructor() { super(); this.kind = 'firebase'; this.auth = { currentUser: null }; this.db = {}; window.__sets = []; window.__guest = 0;
+    this.F = { doc: (db, ...p) => p.join('/'), setDoc: async (ref, d) => { window.__sets.push({ ref, host: d.host }); }, updateDoc: async () => {}, deleteDoc: async () => {}, getDoc: async () => ({ exists: () => false }),
+      onSnapshot: (ref, cb) => { setTimeout(() => cb({ exists: () => false }), 0); return () => {}; }, Timestamp: { fromMillis: (ms) => ms } }; }
+  async ready() { await new Promise((r) => setTimeout(r, 1500)); window.__ready = true; return this; }
+  async guestAuth() { window.__guest++; await new Promise((r) => setTimeout(r, 200)); ${guest} }
+}`;
+const ONLINE = "export const firebaseConfig = { apiKey: 'test', projectId: 'test', authDomain: 'test.invalid' };\nexport const appCheckSiteKey = '';\n";
+const early = async (store) => { // 첫 화면이 준비되자마자 누른 화면
+  const c = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1280, height: 800 } });
+  await c.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await c.route(/gstatic\.com\/firebasejs|googletagmanager|google-analytics/, (r) => r.abort());
+  await c.route(/\/src\/firebase-config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: ONLINE }));
+  if (store) await c.route(/\/src\/account-firebase\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: store }));
+  const p = await c.newPage(); p.on('pageerror', (e) => errors.push('early: ' + e.message));
+  await p.goto(`${base}/play/index.html`, { waitUntil: 'commit' });
+  await p.waitForFunction(() => window.__puckTrainer, null, { timeout: 15000 }); // 단추에 일이 붙은 바로 뒤 (로그인 도구는 아직)
+  await p.click('#btn-remote');
+  const look = () => p.evaluate(() => { const cv = document.querySelector('#remote-qr'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] < 50) dark++; const st = document.querySelector('#remote-status');
+    return { open: !document.querySelector('#panel-remote').classList.contains('hidden'), rows: [...document.querySelectorAll('.remote-side > *')].filter((e) => e.getClientRects().length).length, code: document.querySelector('#remote-code').textContent, qr: dark > 500, status: st.textContent, bad: st.classList.contains('bad'), ready: !!window.__ready, guest: window.__guest || 0, sets: window.__sets || [], local: Object.keys(localStorage).filter((k) => k.startsWith('rtc:')).length }; });
+  return { c, p, look };
+};
+const CODE = /^[A-HJ-NP-Z2-9]{6}$/, codeShown = (p) => p.waitForFunction(() => /^[A-HJ-NP-Z2-9]{6}$/.test(document.querySelector('#remote-code').textContent), null, { timeout: 12000 }).then(() => true, () => false);
+const GUEST_OK = "this.auth.currentUser = { uid: 'guest-1' }; return 'guest-1';";
+{
+  const { c, p, look } = await early(FAKE_STORE(GUEST_OK));
+  await p.waitForTimeout(500); const wait = await look();
+  if (SHOT) await p.screenshot({ path: `${SHOT}-early-wait.png` });
+  check(!wait.ready && wait.open && wait.rows === 1 && wait.code === '------' && !wait.qr && wait.status === '연결 준비 중…' && !wait.local, 'QR pressed before the login tools are ready: the window opens at once and says it is getting ready, with no QR yet', JSON.stringify(wait));
+  const shown = await codeShown(p); await p.waitForFunction(() => window.__sets.length > 0, null, { timeout: 12000 }).catch(() => {}); const done = await look();
+  check(shown && done.rows === 4 && done.qr && done.guest === 1 && !done.local && done.sets[0]?.host === 'guest-1' && done.sets[0].ref === `rtc/${done.code}`, '... then the guest signs in first, and the QR is for a link the phone can reach', JSON.stringify(done));
+  await c.close();
+}
+{
+  const { c, p, look } = await early(FAKE_STORE(GUEST_OK));
+  await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForFunction(() => window.__ready, null, { timeout: 12000 }); await p.waitForTimeout(1200); const shut = await look();
+  await p.click('#btn-remote'); const shown = await codeShown(p); await p.waitForFunction(() => window.__sets.length > 0, null, { timeout: 12000 }).catch(() => {}); const again = await look();
+  check(!shut.open && shut.code === '------' && !shut.sets.length && shown && again.open && CODE.test(again.code) && again.sets.every((x) => x.ref === `rtc/${again.code}`), 'closing the window while it gets ready really stops it, and opening it again works', JSON.stringify({ shut, again: { open: again.open, sets: again.sets.length, guest: again.guest } }));
+  await c.close();
+}
+{
+  const { c, p, look } = await early(null); // 로그인 도구를 못 받음 (막힌 곳, 끊긴 인터넷)
+  await p.waitForFunction(() => document.querySelector('#remote-status').classList.contains('bad'), null, { timeout: 12000 }).catch(() => {}); const off = await look();
+  if (SHOT) await p.screenshot({ path: `${SHOT}-early-offline.png` });
+  check(off.open && off.rows === 1 && off.bad && off.status.includes('인터넷이 불안정해서') && off.code === '------' && !off.qr && !off.local, 'when the login tools never arrive, it says so instead of showing a QR no phone can use', JSON.stringify(off));
+  await c.close();
+}
+{
+  const { c, p, look } = await early(FAKE_STORE("throw new Error('network');"));
+  await p.waitForFunction(() => document.querySelector('#remote-status').classList.contains('bad'), null, { timeout: 12000 }).catch(() => {}); const no = await look();
+  check(no.open && no.bad && no.status.includes('준비하지 못했어요') && no.code === '------' && !no.qr && !no.sets.length, 'when the guest sign-in fails, the window says so and shows no QR', JSON.stringify(no));
+  await c.close();
+}
+
 const host = await ctx.newPage();
 host.on('pageerror', (e) => errors.push('host: ' + e.message));
 host.on('console', (m) => { if (m.type() === 'error') errors.push('host console: ' + m.text()); });

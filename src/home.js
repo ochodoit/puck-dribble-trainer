@@ -1,7 +1,7 @@
 // 홈의 움직임: 게임 카드, 코스, 능력치 비교, 카메라 높이.
 // 게임 카드: 가운데가 가장 크고 양쪽으로 갈수록 작아진다. 스크롤과 무관하게 끌기, 화살표, 카드 누르기로만 움직인다
 import './home-flip.js';
-import { initTv, showGame } from './home-tv.js';
+import { initTv, showGame, tvPlaying } from './home-tv.js';
 // 화면 높이 단위(--sv)를 처음 높이로 굳힌다 (2026-12-23): 아이폰 크롬은 주소 막대가 접히고 펴질 때 화면 높이 자체가 바뀌어,
 // 구역 높이가 모두 다시 계산되며 보던 자리가 툭툭 밀렸다 (쪽 길이 779px 차이). 돌리거나 창 폭이 바뀔 때만 다시 잰다
 let lastW=0;const lockH=()=>{if(innerWidth===lastW||!(innerWidth<=600||matchMedia('(hover:none)').matches))return;lastW=innerWidth;const p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:100svh';document.body.append(p);const h=p.offsetHeight||innerHeight;p.remove();document.documentElement.style.setProperty('--sv',h/100+'px');document.documentElement.classList.toggle('low',h<=720)};
@@ -19,10 +19,14 @@ const mod=(a,n)=>((a%n)+n)%n,near=(i,p)=>mod(i-p+N/2,N)-N/2;
 // 다른 코스 카드를 어둡게: filter 대신 검은 막(.dim, home.css). 사파리는 3D 로 기운 카드에 filter 가 있으면 다시 그릴 때까지 안 그려 처음엔 가운데 카드만 보였다 (2026-12-22 아이폰)
 // 고른 카드나 마우스를 올린 카드의 게임 화면과 설명을 위 화면에 보여 준다
 const real=$('#real'),shots=[...real.querySelectorAll('img')],go=$('#real .play1');
-let seen=-1,onTv='',tvT=0;function show(c){if(c===seen)return;seen=c;if(!$('#real .tv.live')&&ringOn)load(shots[c]);count.textContent=cards[c].dataset.in;shots.forEach((e,i)=>e.classList.toggle('now',i===c));for(const q of ['h3','p'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
+// TV 의 정지 그림은 한 화면 앞에서부터 받는다: 지금 것, 그다음 양옆 것. 새 그림이 다 온 뒤에 바꿔서 넘길 때 빈 화면이 없다
+let seen=-1,onTv='',stillsOn=false;
+const still=()=>{const c=seen,e=shots[c];if(!stillsOn||!e)return;load(e);const on=()=>{if(seen!==c)return;shots.forEach((x,i)=>x.classList.toggle('now',i===c));for(const d of[1,-1])load(shots[mod(c+d,N)])};e.complete&&e.naturalWidth?on():e.addEventListener('load',on,{once:true})};
+new IntersectionObserver(([e],o)=>{if(e.isIntersecting){o.disconnect();stillsOn=true;still()}},{rootMargin:'100% 0px'}).observe(real);
+function show(c){if(c===seen)return;seen=c;count.textContent=cards[c].dataset.in;still();for(const q of ['h3','p'])real.querySelector('.say '+q).textContent=cards[c].querySelector(q).textContent;go.textContent=cards[c].dataset.go;go.href=$('#real .play2').href=cards[c].dataset.href}
 function place(){const c=mod(Math.round(pos),N);
  if(c!==cur){cur=c}
- show(hot>=0?hot:cur);const m=cards[seen].dataset.m;if(m!==onTv){onTv=m;clearTimeout(tvT);tvT=setTimeout(()=>showGame(m),250)}
+ show(hot>=0?hot:cur);const m=cards[seen].dataset.m;if(m!==onTv){onTv=m;showGame(m)}
  const open=touch.matches?-1:hot>=0?hot:keys&&!moved&&Math.abs(to-pos)<.3?cur:-1;let busy=false;
  cards.forEach((e,i)=>{const d=near(i,pos),a=Math.abs(d);e.classList.toggle('open',i===open);
   const g=i===hot?1:0;grow[i]+=(g-grow[i])*(calm.matches?1:.2);if(Math.abs(g-grow[i])<.004)grow[i]=g;else busy=true;
@@ -41,8 +45,8 @@ $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);
 ring.addEventListener('keydown',e=>{const n={ArrowRight:1,ArrowLeft:-1}[e.key];if(n){keys=true;turn(n);e.preventDefault()}});
 ring.addEventListener('blur',()=>{keys=false;kick()});
 // 카드가 멈춰 있고 마우스를 실제로 움직였을 때만 커진다 (돌아가는 중에 옆 카드가 커져 가운데를 가리지 않게)
-// TV 는 카드가 멈춘 뒤에 바꾼다 (돌리는 동안 게임을 계속 새로 시작하지 않게)
-let want=-1;ring.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||touch.matches||down||Math.abs(to-pos)>.05)return;const c=e.target.closest('li'),i=c?cards.indexOf(c):-1;if(i!==want){want=i;keys=false;heat(i)}});
+// 정지 그림은 바로 바뀌고 게임은 카드가 멈춘 뒤에 켜진다 (home-tv.js prepare). TV 로 하는 중에는 스친 카드로 바꾸지 않는다
+let want=-1;ring.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||touch.matches||down||Math.abs(to-pos)>.05||tvPlaying())return;const c=e.target.closest('li'),i=c?cards.indexOf(c):-1;if(i!==want){want=i;keys=false;heat(i)}});
 ring.addEventListener('pointerleave',()=>{want=-1;keys=false;heat(-1)});
 ring.addEventListener('pointerdown',e=>{if(e.button)return;down={x:e.clientX,to:pos,v:0,t:e.timeStamp,lx:e.clientX,c:e.target.closest('li')};moved=false});
 addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x;
@@ -56,7 +60,7 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up);let ringW=
 size();addEventListener('load',size); // 아이폰은 이 코드가 CSS 보다 먼저 돌 때가 있어, 다 받은 뒤 한 번 더 잰다
 document.querySelectorAll('.hm img[data-src]').forEach(e=>{if(!e.closest('#ring,#real'))nearBy.observe(e)});
 if(matchMedia('(max-width:900px)').matches)document.querySelectorAll('.h-ages').forEach(d=>{d.open=false});
-initTv($('#real .tv'),cards.map(c=>({id:c.dataset.m,name:c.querySelector('h3').textContent})));
+initTv($('#real .tv'));
 
 // 위 메뉴, 카메라 높이 비교
 const hero=$('#hero'),root=document.documentElement;

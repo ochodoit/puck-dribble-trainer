@@ -203,6 +203,14 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   if (r.status !== 0) failed = true;
 }
 
+// ---- 1-7-10) 홈의 TV 체험: 정지 그림과 단추가 게임보다 먼저, 설명 없이, 13개 게임의 체험 화면 (따로 돌아가는 시험) ----
+{
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [join(ROOT, 'test', 'home-tv.mjs')], { encoding: 'utf8', timeout: 600000 });
+  console.log((r.stdout || r.stderr || '').trim());
+  if (r.status !== 0) failed = true;
+}
+
 // ---- 1-8) 기기 크기: 창마다 휴대폰부터 큰 모니터까지, 세 언어로 글자 넘침, 화면 밖 단추, 겹침, 휑한 줄, 방의 빈 벽 (따로 돌아가는 시험) ----
 {
   const { spawnSync } = await import('node:child_process');
@@ -472,9 +480,11 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('#btn-start'); await page.waitForTimeout(300);
   const saved2 = await page.evaluate(() => JSON.parse(localStorage.getItem('puck-trainer.settings.v1')).course);
   const p1 = saved2.find((p) => p.n === 1), p3 = saved2.find((p) => p.n === 3);
-  await toUV([p1.x, p1.y]); await page.waitForTimeout(500);
+  // 닿을 때까지 기다린다: 0.5초만 기다리면 컴퓨터가 바빠 가짜 카메라 화면이 늦게 올 때 떨어졌다 (2026-12-28)
+  const reach = (n) => page.waitForFunction((n) => window.__puckTrainer.game.stats.reached >= n, n, { timeout: 8000 }).catch(() => {});
+  await toUV([p1.x, p1.y]); await reach(1); await page.waitForTimeout(200);
   const nextIs3 = await page.evaluate(() => document.querySelector('.course-pt.next')?.dataset.n);
-  await toUV([p3.x, p3.y]); await page.waitForTimeout(500);
+  await toUV([p3.x, p3.y]); await reach(2); await page.waitForTimeout(200);
   const lap = await page.evaluate(() => ({ reached: window.__puckTrainer.game.stats.reached, laps: window.__puckTrainer.game.stats.laps }));
   console.log(`${nextIs3 === '3' && lap.reached === 2 && lap.laps === 1 ? 'PASS' : 'FAIL'} course play: points in order and lap (next=${nextIs3}, ${JSON.stringify(lap)})`);
   if (!(nextIs3 === '3' && lap.reached === 2 && lap.laps === 1)) failed = true;
@@ -1699,13 +1709,13 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     return { names, first, all: log.map((x) => x[0]), sorted: names.join() === [...names].sort().join() };
   });
   await pg.evaluate(() => document.querySelector('#real .tv').scrollIntoView({ block: 'center' }));
-  const live = await pg.waitForFunction(() => document.querySelector('#real .tv.live canvas'), null, { timeout: 15000 }).then(() => true, () => false);
+  const live = await pg.waitForFunction(() => document.querySelector('#real .tv img.now')?.naturalWidth && document.querySelector('[data-tv-go]').getClientRects().length && document.querySelector('#real .tv iframe'), null, { timeout: 15000 }).then(() => true, () => false);
   const course = await pg.evaluate(() => document.querySelector('#ring li[data-href*="course="]')?.dataset.href || '');
   const pg2 = await ctx.newPage(); pg2.on('pageerror', (e) => errs.push(e.message)); await pg2.goto(`${base}${course}`); await pg2.waitForTimeout(1500);
   const card = await pg2.evaluate(() => document.body.innerText.includes('코스'));
   const ok = r.names.length === 12 && r.sorted && r.first.includes('see_01_hero') && r.first.includes('stay_5s') && r.first.includes('see_04_games') && r.first.filter((n) => n === 'leave_04_games').length === 1
     && r.all.includes('see_05_courses') && !r.all.includes('leave_05_courses') && live && /\/play\/\?course=/.test(course) && card && !errs.length;
-  console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 12곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 체험 켜짐, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} 홈 이탈 측정: 구역 12곳 순서대로, 본 구역과 떠난 구역 한 번씩, 게임으로 가면 이탈로 안 셈, TV 의 그림과 단추, 뒤에서 켜지는 게임, 코스 주소 (${JSON.stringify({ ...r, live, course, card, errs })})`);
   if (!ok) failed = true;
   await ctx.close();
 }
@@ -2425,13 +2435,13 @@ export async function readGameTop(id) { if (id === 'quick') throw new Error('off
     await page.waitForTimeout(300);
   }
   ok(next.every((x) => x.v1 && x.ph === 'count') && !errors.length, 'next course starts its first game on the new screen, without errors', JSON.stringify({ next, errors: errors.slice(0, 2) }));
-  // 홈의 카메라 없이 체험하기도 같은 새 화면 (?demo=1: 저절로 움직이고 마우스로 해 봄)
+  // 홈의 카메라 없이 체험하기도 같은 새 화면 (?demo=1). 자세한 것은 test/home-tv.mjs
   const home = await c.newPage();
   await home.goto(`${base}/index.html`);
   await home.evaluate(() => document.getElementById('games')?.scrollIntoView({ block: 'start' })); // 체험 상자는 이 구역이 보일 때 켜진다
   await home.waitForFunction(() => document.querySelector('.try-v1')?.contentWindow?.v1?.name, null, { timeout: 60000 });
-  const tryBox = await home.evaluate(() => { const f = document.querySelector('.try-v1'); return { src: f.getAttribute('src'), demo: f.contentDocument.documentElement.classList.contains('demo'), hidden: f.hidden }; });
-  ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1(&hl=(ko|en|ja))?$/.test(tryBox.src) && tryBox.demo && !tryBox.hidden, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
+  const tryBox = await home.evaluate(() => { const f = document.querySelector('.try-v1'); return { src: f.getAttribute('src'), demo: f.contentDocument.documentElement.classList.contains('demo'), card: !!f.contentDocument.querySelector('.intro') }; });
+  ok(/^\/play\/v1\/[a-z0-9]+\/\?demo=1(&hl=(ko|en|ja))?$/.test(tryBox.src) && tryBox.demo && !tryBox.card, 'home try box shows the same new game screen in demo mode', JSON.stringify(tryBox));
   await gl.close();
 }
 

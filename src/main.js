@@ -58,6 +58,7 @@ import { ITEMS as ROOM_ITEMS, syncRoom, unseen as unseenItems, itemName, joinAsk
 import { setWho, whoAmI } from './mine.js';
 import { fillFromAccount } from './from-account.js';
 import { bareRoom, cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from './room-save.js';
+import { V1_NAME } from './v1-names.js';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -3153,7 +3154,6 @@ function loop(raw) {
 // =============== 새 게임 화면 (1차 완성 13개, play/v1/, 2026-12-19) ===============
 // 게임 화면은 iframe 안의 시안 그대로 (three.js, 시안 규칙). 이쪽은 퍽 자리를 넘겨주고, 시작과 끝, 결과 창, 별, 랭킹을 잇는다.
 // 시작: 화면 안의 파란 원에 퍽을 2초 -> 3, 2, 1 이 시작되면 startRun. 버튼으로 시작하면 바로 3, 2, 1.
-var V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 const v1 = { el: null, name: '', sig: '', ptr: null };
 /**
  * 세로 화면 (2026-12-20 기반): 아이패드를 세로로 세우면 화면 전체를 쓰는 게임. 지금은 아케이드 하나 (2026-12-23: 레일은 가로와 같은 길이, 위 빈 곳에는 큰 점수와 다음 별까지 막대).

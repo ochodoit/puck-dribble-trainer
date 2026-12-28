@@ -45,7 +45,7 @@ function sound(name) {
 }
 
 // ---------- 화면 틀 ----------
-const frame = ({ title, name, dots = 3, lap, combo = true, up, rows }) => `
+const frame = ({ title, name, dots = 3, lap, combo = true, up }) => `
 <div class="wrap"><div class="stage" id="stage"${name === 'arcade' ? ' data-fog="top"' : ''}>
   <canvas id="cv" aria-label="${title} 게임 화면"></canvas>
   <div class="fog" aria-hidden="true"></div>
@@ -60,11 +60,7 @@ const frame = ({ title, name, dots = 3, lap, combo = true, up, rows }) => `
     ${up ? '<div class="up" id="up" aria-live="polite"><i aria-hidden="true">▲</i><div><small id="upk">난이도 UP</small><b id="upt"></b><span id="ups"></span></div><i aria-hidden="true">▲</i></div>' : ''}
     <div class="msg" id="msg"></div>
     <div class="count" id="count"></div>
-    ${DEMO ? `<div class="end" id="end" hidden><section class="card-end">
-      <h3 id="eh"></h3><div class="stars" id="stars"><span>★</span><span>★</span><span>★</span></div><div class="big" id="es"></div><div class="best" id="best"></div><div class="nx" id="nx"></div>
-      ${[rows.slice(0, 3), rows.slice(3)].map((r, i) => (r.length ? `<ul${i ? ' class="sets"' : ''}>${r.map(([k]) => `<li>${k} <b></b></li>`).join('')}</ul>` : '')).join('')}
-      <div class="row"><button class="go" id="again">한 번 더</button><button class="back" id="back">목록으로</button></div>
-    </section></div>` : ''}
+    ${DEMO ? '<div class="end" id="end" hidden><section class="card-end"><div class="stars" id="stars"><span>★</span><span>★</span><span>★</span></div><div class="big" id="es"></div><div class="nx" id="nx"></div><button class="go" id="again">한 번 더</button></section></div>' : ''}
   </div>
 </div></div>`;
 
@@ -102,7 +98,8 @@ export function boot(cfg) {
   document.documentElement.classList.toggle('demo', DEMO);
   document.body.insertAdjacentHTML('beforeend', frame(cfg));
   const stage = $('stage'), hudEl = $('hud'), game = new Game(), view = new Look($('cv'), hudEl, game, sound);
-  const introTick = mountIntro(stage, name, intro), goalTick = goal ? goalBar(game) : null, up = $('up'), combo = $('combo'), dots = [...$('dots').children];
+  // 체험에는 설명 카드가 없다 (2026-12-28 운영자: 단추에 가려 겹쳤다). 게임 방법은 체험 상자 아래의 한 줄
+  const introTick = DEMO ? Object.assign(() => {}, { wait: () => 0, hand() {} }) : mountIntro(stage, name, intro), goalTick = goal ? goalBar(game) : null, up = $('up'), combo = $('combo'), dots = [...$('dots').children];
   const shown = {}, text = (id, s) => { if (shown[id] !== s) { shown[id] = s; $(id).textContent = s; } }; // 바뀔 때만 고쳐 쓴다 (매 장면 화면을 다시 재지 않게)
   let upShown = '', ended = false;
 
@@ -130,28 +127,29 @@ export function boot(cfg) {
     dots.forEach((d, i) => d.classList.toggle('on', i < game.level));
     text('msg', (play && hint?.(game)) || '');
     text('count', game.phase === 'count' ? String(3 - Math.floor(game.t)) : '');
-    if (DEMO) { $('end').hidden = !end; if (end && !ended) card(); ended = end; }
+    if (DEMO && end !== ended) { ended = end; $('end').hidden = !end; stage.toggleAttribute('data-done', end); if (end) card(); }
   }
   const items = () => rows.map(([k, f]) => [k, String(f(game, sec))]);
 
-  /** 홈 체험 상자의 결과 카드: 내 최고와 비교, 별 하나 더까지 남은 양 */
+  /** 체험을 마친 카드: 별, 점수, 한 줄, '한 번 더'만. 휴대폰의 작은 TV 에 다 들어가게 (2026-12-28 전에는 줄이 많아 단추가 잘려 안 보였다) */
   function card() {
     const key = 'best:' + location.pathname, score = game.score * game.k, n = game.stars();
     let best = 0; try { best = +(localStorage.getItem(key) || 0); } catch { /* 무시 */ }
-    text('eh', `${game.dur}초 끝`); text('es', String(score));
-    text('best', !best ? '첫 기록' : score > best ? `내 최고 기록 경신 +${score - best}` : score === best ? '내 최고와 같아요' : `내 최고 ${best}점까지 ${best - score}점`);
-    text('nx', n >= 3 ? '별 3개 달성!' : `별 ${n + 1}개까지 ${(game.targets()[n] - game.score) * game.k}점 더!`);
+    text('es', String(score));
+    text('nx', best && score > best ? `내 최고 기록 경신 +${score - best}` : n >= 3 ? '별 3개 달성!' : `별 ${n + 1}개까지 ${(game.targets()[n] - game.score) * game.k}점 더!`);
     try { localStorage.setItem(key, String(Math.max(best, score))); } catch { /* 저장 못 해도 진행 */ }
-    const vals = items(); $('end').querySelectorAll('li b').forEach((b, i) => { b.textContent = vals[i][1]; });
     [...$('stars').children].forEach((s, i) => { s.classList.toggle('on', i < n); s.style.animationDelay = 0.3 + i * 0.45 + 's'; });
+    tell({ v1: 'end', score });
   }
 
-  let last = performance.now(), still = 0;
+  let last = performance.now(), still = 0, drawn = 0, tick = null;
+  const tell = (m) => window.parent?.postMessage?.(m, location.origin);
+  const ready = () => { if (drawn < 0) return; drawn = -1e9; tell({ v1: 'ready' }); }; // 첫 장면을 그린 뒤에 알린다: 알리자마자 보여 줘도 빈 화면이 안 나오게
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!v1.paused) game.step(dt);
     still = v1.covered ? still + 1 : 0;
-    if (still < 4) { view.frame(dt, now); hud(); } // 고르기 창이나 설정이 덮고 있으면 쉰다: 안 보이는 판을 계속 그리느라 휴대폰이 바빴다 (2026-12-26)
+    if (still < 4) { view.frame(dt, now); hud(); tick?.(); if (++drawn === 2) ready(); } // 고르기 창이나 설정이 덮고 있으면 쉰다: 안 보이는 판을 계속 그리느라 휴대폰이 바빴다 (2026-12-26)
     requestAnimationFrame(loop);
   }
 
@@ -197,28 +195,47 @@ export function boot(cfg) {
   };
 
   new ResizeObserver(() => { still = 0; view.resize(); }).observe($('cv'));
-  if (DEMO) demo(game, view, stage);
+  if (DEMO) tick = demo(game, view, stage, v1, tell);
   requestAnimationFrame(loop);
-  window.parent?.postMessage?.({ v1: 'ready' }, location.origin);
+  setTimeout(ready, 1500); // 장면 그리기가 늦는 기기에서도 알린다
 }
 
-// 홈 체험 상자: '체험하기'를 누르기 전에는 준비 화면에 머물고, 누르면 바로 3, 2, 1. '한 번 더'도 바로 3, 2, 1부터 (2026-12-21 운영자)
-function demo(game, view, stage) {
-  const L = { en: ['Try it', 'Move it with your mouse or finger.'], ja: ['体験する', 'マウスや指で動かします。'] }[HL] || ['체험하기', '마우스나 손가락으로 움직여요.'];
-  const gate = document.createElement('div');
+// 퍽을 끄는 손 (손끝이 퍽 위에)
+const HAND = '<svg viewBox="0 0 34 42" aria-hidden="true"><path d="M9.6 5.4a3.4 3.4 0 0 1 6.8 0v12.2l8.7 2.1c2.9.7 4.8 3.4 4.4 6.4l-1 7.3a6.6 6.6 0 0 1-6.5 5.7h-6.6a6.8 6.8 0 0 1-5.4-2.7L3.5 27.7a3.1 3.1 0 0 1 4.6-4.1l1.5 1.4z" fill="#fff" stroke="#0B1B33" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+/**
+ * 체험 상자 (홈, 게임 소개). 누르기 전에는 판과 '체험하기' 단추 하나만 보이고 (점수판과 설명 없음), 누르면 바로 3, 2, 1. '한 번 더'도 바로 3, 2, 1부터.
+ * 움직이는 법은 글자 대신 그림으로: 3, 2, 1 동안 손이 퍽을 좌우로 끈다. 내가 움직이면 사라진다 (2026-12-28 지피티와 정함)
+ * 홈은 자기 단추를 쓰고 v1.begin() 으로 시작한다 (src/home-tv.js). 돌려주는 값: 장면마다 부르는 함수
+ */
+function demo(game, view, stage, v1, tell) {
+  const root = document.documentElement, gate = document.createElement('div'), hand = document.createElement('div');
   gate.className = 'dgate';
-  gate.innerHTML = `<button type="button" class="dplay"><i aria-hidden="true"></i>${L[0]}</button><p>${L[1]}</p>`;
-  stage.appendChild(gate);
-  for (const ev of ['pointermove', 'pointerdown']) gate.addEventListener(ev, (e) => e.stopPropagation()); // 막 위에서는 퍽이 따라오지 않게
-  const move = (e) => { if (e.target.closest('button')) return; const p = view.pointer(e.clientX, e.clientY); if (p) game.aim(p.x, p.z, true); };
+  gate.innerHTML = `<button type="button" class="dplay"><i aria-hidden="true"></i>${{ en: 'Try it', ja: '体験する' }[HL] || '체험하기'}</button>`;
+  hand.className = 'dhand'; hand.innerHTML = HAND;
+  stage.append(gate, hand); root.classList.add('gated');
+  for (const ev of ['pointermove', 'pointerdown']) gate.addEventListener(ev, (e) => e.stopPropagation()); // 단추 위에서는 퍽이 따라오지 않게
+  const byHand = () => game.idle < 2.5; // 지금 내가 움직이고 있나
+  let from = null; // 마우스는 단추를 누른 자리에서 조금이라도 옮긴 뒤부터 (누르자마자 손 그림이 사라지지 않게)
+  const move = (e) => {
+    if (e.target.closest('button')) return;
+    if (game.phase === 'count' && e.pointerType === 'mouse' && !byHand()) { from ||= [e.clientX, e.clientY]; if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 14) return; }
+    const p = view.pointer(e.clientX, e.clientY); if (p) game.aim(p.x, p.z, true);
+  };
   stage.addEventListener('pointermove', move);
-  stage.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; stage.setPointerCapture?.(e.pointerId); move(e); });
-  // 손을 떼면 준비 화면에서만 퍽을 시작 원에 놓아 둔다
-  game.pilot = () => { if (game.phase === 'ready' || game.phase === 'count') { const f = game.face(); game.aim(f.x, f.z); } };
-  const go = () => { if (game.phase === 'ready') { game.phase = 'count'; game.t = 0; game.readyT = 0; } };
+  stage.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; stage.setPointerCapture?.(e.pointerId); from = [-99, -99]; move(e); });
+  // 손을 떼면 준비 화면에서는 퍽을 시작 원에 놓아 두고, 3, 2, 1 동안에는 손 그림과 함께 좌우로
+  game.pilot = () => { if (game.phase !== 'ready' && game.phase !== 'count') return; const f = game.face(); game.aim(f.x + (game.phase === 'count' ? Math.sin(game.t * 4.2) * 0.12 : 0), f.z); };
   const step0 = game.step.bind(game), reset0 = game.reset.bind(game);
-  game.step = (dt) => { if (gate.isConnected) game.hold = 0; step0(dt); };
-  game.reset = () => { reset0(); if (!gate.isConnected) go(); };
-  for (const id of ['again', 'back']) $(id).addEventListener('click', () => game.reset());
-  gate.addEventListener('click', () => { gate.remove(); go(); window.parent?.postMessage?.({ v1: 'play' }, location.origin); });
+  game.step = (dt) => { if (gate.isConnected) game.hold = 0; game.endT = 0; step0(dt); }; // endT: 끝난 카드는 누를 때까지 그대로 (저절로 다시 시작하지 않는다)
+  game.reset = () => { reset0(); if (!gate.isConnected) { game.phase = 'count'; game.t = 0; game.readyT = 0; from = null; } };
+  /** 처음부터 한 판 */
+  v1.begin = () => { gate.remove(); root.classList.remove('gated'); game.reset(); tell({ v1: 'play' }); };
+  $('again').addEventListener('click', v1.begin);
+  gate.addEventListener('click', v1.begin);
+  return () => {
+    const on = game.phase === 'count' && !byHand();
+    hand.classList.toggle('on', on); if (!on) return;
+    const [x, y] = view.spot(game.me.x, game.me.z); hand.style.left = x + '%'; hand.style.top = y + '%';
+  };
 }

@@ -6,7 +6,7 @@
 //   team_open (팀 링크로 들어옴)   team_share { method } (팀 링크를 보냄). 팀 이름은 보내지 않는다
 //   sign_up { method }   login { method }   camera_start   camera_error { error }   puck_registered
 //   install_prompt { outcome }   install_help { kind }   app_installed   (바로가기 만들기, src/install.js)
-//   게임 소개 페이지의 카메라 없이 체험하기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from: tabs | card | next }
+//   홈의 TV(src/home-tv.js)와 게임 소개 페이지의 카메라 없이 체험하기 (src/hub-demo.js, 자동으로 도는 장면은 안 셈): demo_play { mode, input }   demo_end { mode, score }   demo_pick { mode, from: tabs | card | next }
 //   칼럼 안 맛보기도 demo_play, demo_end 로 센다 (어느 글인지는 페이지 경로로 구분). 맛보기가 반쯤 보이면 demo_view { mode }
 //   나중에 하기 (src/later.js): later_open { from }   later_save { from, method: share | copy }   다시 온 사람은 유입 소스 utm_source=later
 //   게임으로 가는 링크 클릭 (src/page.js, 안내 페이지 전부): play_click { from, mode? } — from = 어느 단추(data-cta), mode = 도전 링크의 게임

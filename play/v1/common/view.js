@@ -244,12 +244,18 @@ export class View {
     const wx = p.x; p.xAt = (z) => wx / sAt(z); p.x = p.xAt(p.z); return p;
   }
 
+  /** 판 위 자리가 화면에서 어디인지 (왼쪽, 위에서 몇 %) */
+  spot(x, z) {
+    const [k, z2] = wz(z), p = new THREE.Vector3(x * k, 0.02, z2).project(this.cam);
+    return [((p.x + 1) / 2) * 100, ((1 - p.y) / 2) * 100];
+  }
+
   /** 떠오르는 글자 */
   label(x, z, text, cls, ms) {
     if (cls !== 'big') { const on = this.hud.querySelectorAll('.pop:not(.big)'); if (on.length >= 2) on[0].remove(); }
-    const [k, z2] = wz(z), p = new THREE.Vector3(x * k, 0.02, z2).project(this.cam);
+    const [left, top] = this.spot(x, z);
     const el = document.createElement('b'); el.className = 'pop ' + cls; el.textContent = text;
-    el.style.left = ((p.x + 1) / 2) * 100 + '%'; el.style.top = ((1 - p.y) / 2) * 100 + '%';
+    el.style.left = left + '%'; el.style.top = top + '%';
     el.style.animationDuration = ms + 'ms';
     this.hud.appendChild(el); setTimeout(() => el.remove(), ms);
   }

@@ -44,18 +44,26 @@ function bottomRoundAlpha(w, h, r) {
   });
   t.colorSpace = THREE.NoColorSpace; return t;
 }
-// 둥근 사각형 길을 잘게 나눈 점으로 (길쭉한 옆선도 휘게 펼 수 있도록)
-function rrp(p, x0, y0, x1, y1, r) {
+// 둥근 사각형 둘레를 잘게 나눈 점 (길쭉한 옆선도 휘게 펼 수 있도록). nx, ny: 가로와 세로 변을 몇으로 나눌지 (없으면 길이대로)
+function outline(x0, y0, x1, y1, r, nx, ny) {
   const pts = [[x0 + r, y0]];
-  const seg = (ax, ay, bx, by) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.015)); for (let i = 1; i <= n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]); };
+  const seg = (ax, ay, bx, by) => { const n = (ay === by ? nx : ny) || Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.015)); for (let i = 1; i <= n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]); };
   const arc = (cx, cy, a0) => { for (let i = 1; i <= 10; i++) { const a = a0 + (i / 10) * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
   seg(x0 + r, y0, x1 - r, y0); arc(x1 - r, y0 + r, -Math.PI / 2);
   seg(x1, y0 + r, x1, y1 - r); arc(x1 - r, y1 - r, 0);
   seg(x1 - r, y1, x0 + r, y1); arc(x0 + r, y1 - r, Math.PI / 2);
   seg(x0, y1 - r, x0, y0 + r); arc(x0 + r, y0 + r, Math.PI);
   pts.pop();
-  p.moveTo(...pts[0]); for (const q of pts.slice(1)) p.lineTo(...q);
-  return p;
+  return pts;
+}
+function rrp(p, ...at) { const pts = outline(...at); p.moveTo(...pts[0]); for (const q of pts.slice(1)) p.lineTo(...q); return p; }
+/** 가는 띠: 바깥 둘레와 안쪽 둘레를 세모로 잇는다. 통째로 쪼갠 뒤 잘게 나누던 예전 방법은 아케이드를 켤 때 절반의 시간을 썼다 (2026-12-28) */
+function strip(outer, inner) {
+  const n = outer.length, g = new THREE.BufferGeometry(), at = [];
+  for (let i = 0; i < n; i++) at.push(...outer[i], 0, ...inner[i], 0);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3));
+  g.setIndex(Array.from({ length: n }, (_, i) => { const a = i * 2, b = ((i + 1) % n) * 2; return [a, b, a + 1, b, b + 1, a + 1]; }).flat());
+  return g;
 }
 
 /** 먼 얼음까지 이어진 판. zoneTop: 퍽이 움직이는 자리의 먼 끝(파란 선) */
@@ -69,11 +77,9 @@ export function boardFar(s, zoneTop) {
   sh.holes.push(rrp(new THREE.Path(), -0.5 + 0.002, -HALF + 0.002, 0.5 - 0.002, HALF + Ue - 0.002, R));
   const rim = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 3, curveSegments: 1 });
   rim.rotateX(-Math.PI / 2); rim.translate(0, -0.022, 0);
-  const tess = (g) => { const t = new THREE.TessellateModifier(0.02, 10).modify(g); t.computeVertexNormals(); return t; }; // 길쭉한 삼각형을 잘게 (휘는 옆선용)
   s.add(bake(new THREE.Mesh(rim, rimMat())));
-  const pinS = rrp(new THREE.Shape(), -0.5 - T / 2 - 0.0025, -HALF - T / 2 - 0.0025, 0.5 + T / 2 + 0.0025, HALF + Ue + T / 2 + 0.0025, R + T / 2 + 0.001);
-  pinS.holes.push(rrp(new THREE.Path(), -0.5 - T / 2 + 0.0025, -HALF - T / 2 + 0.0025, 0.5 + T / 2 - 0.0025, HALF + Ue + T / 2 - 0.0025, R + T / 2 - 0.001));
-  let pin = new THREE.ShapeGeometry(pinS); pin.rotateX(-Math.PI / 2); pin = tess(pin);
+  const line = (d, r) => outline(-0.5 - T / 2 - d, -HALF - T / 2 - d, 0.5 + T / 2 + d, HALF + Ue + T / 2 + d, R + T / 2 + r, 64, Math.ceil(LT / 0.015));
+  const pin = strip(line(0.0025, 0.001), line(-0.0025, -0.001)).rotateX(-Math.PI / 2);
   const pinM = new THREE.Mesh(pin, pinMat()); pinM.position.y = 0.0062;
   s.add(bake(pinM));
   s.add(flat(1, LT, new THREE.MeshBasicMaterial({ color: 0xffffff, map: iceTextureFar(Ue), alphaMap: bottomRoundAlpha(1, LT, R), alphaTest: 0.5 }), 0, 0, zc, 16, 160));

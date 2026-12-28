@@ -19,6 +19,7 @@ import { HUB } from './hub-content.mjs';
 import { HOME_TEXT } from './home-content.mjs';
 import { tryBox } from './try-box.mjs';
 import { COURSES } from '../src/course.js';
+import { V1_GAMES, playPreload, v1Page } from './preload.mjs';
 
 export const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..'));
 export const LANGS = ['ko', 'en', 'ja'];
@@ -570,9 +571,10 @@ ${hub.articles.length ? hub.articles.map((a) => `- [${a.title}](${url(a.path)}) 
 export async function buildSite(root = ROOT) {
   const files = {};
   // 게임: play/index.html 이 원본 (검색 정보만 고쳐 쓴다) + 영어·일본어판
-  const koHtml = replaceSeo((await readFile(join(root, 'play/index.html'), 'utf8')).replace(/\r\n/g, '\n'), gameSeo('ko'));
+  const koHtml = playPreload(replaceSeo((await readFile(join(root, 'play/index.html'), 'utf8')).replace(/\r\n/g, '\n'), gameSeo('ko')), 'ko');
   files['play/index.html'] = koHtml;
-  for (const lang of LANGS.filter((l) => l !== 'ko')) files[`${lang}/play/index.html`] = await localGame(koHtml, lang);
+  for (const lang of LANGS.filter((l) => l !== 'ko')) files[`${lang}/play/index.html`] = playPreload(await localGame(koHtml, lang), lang);
+  for (const name of V1_GAMES) files[`play/v1/${name}/index.html`] = v1Page(name); // 새 게임 화면 13쪽: 미리 받기 목록만
   // 하키 허브(첫 화면)·칼럼·소식 받기 해지 페이지·지역 목록 (tools/build-hub.mjs)
   const hub = buildHub({ esc, md, plain, pathOf, url, seoHead, shell, block, ORG, appLd, websiteLd, verifyTags, LANGS, OG, UI, DEF, GAMES, PAGES, NAME, SITE, UPDATED });
   Object.assign(files, hub.files);

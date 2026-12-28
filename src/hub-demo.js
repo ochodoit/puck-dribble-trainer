@@ -16,6 +16,7 @@ import { pointerToUV, mouseVisionResult } from './mouse-input.js';
 import { F } from './theme.js';
 import { tr } from './i18n.js';
 import { track } from './analytics.js';
+import { V1_NAME } from './v1-names.js';
 
 const PW = 320;                                               // 가짜 영상 처리 크기 (가로). 세로는 화면 비율대로
 const DEMO_SEC = { arcade: 30, obstacle: 30, wide: 15, quick: 15, shuttle: 20, tempo: 20, signal: 25, choice: 20, figure8v: 30, shape: 30, widths: 8, n2w: 20, gauntlet: 30, collect: 30 }; // 시간제 게임의 미리 해 보기 시간 (와이드·퀵 핸즈 = 3훈련 × 15초)
@@ -27,7 +28,6 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
 const PREROLL_S = 2.6;
 // 새 게임 화면 (play/v1, 2026-12-19): 자유 연습을 뺀 게임은 체험 상자도 게임과 같은 화면을 띄운다 (?demo=1: 멈춘 첫 화면과 ‘체험하기’ 단추, 누르면 마우스로 해 봄. 2026-12-21)
-const V1_NAME = { arcade: 'arcade', collect: 'coinrun', quick: 'quickhands', shuttle: 'shuttle', widths: 'widths', n2w: 'n2w', wide: 'wide', reaction: 'reaction', signal: 'signal', choice: 'choice', figure8: 'fig8', figure8v: 'fig8v', shape: 'shape' };
 
 // 칼럼 안 맛보기 (root.dataset.taste, 2026-12-17): 게임 하나(data-mode), 짧게(data-sec), 1위 줄과 게임 고르기 없이.
 // 글 읽기를 방해하지 않게 자동 움직임은 data-calm 초 뒤에 멈춘다. 끝난 화면의 단추는 tools/build-hub.mjs tasteBox
@@ -154,6 +154,10 @@ export function initDemo(root, { topFor, onEnd, still = false, rest = null } = {
       v1f = document.createElement('iframe');
       v1f.className = 'try-v1'; v1f.title = nameOf(id) || 'game'; v1f.loading = 'lazy';
       canvas.parentElement.appendChild(v1f);
+      addEventListener('message', (e) => { // 새 화면 안에서 누르고 끝낸 판도 센다
+        if (e.origin !== location.origin || e.source !== v1f.contentWindow) return;
+        if (e.data?.v1 === 'play') track('demo_play', { mode: modeId, input }); else if (e.data?.v1 === 'end') track('demo_end', { mode: modeId, score: e.data.score });
+      });
     }
     v1f.hidden = false; v1want = `/play/v1/${name}/?demo=1&hl=${document.documentElement.lang || 'ko'}`; // hl: 체험하기 단추 글자
     v1Load();

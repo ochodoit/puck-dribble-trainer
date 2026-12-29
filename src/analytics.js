@@ -20,7 +20,8 @@
 //     jersey_open { from: room | card | page }   jersey_make { from } (처음 하나라도 바꿈)   jersey_mix   jersey_share { method }   jersey_play { days, from: 만든 자리 } (만든 지 7일 안에 카메라로 게임을 시작, 한 번만)
 //     이름, 번호, 색은 보내지 않는다
 //   손님에게 가입 권하기 (2026-12-25, src/main.js): join_ask { from: room } (유니폼이 걸린 방에 한 줄이 보임)   join_later { from }   join_click { from: splash | result | room }
-//   내 방 (src/room.js): room_open { from: home | start | back | pick | finish }   room_wins { item: all 또는 물건 이름 } (트로피와 메달 창)
+//   내 방 (src/room.js): room_open { from: home | start | back | pick | finish }   room_wins { item: all 또는 물건 이름 } (진열장)
+//     room_decorate { from: button | things | letters } (꾸미기 서랍을 엶)   room_brag { from: room | case } (자랑하기 그림을 봄)   room_share { method: share | download }   room_flag { flag: a | b } (깃발에 적음). 놓은 자리, 적은 글과 붙인 글자, 이름은 보내지 않는다
 //   시작 준비 단계 (src/main.js): area_fit (1/3 네 모서리 맞춤 끝)   stick_registered (2/3 스틱 등록 끝)   puck_registered 는 위
 //     no_floor (바닥 맞추기에서 '카메라 없이 체험하기' -> 이어서 trial_start)   area_shaky (휴대폰을 손에 든 채 완료를 눌러 '세워 두고 다시'를 봄)
 //     puck_tuned (등록한 화면에서 퍽이 잘 안 읽혀 견주는 방법이나 허용 오차를 고침)   puck_like_floor (퍽과 바닥 색이 비슷해 못 가름)

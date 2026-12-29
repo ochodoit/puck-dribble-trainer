@@ -2020,7 +2020,7 @@ function bindUI() {
  */
 
 // 이 창들이 떠 있으면 뒤의 모든 것(게임 시계·퍽 추적·핸즈프리 시작)이 멈춘다
-const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck', 'panel-card', 'panel-jersey', 'panel-room', 'panel-wins']; // 내 방, 선수 카드, 유니폼을 보는 동안 뒤의 고르기 창에서 퍽이 게임을 고르지 않게 (2026-12-24)
+const OPTION_PANELS = ['panel-pause', 'panel-settings', 'panel-admin', 'panel-calib', 'panel-rank', 'panel-login', 'panel-community', 'panel-me', 'panel-sepcheck', 'panel-card', 'panel-jersey', 'panel-room', 'panel-wins', 'panel-brag']; // 내 방, 선수 카드, 유니폼을 보는 동안 뒤의 고르기 창에서 퍽이 게임을 고르지 않게 (2026-12-24)
 function optionPanelOpen() { return OPTION_PANELS.some((id) => !document.getElementById(id).classList.contains('hidden')); }
 
 function closeAllPanels() { $$('.modal').forEach(close); }
@@ -4516,10 +4516,10 @@ const roomOpen = () => !$('#panel-room').classList.contains('hidden');
 /** 방이 보여 줄 지금 기록 */
 function roomFacts() {
   const p = loadProgress(), c = growthCtx();
-  return { badges: p.badges, courses: p.courses, touches: touchTotal(), stars: c.totalStars, combo: p.comboBest, weekDays: c.week, games: p.games.length, res: abilityNow() };
+  return { badges: p.badges, courses: p.courses, touches: touchTotal(), stars: c.totalStars, combo: p.comboBest, weekDays: c.week, games: p.games.length, plays: p.plays, courseRuns: p.courseRuns, train: p.train, starMap: loadStars(), days: c.days, res: abilityNow() };
 }
 const roomHooks = {
-  moved: () => keepRoom(), facts: roomFacts, lang: getLang, sound: (n) => (n === 'got' ? sfx.badge?.() : sfx.tick?.()),
+  moved: () => keepRoom(), facts: roomFacts, lang: getLang, track, say: (s) => toast(s, 2600), sound: (n) => (n === 'got' ? sfx.badge?.() : sfx.tick?.()),
   day: (key) => { const [y, m, d] = key.split('-').map(Number); return new Intl.DateTimeFormat(getLang(), { month: 'long', day: 'numeric' }).format(new Date(y, m - 1, d)); },
   week: () => weekStamps(loadWeekLog()).map((x) => ({ letter: dowLetter(x.day, getLang()), stamp: x.stamp })),
   open: { shirt: () => openJersey('room'), chart: () => openPlayerCard(), week: () => openWeek(false), cup: () => openWins(), item: (id) => openWins(id), play: playFromRoom },
@@ -4546,8 +4546,16 @@ async function openRoom(from) {
   } catch { toast('방을 불러오지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
 }
 async function openWins(id = null) {
-  const { openWins: show } = await import('./room.js');
+  const { openWins: show } = await import('./room-case.js');
   await show($('#wins-body'), roomHooks, id); open($('#panel-wins')); track('room_wins', { item: id || 'all' });
+}
+/** 자랑하기: 방과 진열장을 한 장에 (src/room-card.js). 그림은 창이 열린 뒤에 그린다 */
+async function openBrag(from) {
+  try {
+    const { openCard } = await import('./room-card.js'), nick = app.account?.current?.()?.nick || '';
+    open($('#panel-brag')); track('room_brag', { from });
+    await openCard($('#brag-body'), { facts: roomFacts, week: roomHooks.week, lang: getLang, title: () => (nick ? `${nick}의 방` : '내 방'), nick: !!nick, track, say: (s) => toast(s, 2600) });
+  } catch { close($('#panel-brag')); toast('방을 불러오지 못했어요. 인터넷 연결을 확인해 주세요', 4000); }
 }
 /** 방의 노란 단추: 카메라가 켜져 있으면 고르기 창으로, 준비를 마친 기기면 카메라를 켜고 바로, 처음이면 시작 화면으로 */
 function playFromRoom() {
@@ -4555,7 +4563,7 @@ function playFromRoom() {
   if (!app.started && splashIsBack()) $(loadNext() ? '#btn-back-next' : '#btn-back-game').click();
 }
 function initRoom() {
-  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open-room]'); if (b) openRoom(b.dataset.openRoom); });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-open-room], [data-brag]'); if (b) b.dataset.brag ? openBrag(b.dataset.brag) : openRoom(b.dataset.openRoom); });
   $('#room-ask').addEventListener('click', (e) => { const b = e.target.closest('[data-keep]'); if (!b) return; saveJersey(loadJersey(), undefined, b.dataset.keep === 'yes' ? undefined : 0); paintRoomTop(); syncMyRoom(); sfx.uiConfirm?.(); });
   $('#room-join').addEventListener('click', (e) => {
     const b = e.target.closest('[data-join]'); if (!b) return;
@@ -4603,7 +4611,7 @@ function announceGrowth(g, delay = 500, skipTrain = false) {
   keepRoom();
   const q = [];
   for (const b of g.newBadges || []) { app.freshBadges = [...(app.freshBadges || []), b.id]; if (ITCH) q.push(() => softToast(`새 배지! ${b.name}: ${b.desc}`, 3400, () => sfx.badge?.())); }
-  if (!ITCH) for (const id of syncRoom(roomFacts()).fresh) q.push(() => softToast(`내 방에 새로 왔어요: ${itemName(id)}`, 3600, () => sfx.badge?.(), `/img/room/${id}.webp`));
+  if (!ITCH) for (const id of syncRoom(roomFacts()).fresh.slice(0, 2)) q.push(() => softToast(`내 방에 새로 왔어요: ${itemName(id)}`, 3600, () => sfx.badge?.(), `/img/room/${id}.webp`));
   if (g.levelUp) app.freshLevel = g.levelUp.to.id;
   if (g.levelUp) q.push(() => softToast(`레벨 업! ${g.levelUp.to.name} (${g.levelUp.to.ko})`, 3600, () => sfx.levelUp?.()));
   q.forEach((f, i) => setTimeout(f, delay + i * 1700));
@@ -5911,7 +5919,7 @@ addEventListener('pointerdown', () => { if (toastEnd && performance.now() - toas
  */
 function softToast(msg, ms, sound, pic = '') {
   if (performance.now() - (app.hardToastAt || -1e9) < 2500) return;
-  if (['#panel-rank', '#panel-settings', '#panel-card', '#panel-finish', '#panel-jersey', '#panel-room', '#panel-wins'].some((q) => $(q) && !$(q).classList.contains('hidden'))) return; // 랭킹, 설정, 선수 카드를 보는 동안에는 글과 막대를 가리지 않는다 (배지는 선수 카드에 남는다)
+  if (['#panel-rank', '#panel-settings', '#panel-card', '#panel-finish', '#panel-jersey', '#panel-room', '#panel-wins', '#panel-brag'].some((q) => $(q) && !$(q).classList.contains('hidden'))) return; // 랭킹, 설정, 선수 카드를 보는 동안에는 글과 막대를 가리지 않는다 (배지는 선수 카드에 남는다)
   sound?.();
   // 결과 창이 떠 있으면 말풍선 대신 창 안 한 줄로: 점수, 닫기, 아래 단추를 가리지 않는다 (2026-12-22)
   if (!els.panelResult.classList.contains('hidden')) { const p = document.createElement('p'); p.className = 'result-news'; p.setAttribute('role', 'status'); p.textContent = msg; if (pic) { const i = new Image(); i.src = pic; i.alt = ''; p.prepend(i); p.classList.add('got'); } els.resultBody.before(p); return; }

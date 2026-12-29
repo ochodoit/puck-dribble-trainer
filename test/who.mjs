@@ -123,7 +123,7 @@ const openRoom = async (p) => { await p.evaluate(() => { document.querySelectorA
 /** 방에 보이는 것 */
 async function room(p, open = false) {
   if (!open) await openRoom(p); await p.waitForTimeout(700);
-  const v = await p.evaluate((HUE) => { const q = (s) => document.querySelector(s), hue = eval(HUE), m = q('.rm-mag[aria-label="펭귄"]').style; return { jersey: q('.rm-uni').classList.contains('none') ? '-' : hue(document.querySelectorAll('.rm-uni canvas')[0]), things: [...document.querySelectorAll('.rm-thing:not(.none)')].map((b) => b.getAttribute('aria-label')).join(), touch: q('.rm-board b').textContent, star: q('.rm-board em').textContent, stamps: document.querySelectorAll('.rm-cal li.on').length, magnet: `${Math.round(parseFloat(m.left))},${Math.round(parseFloat(m.top))}` }; }, HUE);
+  const v = await p.evaluate((HUE) => { const q = (s) => document.querySelector(s), hue = eval(HUE), m = q('.rm-mag[aria-label="펭귄"]').style; return { jersey: q('.rm-uni').classList.contains('none') ? '-' : hue(document.querySelectorAll('.rm-uni canvas')[0]), things: [...document.querySelectorAll('.rm-thing')].map((b) => b.getAttribute('aria-label')).sort().join(), touch: q('.rm-board b').textContent, star: q('.rm-board em').textContent, stamps: document.querySelectorAll('.rm-cal li.on').length, magnet: `${Math.round(parseFloat(m.left))},${Math.round(parseFloat(m.top))}` }; }, HUE);
   if (!open) await press(p, '[data-close="panel-room"]'); return v;
 }
 const startJersey = (p) => p.evaluate((HUE) => eval(HUE)(document.querySelector('#back-jersey')), HUE);

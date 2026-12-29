@@ -1,5 +1,5 @@
-# 내 방에 놓일 물건들: 주제마다 모양이 다르다. 한 개씩 투명 바탕 그림(그림자 포함)과 돌려 볼 수 있는 GLB 를 만든다
-# 쓰는 법: blender -b --factory-startup -P items.py -- <저장 폴더> <방 그림> [draft] [이름,이름]
+# 내 방에 놓일 물건들: 주제마다 모양이 다르다. 한 개씩 투명 바탕 그림으로 그린다 (단계가 높은 것은 tiers.py)
+# 쓰는 법: blender -b --factory-startup -P items.py -- <저장 폴더> <방 그림> [draft] [spin] [이름,이름]
 import bpy, bmesh, math, sys, time, json
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]
@@ -43,8 +43,8 @@ def mat(name, col, rough=.5, metal=0., coat=0., trans=0., emit=0., ior=1.45, she
 
 def M(k):
     return {
-        'gold': lambda: mat('gold', '#ffbf30', .24, .96), 'gold2': lambda: mat('gold2', '#e59a16', .3, .95),
-        'silver': lambda: mat('silver', '#c3ccd8', .2, 1), 'steel': lambda: mat('steel', '#aeb8c4', .28, 1),
+        'gold': lambda: mat('gold', '#ffcb3d', .24, .93), 'gold2': lambda: mat('gold2', '#efa724', .3, .93),
+        'silver': lambda: mat('silver', '#d3dce7', .25, .97), 'steel': lambda: mat('steel', '#aeb8c4', .28, 1),
         'navy': lambda: mat('navy', '#14305c', .28, 0, .8), 'marble': lambda: mat('marble', '#1a2233', .18, 0, 1), 'white': lambda: mat('white', '#f4f6f8', .4, 0, .5),
         'oak': lambda: mat('oak', '#b3753a', .42, 0, .35), 'walnut': lambda: mat('walnut', '#6d4022', .4, 0, .45),
         'rubber': lambda: mat('rubber', '#1b1d21', .5, 0, .12), 'tape': lambda: mat('tape', '#f3f1ea', .85), 'tapeb': lambda: mat('tapeb', '#22262d', .8), 'tapey': lambda: mat('tapey', '#f7c12a', .8), 'tapeu': lambda: mat('tapeu', '#1666c5', .8),
@@ -469,7 +469,11 @@ def jar():
     return dict(tilt=8)
 
 
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tiers.py'), encoding='utf-8').read())  # 단계가 높은 것 마흔 가지
+GLASS = ('goldpuck', 'helmet', 'jar', 'star3')  # 속이 비쳐야 하는 유리
 ITEMS = dict(speed=speed, react=react, control=control, wide=wide, sense=sense, cup=cup, star=m_star, flame=m_flame, three=m_three, crown=m_crown, first=first, tape=tape, goldpuck=goldpuck, helmet=helmet, jar=jar)
+ITEMS.update({n: globals()[n] for n in TIERS if n in globals()})
 
 # ---------- 빛, 바닥과 벽(그림자만) ----------
 w = bpy.data.worlds.new('w')
@@ -565,7 +569,7 @@ for name, make in ITEMS.items():
         cd.sensor_width = 36
         dist = 120
         cd.lens = 36 * dist / (2 * rad)
-        sc.cycles.film_transparent_glass = name in ('goldpuck', 'helmet', 'jar')
+        sc.cycles.film_transparent_glass = name in GLASS
         aim = Vector((0, 0, c.z))
         t = math.radians(9)
         cam.location = aim + Vector((0, -dist * math.cos(t), dist * math.sin(t)))
@@ -581,7 +585,7 @@ for name, make in ITEMS.items():
         continue
     hang = opt.get('hang')
     floor.hide_render = wall.hide_render = True
-    sc.cycles.film_transparent_glass = name in ('goldpuck', 'helmet', 'jar')
+    sc.cycles.film_transparent_glass = name in GLASS
     wall.location.y = 1.4
     pad = 2.6
     x0, x1, z0, z1 = lo.x - pad, hi.x + pad + 2.2, lo.z - (pad if hang else .4), hi.z + (.15 if hang else pad * .7)
@@ -600,15 +604,6 @@ for name, make in ITEMS.items():
     sc.render.filepath = OUT + name + '.png'
     bpy.ops.render.render(write_still=True)
     info[name] = dict(w=round(W, 2), h=round(H, 2), ground=round((0 - z0) / H, 4), cx=round((0 - x0) / W, 4), hang=bool(hang))
-    # GLB: 그림자 바닥은 빼고
-    for o in sc.objects:
-        o.select_set(False)
-    for o in MADE:
-        o.select_set(True)
-    root.rotation_euler = (0, 0, 0)
-    root.location = (0, 0, 0)
-    if not DRAFT:
-        bpy.ops.export_scene.gltf(filepath=OUT + name + '.glb', export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT')
     for o in MADE + [root]:
         bpy.data.objects.remove(o)
     print('item', name, info[name], round(time.time() - t0, 1), 's')

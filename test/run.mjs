@@ -434,7 +434,7 @@ const openReg = (pg) => pg.evaluate(() => { if (document.querySelector('#panel-l
   await page.click('#btn-more-settings');
   const menu2 = { settings: await page.isVisible('#panel-settings') };
   await page.click('[data-close="panel-settings"]');
-  const modeSetOk = /^커뮤니티,설정,내 방 \d+\/15/.test(modeHead.head) && modeHead.foot && menu0.ctl === 'btn-mode,btn-start,btn-floor-lock,btn-calib,btn-rank,btn-me,btn-more-settings,btn-fullscreen'
+  const modeSetOk = /^커뮤니티,설정,내 방 \d+\/55/.test(modeHead.head) && modeHead.foot && menu0.ctl === 'btn-mode,btn-start,btn-floor-lock,btn-calib,btn-rank,btn-me,btn-more-settings,btn-fullscreen'
     && menu0.items === '바닥 맞추기,퍽과 스틱 등록,랭킹,내 정보,설정,전체 화면' && menu0.icons === 6 && menu2.settings;
   console.log(`${modeSetOk ? 'PASS' : 'FAIL'} game list has Community, Settings and My room in its title row, time and level under the cards; the bottom bar shows Pick a game, Start and five labelled icon buttons, no More menu (${JSON.stringify({ modeHead, menu0, menu2 })})`);
   if (!modeSetOk) failed = true;

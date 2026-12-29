@@ -1,8 +1,8 @@
 // 내 방을 계정에 저장 (2026-12-25 운영자 결정): 어느 기기에서 로그인해도 같은 방이 보이게. 계정마다 문서 하나(rooms/{계정}), 본인만 읽고 쓴다 (firestore.rules 17)
-// 담는 것: 유니폼, 자석 자리, 받은 물건과 날짜, 별, 배지와 코스, 카드 꾸미기, 가입하기 전에 손님으로 한 터치, 보호자 주간 창(날마다 기기마다 한 연습, 1주일 목표. practice.js). 점수와 최고 기록은 이미 계정에 있다 (from-account.js)
-// 합치는 법: 모은 것은 두 쪽을 합쳐 줄지 않게, 고른 것(유니폼, 자석, 카드, 목표)은 나중에 바꾼 쪽으로. 그래서 몇 번을 맞춰도, 어느 기기가 먼저여도 같은 방이 된다
+// 담는 것: 유니폼, 자석 자리, 받은 물건과 날짜, 물건을 놓은 자리, 깃발에 적은 글, 별, 배지와 코스, 카드 꾸미기, 가입하기 전에 손님으로 한 터치, 보호자 주간 창(날마다 기기마다 한 연습, 1주일 목표. practice.js). 점수와 최고 기록은 이미 계정에 있다 (from-account.js)
+// 합치는 법: 모은 것은 두 쪽을 합쳐 줄지 않게, 고른 것(유니폼, 자석, 놓은 자리, 깃발, 카드, 목표)은 나중에 바꾼 쪽으로. 그래서 몇 번을 맞춰도, 어느 기기가 먼저여도 같은 방이 된다
 import { cleanJersey, jerseyAt, loadJersey, saveJersey } from './jersey.js';
-import { fillRoom, loadRoom } from './room-items.js';
+import { cleanFlag, fillRoom, loadRoom } from './room-items.js';
 import { fillProgress, loadProgress, lockerChoice, saveLocker } from './progress.js';
 import { fillGuestTouches, guestTouches } from './comeback.js';
 import { loadStars, totalStars } from './stars.js';
@@ -30,11 +30,13 @@ const spot = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.
 
 /** 저장된 값을 믿지 않고 모양을 맞춘다. 없으면 빈 방 */
 export function cleanRoom(v) {
-  const r = map(v), p = map(r.progress), j = map(r.jersey), l = map(r.locker), g = map(r.goal), week = (n) => Number.isInteger(n) && n >= 1 && n <= 7;
+  const r = map(v), p = map(r.progress), j = map(r.jersey), l = map(r.locker), g = map(r.goal), fl = map(r.flag), week = (n) => Number.isInteger(n) && n >= 1 && n <= 7;
   return {
-    mag: pick(r.mag, spot), magAt: num(r.magAt), got: pick(r.got, (d) => d === '' || is(DAY, d)), stars: pick(r.stars, (n) => [1, 2, 3].includes(n), STAR, 120),
+    mag: pick(r.mag, spot), magAt: num(r.magAt), got: pick(r.got, (d) => d === '' || is(DAY, d), ID, 120), stars: pick(r.stars, (n) => [1, 2, 3].includes(n), STAR, 120),
     progress: { badges: pick(p.badges, (d) => d === true || is(DAY, d)), comboBest: num(p.comboBest), any3: p.any3 === true, courses: list(p.courses), courseRuns: num(p.courseRuns), games: list(p.games), train: pick(p.train, (n) => num(n) > 0) },
     guest: num(r.guest), ...sheets(r),
+    ...(num(r.putAt) ? { put: pick(r.put, spot, ID, 120), putAt: num(r.putAt) } : null),
+    ...(num(fl.at) ? { flag: { a: cleanFlag(fl.a), b: cleanFlag(fl.b), at: num(fl.at) } } : null),
     ...(num(g.at) && week(g.n) ? { goal: { n: g.n, goals: pick(g.goals, week, DAY), at: num(g.at) } } : null),
     ...(num(l.at) ? { locker: { ...Object.fromEntries(['frame', 'tape', 'rim', 'patch'].map((k) => [k, is(ID, l[k]) ? l[k] : null])), at: num(l.at) } } : null),
     ...(num(j.at) ? { jersey: { ...cleanJersey(j), at: num(j.at) } } : null),
@@ -49,9 +51,9 @@ const both = (a, b, f) => { const o = { ...a }; for (const [k, v] of Object.entr
 const early = (a, b) => { const days = [a, b].filter((d) => is(DAY, d)).sort(); return days.length ? days[0] : a; };
 /** 두 방을 하나로. 꾸민 때가 같으면 앞의 것 */
 export function mixRooms(a, b) {
-  const p = a.progress, q = b.progress, later = (k) => ((b[k]?.at || 0) > (a[k]?.at || 0) ? b[k] : a[k]), put = b.magAt > a.magAt ? b : a;
+  const p = a.progress, q = b.progress, later = (k) => ((b[k]?.at || 0) > (a[k]?.at || 0) ? b[k] : a[k]), mags = b.magAt > a.magAt ? b : a, put = (b.putAt || 0) > (a.putAt || 0) ? b : a;
   return cleanRoom({
-    mag: put.mag, magAt: put.magAt, got: both(a.got, b.got, early), stars: both(a.stars, b.stars, Math.max), guest: Math.max(a.guest, b.guest), locker: later('locker'), jersey: later('jersey'),
+    mag: mags.mag, magAt: mags.magAt, put: put.put, putAt: put.putAt, got: both(a.got, b.got, early), stars: both(a.stars, b.stars, Math.max), guest: Math.max(a.guest, b.guest), locker: later('locker'), jersey: later('jersey'), flag: later('flag'),
     made: both(a.made, b.made, (x, y) => both(x, y, maxDay)), old: both(a.old, b.old, maxDay), goal: later('goal') && mixGoals(later('goal'), later('goal') === a.goal ? b.goal : a.goal),
     progress: { badges: both(p.badges, q.badges, early), comboBest: Math.max(p.comboBest, q.comboBest), any3: p.any3 || q.any3, courses: [...p.courses, ...q.courses], courseRuns: Math.max(p.courseRuns, q.courseRuns), games: [...p.games, ...q.games], train: both(p.train, q.train, Math.max) },
   });
@@ -60,7 +62,7 @@ export function mixRooms(a, b) {
 /** 이 기기에 있는 이 사람의 방. 유니폼은 계정에 저장한다고 알린 뒤에 만들었거나 '저장하기'를 누른 것만 들어간다 (jersey.js jerseyAt) */
 export function roomHere(store = mine) {
   const r = loadRoom(store), j = loadJersey(store);
-  return cleanRoom({ mag: r.mag, magAt: r.magAt || (Object.keys(r.mag).length ? 1 : 0), got: r.got, stars: loadStars(store), progress: loadProgress(store), guest: guestTouches(store), ...weekHere(store), locker: lockerChoice(store), jersey: j && { ...j, at: jerseyAt(store) } });
+  return cleanRoom({ mag: r.mag, magAt: r.magAt || (Object.keys(r.mag).length ? 1 : 0), got: r.got, put: r.put, putAt: r.putAt, flag: r.flag, stars: loadStars(store), progress: loadProgress(store), guest: guestTouches(store), ...weekHere(store), locker: lockerChoice(store), jersey: j && { ...j, at: jerseyAt(store) } });
 }
 /** 맞춘 방을 이 기기에 적는다 (맞추는 사이에 이 기기에서 바꾼 것도 합쳐서). 새로 온 것이 있으면 true */
 export function putRoom(room, store = mine) {

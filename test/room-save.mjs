@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bareRoom, cleanRoom, mixRooms, putRoom, roomHere, sameRoom } from '../src/room-save.js';
 import { jerseyAt, loadJersey, saveJersey } from '../src/jersey.js';
-import { MAGNETS, fillRoom, joinAsk, joinLater, loadRoom, saveMagnet, syncRoom, unseen } from '../src/room-items.js';
+import { MAGNETS, fillRoom, joinAsk, joinLater, layout, loadRoom, saveFlag, saveMagnet, savePut, syncRoom, unseen } from '../src/room-items.js';
 import { applyProgress, loadProgress, loadLocker, saveLocker } from '../src/progress.js';
 import { loadStars, saveStars } from '../src/stars.js';
 import { loadDaily } from '../src/daily.js';
@@ -28,7 +28,7 @@ const meet = (a, b) => { let saved = null; for (const s of [a, b, a]) { saved = 
   check('RS1 two devices end up with one room, whichever comes first, and nothing that was earned is lost', sameRoom(one, two) && [a, b, c, d].every((s) => sameRoom(roomHere(s), one)) && one.stars['quick.normal'] === 3 && one.stars['signal.easy'] === 2 && p.courses.join() === 'react,speed' && p.comboBest === 22 && p.any3 && p.courseRuns === 2 && p.train.speed === 5 && p.train.react === 2 && p.games.length === 3, { one, two });
   check('RS2 a thing keeps the day it was first received, a known day beats an unknown one', r.got.first === '2026-12-20' && r.got.star === '2026-12-24' && r.got.react === '2026-12-23' && p.badges.combo20 === '2026-12-23' && p.badges.first === '2026-12-20', { got: r.got, badges: p.badges });
   check('RS3 the jersey, the magnets and the card are the ones changed last', loadJersey(a).body === 'blue' && jerseyAt(a) === 200 && r.mag.puck.join() === '0.9,0.9' && !r.mag.bear && loadLocker(1, {}, b).frame === 'frame-ink', { jersey: loadJersey(a), mag: r.mag });
-  check('RS4 things from the other device are not announced as new; the ones not looked at yet still are', unseen(a).join() === 'speed,star' && !unseen(b).includes('speed') && unseen(b).includes('react'), { a: unseen(a), b: unseen(b) });
+  check('RS4 things from the other device are not announced as new; the ones not looked at yet still are', unseen(a).join() === 'star,speed' && !unseen(b).includes('speed') && unseen(b).includes('react'), { a: unseen(a), b: unseen(b) });
   check('RS5 the same room again changes nothing', !putRoom(one, a) && !putRoom(one, b) && p.plays === 9 && loadProgress(b).plays === 3);
   const facts = { badges: loadProgress(b).badges, courses: loadProgress(b).courses, touches: 0, stars: 6, combo: 22, weekDays: 0, games: 3 }; syncRoom(facts, b, Date.now(), true); const next = syncRoom(facts, b); // main.js roomCame, 그다음 판
   check('RS6 a medal that follows from the joined record comes quietly with its day, and the next round does not call it new', next.fresh.length === 0 && loadRoom(b).got.flame === '2026-12-23' && !unseen(b).includes('flame'), [next.fresh, loadRoom(b)]);
@@ -48,6 +48,12 @@ const meet = (a, b) => { let saved = null; for (const s of [a, b, a]) { saved = 
   const s = box(), m = MAGNETS.find((x) => x.id === 'bear'); saveMagnet('bear', m.x, m.y, s); const still = loadRoom(s).magAt; saveMagnet('bear', 0.4, 0.4, s); const at = loadRoom(s).magAt; saveMagnet('bear', 0.4, 0.4, s);
   check('RS10 touching a magnet without moving it is not a change', still === 0 && at > 1e12 && loadRoom(s).magAt === at, { still, at });
   const pad = box(), pc = box(); addTouches(41, pad); memberTouches(0, true, 0, pad); meet(pad, pc); check('RS11 touches made before signing up count on the other device too', guestTouches(pc) === 41 && memberTouches(5, false, 0, pc) === 46 && memberTouches(5, false, 46, pad) === 46 && loadTouches(pc) === 46, [guestTouches(pc), loadTouches(pc)]);
+}
+{ // 놓은 자리와 글자 자석 (2026-12-29): 나중에 꾸민 기기의 방이 두 기기에
+  const a = box(), b = box(), own = (id) => ['speed', 'star'].includes(id); savePut('speed', 700, 860, layout(own, {}), a); saveFlag('a', 'GO!', a); meet(a, b); const same1 = JSON.stringify(loadRoom(b).put) === JSON.stringify(loadRoom(a).put);
+  savePut('speed', 1200, 203, layout(own, loadRoom(b).put), b); savePut('star', null, 0, layout(own, loadRoom(b).put), b); saveMagnet('l-48-red-1', 0.3, 0.9, b); saveMagnet('bear', null, 0, b); saveFlag('a', '별 50개', b); meet(a, b); const r = loadRoom(a);
+  check('RS25 where things stand, the letters on the frame and the words on the flags follow to the other device, the one decorated last; put away stays away', same1 && r.put.star.join() === '0,0' && r.put.speed[0] > 0.7 && r.mag['l-48-red-1'].join() === '0.3,0.9' && r.mag.bear.join() === '0,0' && r.flag.a === '별 50개' && r.flag.b === '' && sameRoom(roomHere(a), roomHere(b)), r);
+  const plain = cleanRoom({ put: { speed: [0.2, 0.2] } }), odd = cleanRoom({ putAt: 5, put: { speed: [0.2, 9], star: [0.1, 0.1], 'BAD ID': [0, 0] } }); check('RS26 a room nobody decorated carries no places, and odd places are dropped', !('put' in plain) && Object.keys(odd.put).join() === 'star', { plain, odd });
 }
 { // 보호자 주간 창: 어느 기기에서나 같은 한 주
   const T = Date.now(), DAY = 864e5, today = dayKey(T); let act = cleanActivity(null, 'U'), saved = null;
@@ -119,7 +125,7 @@ const block = /match \/rooms\/\{uid\} \{([\s\S]*?)\n    \}/.exec(rules)[1], allo
 const [sa, sb] = body('smallMap'), [va, vb] = body('validRoom');
 const may = (what, me, uid, data = {}) => { try { return !!new Function('request', 'uid', 'is', 'isAdmin', `const smallMap = (${sa}) => ${sb}, validRoom = (${va}) => ${vb}; return ${allow(what)};`)({ auth: me && { uid: me }, resource: { data: val(data) } }, uid, is, () => me === 'boss'); } catch { return false; } };
 {
-  const s = box({ stars: { 'quick.normal': 3 }, progress: { comboBest: 22, badges: { first: '2026-12-20' } }, room: { got: { first: '' }, seen: {}, mag: Object.fromEntries(MAGNETS.map((m) => [m.id, [0.5, 0.5]])), magAt: 5 }, touch: { n: 4, base: 4 } }), doc = (more = {}) => ({ ...roomHere(s), uid: 'U1', updatedAt: Date.now(), ...more });
+  const s = box({ stars: { 'quick.normal': 3 }, progress: { comboBest: 22, badges: { first: '2026-12-20' } }, room: { got: { first: '' }, seen: {}, mag: Object.fromEntries(MAGNETS.map((m) => [m.id, [0.5, 0.5]])), magAt: 5, put: { first: [0.4, 0.5] }, putAt: 6, flag: { a: '가나다라마바사아자차', b: '', at: 7 } }, touch: { n: 4, base: 4 } }), doc = (more = {}) => ({ ...roomHere(s), uid: 'U1', updatedAt: Date.now(), ...more });
   logActivity({ sec: 300, play: true, stars: 2, train: { id: 'speed', plus: 3 }, score: { key: 'quick.normal.60', shown: 40 } }, s); setGoal(5, s); const plain = may('create', 'U1', 'U1', doc()) && Object.values(doc().made)[0][dayKey()].stars === 2 && doc().goal.n === 5; saveJersey({ ...RED, name: '👨‍👩‍👧‍👦번개손번개손' }, s); saveLocker({ frame: 'frame-ink' }, s); const full = may('update', 'U1', 'U1', doc());
   check('RS14 the rules accept what the app writes, with and without a jersey', plain && full, { plain, full, doc: doc() });
   check('RS15 only the person can read and write the room; the operator can only delete it', may('get', 'U1', 'U1') && !may('get', 'U2', 'U1') && !may('get', 'boss', 'U1') && !may('get', null, 'U1') && !may('update', 'U2', 'U1', doc()) && !may('update', 'boss', 'U1', doc()) && !may('update', null, 'U1', doc()) && may('delete', 'boss', 'U1') && may('delete', 'U1', 'U1') && !may('delete', 'U2', 'U1') && !/allow [^:]*\blist\b|allow read/.test(block));

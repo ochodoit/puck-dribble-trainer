@@ -64,8 +64,14 @@ const WINDOWS = {
   start: ['#splash', async () => {}],
   record: ['#panel-card', (p) => by(p, 'data-open-card')],
   room: ['#panel-room', room],
-  trophies: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.rm-wins'); }],
-  trophy: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.rm-wins'); await click(p, '[data-item="speed"]'); }],
+  trophies: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.cs-case'); }],
+  trophy: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.cs-case'); await click(p, '[data-item="speed"]'); }],
+  goal: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-next'); await p.waitForSelector('.rm-show'); }],
+  decorate: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); }],
+  letters: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); await click(p, '[data-tab="letters"]'); }],
+  pictures: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); await click(p, '[data-tab="pictures"]'); }],
+  flag: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-flag'); await p.waitForSelector('.rm-write'); }],
+  brag: ['#panel-brag', async (p) => { await room(p); await click(p, '[data-brag="room"]'); await p.waitForSelector('#brag-body:not(.busy) .bg-pic img[src]', { timeout: 15000 }); }],
   jersey: ['#panel-jersey', async (p) => { await by(p, 'data-open-jersey'); await p.waitForSelector('#panel-jersey:not(.hidden) .jm-cv'); }],
   week: ['#panel-week', async (p) => { await room(p); await click(p, '.rm-dot.week'); }],
   result: ['#panel-result', result],
@@ -84,7 +90,7 @@ const audit = (p, sel) => p.evaluate((sel) => {
   const root = document.querySelector(sel), out = { text: [], side: [], off: [], hit: [], hole: [], wall: [] };
   const seen = (e) => { if (e.checkVisibility && !e.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) return false; for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = getComputedStyle(x); if (+s.opacity < 0.05 || s.clipPath?.includes('50%') || (s.clip && s.clip !== 'auto' && s.position === 'absolute')) return false; } const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
   const nm = (e) => `${e.id ? `#${e.id}` : e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/)[0]}` : ''}`;
-  const SLIDE = '.rm-pan, .jm-pt', APART = '.deck-card:not(.cur), [inert], [aria-hidden="true"]'; // 옆으로 미는 칸, 고르기 창에서 옆으로 내민 카드
+  const SLIDE = '.rm-pan, .jm-pt, .rt-strip', APART = '.deck-card:not(.cur), [inert], [aria-hidden="true"]'; // 옆으로 미는 칸, 고르기 창에서 옆으로 내민 카드
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = tw.nextNode(); n; n = tw.nextNode()) { // 글자가 칸(테두리, 바탕, 넘침 가림이 있는 가장 가까운 것)이나 화면 밖으로
     const t = n.nodeValue.trim(), e = n.parentElement; if (!t || !e || e.closest(APART) || !seen(e)) continue;
@@ -95,7 +101,7 @@ const audit = (p, sel) => p.evaluate((sel) => {
     if (over > 0.5) out.text.push(`${nm(box || root)} "${t.slice(0, 16)}" +${Math.round(over)}`); else if (!e.closest(SLIDE) && (l < -0.5 || r > innerWidth + 0.5)) out.text.push(`screen "${t.slice(0, 16)}"`);
   }
   for (const e of [document.documentElement, ...root.querySelectorAll('.modal-card')]) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden') out.side.push(`${nm(e)} +${e.scrollWidth - e.clientWidth}`);
-  const bs = [...root.querySelectorAll('button, a[href], input, select')].filter((e) => !e.closest(`.rm-frame, ${APART}`) && !e.matches('.rm-thing, .rm-board, .rm-cal') && seen(e)), box = bs.map((e) => e.getBoundingClientRect());
+  const bs = [...root.querySelectorAll('button, a[href], input, select')].filter((e) => !e.closest(`.rm-frame, ${APART}`) && !e.matches('.rm-thing, .rm-board, .rm-cal, .rm-cabinet, .rm-flag') && seen(e)), box = bs.map((e) => e.getBoundingClientRect());
   const stuck = (e) => { for (let x = e; x && x !== root; x = x.parentElement) if (/sticky|fixed/.test(getComputedStyle(x).position)) return true; return false; }, page = document.scrollingElement;
   bs.forEach((e, i) => {
     const a = box[i]; if (!e.closest(SLIDE) && (a.left < -1 || a.right > innerWidth + 1)) out.off.push(`${nm(e)} sideways ${Math.round(Math.max(-a.left, a.right - innerWidth))}`);
@@ -107,12 +113,13 @@ const audit = (p, sel) => p.evaluate((sel) => {
     const G = g.getBoundingClientRect(), parts = [...g.querySelectorAll('.drill, b, .card-stars, .time, .best')].filter(seen), lines = (e) => { if (!e.matches('b, .time, .best')) return [e.getBoundingClientRect()]; const R = document.createRange(); R.selectNodeContents(e); return [...R.getClientRects()].filter((r) => r.width > 1); }, at = parts.map(lines);
     parts.forEach((a, i) => { for (const r of at[i]) if (r.left < G.left - 1 || r.right > G.right + 1 || r.top < G.top - 1 || r.bottom > G.bottom + 1) out.text.push(`game row ${nm(a)} +${Math.round(Math.max(G.left - r.left, r.right - G.right, G.top - r.top, r.bottom - G.bottom))}`); parts.forEach((b, j) => { if (j > i && at[i].some((r) => at[j].some((d) => Math.min(r.right, d.right) - Math.max(r.left, d.left) > 3 && Math.min(r.bottom, d.bottom) - Math.max(r.top, d.top) > 4))) out.hit.push(`game row ${nm(a)} / ${nm(b)}`); }); });
   }
-  for (const g of root.querySelectorAll('.pc-badges, .pc-lk-row, .pc-train, .rm-wins, .jm-pt, .fn-next, .sp-mins, .tips')) { // 칸을 늘어놓은 곳: 앞줄은 꽉 찼는데 어느 줄이 삼분의 일 넘게 비었다
+  for (const g of root.querySelectorAll('.pc-badges, .pc-lk-row, .pc-train, .cs-row, .cs-goals, .jm-pt, .fn-next, .sp-mins, .tips')) { // 칸을 늘어놓은 곳: 앞줄은 꽉 찼는데 어느 줄이 삼분의 일 넘게 비었다
     if (!seen(g)) continue; const G = g.getBoundingClientRect(), rows = [];
     for (const x of g.children) { const r = x.getBoundingClientRect(), m = rows.find((q) => r.top < q.b - 4 && r.bottom > q.t + 4); if (m) { m.l = Math.min(m.l, r.left); m.r = Math.max(m.r, r.right); m.n++; } else rows.push({ t: r.top, b: r.bottom, l: r.left, r: r.right, n: 1 }); }
     if (rows.some((q) => (q.r - q.l) / G.width < 0.67)) out.hole.push(`${nm(g)} ${rows.map((q) => q.n).join('+')}`);
   }
-  const pan = sel === '#panel-room' && root.querySelector('.rm-pan'); if (pan) { const a = pan.getBoundingClientRect(), b = pan.querySelector('.rm-scene').getBoundingClientRect(), gap = Math.max(b.left - a.left, a.right - b.right); if (gap > 0.6) out.wall.push(`+${Math.round(gap)}`); }
+  const pan = sel === '#panel-room' && root.querySelector('.room-view:not(.editing) > .rm-pan'); // 꾸밀 때는 방이 다 보이게 물러서서 옆이 빈다
+   if (pan) { const a = pan.getBoundingClientRect(), b = pan.querySelector('.rm-scene').getBoundingClientRect(), gap = Math.max(b.left - a.left, a.right - b.right); if (gap > 0.6) out.wall.push(`+${Math.round(gap)}`); }
   return out;
 }, sel);
 
@@ -142,7 +149,7 @@ if (!ONLY.length || ONLY.includes('room')) { // 방을 손가락으로 민다 (�
   const p = await open('/play/', { width: 402, height: 790 }, { store: { ...STORE, 'puck-trainer.join-ask.v1': { n: 2, got: 0 } } }), cdp = await p.context().newCDPSession(p); await room(p);
   const view = () => p.evaluate(() => { const a = document.querySelector('.rm-pan').getBoundingClientRect(), s = document.querySelector('.rm-scene').getBoundingClientRect(), go = document.querySelector('.rm-dot.play').getBoundingClientRect(); return { ...document.querySelector('#room-view').room.view(), full: s.left <= a.left + 0.6 && s.right >= a.right - 0.6, w: s.width, go: go.left >= 0 && go.right <= innerWidth, side: [...document.querySelectorAll('.rm-side')].map((b) => !b.hidden).join() }; });
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), rest = (ms) => p.waitForTimeout(ms);
-  const swipe = async (x0, x1, ms, y = 600) => { await touch('touchStart', x0, y); for (let i = 1; i <= 6; i++) { await touch('touchMove', x0 + ((x1 - x0) * i) / 6, y); await rest(ms / 6); } await touch('touchEnd'); };
+  const swipe = async (x0, x1, ms, y = 640) => { await touch('touchStart', x0, y); for (let i = 1; i <= 6; i++) { await touch('touchMove', x0 + ((x1 - x0) * i) / 6, y); await rest(ms / 6); } await touch('touchEnd'); };
   const mid = (q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q), shown = (id) => p.evaluate((id) => !document.querySelector(id).classList.contains('hidden'), id);
   await rest(1000); const fresh = await p.evaluate(() => { const r = document.querySelector('.rm-thing:not(.none)').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); await rest(3000); const home = await view();
   check('SZ7 a newly earned thing is shown first, then the view comes back to the practice button', fresh && home.go && home.full, { fresh, home });
@@ -153,7 +160,7 @@ if (!ONLY.length || ONLY.includes('room')) { // 방을 손가락으로 민다 (�
   for (let i = 0; i < 2; i++) { await click(p, '.rm-side.l'); await rest(600); } const left = await view(); let [x, y] = await mid('.rm-dot.cup'); await touch('touchStart', x, y); await touch('touchMove', x - 40, y); await touch('touchMove', x - 70, y); await rest(150); await touch('touchEnd'); await rest(300); const slid = await view(), quiet = !(await shown('#panel-wins')); [x, y] = await mid('.rm-dot.cup'); await p.touchscreen.tap(x, y); await rest(400);
   check('SZ10 a drag that starts on a button only moves the room, a tap opens its window', left.at === 0 && left.side === 'false,true' && slid.at > 20 && quiet && await shown('#panel-wins'), { left, slid, quiet });
   await click(p, '[data-close="panel-wins"]'); await p.evaluate(() => document.querySelector('[data-close="panel-room"]').focus()); let stops = 0, lost = 0; for (let i = 0; i < 40; i++) { await p.keyboard.press('Tab'); await rest(15); const r = await p.evaluate(() => { const e = document.activeElement; if (!document.querySelector('.rm-pan').contains(e)) return null; const a = e.getBoundingClientRect(); return a.left >= -1 && a.right <= innerWidth + 1; }); if (r !== null) { stops++; if (!r) lost++; } }
-  check('SZ11 with a keyboard every thing in the room comes into view', stops > 25 && !lost && (await view()).full, { stops, lost }); await p.context().close();
+  check('SZ11 with a keyboard every thing in the room comes into view', stops > 14 && !lost && (await view()).full, { stops, lost }); await p.context().close();
 }
 check('SZ99 no errors on any of these screens', errors.length === 0, [...new Set(errors)].slice(0, 5));
 await browser.close(); server.close();

@@ -18,7 +18,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-24', play: '2026-12-25', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-25' };
+export const UPDATED = { '': '2026-12-29', play: '2026-12-29', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-29' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -597,7 +597,7 @@ export const PAGES = [
       title: '개인정보 처리방침 | 퍽 드리블 트레이너',
       description: '퍽 드리블 트레이너가 받는 정보(아이디, 별명, 나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.',
       h1: '개인정보 처리방침',
-      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 25일.',
+      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 29일.',
       sections: [
         ['한눈에 보기',
           ['ul', [
@@ -613,7 +613,7 @@ export const PAGES = [
               ['회원 가입과 로그인', '로그인 아이디, 비밀번호, 별명, 국가, 팀 이름, 나이(연령대는 자동 계산), 스틱 방향, 등번호(선택), 가입 코드, 가입 경로, 회원 번호, 가입 시각, 만 14세 미만의 보호자 동의 여부', '회원 확인, 랭킹과 커뮤니티, 연령대별 랭킹, 비밀번호를 잊었을 때 본인 확인', '탈퇴할 때까지'], ['비밀번호 찾기 메일 (선택, 연결한 회원만)', '보호자가 적은 메일 주소 (로그인 주소로 씀)', '연결 확인 메일과 비밀번호 다시 정하기 메일 보내기, 그 메일로 로그인. 랭킹과 글에는 나오지 않음', '탈퇴할 때까지 (다른 메일로 바꾸면 그 메일로 바뀜)'], ['소식 받기 (선택, 동의한 사람만)', '이메일, 사는 나라, 화면 언어, 받을 소식 종류, 동의한 문구의 판과 동의 시각', '월간 챌린지, 새 칼럼, 새 서비스, 지역 하키 소식(광고성 정보 포함) 이메일 보내기', '수신을 끊을 때까지 (메일의 해지 링크 또는 /unsubscribe/). 2년마다 수신 동의를 다시 확인'], ['내 주변 하키 소식 (선택)', '고른 지역. 브라우저 위치를 쓰면 가장 가까운 도시 이름만 (정확한 위치는 쓰고 바로 버림)', '지역에 맞는 링크장과 특강 소식(광고) 보여 주기', '이 기기에만 저장 (서버로 보내지 않음)'],
               ['랭킹과 커뮤니티 (모두에게 보임)', '별명, 국가, 연령대, 팀(만 14세 미만은 보호자가 켰을 때만), 모드별 최고 기록과 플레이 수, 쓴 글, 도전 기록, 응원. 등번호는 내 카드에만 보이고 공개하지 않아요', '랭킹과 커뮤니티 보여 주기', '탈퇴할 때까지 (글은 직접 지울 때까지)'],
               ['내 정보', '출석한 날, 최근 기록, 누적 훈련', '내 정보 화면 (출석 달력과 기록)', '탈퇴할 때까지'],
-              ['내 방과 유니폼', '유니폼(색, 무늬, 적은 이름과 번호), 자석 자리, 받은 물건과 날짜, 별, 배지, 코스 완주, 최고 콤보, 카드 꾸미기, 가입 전 터치 수', '어느 기기에서 로그인해도 같은 방 보여 주기. 다른 회원에게는 보이지 않음', '탈퇴할 때까지'],
+              ['내 방과 유니폼', '유니폼(색, 무늬, 적은 이름과 번호), 자석(붙인 글자 포함)과 트로피를 놓은 자리, 깃발에 적은 글, 받은 물건과 날짜, 별, 배지, 코스 완주, 최고 콤보, 카드 꾸미기, 가입 전 터치 수', '어느 기기에서 로그인해도 같은 방 보여 주기. 다른 회원에게는 보이지 않음', '탈퇴할 때까지'],
               ['이번 주 연습', '날마다 연습한 시간, 판 수, 게임마다의 점수 합, 마친 코스와 오늘의 연습, 별, 훈련 포인트, 터치 수 (가입하기 전에 한 것도), 1주일 목표 횟수, 기기끼리 겹쳐 세지 않게 붙이는 무작위 번호', '어느 기기에서 로그인해도 같은 이번 주 연습 보여 주기. 다른 회원에게는 보이지 않음', '탈퇴할 때까지 (날마다의 기록은 연습한 날 70일치까지만)'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
               ['인식 오류 장면 (선택, 동의한 회원만)', '게임 판 부분만 자른 낮은 화질 장면 몇 초와 프레임마다의 인식 결과, 별명, 회원 번호, 보낸 시각', '퍽 인식 고치기', '확인한 뒤 지움 (30일이 지난 장면은 지움). 동의를 끄면 바로 지움'],
@@ -683,7 +683,7 @@ export const PAGES = [
             '경찰청: 국번 없이 182, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['바뀔 때',
-          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 25일부터 시행합니다.'],
+          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 29일부터 시행합니다.'],
       ],
     },
     en: {
@@ -691,7 +691,7 @@ export const PAGES = [
       title: 'Privacy Policy | Puck Dribble Trainer',
       description: 'What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.',
       h1: 'Privacy policy',
-      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 25 December 2026. The Korean version is the official one; this English version is for reference.',
+      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 29 December 2026. The Korean version is the official one; this English version is for reference.',
       sections: [
         ['At a glance',
           ['ul', [
@@ -707,7 +707,7 @@ export const PAGES = [
               ['Joining and logging in', 'Login ID, password, nickname, country, team name, age (age group is worked out from it), stick side, jersey number (optional), invite code, how you joined, member number, join time, and for under-14s whether a guardian agreed', 'Recognizing members, leaderboards and community, age-group leaderboards, checking it is you when you forget your password', 'Until you leave'], ['Password recovery email (optional, only if linked)', 'The email address a parent enters (used as the login address)', 'Sending the link confirmation and password reset emails, and logging in with that email. Never shown on leaderboards or posts', 'Until you delete your account (changing it replaces the old one)'], ['Email updates (optional, only if you agree)', 'Email, country, screen language, topics, consent wording version and time', 'Emailing monthly challenges, new guides, new services and local hockey news (including offers)', 'Until you unsubscribe (link in every email or /unsubscribe/); we re-confirm every 2 years'], ['Hockey near you (optional)', 'The area you pick. If you use browser location, only the nearest city name (the exact position is used once and discarded)', 'Showing rink clinics and offers (ads) for your area', 'Stored only on this device (never sent to our server)'],
               ['Leaderboards and community (public)', 'Nickname, country, age group, team (for under-14s only if a parent turns it on), best score and play count per mode, posts, challenge records and cheers. Jersey numbers only show on your own card and are never public', 'Showing leaderboards and the community', 'Until you leave (posts until you delete them)'],
               ['My info', 'Days you trained, recent scores, total training', 'The My info screen (training calendar and records)', 'Until you leave'],
-              ['Your room and jersey', 'Your jersey (colors, pattern, and the name and number you typed), where you put the magnets, the items you earned with their dates, stars, badges, finished courses, best combo, card style, and touches made before signing up', 'Showing the same room on every device you log in on. Other members cannot see it', 'Until you leave'],
+              ['Your room and jersey', 'Your jersey (colors, pattern, and the name and number you typed), where you put the magnets (including letters) and trophies, what you wrote on the flags, the items you earned with their dates, stars, badges, finished courses, best combo, card style, and touches made before signing up', 'Showing the same room on every device you log in on. Other members cannot see it', 'Until you leave'],
               ['This week\'s practice', 'For each day: practice time, games, score totals for each game, courses and daily practices finished, stars, training points and touches (including practice before signing up), your weekly goal, and a random number for each device so nothing is counted twice', 'Showing the same weekly practice on every device you log in on. Other members cannot see it', 'Until you leave (at most 70 practice days are kept)'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
               ['Recognition error clips (optional, members who opt in)', 'A few seconds of low-quality video cropped to the play area, the recognition result for each frame, nickname, member number, time sent', 'Improving puck recognition', 'Deleted after review (clips older than 30 days are deleted). Deleted at once when you turn the option off'],
@@ -777,7 +777,7 @@ export const PAGES = [
             'Korean National Police Agency: 182 in Korea, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['Changes',
-          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 25 December 2026.'],
+          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 29 December 2026.'],
       ],
     },
   },

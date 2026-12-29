@@ -44,57 +44,58 @@ export function goals(f, owns = (it) => has(it, f)) {
     .filter(Boolean).sort((a, b) => a.left - b.left || b.n / b.goal - a.n / a.goal);
 }
 
-// ---------- 놓기 (2026-12-29 운영자: 원하는 자리에 내가 넣고 싶은 것을) ----------
-/** 트로피가 앉는 면 (선반 둘, 장 위, 바닥). x: 놓을 수 있는 가로 자리, k: 1cm 가 몇 px, tall(x): 이보다 크면 줄여서 놓는다 (선반 사이, 액자 앞) */
-const PLANES = [
-  { y: 203, x: [246, 578], k: 4.4, tall: () => 145 }, { y: 319, x: [246, 578], k: 4.6, tall: () => 90 },
-  { y: 518, x: [582, 1160], k: 4.7, tall: (x) => (x > 1090 ? 182 : 112) },
-  { y: 742, floor: 905, x: [566, 1380], k: 5.2, tall: () => 230 }, // 골대 앞과 탁자 위 전등 옆에는 놓지 않는다 (2026-12-29 운영자)
-];
-/** 벽의 고리 넷과 골대 (메달) */
-const HOOKS = [313.5, 381.5, 450, 518.5].map((x) => [x, 402]), BAR = { y: 487, x: [234, 476] };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = (v) => Math.round(v * 10) / 10;
+// ---------- 놓기 (2026-12-29 운영자: 원하는 자리에 내가 넣고 싶은 것을. 저녁에 정해진 칸으로: 메달 넷, 선반 셋씩 여섯, 장 위 다섯) ----------
 /**
- * (x, y) 에 놓으려고 할 때 실제로 앉는 자리: 트로피는 바로 아래의 면(바닥 가운데가 x, y), 메달은 가까운 고리나 골대, 아니면 그 자리에 못.
- * 반환: { x, y, w, h, left, top, nail }
+ * 정해진 자리 15칸. 골대, 바닥, 침대, 벽 아무 데나는 놓지 않는다 (2026-12-29 운영자). 한 칸에 하나.
+ * k: 1cm 가 몇 px, tall: 이보다 크면 줄여서 놓는다 (선반 사이, 액자 앞). 장 위 오른쪽 끝은 큰 컵 자리
  */
-export function place(id, x, y) {
-  const s = SIZES[id], it = BY.get(id);
-  if (it.hang) {
-    x = clamp(x, 232, 1440); y = clamp(y, 72, 494);
-    const hook = HOOKS.find(([hx, hy]) => Math.abs(hx - x) < 32 && Math.abs(hy - y) < 34), bar = !hook && y > 440 && x < 500; let nail = false;
-    if (hook) [x, y] = hook; else if (bar) { x = clamp(x, ...BAR.x); y = BAR.y; } else { nail = true; y = Math.min(y, 455); }
-    const k = Math.min(hook || bar ? 3.7 : 4.2, (hook ? 94 : 118) / s.w), w = s.w * k, h = s.h * k; return { x, y, w, h, left: x - s.cx * w, top: y, nail };
-  }
-  const far = (p) => { const dy = (p.floor ? clamp(y, p.y, p.floor) : p.y) - y, dx = x - clamp(x, ...p.x); return (dy < -14 ? -dy * 3 : Math.abs(dy)) + Math.abs(dx) * 2.2; };
-  const p = PLANES.reduce((a, b) => (far(b) < far(a) ? b : a)), to = p.floor ? clamp(y, p.y, p.floor) : p.y; x = clamp(x, ...p.x);
-  const k = Math.min(p.floor ? p.k + (to - p.y) * 0.008 : p.k, p.tall(x) / s.h), w = s.w * k, h = s.h * k;
-  return { x, y: to, w, h, left: x - s.cx * w, top: to - (1 - s.ground) * h, nail: false };
+const shelf = (y, k, tall) => (x) => ({ x, y, k, tall }), hook = (x) => ({ x, y: 402, hang: true });
+export const SLOTS = [
+  ...[313.5, 381.5, 450, 518.5].map(hook),
+  ...[291, 414, 532].map(shelf(203, 4.4, 145)), ...[290, 411, 529].map(shelf(319, 4.6, 90)),
+  ...[604, 740, 877, 1013, 1150].map((x) => shelf(518, 4.7, x > 1090 ? 182 : 112)(x)),
+].map((s, i) => ({ ...s, i, hang: !!s.hang }));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** 칸에 앉힌 모습: { x, y, w, h, left, top, slot } */
+function seat(id, s) {
+  const z = SIZES[id];
+  if (s.hang) { const k = Math.min(3.7, 94 / z.w), w = z.w * k, h = z.h * k; return { x: s.x, y: s.y, w, h, left: s.x - z.cx * w, top: s.y, slot: s.i }; }
+  const k = Math.min(s.k, s.tall / z.h), w = z.w * k, h = z.h * k; return { x: s.x, y: s.y, w, h, left: s.x - z.cx * w, top: s.y - (1 - z.ground) * h, slot: s.i };
 }
-/** 꾸미기 전의 방: 자리마다 그 차례에서 가장 높은 단계 하나 (낮은 단계는 서랍과 진열장에) */
+/** (x, y) 에서 가까운 차례로, 이 물건이 들어갈 수 있는 칸 (메달은 고리, 트로피는 선반과 장 위). 위로 들어 올린 손이 아래 칸에 앉지 않게 높이를 더 무겁게 본다 */
+const near = (id, x, y) => SLOTS.filter((s) => s.hang === !!BY.get(id).hang).sort((a, b) => Math.hypot(a.x - x, (a.y - y) * 1.4) - Math.hypot(b.x - x, (b.y - y) * 1.4));
+/** (x, y) 에 놓으려고 할 때 앉는 칸 (비었는지는 보지 않는다) */
+export const place = (id, x, y) => seat(id, near(id, x, y)[0]);
+/** 꾸미기 전의 방: 칸마다 그 차례에서 가장 높은 단계 하나 (낮은 단계는 서랍과 진열장에) */
 const line = (id, from = 1) => ITEMS.filter((it) => it.line === id && it.step >= from).map((it) => it.id);
-const HOMES = [
-  [line('speed'), 291, 203], [line('wide'), 414, 203], [line('sense'), 532, 203], [line('react'), 290, 319], [line('control'), 411, 319], [line('touch'), 529, 319],
-  [line('perfect'), 313.5, 402], [line('combo'), 381.5, 402], [['three'], 450, 402], [['crown'], 518.5, 402],
-  [line('gear'), 604, 518], [line('plays'), 712, 518], [line('days', 2), 820, 518], [['jar', ...line('stars', 3)], 1040, 518], [line('cup'), 1150, 518],
+const HOMES = [ // [차례, 칸 번호]
+  [line('speed'), 4], [line('wide'), 5], [line('sense'), 6], [line('react'), 7], [line('control'), 8], [line('touch'), 9],
+  [line('perfect'), 0], [line('combo'), 1], [['three'], 2], [['crown'], 3],
+  [line('gear'), 10], [line('plays'), 11], [line('days', 2), 12], [['jar', ...line('stars', 3)], 13], [line('cup'), 14],
 ];
 const spotOk = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n) && n >= 0 && n <= 1), away = (p) => !p[0] && !p[1];
 /** 손으로 꾸민 방인가: 그때부터는 아이가 놓은 그대로 두고, 새로 받은 것도 저절로 놓지 않는다 */
 export const decorated = (put) => Object.values(put).some(spotOk);
-/** 방에 보이는 물건과 자리: { 물건: place(...) }. put: { 물건: [x, y] (0~1), [0, 0] 은 서랍에 넣음 } */
+/**
+ * 방에 보이는 물건과 자리: { 물건: seat }. put: { 물건: [x, y] (0~1), [0, 0] 은 서랍에 넣음 }.
+ * 예전 방(바닥, 골대, 벽 못에 놓았던 것)은 가까운 빈칸으로 옮겨 보이고, 칸이 모자라면 서랍에 있는 것으로 본다
+ */
 export function layout(owns, put) {
-  const out = {};
-  if (!decorated(put)) for (const [ids, x, y] of HOMES) { const id = ids.filter(owns).at(-1); if (id) out[id] = place(id, x, y); }
-  else for (const [id, p] of Object.entries(put)) if (BY.has(id) && spotOk(p) && !away(p) && owns(id)) out[id] = place(id, p[0] * W, p[1] * H);
+  const out = {}, used = new Set();
+  if (!decorated(put)) { for (const [ids, i] of HOMES) { const id = ids.filter(owns).at(-1); if (id) out[id] = seat(id, SLOTS[i]); } return out; }
+  const want = Object.entries(put).filter(([id, p]) => BY.has(id) && spotOk(p) && !away(p) && owns(id)).map(([id, p]) => { const list = near(id, p[0] * W, p[1] * H), s = list[0]; return { id, list, d: Math.hypot(s.x - p[0] * W, s.y - p[1] * H) }; });
+  for (const { id, list } of want.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))) { const s = list.find((q) => !used.has(q.i)); if (s) { used.add(s.i); out[id] = seat(id, s); } }
   return out;
 }
-/** 겹치지 않는 가까운 빈자리: 같은 면에서 옆으로 조금씩 밀어 본다. 없으면 그 자리 그대로 */
+/** 가까운 빈칸 (there: 지금 방에 보이는 것). 빈칸이 없으면 null */
 export function freeSpot(id, x, y, there) {
-  const at = place(id, x, y), hit = (a) => Object.entries(there).some(([o, b]) => o !== id && Math.abs(a.y - b.y) < (BY.get(id).hang ? 40 : 26) && BY.get(o).hang === BY.get(id).hang && Math.abs(a.x - b.x) < (a.w + b.w) * 0.36);
-  if (!hit(at)) return at;
-  for (let d = 12; d < 420; d += 12) for (const m of [1, -1]) { const p = place(id, x + d * m, y); if (Math.abs(p.y - at.y) < 6 && !hit(p)) return p; }
-  return at;
+  const taken = new Set(Object.entries(there).filter(([o]) => o !== id).map(([, p]) => p.slot)), s = near(id, x, y).find((q) => !taken.has(q.i));
+  return s ? seat(id, s) : null;
 }
+/** 골대의 앞모습 (방 그림 px 다각형): 고리에 건 메달이 길게 내려오면 골대 뒤로 들어간다. 방(room.js)과 자랑하기 그림(room-card.js)이 이 모양만큼 방 그림을 다시 덮는다 */
+export const GOAL = [[194, 760], [194, 506], [204, 492], [215, 482], [228, 475], [242, 470], [470, 470], [483, 474], [494, 481], [503, 491], [512, 506], [512, 760]];
+/** 그 칸에 있는 다른 물건 */
+export const slotOwner = (slot, there, but) => Object.entries(there).find(([o, p]) => o !== but && p.slot === slot)?.[0] || null;
 
 // ---------- 액자의 자석 ----------
 /** 그림 자석. x, y: 액자 안의 처음 자리(0~1), h: 액자 높이의 몇 배, r: 기울기. 오른쪽 아래 구석은 은컵이 가리므로 비워 둔다 */

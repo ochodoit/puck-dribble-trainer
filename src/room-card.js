@@ -2,7 +2,7 @@
 // 못 받은 것과 진행률은 넣지 않는다 (자랑이라서). 어린이 보호: 별명은 처음에는 빼고, 켜면 유니폼의 이름과 방 제목에만. 얼굴, 나이, 팀, 회원 번호는 어디에도 없다
 import { CLOTH, IMG, ownsNow } from './room.js';
 import { drawFlags } from './room-flag.js';
-import { FRAME, H, ITEMS, LETTER_H, MAGNETS, W, findItem, layout, letters, loadRoom, magnetAt } from './room-items.js';
+import { FRAME, GOAL, H, ITEMS, LETTER_H, MAGNETS, W, findItem, layout, letters, loadRoom, magnetAt } from './room-items.js';
 import { LETTERS } from './room-letters.js';
 import { SHELF_IDS } from './room-case.js';
 import { SIZES } from './room-sizes.js';
@@ -20,13 +20,14 @@ function say(g, str, x, y, size, maxW, fam, weight, align = 'left') { let s = si
 /** 방 그림 위에 지금 놓인 그대로 (좌표는 방 그림 px) */
 async function room(g, there, { mag, flag }, jersey, stats, week, k) {
   const bg = await load('room.webp'); if (bg) g.drawImage(bg, 0, 0, W, H); drawFlags(g, flag, k);
-  const things = Object.entries(there).sort(([, a], [, b]) => a.y - b.y), thing = async (list) => { for (const [id, p] of list) { const i = await load(`${id}.webp`); if (!i) continue; if (p.nail) { g.fillStyle = '#B98A2F'; g.beginPath(); g.arc(p.x, p.y + 1, 6, 0, 7); g.fill(); } g.drawImage(i, p.left, p.top, p.w, p.h); } };
+  const things = Object.entries(there).sort(([, a], [, b]) => a.y - b.y), thing = async (list) => { for (const [id, p] of list) { const i = await load(`${id}.webp`); if (!i) continue; g.drawImage(i, p.left, p.top, p.w, p.h); } };
   await thing(things.filter(([id, p]) => p.y < 500 && !findItem(id).hang));
   for (const { side, x, y, w, h } of CLOTH) { if (!jersey) break; const c = document.createElement('canvas'); c.width = Math.round(w * 2); c.height = Math.round(h * 2); await drawJersey(c, jersey, { wall: false, side }).catch(() => {}); g.save(); g.shadowColor = 'rgba(20,34,58,.42)'; g.shadowBlur = 8; g.shadowOffsetX = 4; g.shadowOffsetY = 5; g.drawImage(c, FRAME.x + x, FRAME.y + y, w, h); g.restore(); }
   const stick = (cx, cy, r, fn) => { g.save(); g.translate(FRAME.x + cx * FRAME.w, FRAME.y + cy * FRAME.h); g.rotate((r * Math.PI) / 180); fn(); g.restore(); };
   for (const m of MAGNETS) { const at = magnetAt(m, mag), i = at && await load(`mag-${m.id}.webp`); if (!i) continue; const s = SIZES[`mag-${m.id}`], h = m.h * FRAME.h, w = (h * s.w) / s.h; stick(...at, m.r, () => g.drawImage(i, -w / 2, -h / 2, w, h)); }
   for (const l of letters(mag)) { const a = LETTERS.art(l.ch, l.color), i = await load(a.file); if (!i) continue; const h = LETTER_H * FRAME.h, w = (h * LETTERS.cell[0]) / LETTERS.cell[1], sw = i.width / a.cols, sh = i.height / a.rows; stick(...l.at, ((l.n * 37) % 9) - 4, () => g.drawImage(i, a.col * sw, a.row * sh, sw, sh, -w / 2, -h / 2, w, h)); }
   await thing(things.filter(([id, p]) => p.y >= 500 || findItem(id).hang));
+  if (bg) { g.save(); g.beginPath(); GOAL.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.clip(); g.drawImage(bg, 0, 0, W, H); g.restore(); } // 메달이 골대 뒤로
   g.fillStyle = '#44546C'; say(g, tr('지금까지 터치'), 1196, 186, 17, 170, F.sans, 700); g.fillStyle = NAVY; say(g, stats.touches, 1196, 228, 42, 160, F.display, 900); g.fillStyle = '#44546C'; say(g, `★ ${stats.stars}`, 1196, 258, 20, 160, F.sans, 700);
   g.fillStyle = NAVY; say(g, tr('이번 주'), 1200, 376, 17, 150, F.sans, 800);
   for (const [i, d] of week.entries()) { const x = 1206 + i * 21.5; g.fillStyle = '#44546C'; say(g, d.letter, x, 398, 12, 20, F.sans, 700, 'center'); g.beginPath(); g.arc(x, 416, 8.5, 0, 7); if (d.stamp) { g.fillStyle = NAVY; g.fill(); g.fillStyle = YELLOW; say(g, '★', x, 421, 13, 20, F.sans, 700, 'center'); } else { g.strokeStyle = '#9FB3CB'; g.lineWidth = 1.4; g.setLineDash([3, 2.4]); g.stroke(); g.setLineDash([]); } }

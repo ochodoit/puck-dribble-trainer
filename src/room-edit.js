@@ -1,8 +1,9 @@
 // 내 방 꾸미기 (2026-12-29 운영자: 원하는 자리에 내가 넣고 싶은 것을, 장을 열면 쓰고 싶은 알파벳을 꺼내 쓰게). room.js 가 꾸미기를 누를 때 불러 쓴다.
-// 서랍에서 누르면 방에 나오고, 다시 누르면 들어간다. 나온 것은 손가락으로 끌거나, 고른 뒤 방의 자리를 눌러 옮긴다. 트로피는 가까운 선반이나 바닥에 앉고, 메달은 벽에 걸린다 (room-items.js place)
-import { H, ITEMS, LETTER_MAX, MAGNETS, W, findItem, freeSpot, keepRest, layout, letterOf, letters, loadRoom, magnetAt, nextLetterAt, saveMagnet, savePut, setDecor, waiting } from './room-items.js';
+// 놓기는 잡고 끌어서만 (2026-12-29 저녁 운영자): 서랍의 물건을 방으로 끌어 칸에 놓고, 방의 물건도 끌어서 옮긴다. 메달은 고리 넷, 트로피는 선반 여섯 칸과 장 위 다섯 칸 (room-items.js SLOTS).
+// 찬 칸에 놓으면 방에서 옮긴 것은 자리를 맞바꾸고, 서랍에서 꺼낸 것은 그 칸의 물건을 서랍에 넣는다. 자판으로는 서랍 단추를 눌러 빈칸에 꺼낸다
+import { H, ITEMS, LETTER_MAX, MAGNETS, W, findItem, freeSpot, keepRest, layout, letterOf, letters, loadRoom, magnetAt, nextLetterAt, place, saveMagnet, savePut, setDecor, slotOwner, waiting } from './room-items.js';
 import { LETTERS } from './room-letters.js';
-import { IMG, calm, itemImg, letterArt, ownsNow, pc } from './room.js';
+import { calm, itemImg, letterArt, ownsNow } from './room.js';
 
 const TABS = [['things', '트로피'], ['letters', '글자'], ['pictures', '그림']], SET_NAMES = { abc: 'ABC', ko: 'ㄱㄴㄷ', ja: 'あいう' };
 /** 색 단추. mix 는 진짜 글자 자석 상자처럼 글자마다 색이 정해져 있다 */
@@ -63,11 +64,10 @@ export function openTray(c) {
 
   // ---------- 물건 놓기 ----------
   const spot = (e) => { const r = scene.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
-  /** 서랍에서 눌러 꺼낼 때: 지금 보이는 곳의 빈자리 */
+  /** 자판으로 서랍 단추를 눌러 꺼낼 때: 지금 보이는 곳에서 가까운 빈칸. 칸이 다 찼으면 알려 준다 */
   function takeOut(id) {
-    const a = pan.getBoundingClientRect(), r = scene.getBoundingClientRect(), mid = ((a.left + a.width / 2 - r.left) / r.width) * W, there = now(), it = findItem(id);
-    const tries = it.hang ? [[313, 402], [381, 402], [450, 402], [518, 402], [255, 487], [330, 487], [405, 487], [476, 487], [1240, 455], [1320, 455]] : [[291, 203], [414, 203], [532, 203], [290, 319], [411, 319], [529, 319], [604, 518], [712, 518], [820, 518], [1040, 518], [1150, 518], [640, 840], [1120, 800], [1290, 850]];
-    const free = tries.map(([x, y]) => ({ p: freeSpot(id, x, y, there), x, y })).filter(({ p, x }) => Math.abs(p.x - x) < 30), best = (free.length ? free : tries.map(([x, y]) => ({ p: freeSpot(id, x, y, there) }))).sort((m, n) => Math.abs(m.p.x - mid) - Math.abs(n.p.x - mid))[0].p;
+    const a = pan.getBoundingClientRect(), r = scene.getBoundingClientRect(), mid = ((a.left + a.width / 2 - r.left) / r.width) * W, there = now(), it = findItem(id), best = freeSpot(id, mid, it.hang ? 402 : 400, there);
+    if (!best) { hooks.say?.(it.hang ? '메달 고리 네 개가 다 찼어요. 하나를 서랍에 넣어 주세요' : '트로피 자리가 다 찼어요. 하나를 서랍에 넣어 주세요'); return; }
     change(() => savePut(id, best.x, best.y, there)); choose(id); see(best); c.things[id]?.classList.add('pop'); hooks.sound?.('tick');
   }
   /** 화면 밖에 놓였으면 그쪽으로 민다 */
@@ -80,7 +80,7 @@ export function openTray(c) {
   }
   function drag(e) {
     const it = findItem(hold.id), [px, py] = spot(e), lift = it.hang ? 0 : e.pointerType === 'mouse' ? 0 : 14, x = px + (hold.from?.dx || 0), y = py + (hold.from?.dy ?? (it.hang ? -30 : 40)) - lift;
-    const el = c.show(hold.id, freeSpot(hold.id, x, y, hold.there)); el.classList.add('up'); hold.at = [x, y]; hold.last = e;
+    const el = c.show(hold.id, place(hold.id, x, y)); el.classList.add('up'); hold.at = [x, y]; hold.last = e;
     const t = box.getBoundingClientRect(); hold.away = e.clientX > t.left && e.clientX < t.right && e.clientY > t.top; box.classList.toggle('drop', hold.away); el.classList.toggle('ghost', hold.away);
     const a = pan.getBoundingClientRect(), near = e.clientX < a.left + 44 ? -1 : e.clientX > a.right - 44 ? 1 : 0; // 화면 끝에 대면 방이 따라 민다
     if (near !== hold.edge) { hold.edge = near; if (near) requestAnimationFrame(roll); }
@@ -91,19 +91,18 @@ export function openTray(c) {
     if (!h.go) { choose(h.id); return; }
     if (cancel || !h.at) { c.paint(); return; }
     if (h.away) { if (h.there[h.id]) putAway(h.id); else c.paint(); choose(null); return; }
-    const p = freeSpot(h.id, ...h.at, h.there); change(() => savePut(h.id, p.x, p.y, h.there)); choose(h.id); hooks.sound?.('tick');
+    const p = place(h.id, ...h.at), other = slotOwner(p.slot, h.there, h.id), was = h.there[h.id]; // 찬 칸: 맞바꾸거나(방에서 옮김), 그 물건을 서랍에(서랍에서 꺼냄)
+    change(() => { if (other) savePut(other, was ? was.x : null, was ? was.y : 0, h.there); savePut(h.id, p.x, p.y, h.there); }); choose(h.id); hooks.sound?.('tick');
   }
   const on = (el, type, fn, opt) => { el.addEventListener(type, fn, opt); gone.push(() => el.removeEventListener(type, fn, opt)); }, gone = [];
   on(scene, 'pointerdown', (e) => { const el = e.target.closest('.rm-thing'); if (!el || e.button || !e.isPrimary || edit.zoom) return; const p = now()[el.dataset.thing], [x, y] = spot(e); if (p) { grab(el.dataset.thing, e, { dx: p.x - x, dy: p.y - y, cx: e.clientX, cy: e.clientY }); el.setPointerCapture(e.pointerId); } });
   on(root, 'pointermove', (e) => { if (e.pointerId !== hold?.pointer) return; if (!hold.go) { if (Math.hypot(e.clientX - hold.from.cx, e.clientY - hold.from.cy) < 7) return; hold.go = true; choose(null); } drag(e); });
   for (const n of ['pointerup', 'pointercancel']) on(root, n, (e) => { if (e.pointerId === hold?.pointer) letGo(e, n === 'pointercancel'); });
-  // 고른 것을 옮길 자리를 누른다
-  on(pan, 'click', (e) => { if (edit.zoom || e.target.closest('.rm-thing, .rm-off, .rm-mag')) return; if (!picked || !c.things[picked]) return; const id = picked, [x, y] = spot(e), there = now(), p = freeSpot(id, x, y + (findItem(id).hang ? -20 : 0), there); change(() => savePut(id, p.x, p.y, there)); choose(id); hooks.sound?.('tick'); });
   on(scene, 'keydown', (e) => {
     const id = e.target.dataset?.thing || e.target.dataset?.mag; if (!id) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); putAway(id); return; }
-    const d = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -70], ArrowDown: [0, 70] }[e.key]; if (!d || !e.target.dataset.thing) return;
-    e.preventDefault(); const there = now(), at = there[id], p = freeSpot(id, at.x + d[0], at.y + d[1] * (findItem(id).hang ? 0.3 : 1.7), there); change(() => savePut(id, p.x, p.y, there)); choose(id);
+    const d = { ArrowLeft: [-125, 0], ArrowRight: [125, 0], ArrowUp: [0, -116], ArrowDown: [0, 116] }[e.key]; if (!d || !e.target.dataset.thing) return; // 옆 칸으로
+    e.preventDefault(); const there = now(), at = there[id], p = at && freeSpot(id, at.x + d[0], at.y + d[1], there); if (!p || p.slot === at.slot) return; change(() => savePut(id, p.x, p.y, there)); choose(id);
   });
 
   // ---------- 자석 (room.js 의 자석이 부른다) ----------
@@ -126,19 +125,16 @@ export function openTray(c) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.held) { delete d.held; return; }
     if (d.tab) go(d.tab); else if (d.set) { set = d.set; draw(); } else if (d.color) { color = d.color; draw(); } else if (d.ch) addLetter(d.ch, d.c);
-    else if (d.thing) { if (now()[d.thing]) { picked = null; putAway(d.thing); } else takeOut(d.thing); }
+    else if (d.thing) { if (now()[d.thing]) { picked = null; putAway(d.thing); } else if (!e.detail) takeOut(d.thing); else { hooks.say?.('방의 자리로 끌어다 놓아요'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } } // 놓기는 끌어서만
     else if (d.mag) { const m = MAGNETS.find((q) => q.id === d.mag); if (magnetAt(m, loadRoom().mag)) { picked = null; putAway(m.id); } else { change(() => saveMagnet(m.id, m.x, m.y)); choose(m.id); hooks.sound?.('tick'); } }
     else if (b === undo) { const v = back.pop(); undo.disabled = !back.length; if (v) { setDecor(v); hooks.moved?.(); picked = null; c.paint(); marks(); choose(null); } }
     else if (b.classList.contains('rt-done')) finish();
   });
 
-  /** 장문 넷: 방 그림에서 문만 오려 열리게 한다 */
-  const doors = document.createElement('div'); doors.className = 'rm-doors'; doors.innerHTML = [[577, 146, 'l'], [722, 141, 'r'], [879, 142, 'l'], [1021, 140, 'r']].map(([x, w, side]) => `<i class="${side}" style="left:${pc(x, W)};top:${pc(539, H)};width:${pc(w, W)};height:${pc(149, H)}"><b style="background-image:url('${IMG}room.webp');background-size:${(W / w) * 100}% ${(H / 149) * 100}%;background-position:${(x / (W - w)) * 100}% ${(539 / (H - 149)) * 100}%"></b></i>`).join(''); scene.append(doors);
-
   function finish() {
-    for (const f of gone) f(); choose(null); off.remove(); box.classList.remove('on'); doors.classList.remove('on');
-    keepRest(owns); if (moved) hooks.moved?.(); const end = () => { box.remove(); doors.remove(); }; root.classList.remove('zoom'); edit.finish = null; c.leave(); if (calm()) end(); else { box.classList.add('bye'); setTimeout(end, 260); }
+    for (const f of gone) f(); choose(null); off.remove(); box.classList.remove('on');
+    keepRest(owns); if (moved) hooks.moved?.(); const end = () => box.remove(); root.classList.remove('zoom'); edit.finish = null; c.leave(); if (calm()) end(); else { box.classList.add('bye'); setTimeout(end, 260); }
   }
   edit.finish = finish;
-  root.append(box); edit.zoom = tab !== 'things'; root.classList.toggle('zoom', edit.zoom); draw(); c.glideTo(() => {}); requestAnimationFrame(() => { box.classList.add('on'); doors.classList.add('on'); });
+  root.append(box); edit.zoom = tab !== 'things'; root.classList.toggle('zoom', edit.zoom); draw(); c.glideTo(() => {}); requestAnimationFrame(() => box.classList.add('on')); // 장문은 닫은 채로, 서랍 창만 (2026-12-29 저녁 운영자)
 }

@@ -6,14 +6,15 @@ import { renderAbility } from './ability-ui.js';
 import { passName } from './account.js';
 import { needsGuardian } from './clip-report.js';
 import { postTag } from './community-ui.js';
-import { shownScore, findMode } from './game.js';
+import { shownScore, findMode, COURSE_MODES } from './game.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const STATE_LABEL = { kept: '정회원 (운영자 유지)', lapsed: '베타 종료, 정회원 기간 끝남' };
 
 /**
  * 게임(랭킹 키) 도구: 내 정보와 운영자 회원 기록 창이 같이 쓴다. deps: { MODES, PLAY_MINUTES, rankKey, timeLabel, levelLabel }
- * KEYS = 확인할 랭킹 키 (시간제 모드는 1·3·5분, 모두 일반/투명), keyLabel = 보이는 이름, keyOrder = 정렬 순서
+ * KEYS = 확인할 랭킹 키 (시간제 모드는 1·3·5분, 모두 일반/투명), keyLabel = 보이는 이름, keyOrder = 정렬 순서,
+ * current = 지금 있는 게임의 지금 규칙 키인가 (뺀 게임과 규칙이 바뀌기 전의 키는 아니다. 2026-12-29 운영자: 내 정보의 게임별 기록에서는 지운 것처럼 0부터)
  */
 export function gameKeyTools(deps) {
   const KEYS = [];
@@ -21,12 +22,14 @@ export function gameKeyTools(deps) {
     for (const inv of [false, true]) for (const sec of m.timed ? deps.PLAY_MINUTES.map((n) => n * 60) : [0]) KEYS.push(deps.rankKey(m.id, sec, inv));
   }
   const keyLabel = (key) => {
-    const k = keyInfo(key), m = deps.MODES.find((x) => x.id === k.modeId);
+    const k = keyInfo(key), m = findMode(k.modeId); // 코스 게임(좁은 왕복, 코인 모으기 등)도 이름으로. 2026-12-29 까지는 일반 게임만 찾아 figure8v 같은 아이디가 그대로 보였다
     return [m ? m.name : k.modeId, m?.timed ? deps.timeLabel(m, k.seconds) : '', k.level !== 'normal' ? deps.levelLabel(k.level) : '', k.invisible ? '투명' : '', !k.v2 && deps.rankKey(k.modeId, 60).startsWith('v2_') ? '예전 규칙' : ''].filter(Boolean).join(', ');
   };
   const LV_ORDER = { easy: 0, normal: 1, hard: 2 };
-  const keyOrder = (key) => { const k = keyInfo(key); return deps.MODES.findIndex((x) => x.id === k.modeId) * 100000 + k.seconds * 10 + (k.invisible ? 5 : 0) + LV_ORDER[k.level]; };
-  return { KEYS, keyLabel, keyOrder };
+  const ORDER = [...deps.MODES, ...COURSE_MODES].map((x) => x.id);
+  const keyOrder = (key) => { const k = keyInfo(key), i = ORDER.indexOf(k.modeId); return (i < 0 ? ORDER.length : i) * 100000 + k.seconds * 10 + (k.invisible ? 5 : 0) + LV_ORDER[k.level]; };
+  const current = (key) => { const k = keyInfo(key), m = findMode(k.modeId); return !!m && !m.retired && m.id !== 'free' && deps.rankKey(k.modeId, k.seconds || 60, k.invisible, k.level) === key; };
+  return { KEYS, keyLabel, keyOrder, current };
 }
 
 /**
@@ -41,7 +44,7 @@ export function initMe(deps) {
   const view = { y: now.getFullYear(), m: now.getMonth() + 1, act: null, editStick: null };
   const ymd = (ms) => dayKey(ms).replace(/-/g, '.');
 
-  const { KEYS, keyLabel, keyOrder } = gameKeyTools(deps);
+  const { KEYS, keyLabel, keyOrder, current } = gameKeyTools(deps);
   const gameName = (id) => findMode(id)?.name || id;
 
   // 프로필 수정 칸 (국가 목록·스틱 버튼)
@@ -281,7 +284,7 @@ export function initMe(deps) {
     try { best = await app.account.myScores([...KEYS, ...extra]); } catch { best = []; }
     // 능력치 오각형 (이번 달·지난달·나이대 상위 10%)
     renderAbility($('#me-ability'), { store: app.account, act: view.act, best, ageGroup: app.account.current()?.ageGroup, esc, tr, gameName });
-    const keys = [...new Set([...best.map((b) => b.mode), ...Object.keys(recent)])].filter((k) => keyInfo(k).modeId !== 'free').sort((a, b) => keyOrder(a) - keyOrder(b));
+    const keys = [...new Set([...best.map((b) => b.mode), ...Object.keys(recent)])].filter(current).sort((a, b) => keyOrder(a) - keyOrder(b)); // 뺀 게임과 예전 규칙의 기록은 보이지 않는다 (점수와 판 수는 지금 규칙으로 새로)
     if (!keys.length) { body.innerHTML = '<tr><td colspan="5" class="muted">아직 기록이 없습니다. 게임을 끝까지 하면 여기에 쌓입니다</td></tr>'; return; }
     body.innerHTML = keys.map((k) => {
       const b = best.find((x) => x.mode === k);

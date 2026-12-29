@@ -1,7 +1,7 @@
-// 내 방 (2026-12-24): 홈 첫 화면과 같은 분위기의 입체 방. 액자에 내 유니폼과 자석, 선반과 벽과 바닥에 받은 물건, 벽에 기록판과 달력.
+// 내 방 (2026-12-24): 홈 첫 화면과 같은 분위기의 입체 방. 액자에 내 유니폼과 자석, 고리 넷과 선반 여섯 칸과 장 위 다섯 칸에 받은 물건, 벽에 기록판과 달력.
 // 아직 못 받은 것은 방에 보이지 않는다 (2026-12-29 운영자). 무엇을 받을 수 있는지는 진열장(room-case.js)에서만.
 // 동그란 단추나 물건 자체를 누르면 창이 열린다. '꾸미기'나 장문을 누르면 서랍이 열린다 (room-edit.js). 열 때 받는다 (main.js openRoom). 방 그림과 물건 그림: img/room, 만드는 법: docs/room-art
-import { FRAME, H, LETTER_H, MAGNETS, W, findItem, goals, has, layout, letters, loadRoom, magnetAt, markSeen, saveMagnet, waiting } from './room-items.js';
+import { FRAME, GOAL, H, LETTER_H, MAGNETS, W, findItem, has, layout, letters, loadRoom, magnetAt, markSeen, saveMagnet, waiting } from './room-items.js';
 import { LETTERS } from './room-letters.js';
 import { FLAGS, drawFlags, openFlag } from './room-flag.js';
 import { SIZES } from './room-sizes.js';
@@ -53,7 +53,7 @@ function build(root, hooks) {
   const show = (id, p) => {
     const it = findItem(id), el = (things[id] ||= (() => { const b = button('rm-thing', it.name, '', itemImg(id), () => { if (!edit) hooks.open.item(id); }); b.dataset.thing = id; b.addEventListener('animationend', () => b.classList.remove('pop')); return b; })()); // 다시 칠해도 나타나는 중인 것은 끊지 않는다
     el.style.cssText = `left:${pc(p.left, W)};top:${pc(p.top, H)};width:${pc(p.w, W)};height:${pc(p.h, H)};z-index:${it.hang ? 4 : p.y > 700 ? Math.round(p.y) : p.y > 500 ? 3 : 1}`;
-    el.classList.toggle('low', !it.hang && p.y > 500); el.classList.toggle('nail', p.nail); return el;
+    el.classList.toggle('low', !it.hang && p.y > 500); return el;
   };
   // 액자: 유니폼 두 벌과 자석
   const frame = document.createElement('div'); frame.className = 'rm-frame'; frame.style.cssText = `left:${pc(FRAME.x, W)};top:${pc(FRAME.y, H)};width:${pc(FRAME.w, W)};height:${pc(FRAME.h, H)}`; scene.append(frame);
@@ -73,8 +73,9 @@ function build(root, hooks) {
   const board = button('rm-board', '내 기록', `left:${pc(1172, W)};top:${pc(142, H)};width:${pc(208, W)};height:${pc(143, H)}`, '', () => hooks.open.chart());
   const cal = button('rm-cal', '이번 주', `left:${pc(1183, W)};top:${pc(331, H)};width:${pc(174, W)};height:${pc(115, H)}`, '', () => hooks.open.week());
   for (const [icon, name, x, y] of DOTS) dots[icon] = button(`rm-dot ${icon}`, name, `left:${pc(x, W)};top:${pc(y, H)}`, `<i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg></i><b>${name}</b>`, () => (icon === 'deco' ? decorate() : hooks.open[icon]()));
-  // 가장 가까운 다음 목표 하나: 누르면 그 물건을 크게
-  const next = document.createElement('button'); next.type = 'button'; next.className = 'rm-next'; next.addEventListener('click', () => hooks.open.item(next.dataset.item)); root.append(next);
+  // 골대의 앞: 고리의 메달이 길게 내려와도 골대 뒤에 걸린 것처럼 (2026-12-29 저녁 운영자). 다음 목표 쪽지는 진열장에만 둔다 (방 왼쪽 위의 것은 같은 날 뺐다)
+  const goal = document.createElement('i'); goal.className = 'rm-goal'; goal.setAttribute('aria-hidden', 'true'); const gx = 194, gy = 470, gw = 318, gh = 290;
+  goal.style.cssText = `left:${pc(gx, W)};top:${pc(gy, H)};width:${pc(gw, W)};height:${pc(gh, H)};background-image:url('${IMG}room.webp');background-size:${(W / gw) * 100}% ${(H / gh) * 100}%;background-position:${(gx / (W - gw)) * 100}% ${(gy / (H - gh)) * 100}%;clip-path:polygon(${GOAL.map(([x, y]) => `${pc(x - gx, gw)} ${pc(y - gy, gh)}`).join(',')})`; scene.append(goal);
 
   // 세로 화면: 옆으로 밀어 본다. 브라우저 스크롤에 맡기지 않고 그림을 직접 옮긴다. 아이폰은 주소창이 접히고 펴질 때 그림 너비만 바꾸고 민 자리는 그대로 둬서, 그림이 끝난 뒤의 빈 벽이 화면 반을 채웠다 (2026-12-24)
   let at = 0, far = 0, run = 0, near = 0; // 민 거리, 밀 수 있는 끝, 움직이는 중, 액자 앞에 다가섰을 때 옮긴 거리 (자석 꾸미기)
@@ -119,9 +120,8 @@ function build(root, hooks) {
     }
     if (n) hooks.sound?.('got');
     markSeen();
-    const wait = waiting(owns, r.put).length, goal = goals(f, (it) => owns(it.id))[0]; // 꾸민 방에 새로 온 것은 서랍에서 기다린다
+    const wait = waiting(owns, r.put).length; // 꾸민 방에 새로 온 것은 서랍에서 기다린다
     dots.deco.classList.toggle('new', wait > 0); dots.deco.querySelector('b').textContent = wait ? `새 물건 ${wait}개` : '꾸미기';
-    next.hidden = !goal; if (goal) { next.dataset.item = goal.it.id; next.setAttribute('aria-label', `다음 목표: ${goal.it.name}`); next.innerHTML = `${itemImg(goal.it.id)}<span><b>${goal.it.name}</b><i class="rm-bar"><i style="width:${Math.max(4, (goal.n / goal.goal) * 100)}%"></i></i><small>${goal.n.toLocaleString(hooks.lang())} / ${goal.goal.toLocaleString(hooks.lang())}</small></span>`; next.classList.toggle('one', goal.goal === 1); if (goal.goal === 1) next.querySelector('span').innerHTML = `<b>${goal.it.name}</b><small>${goal.it.how}</small>`; }
     board.innerHTML = `${hexMini(f.res)}<span><small>지금까지 터치</small><b${f.touches > 99999 ? ' class="long"' : ''}>${f.touches.toLocaleString(hooks.lang())}</b><em>★ ${f.stars}</em></span>`;
     cal.innerHTML = `<b>이번 주</b><ol>${hooks.week().map((d) => `<li${d.stamp ? ' class="on"' : ''}><small>${d.letter}</small><i></i></li>`).join('')}</ol>`;
     paintMagnets();

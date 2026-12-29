@@ -25,9 +25,11 @@
 .rm-scene button:focus-visible { outline: 3px solid #1666C5; outline-offset: 3px; border-radius: 8px; }
 /* 받은 물건. 아직 못 받은 것은 방에 없다 */
 .rm-thing { position: absolute; }
+.rm-goal { position: absolute; z-index: 5; pointer-events: none; } /* 골대 앞: 고리 메달(4) 위, 액자(2)와 동그란 단추(1000) 아래 */
+.rt-strip button.nudge { animation: rt-nudge 0.4s; }
+@keyframes rt-nudge { 30% { translate: 0 -8px; } 60% { translate: 0 2px; } }
 .rm-thing img, .rm-mag img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .rm-thing.low::before { content: ""; position: absolute; left: 8%; right: 14%; bottom: -3%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 28, 6, 0.55), rgba(60, 28, 6, 0)); }
-.rm-thing.nail::before { content: ""; position: absolute; left: 45%; top: calc(var(--u) * -5); width: calc(var(--u) * 13); height: calc(var(--u) * 13); margin-left: calc(var(--u) * -6); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFE9A8, #C58A22 60%, #7E5210); box-shadow: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 4) rgba(60, 28, 6, 0.4); }
 /* 장문: 누르면 서랍이 열린다 */
 .rm-scene .rm-cabinet { position: absolute; }
 .rm-thing.pop { animation: rm-pop 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
@@ -78,16 +80,6 @@
 .rm-dot:active i { transform: scale(0.94); }
 .rm-dot.new i::after { content: ""; position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #1666C5; } /* 꾸민 방에 새로 온 물건이 서랍에서 기다린다 */
 /* 다음 목표 하나: 방 왼쪽 위 */
-.rm-next { position: absolute; z-index: 5; top: 10px; left: max(12px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 8px; min-height: 52px; max-width: calc(100% - 24px); margin: 0; padding: 4px 16px 4px 6px; border: 2px solid #0B1B33; border-radius: 16px; background: #fff; color: #0B1B33; font: 700 13px/1.25 Poppins, "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif; text-align: left; cursor: pointer; }
-.rm-next[hidden], .editing > .rm-next { display: none; }
-.rm-next img { width: 42px; height: 42px; object-fit: contain; }
-.rm-next span { display: grid; grid-template-columns: auto auto; gap: 4px 12px; align-items: center; }
-.rm-next b { font-weight: 800; }
-.rm-next small { justify-self: end; font-size: 13px; color: #44546C; white-space: nowrap; }
-.rm-next .rm-bar { grid-column: 1 / -1; grid-row: 2; min-width: 150px; height: 8px; }
-.rm-next:focus-visible { outline: 3px solid #1666C5; outline-offset: 2px; }
-.rm-next.one span { grid-template-columns: auto; gap: 1px; } .rm-next.one small { justify-self: start; }
-.low > .rm-next { display: none; } /* 눕힌 휴대폰은 자리가 없다: 진열장에서 본다 */
 /* 세로 화면: 옆으로 더 있다는 화살표 */
 .rm-side { position: absolute; z-index: 2; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #0B1B33; box-shadow: 0 0 0 2px #0B1B33, 0 4px 12px rgba(40, 20, 5, 0.4); cursor: pointer; }
 .rm-side[hidden] { display: none; }
@@ -138,12 +130,6 @@
 .rm-scene .rm-off { position: absolute; z-index: 1001; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 .rm-off[hidden] { display: none !important; }
 .rm-off svg { width: 28px; height: 28px; padding: 6px; border: 2px solid #0B1B33; border-radius: 50%; background: #fff; fill: none; stroke: #0B1B33; stroke-width: 3.4; stroke-linecap: round; }
-.rm-doors { position: absolute; inset: 0; pointer-events: none; }
-.rm-doors i { position: absolute; background: #3A1F0C; box-shadow: inset 0 calc(var(--u) * 10) calc(var(--u) * 26) rgba(0, 0, 0, 0.6); perspective: calc(var(--u) * 700); }
-.rm-doors b { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); }
-.rm-doors .r b { transform-origin: 100% 50%; }
-.rm-doors.on b { transform: rotateY(-102deg); }
-.rm-doors.on .r b { transform: rotateY(102deg); }
 .rm-tray { position: relative; z-index: 6; flex: none; padding: 10px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-top: 4px solid #8A5426; background: #B9773A linear-gradient(#C98848, #A9682F); transform: translateY(102%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rm-tray.on { transform: none; }
 .rm-tray.bye { position: absolute; right: 0; bottom: 0; left: 0; }
@@ -251,4 +237,4 @@ html:lang(ja) body .cs-goals b { word-break: keep-all !important; overflow-wrap:
 .bg-name { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 700; cursor: pointer; }
 .bg-name input { width: 24px; height: 24px; accent-color: #1666C5; }
 @media (max-width: 700px) and (min-height: 521px) { #brag-body { grid-template-columns: minmax(0, 1fr); gap: 12px; } .bg-pic { width: min(100%, calc((100dvh - 330px) * 0.8)); } }
-@media (prefers-reduced-motion: reduce) { .rm-thing.pop, .rm-mag.pop, .rm-dot i::before { animation: none !important; } .rm-scene .rm-mag, .rm-tray, .rm-doors b { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rm-thing.pop, .rm-mag.pop, .rm-dot i::before, .rt-strip button.nudge { animation: none !important; } .rm-scene .rm-mag, .rm-tray { transition: none; } }

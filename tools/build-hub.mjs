@@ -230,7 +230,7 @@ ${localBlock(lang)}`;
     <p class="lead">${md(c.lead)}</p>
     <aside class="answer"><b>${esc(p.answer)}</b><p>${md(c.answer)}</p></aside>
     ${c.taste ? tasteBox(lang, c.taste) : ''}
-    <nav class="col-toc" aria-label="${esc(p.toc)}"><p>${esc(p.toc)}</p><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></nav>
+    <nav class="col-toc" aria-label="${esc(p.toc)}"><details><summary>${esc(p.toc)}</summary><ol>${c.sections.map((s, i) => `<li><a href="#${ids[i]}">${esc(plain(s[0]))}</a></li>`).join('')}${c.faq?.length ? `<li><a href="#faq">${esc(p.faq)}</a></li>` : ''}</ol></details></nav>
 ${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${s.slice(1).map((b, j) => `    ${block(b)}${c.mid?.at[0] === i + 1 && c.mid.at[1] === j + 1 ? midBox : ''}`).join('\n')}</section>${c.ctaAt === i + 1 ? `\n    ${ctaBlock}` : ''}`).join('\n')}
     ${c.ctaAfter || c.ctaAt ? '' : ctaBlock}
     ${c.faq?.length ? `<section id="faq" class="faq"><h2>${esc(p.faq)}</h2>${c.faq.map(([q, a]) => `<section class="qa"><h3>${esc(q)}</h3><p>${md(a)}</p></section>`).join('')}</section>` : ''}
@@ -248,7 +248,8 @@ ${localBlock(lang)}`;
       { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) }, { '@type': 'ListItem', position: 2, name: p.crumb, item: url(pathOf(lang, 'columns')) }, { '@type': 'ListItem', position: 3, name: c.h1, item: url(path) }] },
       ...(c.faq?.length ? [{ '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }] : [])] };
     const full = `${c.title} | ${SITE_NAME[lang]}`;
-    const title = full.length <= 68 ? full : c.title;
+    // 한국어 칼럼은 제목만 (사이트 이름은 검색 결과에 따로 나온다. 제목을 짧게: 2026-12-29 사용자 요청)
+    const title = lang !== 'ko' && full.length <= 68 ? full : c.title;
     // 글마다 표지 그림: 공유 미리보기·구글 디스커버는 제목+사진 png, 본문 위는 사진 webp. max-image-preview:large: 디스커버·검색에서 큰 그림으로 보여도 된다는 표시
     const head = seoHead({ lang, slug: `columns/${c.slug}`, title, description: c.description, ld, alternates: false, ogType: 'article',
       image: coverPath(c), imageAlt: shareAlt(c), extra: [ROBOTS_LARGE] })

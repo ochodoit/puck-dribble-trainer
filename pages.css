@@ -384,7 +384,21 @@ select, input[type=email] { font: inherit; font-size: 15px; padding: 8px 10px; b
 .answer b { font-size: 13.5px; letter-spacing: 0.02em; color: var(--blue); }
 .answer p { margin: 4px 0 0; font-size: 17px; font-weight: 500; }
 .col-toc { background: var(--paper-2); border-radius: 14px; padding: 14px 18px; margin: 18px 0; font-size: 15px; }
-.col-toc p { margin: 0; font-weight: 700; }
+/* 접어 둔 목차: 펼쳐 두면 휴대폰에서 본문까지 반 화면이 더 멀어진다 (2026-12-29) */
+.col-toc summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; margin: -14px -18px; padding: 8px 18px; list-style: none; }
+.col-toc summary::-webkit-details-marker { display: none; }
+.col-toc summary::after { content: "+"; font-size: 20px; line-height: 1; }
+.col-toc [open] summary { margin-bottom: 0; }
+.col-toc [open] summary::after { content: "−"; }
+/* 칼럼 본문은 안내 페이지보다 글자와 줄 사이를 조금 크게: 휴대폰에서 끝까지 읽는 글 */
+.column section[id^="s"] > p, .column section[id^="s"] > ul li, .column section[id^="s"] > ol li { font-size: 17px; line-height: 1.82; }
+/* 문단이 끝나면 두 줄쯤 비워 한숨 쉬고 다음으로 (2026-12-29 사용자 요청). 바로 뒤의 목록이나 표를 여는 문단은 붙여 둔다 */
+.column section[id^="s"] > :is(p, ul, ol, .table-wrap, .tip) { margin: 0 0 56px; }
+.column section[id^="s"] > p:has(+ :is(ul, ol, .table-wrap)) { margin-bottom: 24px; }
+.column section[id^="s"] > :last-child { margin-bottom: 0; }
+.column section[id^="s"] > :is(ul, ol) li { margin: 10px 0; }
+.column section[id^="s"] > h2 { margin: 84px 0 20px; }
+.column section[id^="s"] > h3 { font-size: 19px; margin: 8px 0 14px; }
 .col-toc ol { margin: 4px 0 0; }
 .col-toc li { margin: 2px 0; }
 .column section { scroll-margin-top: 16px; }

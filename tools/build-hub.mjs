@@ -35,7 +35,6 @@ const homeFonts = (lang, page) => {
 const HOME_DYNAMIC = { ko: '시간초점수기록바퀴최고위명분이번달새로운영월일코스단계쉬움보통어려움콤보', ja: '時間秒点数記録周最高位人分今月新月日コース簡単普通難しいコンボ' };
 const BRAND_FONTS = `https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,900&text=${encodeURIComponent('Puck DribleTan')}&display=swap`;
 
-const SITE_NAME = { ko: '퍽 드리블 트레이너', en: 'Puck Dribble Trainer', ja: 'パックドリブルトレーナー' };
 const IG = 'puck_trainer';
 /** 검색과 디스커버에서 큰 그림으로 보여도 된다는 표시. 칼럼 글과 첫 화면 셋(/, /en/, /ja/)에 같은 줄을 넣는다 */
 const ROBOTS_LARGE = '<meta name="robots" content="max-image-preview:large" />';
@@ -247,9 +246,8 @@ ${localBlock(lang)}`;
         isPartOf: { '@id': `${SITE}/#website` }, ...(c.sources?.length ? { citation: c.sources.map(([, u]) => u).filter(Boolean) } : {}) },
       { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: UI[lang].home, item: url(pathOf(lang)) }, { '@type': 'ListItem', position: 2, name: p.crumb, item: url(pathOf(lang, 'columns')) }, { '@type': 'ListItem', position: 3, name: c.h1, item: url(path) }] },
       ...(c.faq?.length ? [{ '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }] : [])] };
-    const full = `${c.title} | ${SITE_NAME[lang]}`;
-    // 한국어 칼럼은 제목만 (사이트 이름은 검색 결과에 따로 나온다. 제목을 짧게: 2026-12-29 사용자 요청)
-    const title = lang !== 'ko' && full.length <= 68 ? full : c.title;
+    // 칼럼은 제목만 (사이트 이름은 검색 결과에 따로 나온다. 제목을 짧게: 2026-12-29 사용자 요청)
+    const title = c.title;
     // 글마다 표지 그림: 공유 미리보기·구글 디스커버는 제목+사진 png, 본문 위는 사진 webp. max-image-preview:large: 디스커버·검색에서 큰 그림으로 보여도 된다는 표시
     const head = seoHead({ lang, slug: `columns/${c.slug}`, title, description: c.description, ld, alternates: false, ogType: 'article',
       image: coverPath(c), imageAlt: shareAlt(c), extra: [ROBOTS_LARGE] })

@@ -21,7 +21,7 @@ export const COLUMNS = [
     h1: 'Stick Handling Drills at Home in 15 Minutes a Day',
     jump: [2, 'Jump to the 15-minute routine'],
     lead: 'You’d like your kid to handle the puck better, but ice time is limited and you’ve never coached hockey. **You can do a lot at home in 15 minutes** with a stick, a ball and a smooth floor. Just keep it focused, because sloppy reps don’t help much. Here’s what to set up and what to do, minute by minute.',
-    answer: 'For stick handling drills at home, use a smooth floor and a ball or training puck for 15 minutes. Mix soft touches, wide reaches, figure 8s and an obstacle weave, head up if you can.',
+    answer: 'For stick handling drills at home, use a smooth floor and a ball or training puck for 15 minutes. Mix soft touches, wide reaches, figure 8s and an obstacle weave, keeping your head up if you can.',
     sections: [
       [
         'What do you need for stick handling drills at home?',
@@ -68,7 +68,7 @@ export const COLUMNS = [
               ],
               [
                 '2–4',
-                '**Soft touch.** Quick, narrow taps from side to side. Keep the arm of your bottom hand as still as possible.',
+                '**Soft touch.** Quick, narrow taps from side to side. Keep the arm attached to your bottom hand as still as possible.',
               ],
               [
                 '4–6',
@@ -88,7 +88,7 @@ export const COLUMNS = [
               ],
               [
                 '12–15',
-                '**Obstacle weave.** Scatter markers and weave through without touching them. Time 5 laps, then try to beat that time in your next session.',
+                '**Obstacle weave.** Scatter some markers and weave through them without touching them. Time 5 laps, then try to beat that time in your next session.',
               ],
             ],
           },
@@ -127,7 +127,7 @@ export const COLUMNS = [
       [
         'Which mistakes slow kids down?',
         'The big one is going through the motions.',
-        'A coach quoted in a USA Hockey article on summer drills for 14U and 16U players says to notice how the right and wrong versions feel. Fifteen sharp minutes beat a sloppy hour.',
+        'A coach quoted in a USA Hockey article on summer drills for 14U and 16U players says to notice how the right and wrong versions feel. Fifteen minutes of focused practice beat an hour of sloppy practice.',
         'If progress has stalled, look for one of these.',
         [
           'ul',
@@ -149,7 +149,7 @@ export const COLUMNS = [
             '**Add some footwork.** Run in place, jump side to side, or hop on one leg while stickhandling.',
             '**Add balance.** Do the soft-touch and reach drills on a balance board.',
             '**Use one hand.** Try short sets with only the top hand.',
-            '**Look away.** Do the figure 8 and the weave while looking at a spot on the wall. Our guide to [stickhandling with your head up](/en/columns/how-to-stickhandle-with-your-head-up/) goes step by step.',
+            '**Look away.** Do the figure 8 and the weave while looking at a spot on the wall. Our guide to [stickhandling with your head up](/en/columns/how-to-stickhandle-with-your-head-up/) shows you how to do it step by step.',
             '**Start moving.** Walk forward and backward while stickhandling, then jog through the weave.',
           ],
         ],
@@ -181,7 +181,7 @@ export const COLUMNS = [
     faq: [
       [
         'How long should I practice stickhandling at home each day?',
-        'Aim for short and often. The routine above takes 15 minutes, and there’s a shorter version for kids who aren’t ready for that. For older players, a USA Hockey ADM article on 14U and 16U summer drills says as little as 15 to 20 focused minutes a day can bring big gains.',
+        'Keep practice sessions short and practice often. The routine above takes 15 minutes, and there’s a shorter version for kids who aren’t ready for that. For older players, a USA Hockey ADM article on 14U and 16U summer drills says as little as 15 to 20 focused minutes a day can bring big gains.',
       ],
       [
         'Is it better to stickhandle with a ball or a puck at home?',
@@ -413,7 +413,7 @@ export const COLUMNS = [
       [
         'Should beginners look at the puck?',
         'Yes, at first. An NHL.com article on how the pros stickhandle recommends learning in this order. Watch the puck while you learn how it feels, then work on keeping your head up.',
-        'It also helps to know what “head up” means. Your child can still see the puck, but it sits at the bottom edge of their vision while their eyes are on the play.',
+        'It also helps to know what “head up” means. Your child can still see the puck at the bottom of their field of vision while watching the play.',
         'That’s peripheral vision: seeing something without looking straight at it.',
       ],
       [
@@ -424,7 +424,7 @@ export const COLUMNS = [
           'ul',
           [
             '**Guess where the puck is.** Move it back and forth slowly without looking. Is it on the toe (the tip), the middle or the heel (the end near the shaft)? Peek now and then.',
-            '**Cup every touch.** That means tilting the blade over the puck, on both the forehand and the backhand. It keeps the puck from rolling off, so there’s less need to look down.',
+            'Cup the puck with every touch. That means tilting the blade over the puck, on both the forehand and the backhand. It keeps the puck from rolling off, so there’s less need to look down.',
             '**Let the top hand lead.** Grip the stick firmly with your top hand and loosely with your bottom hand. Use the wrists more than the arms, because small, quiet movements are easier to feel.',
           ],
         ],
@@ -473,8 +473,8 @@ export const COLUMNS = [
         [
           'ul',
           [
-            '**Step 1 was rushed.** A child who can’t feel whether the puck is on the toe, middle or heel of the blade will just be chasing it.',
-            '**Only the chin is up.** If the shoulders are still hunched over the puck, your child won’t see any more than before. Lift the head and chest together.',
+            'Your child moved on from Step 1 too quickly. A child who can’t feel whether the puck is on the toe, middle or heel of the blade will just be chasing it.',
+            'Your child is lifting only their chin. If the shoulders are still hunched over the puck, your child won’t see any more than before. Lift the head and chest together.',
             '**The arms are swinging.** Big arm swings move the puck too far for your child to keep track of it by feel alone. Go back to small touches, using the wrists to cup the puck.',
             '**The puck always stays in front.** That’s the easiest place to see it. Once narrow touches feel automatic, practice forward and back and all around the body, as How To Hockey recommends.',
             '**The eyes have nothing to do.** They’ll drift back down, so always give them something to look at.',
@@ -497,7 +497,7 @@ export const COLUMNS = [
         'Put the screen at roughly eye level and the camera 1–1.5 m (about 3–5 feet) high, looking down at the floor at an angle.',
         'A big screen makes it easier to keep your head up. The [setup guide](/en/guide/#screens) covers phones, laptops and TVs.',
         'Tonight, start with slow touches and have your child guess where the puck is on the blade.',
-        'If that feels easy, try the finger count for a minute or two. If the puck keeps getting away, that’s fine. Just go back to slow touches.',
+        'If that feels easy, try the finger-counting drill for a minute or two. If the puck keeps getting away, that’s fine. Just go back to slow touches.',
       ],
     ],
     faq: [
@@ -662,12 +662,12 @@ export const COLUMNS = [
     card: 'What youth hockey costs in 2026',
     h1: 'How Much Does Youth Hockey Cost in 2026-27?',
     jump: [5, 'Jump to ways to spend less'],
-    lead: 'Your kid wants to play hockey, and you’d like a real number before you say yes. At the clubs we checked, a 2026-27 house league season at 8U or U9 costs **$200 to $925** with early sign-up. Travel and AA teams for 10U and up cost **$2,375 to $6,100**, in each club’s own currency. Gear and trips usually cost extra.',
-    answer: 'For 2026-27, 8U or U9 house league hockey at the clubs we checked costs $200 to $925 with early sign-up. Travel or AA for 10U and up costs $2,375 to $6,100, in each club’s own currency.',
+    lead: 'Your kid wants to play hockey, and you’d like a real number before you say yes. At the clubs we checked, a 2026-27 house league season at 8U or U9 costs **$150 to $925** with early sign-up. Travel and AA teams for 10U and up cost **$2,375 to $6,100**, in each club’s own currency. Gear and trips usually cost extra.',
+    answer: 'For 2026-27, 8U or U9 house league at the clubs we checked costs $150 to $925 with early sign-up. Travel or AA for 10U and up costs $2,375 to $6,100, in each club’s own currency.',
     sections: [
       [
         'How much does house league hockey cost?',
-        'At 8U or U9, the six house league and beginner programs we checked charge $200 to $925 for the 2026-27 season. That’s the early sign-up price, before any team fee.',
+        'At 8U or U9, the six house league and beginner programs we checked charge $150 to $925 for the 2026-27 season. That’s the early sign-up price, before any team fee.',
         'House league is the local, lower-travel kind of hockey. In the US you’ll also hear “in-house” or “rec.” The US says 8U, for 8 and under, and Canada says U9, for under 9.',
         'We opened each club’s own fee page on December 17, 2026 and copied the skater price for the full season.',
         'These are examples, not averages. Fees for US clubs are in US dollars, and fees for Canadian clubs are in Canadian dollars.',
@@ -677,7 +677,11 @@ export const COLUMNS = [
             caption: 'US house league and beginner hockey fees, 2026-27 (US dollars)',
             head: ['Club', 'Younger kids', 'Older kids'],
             rows: [
-              ['Two Harbors, Minnesota', 'Mites $200 (Mini Mites free)', 'Squirt $325, Peewee $400, Bantam $450'],
+              [
+                'Two Harbors, Minnesota',
+                'Mites $200, or $150 with the August early-bird code (Mini Mites free)',
+                'Squirt $325, Peewee $400, Bantam $450',
+              ],
               ['Kalamazoo Optimist (House C), Michigan', 'Beginning Hockey $500, 6U/8U $780', '10U to 16U $895'],
               ['Mahtomedi, Minnesota', 'Mini Mites $425, Mite 1 $625, Mite 2/3 $925', 'See the travel table below'],
             ],
@@ -747,13 +751,15 @@ export const COLUMNS = [
         'Its breakdown lists only league costs and doesn’t mention team fees, tournaments or travel. Ask each team what additional fees it charges.',
         'Not sure AAA is worth it? We go through the questions in [what to do when your kid doesn’t make the team](/en/columns/my-kid-didnt-make-the-hockey-team/).',
         ['h3', 'And prep school hockey?'],
-        'At prep schools, you pay tuition and may have to pay extra hockey or team fees. Here are some examples. The Edge School and Shattuck-St. Mary’s figures come from CTV’s December 2024 report.',
+        'At prep schools, you pay tuition and may have to pay extra hockey or team fees. Here are some examples.',
+        'Edge School’s tuition comes from its own page, and Calgary International’s fees come from its league’s site.',
+        'The other figures are from CTV’s December 2024 report, except OHA’s billet fee, which is from its league’s site.',
         [
           'ul',
           [
-            '**Edge School:** $20,925 CAD tuition plus $15,000 to $20,000 in team fees.',
-            '**Calgary International Hockey Academy:** $26,500 CAD tuition.',
-            '**OHA Penticton:** over $35,000.',
+            '**Edge School:** $21,125 CAD for grades 4 to 6 and $22,150 CAD for grades 7 to 12 in 2026-27, for Alberta residents. Team fees are extra, and CTV reported $15,000 to $20,000 in 2024.',
+            '**Calgary International Hockey Academy:** a $28,500 CAD academy fee plus GST, and a $5,750 school fee for 2025-26.',
+            '**OHA Penticton:** over $35,000 CAD. Its 2024-25 price list adds $9,500 for a billet family, if you need one.',
             '**Shattuck-St. Mary’s:** $62,000 USD plus other fees, and $10,000 more for hockey.',
           ],
         ],
@@ -878,7 +884,7 @@ export const COLUMNS = [
     faq: [
       [
         'How much does youth hockey cost per year?',
-        'At the clubs we checked for 2026-27, 8U or U9 house league fees ran from $200 to $925 with early sign-up. Travel or AA fees for 10U and older ran from $2,375 to $6,100. All fees are listed in each club’s own currency. Equipment and travel usually cost extra.',
+        'At the clubs we checked for 2026-27, 8U or U9 house league fees ran from $150 to $925 with early sign-up. Travel or AA fees for 10U and older ran from $2,375 to $6,100. All fees are listed in each club’s own currency. Equipment and travel usually cost extra.',
       ],
       [
         'How much does house league hockey cost?',
@@ -941,6 +947,18 @@ export const COLUMNS = [
       [
         'CTV News Calgary: Promise of high-level hockey comes at a cost for prep school players (2024)',
         'https://www.ctvnews.ca/calgary/article/promise-of-high-level-hockey-comes-at-a-cost-for-prep-school-players-at-circle-k-classic/',
+      ],
+      [
+        'Edge School: tuition and fees 2026-27 (checked December 29, 2026)',
+        'https://edgeschool.com/admissions/tuition/',
+      ],
+      [
+        'CSSHL: Calgary International Hockey Academy program profile, 2025-26 fees',
+        'https://www.csshl.ca/program-profile-calgary-international-hockey-academy-2025/',
+      ],
+      [
+        'CSSHL: Okanagan Hockey Academy program profile, 2024-25 fees',
+        'https://www.csshl.ca/program-profile-okanagan-hockey-academy/',
       ],
       [
         'Hockey Alberta: New Hockey Parents (financial assistance)',
@@ -1081,7 +1099,7 @@ export const COLUMNS = [
         ],
         'If the honest answer is “not this year,” that’s okay. A strong AA, A or house league season is a perfectly good season.',
         ['h3', 'Read the contract before you sign'],
-        'A signature can tie your child to one team. In Michigan, once a player is approved to be on a Tier I roster, they can’t join another Tier I roster that season.',
+        'A signature can tie your child to one team. In Michigan, once a player is approved to be on a Tier I roster, they can’t join another Tier I roster that season unless the team releases them.',
         'The state association also reminds teams that both sides must follow the terms of a signed contract.',
       ],
       [
@@ -1443,10 +1461,10 @@ export const COLUMNS = [
           'ul',
           [
             '**What kind of floor do we have?** A stickhandling ball or a training puck like the Green Biscuit works well on concrete or asphalt. If you want a regular puck to slide, plan on tiles or a shooting pad.',
-            '**How much space can we give it?** A ball needs a few feet. rebounder needs enough room for passing. DanglePro, a VR trainer, needs at least 9 by 9 feet.',
+            '**How much space can we give it?** Practicing with a ball takes only a few feet of space. A rebounder needs enough room for passing. DanglePro, a VR trainer, needs at least 9 by 9 feet.',
             '**Which skill needs work?** For fast hands, try a lighter ball. For passing and receiving, a rebounder. To practice keeping your head up, use anything that gives you a target to look at.',
             '**Will it really get used?** If motivation is the problem, a score may matter more than a better surface.',
-            '**What can it do that you can’t already do with a ball and five pucks?** If the honest answer is “it looks nicer,” keep your money. “A passing partner” or “a reason to practice” may be worth paying for.',
+            '**What can it do that you can’t already do with a ball and five pucks?** If the honest answer is “it looks nicer,” save your money. “A passing partner” or “a reason to practice” may be worth paying for.',
           ],
         ],
         'You can give your child something to look at simply by holding up a few fingers. Our guide to [stickhandling with your head up](/en/columns/how-to-stickhandle-with-your-head-up/) has drills for that.',
@@ -1466,7 +1484,7 @@ export const COLUMNS = [
               ],
               [
                 'Dryland tiles or shooting pad',
-                'Real-puck feel and shooting at home. Suits players who want to use a regular puck off the ice.',
+                'Practicing with a regular puck and shooting at home. Suits players who want to use a regular puck off the ice.',
               ],
               [
                 'Obstacle trainer',
@@ -1545,7 +1563,7 @@ export const COLUMNS = [
         'It has a bungee cord at the front and a smaller one at the back, so two people can use it at once. It works on or off the ice.',
         'The puck came back crisply, but the reviewer found the rebounder harder to use from a distance or when skating past it.',
         ['h3', 'Smart boards with sensors'],
-        'An electronic board adds a score. HockeyMonkey’s listing describes the **SuperDeker Pro** as a wireless board with a synthetic ice surface.',
+        'An electronic board lets you keep score as you practice. HockeyMonkey’s listing describes the **SuperDeker Pro** as a wireless board with a synthetic ice surface.',
         'Its sensors track an ePuck that is the same size and weight as a regulation puck.',
         'When the puck crosses a light, you hear a beep and score a point.',
         'The app adds more than 11 game modes and a worldwide leaderboard, and there are Rookie modes for younger or less developed players.',
@@ -1579,8 +1597,8 @@ export const COLUMNS = [
             '**Make the space safe.** Clear away furniture and glass, and use a floor that isn’t slippery. Give your child a stick that fits.',
             '**Stay close.** Supervise younger kids, especially near a driveway.',
             '**Warm up first.** USA Hockey’s ADM article on summer drills says to do this even in the basement or garage.',
-            '**Use scores in small doses.** A score can keep a child coming back, but keep sessions short and stop while it’s still fun.',
-            '**Check the age for VR.** Sense Arena recommends NHL Sense Arena for players ages 10 and up.',
+            'Limit how much practice time you spend keeping score. A score can keep a child coming back, but keep sessions short and stop while it’s still fun.',
+            'Check the recommended age for VR training. Sense Arena recommends NHL Sense Arena for players ages 10 and up.',
           ],
         ],
         'For a home training plan suited to your child’s age, see our guide to [off-ice hockey training for kids](/en/columns/off-ice-hockey-training-for-kids-at-home/).',
@@ -2163,11 +2181,12 @@ export const COLUMNS = [
             ],
           },
         ],
-        'If your child fits two rows, that’s normal. The ranges overlap on purpose, so a tall 9-year-old and a small 12-year-old can both use a junior stick.',
+        'If your child fits two rows, that’s normal. The ranges overlap, so a tall 9-year-old and a small 12-year-old can both use a junior stick.',
+        'Is your child 5′4″ or 5′5″? Ice Warehouse’s chart skips those two heights. HockeyMonkey’s chart lists both as intermediate, and its senior sizes start at 5′5″.',
         'Use the chart to pick the **size**, then use the chin-and-nose test to settle the **length**. Stick sizes vary slightly by brand, so check the chart for the exact model you’re buying.',
         [
           'tip',
-          'Junior and youth sticks aren’t simply shorter senior sticks. The Ontario fitting guide recommends junior sticks for younger players because they’re designed to suit players at that age. CCM notes that kids’ sticks with a lower flex usually have a thinner shaft to fit smaller hands.',
+          'Junior and youth sticks aren’t simply shorter senior sticks. The Ontario fitting guide recommends junior sticks for younger players because they’re designed to suit players at that age.',
         ],
       ],
       [
@@ -2220,7 +2239,7 @@ export const COLUMNS = [
         ],
         ['h3', 'Stuck between two flex ratings? Pick the softer one'],
         'A stiff stick sounds stronger. But Ice Warehouse points out that a shot loses power if the player can’t bend the stick fully.',
-        'CCM says lower flex is preferred for younger players and beginners, because the stick bends more easily. So if you’re torn between two for a child, go softer.',
+        'CCM says junior and youth sticks usually have a flex between 30 and 55, to suit younger and lighter players. So if you’re torn between two for a child, go softer.',
       ],
       [
         'Does cutting a hockey stick change the flex?',
@@ -2309,6 +2328,10 @@ export const COLUMNS = [
         'https://www.icewarehouse.com/lc/sticks/how-to-select-a-hockey-stick-size-and-flex.html',
       ],
       [
+        'HockeyMonkey: Hockey Stick Sizing Buying Guide (checked December 29, 2026)',
+        'https://www.hockeymonkey.com/learn/hockey-stick-sizing-buying-guide',
+      ],
+      [
         'Bauer: The Ultimate Hockey Stick Buying Guide',
         'https://ca.bauer.com/blogs/learn/the-ultimate-hockey-stick-buying-guide',
       ],
@@ -2379,11 +2402,11 @@ export const COLUMNS = [
       [
         'Dangleverse vs Sense Arena vs a free browser game',
         'The biggest differences are the devices you need and how you pay.',
-        'Prices below are in US dollars, from the US App Store and Sense Arena’s US store on December 14, 2026. They change, and they’re different in Canada.',
+        'Prices below are in US dollars, from the US App Store and Sense Arena’s US store on December 29, 2026. They change, and they’re different in Canada.',
         [
           'table',
           {
-            caption: 'Dangleverse, NHL Sense Arena and Puck Dribble Trainer compared (December 14, 2026)',
+            caption: 'Dangleverse, NHL Sense Arena and Puck Dribble Trainer compared (December 29, 2026)',
             head: ['', 'Dangleverse', 'NHL Sense Arena (DanglePro)', 'Puck Dribble Trainer'],
             rows: [
               [
@@ -2427,14 +2450,14 @@ export const COLUMNS = [
         'Dangleverse is a hockey stickhandling game for Apple devices, made by Dangleverse LLC.',
         'In the main game, Odd Man Rush, your real stick and puck work like a joystick as you rush down an endless frozen river.',
         'The App Store listing explains the controls. Move the puck sideways to steer, push it forward to jump, and use a toe drag to slide.',
-        'You collect coins and gems and dodge obstacles. There’s a tutorial, along with game levels for players of different abilities.',
+        'You collect coins and gems and dodge obstacles. There’s a tutorial, along with game levels for players of different skill levels.',
         ['h3', 'What to have ready'],
-        'This all comes from the US App Store listing, checked December 14, 2026.',
+        'This all comes from the US App Store listing, checked December 29, 2026.',
         [
           'ul',
           [
             '**A device to track the puck**: an iPhone with an A13 chip or newer, or an iPad with an A12X chip or newer.',
-            '**A second device to show the game**: an iPad, iPhone, Apple TV, or a Mac with an M1 chip or newer. Both devices need the app installed.',
+            '**A second device to show the game**: an iPad, iPhone, Apple TV, or a Mac with an M1 chip or newer. You need to install the app on both devices.',
             '**A place to mount the camera**: the tracking device sits 36 to 48 inches (0.9 to 1.2 m) above the ground. Its rear cameras face down at the stickhandling area.',
             '**A puck or ball**: a regular puck, a Xenopuck, a Green Biscuit, or a training or street hockey ball.',
             '**A surface**: synthetic tiles, asphalt, concrete, carpet or hardwood.',
@@ -2458,7 +2481,7 @@ export const COLUMNS = [
         'Sessions can last 20 to 30 minutes, and Sense Arena recommends 2 to 3 sessions a week. The training is meant to go along with on-ice practice, not replace it.',
         '**DanglePro** is the stickhandling part. Your kid wears the headset and uses their own stick with a real off-ice puck or ball.',
         ['h3', 'What to have ready'],
-        'These come from Sense Arena’s FAQ and pricing page, checked December 14, 2026.',
+        'These come from Sense Arena’s FAQ and pricing page, checked December 29, 2026.',
         [
           'ul',
           [
@@ -2472,7 +2495,7 @@ export const COLUMNS = [
           ],
         ],
         ['h3', 'What it costs'],
-        'You need to buy a plan to play, the FAQ says. These were the prices in Sense Arena’s US store on December 14, 2026, listed in US dollars.',
+        'You need to buy a plan to play, the FAQ says. These were the prices in Sense Arena’s US store on December 29, 2026, listed in US dollars.',
         [
           'ul',
           [
@@ -2481,7 +2504,7 @@ export const COLUMNS = [
             '**2-year**: $479, or $698 bundled with a Meta Quest 3S',
           ],
         ],
-        'The annual and 2-year plans include DanglePro, 100+ drills and skills courses, up to 4 user profiles, and a free ball and Green Biscuit.',
+        'Every subscription includes DanglePro, even the monthly one. The annual and 2-year plans also list 100+ drills and skills courses and up to 4 user profiles.',
       ],
       [
         'Is there a free stickhandling app that uses a real puck?',
@@ -2509,25 +2532,25 @@ export const COLUMNS = [
             '**What do you already own?** Two recent Apple devices point to Dangleverse. A Quest 3 or 3S points to Sense Arena. Anything with a camera and a browser can run a browser game.',
             '**What will a full year cost?** Add up the games or the subscription, a headset if you need one, and a surface if your floor won’t work.',
             '**What does your player need most?** It could be fun practice that lets them keep score, VR drills that help them make decisions, or just more time with the puck. Our [stick handling trainer guide](/en/columns/stick-handling-trainer/) matches tools to skills.',
-            '**Will it get used?** A tool that comes out three times a week beats a better one in the closet.',
+            '**Will it get used?** A tool your kid uses three times a week is better than a more advanced one that stays in the closet.',
           ],
         ],
         [
           'tip',
           'Look at your floor, too. If it’s rough or dark, tiles or a light-colored ball will help more than switching apps.',
         ],
-        'Today, just try something free, like a demo or a browser game, and see if your kid wants to play again.',
+        'Try something free today, like a demo or a browser game, and see if your kid wants to play again.',
         'If you’d like a plan to go with it, our [15-minute stick handling routine](/en/columns/stick-handling-drills-at-home/) works with any of the three.',
       ],
     ],
     faq: [
       [
         'Is Dangleverse free?',
-        'The download is free, but you have to buy the games. On the US App Store (checked December 14, 2026), Odd Man Rush is listed at $19.99 and $49.99 as in-app purchases. The version history mentions a free 30-minute demo.',
+        'The download is free, but you have to buy the games. On the US App Store (checked December 29, 2026), Odd Man Rush is listed at $19.99 and $49.99 as in-app purchases. The version history mentions a free 30-minute demo.',
       ],
       [
         'How much does Sense Arena cost?',
-        'In its US store (checked December 14, 2026), NHL Sense Arena costs $59 a month, $299 a year or $479 for two years. Bundles with a Meta Quest 3S are $598 with the annual plan and $698 with the 2-year plan. Both of those plans include DanglePro.',
+        'In its US store (checked December 29, 2026), NHL Sense Arena costs $59 a month, $299 a year or $479 for two years. Bundles with a Meta Quest 3S are $598 with the annual plan and $698 with the 2-year plan. Every subscription includes DanglePro.',
       ],
       [
         'What do I need for Dangleverse?',
@@ -2544,14 +2567,13 @@ export const COLUMNS = [
     ],
     sources: [
       [
-        'Apple App Store (US): Dangleverse, by Dangleverse LLC (checked December 14, 2026)',
+        'Apple App Store (US): Dangleverse, by Dangleverse LLC (checked December 29, 2026)',
         'https://apps.apple.com/us/app/dangleverse/id6744417537',
       ],
-      ['NHL Sense Arena: FAQs (checked December 14, 2026)', 'https://hockey.sensearena.com/resources/faqs'],
-      ['NHL Sense Arena: Pricing, US store (checked December 14, 2026)', 'https://hockey.sensearena.com/pricing'],
+      ['NHL Sense Arena: FAQs (checked December 29, 2026)', 'https://hockey.sensearena.com/resources/faqs'],
       [
-        'NHL Sense Arena: Home page, Quest 3S bundles (checked December 14, 2026)',
-        'https://hockey.sensearena.com/',
+        'NHL Sense Arena: Store, plans and what they include (checked December 29, 2026)',
+        'https://hockey.sensearena.com/store',
       ],
       [
         'Puck Dribble Trainer: Hockey stickhandling apps with camera tracking, compared',
@@ -2590,7 +2612,7 @@ export const COLUMNS = [
     sections: [
       [
         'How do you prepare in the four weeks before tryouts?',
-        'Use the last month to sharpen what your player already does well. Here’s one way to lay it out. Adjust it to your schedule and your player’s age.',
+        'Use the last month to sharpen the skills your player already has. Here’s a four-week plan. Adjust it to your schedule and your player’s age.',
         [
           'table',
           {
@@ -2639,7 +2661,7 @@ export const COLUMNS = [
       ],
       [
         'What do coaches look for at hockey tryouts?',
-        'Coaches look at skating, passing, puck skills, shooting and how well a player reads the game. They notice effort too. Every association runs its own process, but the published lists are very similar.',
+        'Coaches look at skating, passing, puck skills, shooting and how well a player reads the game. They notice effort too. Every association runs tryouts its own way, but their published lists of skills to look for are very similar.',
         [
           'table',
           {
@@ -2666,7 +2688,7 @@ export const COLUMNS = [
             ],
           },
         ],
-        'Hockey Alberta’s sample forms also include a score for how hard each player battles and competes. Each area gets a rating on a five-point scale, from “Poor” to “Outstanding.”',
+        'Hockey Alberta’s sample forms also include a score for how hard each player works and competes for the puck. Each area gets a rating on a five-point scale, from “Poor” to “Outstanding.”',
         'Its guide tells evaluators to rate what they see that day, not what they know from the past. It also asks them to watch players who don’t have the puck.',
         ['h3', 'What helps a player stand out'],
         'Hockey Canada’s article on evaluations points to three things:',
@@ -2690,7 +2712,7 @@ export const COLUMNS = [
           'ul',
           [
             'Full equipment, with everything fitting properly and no broken straps',
-            'Skates, sharpened a few days before and not that morning',
+            'Skates sharpened a few days before tryouts, not on the morning of tryouts.',
             'Two freshly taped sticks, a roll of tape and spare laces',
             'Skate guards, a towel and a water bottle with your player’s name on it',
             'A light snack for after the tryout, and a warm layer for the rink',
@@ -2727,7 +2749,7 @@ export const COLUMNS = [
             '**Let mistakes go.** Every player makes them. Hockey Canada suggests accepting that you’re nervous without letting those nerves control how you play, and treating skills you struggle with as a chance to learn.',
           ],
         ],
-        'Speak up, too. If you don’t understand a drill, ask for help, because coaches see that as a sign that you’re taking initiative.',
+        'Encourage your child to speak up, too. If you don’t understand a drill, ask for help, because coaches see that as a sign that you’re taking initiative.',
         'And when you’re open, call for the puck. Evaluators look for players who call for the puck, not players who bang their sticks on the ice.',
         'It should still be fun. Glionna says players do better when they’re enjoying it, and tense players tend to underperform. Your normal pre-game routine will help more than a new pep talk.',
       ],
@@ -2749,7 +2771,7 @@ export const COLUMNS = [
       ],
       [
         'What if your child doesn’t make the team?',
-        'Give it a day or two, then find out one or two specific things to work on. It’s a hard day, so that can wait.',
+        'Give your child a day or two, then find out one or two specific skills they can work on. It’s a hard day, so that can wait.',
         'Some coaches may offer a meeting. USA Hockey’s article on tryouts encourages them to meet with players who weren’t selected and talk about what they can improve.',
         'That helps a player come to terms with the decision and gives them something useful to work on.',
         'If no one offers a meeting, ask politely for that feedback.',
@@ -3653,7 +3675,7 @@ export const COLUMNS = [
         'It varies from kid to kid. In the comments on that 2021 skating video, one parent said their 3-year-old was standing on his own on the first day.',
         'He cried only because he couldn’t play hockey right away.',
         'Another parent’s kid took one step onto the ice and wailed.',
-        'A third family had been trying to get their 6-year-old skating for a couple of years. They’d go a few times each winter, then give up for the season.',
+        'A third family had been trying to teach their 6-year-old to skate for a couple of years. They’d go a few times each winter, then give up for the season.',
         'Even hockey families can have a hard time getting their kids started. In 2018, a coach filmed himself teaching his own toddler to skate. The kid made snow angels and ate snow.',
         ['h3', 'What can help'],
         'Sometimes it’s something silly. In the comments on the coach’s video, a parent wrote about their 3-year-old’s fourth or fifth time on the ice. A figure skating coach asked him how a penguin walks.',
@@ -3666,7 +3688,7 @@ export const COLUMNS = [
         'Then all you’ve lost is part of a Saturday, and it doesn’t have to mean your kid is done with hockey.',
         'The coach with the snow-eating toddler has simple advice for little ones who still aren’t having fun after a handful of tries. Take a few months off, then come back.',
         'It can also help to let someone else do the teaching.',
-        'In a comment on his video, a parent with more than 30 years in hockey said they got nowhere teaching their 3½-year-old son one winter.',
+        'In a comment on the coach’s video, a parent with more than 30 years in hockey said they had no luck teaching their 3½-year-old son to skate one winter.',
         'Later they tried a hockey school where their son could learn alongside other kids and listen to a different coach. The boy was skating within an hour.',
       ],
       [
@@ -3680,7 +3702,7 @@ export const COLUMNS = [
         'Pittsburgh’s beginner hockey program is one example. It’s for kids ages 5 to 9 and runs for 8 to 10 sessions, with a full set of gear included for first-timers. Fees vary by rink.',
         'Registration for the spring program opens on **February 2, 2027**, which is 25 days before the free day. The club says dates can change.',
         ['h3', 'A Learn to Skate or Learn to Play class nearby'],
-        'Kids work on balance, falling and stopping, and then add a stick. Ask if you can rent gear for the entire set of classes.',
+        'Kids practice balancing, falling and stopping before they start skating with a hockey stick. Ask if you can rent gear for the entire set of classes.',
         ['h3', 'A first season on a team'],
         'The youngest age groups are 6U (6 and under) and 8U (8 and under).',
         'For 2026-27, a USA Hockey membership is $17 for kids born in 2020 or later, and $58 for kids born in 2018 or 2019.',
@@ -3688,7 +3710,7 @@ export const COLUMNS = [
         'One Dallas-area family said on Reddit in December 2026 that an 8U fall and winter season cost $1,500, plus $200 for a first set of gear. Here’s [what eight clubs charge](/en/columns/youth-hockey-cost/).',
         [
           'tip',
-          'One thing to do today: find out when registration opens for your NHL team’s spring beginner program. Then put that date on your calendar, along with February 27.',
+          'One thing to do today: find out when registration opens for your NHL team’s spring beginner program. Put both that date and February 27 on your calendar.',
         ],
         'And if you go, take a photo before the helmet goes on. In ten years nobody will remember the score, because there wasn’t one.',
       ],

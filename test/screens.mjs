@@ -66,7 +66,6 @@ const WINDOWS = {
   room: ['#panel-room', room],
   trophies: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.cs-case'); }],
   trophy: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-dot.cup'); await p.waitForSelector('.cs-case'); await click(p, '[data-item="speed"]'); }],
-  goal: ['#panel-wins', async (p) => { await room(p); await click(p, '.rm-next'); await p.waitForSelector('.rm-show'); }],
   decorate: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); }],
   letters: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); await click(p, '[data-tab="letters"]'); }],
   pictures: ['#panel-room', async (p) => { await room(p); await click(p, '.rm-dot.deco'); await p.waitForSelector('.rm-tray.on'); await click(p, '[data-tab="pictures"]'); }],

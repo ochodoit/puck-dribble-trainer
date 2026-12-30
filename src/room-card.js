@@ -16,6 +16,13 @@ const loaded = new Map(), load = (name) => { if (!loaded.has(name)) loaded.set(n
 const round = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 /** 글자가 maxW 보다 넓으면 줄인다 */
 function say(g, str, x, y, size, maxW, fam, weight, align = 'left') { let s = size; g.textAlign = align; do { g.font = font(fam, s, weight); s -= 2; } while (s > 14 && g.measureText(str).width > maxW); g.fillText(str, x, y); return g.measureText(str).width; }
+/** 제목: 52px 에서 30px 까지 줄이고, 그래도 넘치면 끝을 잘라 … 를 붙인다 */
+function fitTitle(g, str, x, y, maxW) {
+  let s = 52; g.textAlign = 'left'; const fits = (px) => { g.font = font(F.display, px, 900); return g.measureText(str).width <= maxW; };
+  while (s > 30 && !fits(s)) s -= 2;
+  if (!fits(s)) { const t = [...str]; while (t.length > 1 && g.measureText(t.join('') + '…').width > maxW) t.pop(); str = t.join('').trimEnd() + '…'; }
+  g.fillText(str, x, y);
+}
 
 /** 방 그림 위에 지금 놓인 그대로 (좌표는 방 그림 px) */
 async function room(g, there, { mag, flag }, jersey, stats, week, k) {
@@ -53,9 +60,10 @@ export async function drawRoomCard(d) {
   try { await Promise.all(['900 60px Sansita', '700 30px Poppins'].map((f) => document.fonts?.load(f))); } catch { /* 대체 글꼴 */ }
   const r = loadRoom(), owns = ownsNow(d.facts, r.got), there = layout(owns, r.put), mine = loadJersey(), jersey = mine && (d.name ? mine : { ...mine, name: '' }), order = [...new Set([...SHELF_IDS.flat()])].filter(owns), n = order.length, lang = document.documentElement.lang || 'ko';
   g.fillStyle = NAVY; g.fillRect(0, 0, CW, CH);
-  // 위: 제목 줄
-  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; say(g, d.name ? d.title : tr('나의 하키 방'), 44, 78, 52, 620, F.display, 900);
-  const cup = `${n} / ${ITEMS.length}`; g.fillStyle = YELLOW; const cw = say(g, cup, CW - 44, 76, 40, 260, F.display, 900, 'right'); g.fillStyle = '#C9DBF0'; say(g, tr('트로피와 메달'), CW - 44 - cw - 14, 74, 24, 260, F.sans, 700, 'right');
+  // 위: 제목 줄. 오른쪽 숫자를 먼저 그리고 남은 폭에 제목을 맞춘다 (긴 별명이 '트로피와 메달'과 겹치지 않게)
+  g.textBaseline = 'alphabetic';
+  const cup = `${n} / ${ITEMS.length}`; g.fillStyle = YELLOW; const cw = say(g, cup, CW - 44, 76, 40, 260, F.display, 900, 'right'); g.fillStyle = '#C9DBF0'; const lw = say(g, tr('트로피와 메달'), CW - 44 - cw - 14, 74, 24, 260, F.sans, 700, 'right');
+  g.fillStyle = '#fff'; fitTitle(g, d.name ? d.title : tr('나의 하키 방'), 44, 78, CW - 44 - cw - 14 - lw - 32 - 44);
   // 가운데: 방 전체 (깃발까지). 아직 받은 것이 없으면 진열장 대신 방을 크게
   const rh = n ? Math.round(((CW - 48) * H) / W) : CH - 112 - 132, caseH = n ? CH - 112 - rh - 24 - 132 : 0, k = Math.max((CW - 48) / W, rh / H), vw = (CW - 48) / k, sx = Math.max(0, Math.min(W - vw, 868 - vw / 2)), sy = 0;
   g.save(); round(g, 24, 112, CW - 48, rh, 26); g.clip(); g.translate(24 - sx * k, 112 - sy * k); g.scale(k, k); await room(g, there, r, jersey, { touches: d.facts.touches.toLocaleString(lang), stars: d.facts.stars }, d.week, k); g.restore();

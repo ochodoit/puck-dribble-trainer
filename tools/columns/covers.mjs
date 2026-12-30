@@ -49,6 +49,7 @@ export const PHOTOS = {
   'ja/shogakusei-zenkoku-taikai': { focus: 80, alt: '雪の残る山あいのアイスアリーナへ、スティックと赤いホッケーバッグを持って歩く小学生3人の後ろ姿' },
   'en/garage-hockey-setup': { focus: 60, alt: 'A home garage with a white shooting pad, four grey dryland tiles, a kid’s hockey stick and a red ball on a concrete floor' },
   'en/hockey-tournament-packing-list': { focus: 85, alt: 'A parent and a child, seen from behind, at the open back of a car packed with hockey sticks, a cooler, a blanket and a red hockey bag in a snowy hotel lot' },
+  'ko/youth-ice-hockey-teams-korea': { alt: '실내 빙상장 벽 앞에 나란히 서서 얼음판을 바라보는 어린이 하키 선수들의 뒷모습, 한 아이만 빨간 헬멧을 썼다' },
   'ko/winter-camp-2027': { focus: 100, alt: '눈 쌓인 창가 현관에서 빨간 털모자와 접은 옷을 올린 회색 여행 가방의 지퍼를 잠그는 아이의 손' },
   'ko/skating-lesson-guide': { focus: 72, alt: '실내 빙상장 벽을 따라 흰 헬멧을 쓰고 나란히 서서 두 팔을 벌린 아이 네 명의 뒷모습, 한 아이만 빨간 벙어리장갑을 꼈다' },
   'ko/kids-skating-start-age': { focus: 88, alt: '빙상장 벤치 앞에 나란히 놓인 양말 신은 아이의 발과 작은 하키 스케이트, 그 앞의 줄자, 빨간 벙어리장갑을 든 어른의 손' },

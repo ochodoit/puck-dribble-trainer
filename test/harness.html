@@ -6,6 +6,9 @@
 <canvas id="scene" width="640" height="480"></canvas>
 <canvas id="arcade" width="1280" height="720"></canvas>
 <script type="module">
+  // 시험 캔버스는 실제 인식 코드(src/vision.js)처럼 CPU 로 그린다 (2026-12-30): 옵션 없이 만들면 크롬이 GPU 로 그려
+  // 그라데이션이 1씩 어두워지고(18 -> 17) 기계마다 픽셀이 달라져, AT2 가 이 PC 에서만 실패했다
+  const SCENE = { willReadFrequently: true };
   import { Vision, AutoCalibrator, colorsTooClose, colorDist, liftComp, matchDistance, makeMatcher, matchPixel, shadowCut, darkCut, stickSizeUnknown, stickArea } from '../src/vision.js';
   import { chooseTolerance, falseBlobs, chooseProcWidth, needFromTest, preferLowRate, needOrGuess, TOL_MAX, NOISE_HIGH } from '../src/autotune.js';
   import { sepCheck, SEP_ORDER, SHAFT_CUT_MIN, liveSep, liveWindow, liveFlags, LIVE_BOTH, LIVE_FLOOR } from '../src/sep-check.js';
@@ -53,7 +56,7 @@
   import { tr, setLang, getLang, detectLang, initI18n, loadLang } from '../src/i18n.js';
 
   const scene = document.getElementById('scene');
-  const sctx = scene.getContext('2d');
+  const sctx = scene.getContext('2d', SCENE);
 
   // 합성 장면: 회색 배경 + 흰 바닥 사각형(원근) + 검정 퍽 + 주황 스틱 블레이드 + 어두운 신발(노이즈)
   function drawScene({ puck, stick, shoe, distractor, stickShade = 1, glare = false }) {
@@ -83,7 +86,7 @@
 
   // 아케이드 화면 데모 (스크린샷 확인용)
   window.renderArcadeDemo = () => {
-    const cv = document.getElementById('arcade'); const ctx = cv.getContext('2d');
+    const cv = document.getElementById('arcade'); const ctx = cv.getContext('2d', SCENE);
     ctx.fillStyle = '#6b7280'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.fillStyle = '#e5e7eb'; ctx.fillRect(120, 300, 1040, 420);
     const ar = new Arcade(null); ar.aspect = cv.height / cv.width; ar.start({ distance: 0 }, 'normal'); ar.phase = 'play';
@@ -651,7 +654,7 @@
 
     // ===== 내 퍽 표시 농도 (헤드업 훈련): 플레이 중 내 퍽을 흐리게/안 보이게 =====
     {
-      const cv = document.getElementById('arcade'), cx2 = cv.getContext('2d');
+      const cv = document.getElementById('arcade'), cx2 = cv.getContext('2d', SCENE);
       const px = (x, y) => [...cx2.getImageData(Math.round(x), Math.round(y), 1, 1).data];
       // alphaLayer 자체: 1 = 그대로, 0 = 안 그림, 0.5 = 절반
       const paint = (a) => { cx2.fillStyle = '#ffffff'; cx2.fillRect(0, 0, cv.width, cv.height); alphaLayer(cx2, a, (c) => { c.fillStyle = '#000000'; c.fillRect(100, 100, 50, 50); }); return px(120, 120)[0]; };
@@ -1556,7 +1559,7 @@
     //      좌표·면적은 예전처럼 처리 해상도 단위. 흰 바닥 검사와 화면 전체 읽기는 매 프레임 하지 않는다 (보정·미리보기에서 필요할 때만)
     {
       const big = document.createElement('canvas'); big.width = 1280; big.height = 720;
-      const bctx = big.getContext('2d');
+      const bctx = big.getContext('2d', SCENE);
       const k = 240 / 1280; // 처리 px / 카메라 px (세로도 135/720 = 같은 비율)
       const drawBig = (px, py, r) => {
         bctx.fillStyle = '#5b6170'; bctx.fillRect(0, 0, 1280, 720);
@@ -1809,7 +1812,7 @@
     {
       const mk = (o = {}) => {
         const W = 1280, H = 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const c = cv.getContext('2d'), puck = o.puck || [34, 85, 51], stick = o.stick || [26, 26, 28];
+        const c = cv.getContext('2d', SCENE), puck = o.puck || [34, 85, 51], stick = o.stick || [26, 26, 28];
         c.fillStyle = 'rgb(222,220,214)'; c.fillRect(0, 0, W, H);
         const P = { x: 640, y: o.py ?? 360, r: 24 };
         c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(P.x + 4, P.y + 8, P.r * 1.05, P.r * 0.8, 0, 0, Math.PI * 2); c.fill();
@@ -1825,7 +1828,7 @@
         for (let i = 0; i < d.length; i += 4) { const n = (rnd() + rnd() - 1) * amp; d[i] += n; d[i + 1] += n + (rnd() - 0.5) * amp * 0.6; d[i + 2] += n; }
         c.putImageData(id, 0, 0);
         const out = document.createElement('canvas'); out.width = W; out.height = H;
-        const oc = out.getContext('2d'); oc.filter = `blur(${o.blur ?? 1.2}px)`; oc.drawImage(cv, 0, 0);
+        const oc = out.getContext('2d', SCENE); oc.filter = `blur(${o.blur ?? 1.2}px)`; oc.drawImage(cv, 0, 0);
         return { cv: out, P, B };
       };
       const base = () => ({ ...settings, floorMode: 'full', manualQuad: null, puckModel: { r: 0, g: 0, b: 0, area: 0 }, stickModel: null, puckTol: 95, stickTol: 70 });
@@ -1874,7 +1877,7 @@
     {
       const mkT = (o = {}) => {
         const W = 1280, H = 720, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const c = cv.getContext('2d');
+        const c = cv.getContext('2d', SCENE);
         c.fillStyle = o.floor || 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
         let s = o.seed || 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
         for (let i = 0; i < (o.texture || 0); i++) { const g = (o.texBase ?? 100) + ((rnd() * 50) | 0); c.fillStyle = `rgb(${g},${g},${g - 4})`; c.fillRect((rnd() * W) | 0, (rnd() * H) | 0, 4, 4); }
@@ -1908,14 +1911,14 @@
       check('AT1b stick with unknown need: repeated auto-tune stays put (was creeping up to the 180 limit)',
         oldWay >= TOL_MAX && newWay === ratchet(() => needOrGuess(0, 70)) && newWay < 90 && needOrGuess(64, 70) === 64, { oldWay, newWay });
 
-      // AT2 그림자·얼룩: 퍽만 한 회색 점(퍽 색에서 약 115 떨어짐, 바닥 밝기의 42%)은 색만 보면 예전 기준(바닥과 차이의 절반, 최대 120)으로 퍽 색이다.
+      // AT2 그림자·얼룩: 퍽만 한 회색 점(퍽 색에서 약 111 떨어짐, 바닥 밝기의 40%. 12/30 96 -> 92: 옛 기준 120 과의 여유를 2 에서 9 로)은 색만 보면 예전 기준(바닥과 차이의 절반, 최대 120)으로 퍽 색이다.
       // 이제는 바닥이 어두워진 색(그림자 규칙: 그 자리 바닥 대비 밝기)이라 허용 오차와 상관없이 퍽으로 칠하지 않는다 -> 자동 맞춤도 그 점 때문에 좁히지 않고
       // 퍽 안의 색 퍼짐(need)은 다 잡는다
-      const sh = mkT({ spots: [{ color: 'rgb(96,96,98)', x: 300, y: 200, rx: 30, ry: 22 }] });
+      const sh = mkT({ spots: [{ color: 'rgb(92,92,94)', x: 300, y: 200, rx: 30, ry: 22 }] });
       const v2 = openT(sh), s2 = v2.autoCalibSample('puck');
       const map2 = v2.distanceMap(s2, { exclude: [zoneOf(s2)] });
       const old2 = Math.round(Math.min(120, Math.max(45, s2.dist * 0.5)));
-      const spotColor = matchPixel(makeMatcher(s2, old2), 96, 96, 98);
+      const spotColor = matchPixel(makeMatcher(s2, old2), 92, 92, 94), spotDist = Math.round(matchDistance(makeMatcher(s2, old2), 92, 92, 94));
       const nearAt = (rr) => rr.puckCandidates.some((c) => Math.hypot(c.cx - 300 * k, c.cy - 200 * k) < 8);
       const nearOld = nearAt(v2.process(sh.cv, { ...baseT, puckModel: { r: s2.r, g: s2.g, b: s2.b, area: s2.area }, puckTol: old2 }));
       const t2 = tuneT(v2, s2);
@@ -1923,7 +1926,7 @@
       const nearSpot = nearAt(r2);
       check('AT2 a puck-sized shadow/stain: puck-colored by the old rule, but read as a shadow (never painted); auto-tune keeps the whole puck',
         s2.status === 'ok' && spotColor && !falseBlobs(map2, old2, s2.area).bad && !nearOld && t2.status === 'ok' && t2.tol >= s2.need && !nearSpot && !!r2.puck && Math.hypot(r2.puck.x - 120, r2.puck.y - 67.5) < 2,
-        { need: s2.need, old: old2, spotColor, nearOld, tuned: t2.tol, status: t2.status, nearSpot, puck: r2.puck && [+r2.puck.x.toFixed(1), +r2.puck.y.toFixed(1)] });
+        { need: s2.need, old: old2, spotColor, spotDist, nearOld, tuned: t2.tol, status: t2.status, nearSpot, puck: r2.puck && [+r2.puck.x.toFixed(1), +r2.puck.y.toFixed(1)] });
 
       // AT2b 얼룩이 퍽 자신의 색 퍼짐 안(퍽 가장자리 색과 비슷)이면 조금 좁혀(narrow) 얼룩은 빼고 퍽은 그대로 잡는다
       const sb = mkT({ spots: [{ color: 'rgb(80,80,82)', x: 300, y: 200, rx: 30, ry: 22 }] });
@@ -2198,7 +2201,7 @@
       const sh0 = { x: heel.x + 20, y: heel.y + 30 }, sh1 = { x: top.x + 60, y: top.y + 160 }, BS = { x0: B.x0 + 25, y0: B.y0 + 45, w: B.x1 - B.x0, h: 30 };
       const mkS = (o = {}) => {
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const c = cv.getContext('2d'), floor = [232, 230, 224];
+        const c = cv.getContext('2d', SCENE), floor = [232, 230, 224];
         const shade = (f) => `rgb(${floor.map((v) => Math.round(v * f))})`;
         c.fillStyle = `rgb(${floor})`; c.fillRect(0, 0, W, H);
         if (o.body) { c.fillStyle = shade(o.body); c.fillRect(760, 300, 520, 420); }               // 사람 그림자 (오른쪽 아래)
@@ -2221,7 +2224,7 @@
         for (let i = 0; i < d.length; i += 4) { const n = (rnd() + rnd() - 1) * 6; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
         c.putImageData(id, 0, 0);
         const out = document.createElement('canvas'); out.width = W; out.height = H;
-        const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
         return { cv: out, P };
       };
       const base = { ...settings, floorMode: 'full', manualQuad: null, puckModel: { r: 0, g: 0, b: 0, area: 0 }, stickModel: null, puckTol: 95, stickTol: 70 };
@@ -2294,9 +2297,9 @@
         const same = runWith(mkS(), { ...sT, stickModel: { ...puckModel, area: stickModel.area }, stickTol: bs.tol });
         const img = new ImageData(same.v.PW, same.v.PH); same.v.paintSetupOverlay(img, true);
         const at = (X, Y) => { const p = (Math.floor(Y * k) * img.width + Math.floor(X * k)) * 4; return [img.data[p], img.data[p + 1], img.data[p + 2]].join(','); };
-        const two = mkS(); const tc = two.cv.getContext('2d'); tc.fillStyle = 'rgb(20,20,22)'; tc.beginPath(); tc.ellipse(300, 560, 30, 24, 0, 0, Math.PI * 2); tc.fill();
+        const two = mkS(); const tc = two.cv.getContext('2d', SCENE); tc.fillStyle = 'rgb(20,20,22)'; tc.beginPath(); tc.ellipse(300, 560, 30, 24, 0, 0, Math.PI * 2); tc.fill();
         const dec = runWith(two, sT);
-        const rugS = mkS(); const rc = rugS.cv.getContext('2d'); rc.fillStyle = 'rgb(28,28,30)'; rc.fillRect(40, 40, 440, 260); // 퍽 색에 가까운 어두운 깔개
+        const rugS = mkS(); const rc = rugS.cv.getContext('2d', SCENE); rc.fillStyle = 'rgb(28,28,30)'; rc.fillRect(40, 40, 440, 260); // 퍽 색에 가까운 어두운 깔개
         const rug = runWith(rugS, sT);
         check('SH20 live check inputs: a normal scene (black shaft, shadows) has no overlap, no red floor, no decoy; tape registered in the puck color paints the puck yellow (overlap); a second puck is a decoy; a dark rug reads as red floor',
           !!r1.r.mix && r1.r.mix.both < LIVE_BOTH && r1.r.mix.decoys === 0 && r1.r.mix.floor < LIVE_FLOOR && same.r.mix.both > LIVE_BOTH && at(900, 420) === '255,199,44' && dec.r.mix.decoys >= 1 && dec.r.puck && Math.hypot(dec.r.puck.x - 900 * k, dec.r.puck.y - 420 * k) < 2
@@ -2336,12 +2339,12 @@
       //      가운데가 토막 쪽으로 끌려갔다 (녹화: 퍽 반지름의 2배). 안에 퍽만 한 원이 온전히 들어가면 퍽 — 가장 깊은 곳의 가운데가 퍽 자리.
       //      토막만 있으면(퍽만 한 원이 안 들어감) 그대로 애매한 조각
       const mkStub = (len, noPuck = false) => {
-        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', SCENE);
         c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
         const P = { x: 640, y: 360, r: 30 };
         if (!noPuck) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(P.x, P.y, P.r, P.r * 0.8, 0, 0, Math.PI * 2); c.fill(); }
         if (len) { c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 16; c.lineCap = 'butt'; c.beginPath(); c.moveTo(P.x + 18, P.y + 4); c.lineTo(P.x + 18 + len, P.y + 4 + len * 0.25); c.stroke(); }
-        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
         return { cv: out, P };
       };
       const r12 = run(mkStub(72)), r12a = run(mkStub(0)), r12b = run(mkStub(72, true));
@@ -2380,11 +2383,11 @@
       //      진짜 퍽 덩어리에는 퍽 자신의 밝기 가까이 어두운 픽셀(어두운 속)이 꼭 있다 — 없으면 퍽 후보에서 뺀다
       {
         const mkPale = (o = {}) => {
-          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', SCENE);
           c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
           if (o.pale) { c.fillStyle = 'rgb(80,66,58)'; c.beginPath(); c.ellipse(o.pale.x, o.pale.y, 30, 24, 0, 0, Math.PI * 2); c.fill(); }
           if (o.P) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(o.P.x, o.P.y, o.P.r, o.P.r * 0.8, 0, 0, Math.PI * 2); c.fill(); }
-          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
           return { cv: out, P: o.P };
         };
         const v15 = (sc) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(sc.cv, base); return { r: v.process(sc.cv, sT), v }; };
@@ -2399,7 +2402,7 @@
       // 영역 테두리 장면 (영역 = 화면 전체 모드의 사각형, 위쪽 변이 y≈14): 테이프 색 띠·샤프트 끝 토막·반쯤 걸친 퍽
       const mkE = (o = {}) => {
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const c = cv.getContext('2d'); c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
+        const c = cv.getContext('2d', SCENE); c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
         c.fillStyle = 'rgb(249,115,22)';
         if (o.edgeLine) c.fillRect(100, 6, 1080, 14);                                                   // 위쪽 테두리에 걸친 테이프 색 띠 (판 밖 바닥·벽)
         if (o.blade) { c.beginPath(); c.roundRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0, 8); c.fill(); }
@@ -2412,7 +2415,7 @@
         for (let i = 0; i < d.length; i += 4) { const n = (rnd() + rnd() - 1) * 6; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
         c.putImageData(id, 0, 0);
         const out = document.createElement('canvas'); out.width = W; out.height = H;
-        const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
         return out;
       };
       const runE = (cv, s, seed = null) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(cv, base); if (seed) v.seedPuck(seed.x * k, seed.y * k, puckModel.area); return v.process(cv, s); };
@@ -2459,14 +2462,14 @@
       {
         const B2 = { x0: 600, x1: 760, y0: 430, y1: 458 }, heel2 = { x: B2.x0 + 8, y: B2.y0 + 6 };
         const mkH = (withPuck) => {
-          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', SCENE);
           c.fillStyle = 'rgb(232,230,224)'; c.fillRect(0, 0, W, H);
           c.strokeStyle = 'rgb(24,24,26)'; c.lineCap = 'round';
           c.lineWidth = 20; c.beginPath(); c.moveTo(heel2.x - 30, heel2.y - 40); c.lineTo(heel2.x - 330, heel2.y - 300); c.stroke(); // 샤프트 (가늘어 지워짐)
           c.lineWidth = 39; c.lineCap = 'butt'; c.beginPath(); c.moveTo(heel2.x, heel2.y); c.lineTo(heel2.x - 36, heel2.y - 46); c.stroke(); // 뒤꿈치 쪽 굵은 끝 (퍽보다 가늘게)
           c.fillStyle = 'rgb(249,115,22)'; c.beginPath(); c.roundRect(B2.x0, B2.y0, B2.x1 - B2.x0, B2.y1 - B2.y0, 8); c.fill();
           if (withPuck) { c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(700, 404, 30, 24, 0, 0, Math.PI * 2); c.fill(); }
-          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+          const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
           return out;
         };
         const runH = (cv) => { const v = new Vision(240); v.mirror = false; v.setSourceSize(W, H); v.process(cv, base); return v.process(cv, sT); };
@@ -2493,7 +2496,7 @@
     {
       const W = 1280, H = 720;
       const mk = (i) => {
-        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', SCENE);
         c.fillStyle = 'rgb(120,124,130)'; c.fillRect(0, 0, W, H);
         c.fillStyle = 'rgb(232,230,224)'; c.beginPath(); c.moveTo(330, 150); c.lineTo(950, 150); c.lineTo(1180, 660); c.lineTo(100, 660); c.closePath(); c.fill();
         const px = 640 + 260 * Math.sin(i * 0.23), py = 430 + 90 * Math.sin(i * 0.11), cover = i % 12 >= 9; // 가끔 블레이드가 퍽을 덮는다
@@ -2501,7 +2504,7 @@
         c.strokeStyle = 'rgb(22,60,40)'; c.lineWidth = 14; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx + 70, by); c.lineTo(bx + 230, by - 420); c.stroke(); // 퍽 색 자루
         c.fillStyle = 'rgb(22,60,40)'; c.beginPath(); c.ellipse(px, py, 30, 24, 0, 0, Math.PI * 2); c.fill();
         c.fillStyle = 'rgb(40,90,220)'; c.beginPath(); c.roundRect(bx, by - 13, 84, 26, 8); c.fill();
-        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d'); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
+        const out = document.createElement('canvas'); out.width = W; out.height = H; const oc = out.getContext('2d', SCENE); oc.filter = 'blur(1px)'; oc.drawImage(cv, 0, 0);
         return out;
       };
       const frames = Array.from({ length: 36 }, (_, i) => mk(i));
@@ -3423,7 +3426,7 @@
         { story: [bmS.width, bmS.height], card: [bmC.width, bmC.height] });
 
       // RC2 픽셀: 위·아래 250px 띠는 잉크 바탕 + 옅은 줄무늬뿐 (종이색 카드·흰 QR·글자 같은 밝은 점이 하나도 없다). 바탕은 끝까지 꽉 참 (투명 없음)
-      const S = SC.STORY_SAFE, L = SC.cardLayout('story'), sctx2 = story.getContext('2d');
+      const S = SC.STORY_SAFE, L = SC.cardLayout('story'), sctx2 = story.getContext('2d', SCENE);
       const bandMax = (y, h) => { const d = sctx2.getImageData(0, y, L.W, h).data; let max = 0, clear = 0; for (let i = 0; i < d.length; i += 4) { max = Math.max(max, d[i], d[i + 1], d[i + 2]); if (d[i + 3] < 255) clear++; } return { max, clear }; };
       const topBand = bandMax(0, S), botBand = bandMax(L.H - S, S);
       const foil = sctx2.getImageData(L.W / 2, L.cy + 8, 1, 1).data; // 띠 바로 안쪽에서 카드의 밝은 포일 테두리가 시작한다 (빈 자리를 너무 남기지 않게)
@@ -3443,7 +3446,7 @@
       // RC4 QR: 카드 위 QR 칸을 읽어 같은 링크로 만든 QR 과 칸마다 비교. 세로 = 도전 링크 + utm_content=story, 4:5 = 예전 링크 그대로 (ch 는 같음)
       const qrBad = (cv, lay, text) => {
         const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
-        const n = qr.getModuleCount(), cell = lay.qr.s / (n + 4), d = cv.getContext('2d').getImageData(lay.qr.x, lay.qr.y, lay.qr.s, lay.qr.s).data;
+        const n = qr.getModuleCount(), cell = lay.qr.s / (n + 4), d = cv.getContext('2d', SCENE).getImageData(lay.qr.x, lay.qr.y, lay.qr.s, lay.qr.s).data;
         let bad = 0;
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const i = (Math.floor((r + 2.5) * cell) * lay.qr.s + Math.floor((c + 2.5) * cell)) * 4; if ((d[i] < 128) !== qr.isDark(r, c)) bad++; }
         return bad;

@@ -11,6 +11,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { battleBox } from './battle-content.mjs';
 import { SITE, UPDATED, VERIFY, SAME_AS, DEF, NAME, HOME, GAMES, COURSE_GAMES, PAGES, UI } from './site-content.mjs';
 import { SETUPS, pictureOf } from './howto-content.mjs';
 import { icon, cameraDiagram, heightChart, puckSwatch, gameArt } from './guide-art.mjs';
@@ -242,7 +243,7 @@ function block(b) {
  * 모든 안내·허브·칼럼 페이지의 틀. langPath: 다른 언어 링크가 갈 곳 (기본은 같은 slug — 언어마다 따로 쓴 칼럼은 그 언어의 칼럼 목록으로)
  * mainClass: 'hub'(허브 첫 화면) 등. fonts: 공통 글꼴 대신 받을 글꼴 주소들 (허브는 그 언어에 쓰는 것만)
  */
-function shell(lang, { head, body, slug = '', wide = false, mainClass = '', bodyClass = '', langPath = (l) => pathOf(l, slug), fonts = null }) {
+function shell(lang, { head, body, slug = '', wide = false, mainClass = '', bodyClass = '', langPath = (l) => pathOf(l, slug), fonts = null, csp = PAGE_CSP }) {
   const u = UI[lang];
   const link = (q) => `<a href="${pathOf(lang, q.slug)}"${q.slug === slug ? ' aria-current="page"' : ''}>${esc(q[lang].nav)}</a>`;
   const colLink = `<a href="${pathOf(lang, 'columns')}"${slug.startsWith('columns') ? ' aria-current="page"' : ''}>${esc(COLUMNS_NAV[lang])}</a>`;
@@ -255,7 +256,7 @@ function shell(lang, { head, body, slug = '', wide = false, mainClass = '', body
 <html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}" />
+  <meta http-equiv="Content-Security-Policy" content="${csp}" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0B1B33" />
   ${head}
@@ -408,17 +409,18 @@ function reactionPage(lang, page) {
         <p class="rx-versus" data-rx="versus" hidden></p>
         <p class="rx-shot" data-rx="shot"></p>
         <p class="rx-best" data-rx="best" hidden></p>
-        <div class="rx-btns"><button class="btn rx-send" type="button" data-rx="send">${esc(t.send)}</button><button class="rx-b2" type="button" data-rx="again">${esc(t.again)}</button><button class="rx-b2" type="button" data-rx="save">${esc(t.save)}</button></div>
+        <div class="rx-btns" data-rx="btns"><button class="btn rx-send" type="button" data-rx="send">${esc(t.send)}</button><button class="rx-b2" type="button" data-rx="again">${esc(t.again)}</button><button class="rx-b2" type="button" data-rx="save">${esc(t.save)}</button></div>
         <p class="rx-sent" data-rx="sent" role="status" hidden></p>
         <div class="rx-tries"><span>${esc(t.tries)}</span><ol data-rx="tries"></ol></div>
       </section>
     </div>`,
+    battleBox(lang, 'reaction', esc),
     `    <section class="rx-play"><div><h2>${esc(ph)}</h2><p>${esc(pt)}</p></div><a class="rx-b2" href="${pathOf(lang, 'play')}?ch=reaction.60.normal" data-cta="reaction">${esc(pb)}</a></section>`,
     `    <h2>${esc(p.more)}</h2>`,
     `    <div class="g-help">${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${md(a)}</p></details>`).join('')}</div>`,
   ].join('\n');
-  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page), image: `/icons/og-reaction-${lang}.png`, imageAlt: p.alt }) + '\n  <link href="/reaction.css" rel="stylesheet" />';
-  return shell(lang, { head, body, slug: page.slug, wide: true, mainClass: 'reaction-doc', bodyClass: 'reaction-page' });
+  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page), image: `/icons/og-reaction-${lang}.png`, imageAlt: p.alt }) + '\n  <link href="/reaction.css" rel="stylesheet" />\n  <link href="/battle.css" rel="stylesheet" />';
+  return shell(lang, { head, body, slug: page.slug, wide: true, mainClass: 'reaction-doc', bodyClass: 'reaction-page', csp: PAGE_CSP.replace('https://firestore.googleapis.com', 'https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com') }); // 나라 대항의 임시 번호 (src/battle.js)
 }
 
 function contentPage(lang, page) {

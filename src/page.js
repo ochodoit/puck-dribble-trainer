@@ -21,6 +21,7 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
     const info = a && playLinkInfo(a.href, a.dataset.cta || (a.classList.contains('play') ? 'nav' : 'link'), location.origin);
     if (info) track('play_click', info);
   }, true);
+  document.addEventListener('click', (e) => { const q = e.target.closest?.('[data-quick]'); if (q) track('quick_click', { from: q.dataset.quick }); }, true); // 미니게임으로 가는 띠 (tools/battle-content.mjs quickBand)
   if (document.querySelector('[data-week], [data-ads], form[data-news], [data-calendar], [data-unsub]')) import('./hub.js').then((m) => m.initHub());
   // 단추보다 늦게 온 코드가 준비됐다: 그 사이에 누른 것을 대신 누른다 (src/early.js)
   const early = () => { window.earlyDone = true; window.earlyTaps?.(); };

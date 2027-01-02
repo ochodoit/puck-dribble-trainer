@@ -52,6 +52,7 @@ const layout = (p) => p.evaluate(() => {
 await Promise.all(Object.keys(path).map(async (lang) => {
   const c = await b.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await c.newPage(), errors = [], faults = [];
+  await c.route(/googleapis\.com\/v1/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"fields":{}}', headers: { 'access-control-allow-origin': '*' } })); // 나라 대항: 아직 아무도 없는 판 (test/battle.mjs 가 따로 본다)
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   // 복사 칸은 컴퓨터에 하나뿐이라 동시에 돌리면 섞인다: 이 쪽이 복사한 글을 따로 적어 둔다
   await p.addInitScript(() => { try { delete Navigator.prototype.share; } catch { /* 없음 */ } const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { window.copied = t; return w(t); }; });

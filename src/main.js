@@ -1597,7 +1597,7 @@ function setupAdmin() {
   };
   tabBtns.forEach((b) => b.addEventListener('click', () => showAdmTab(b.dataset.admTab)));
   // 창을 열 때는 늘 새로 읽는다 (지금 상태를 보려고 여는 것 — 예전에도 열 때마다 읽었다). 바로 이어서 여는 회원 현황은 이 데이터를 다시 쓴다
-  const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); app.account?.purgeOldRtc?.().catch(() => 0); if (admTab === 'seo') seo(); };
+  const openAdmin = () => { open($('#panel-admin')); renderAdmin(true); renderVisionAdmin(); loadPlayerClips(); app.account?.purgeOldRtc?.().catch(() => 0); app.account?.purgeOldBattle?.().catch(() => 0); if (admTab === 'seo') seo(); };
   app.openAdminTab = (tab) => { showAdmTab(tab); openAdmin(); };
   setupVisionAdmin();
   $('#adm-stats-refresh').addEventListener('click', () => renderAdmin(true));

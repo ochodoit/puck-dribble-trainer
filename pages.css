@@ -548,3 +548,13 @@ html:lang(ja) :is(h1, h2) { word-break: auto-phrase; line-break: strict; }
   .hw-set video { border-radius: 12px; }
   .hw-end { flex-direction: column; align-items: stretch; text-align: center; padding: 22px 18px; }
 }
+/* 미니게임으로 가는 띠 (tools/battle-content.mjs quickBand): 홈, 칼럼 목록, 칼럼 끝 */
+a.quick { display: flex; align-items: center; gap: 14px; max-width: 680px; margin: 22px auto; padding: 12px 18px 12px 14px; box-sizing: border-box; border: 2px solid #0B1B33; border-radius: 18px; background: #E8F1F8; color: #0B1B33; text-align: left; text-decoration: none; }
+a.quick:hover { background: #DCEAF8; }
+a.quick svg { flex: none; }
+a.quick span { flex: 1; min-width: 0; }
+a.quick b { display: block; font-size: 19px; line-height: 1.35; word-break: keep-all; }
+a.quick small { display: block; font-size: 15px; line-height: 1.45; color: #40506B; word-break: keep-all; }
+a.quick i { flex: none; width: 10px; height: 10px; border: solid #0B1B33; border-width: 3px 3px 0 0; transform: rotate(45deg); }
+.hm #quick { padding: 0 0 clamp(22px, 3.5vw, 44px); background: #fff; }
+.hm #quick a.quick { margin: 0 auto; }

@@ -878,6 +878,12 @@ export const JA = {
                   "確認したあとに削除（30日を過ぎたクリップは削除）。同意をオフにするとすぐに削除"
                 ],
                 [
+                  "国対抗（記録を加えるときのみ）",
+                  "選んだ国、記録（秒）、加えた時刻、一時的な番号（名前やアカウントとは結びつけません）",
+                  "国ごとの平均の計算、1人を何度も数えないため",
+                  "1人ごとの記録は、その月が終わってから1か月以内に削除。国ごとの人数と合計は残します"
+                ],
+                [
                   "スマホカメラの接続（使うときのみ）",
                   "接続コード、2台の端末をつなぐ接続情報（ネットワークアドレスが含まれることがあります）",
                   "スマホをカメラとして接続",
@@ -914,7 +920,7 @@ export const JA = {
               "rows": [
                 [
                   "[Google LLC](https://policies.google.com/privacy)",
-                  "Firebase Hosting（Webサイトのファイルの配信）、Firebase Authentication（ログイン）、Cloud Firestore（会員情報、ランキング、コミュニティ、マイルーム、ご意見、認識エラーのクリップの保存、サーバーは韓国・ソウル）、Google アナリティクス（アクセス解析）、Google Fonts（フォント）、STUNサーバー（スマホカメラの接続）" + (appCheckSiteKey ? "、reCAPTCHA v3・App Check（自動登録・スパム対策：端末・ブラウザの情報と画面操作の信号）" : "")
+                  "Firebase Hosting（Webサイトのファイルの配信）、Firebase Authentication（ログイン）、Cloud Firestore（会員情報、ランキング、国対抗、コミュニティ、マイルーム、ご意見、認識エラーのクリップの保存、サーバーは韓国・ソウル）、Google アナリティクス（アクセス解析）、Google Fonts（フォント）、STUNサーバー（スマホカメラの接続）" + (appCheckSiteKey ? "、reCAPTCHA v3・App Check（自動登録・スパム対策：端末・ブラウザの情報と画面操作の信号）" : "")
                 ]
               ]
             }

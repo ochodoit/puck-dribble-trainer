@@ -13,6 +13,9 @@ import { AREAS } from './areas.mjs';
 import { COLUMNS, COVER, coverPath, coverAlt, shareAlt } from './columns/index.mjs';
 import { HOME_TEXT } from './home-content.mjs';
 import { homeTop, homeEnd, HOME_PRELOAD } from './build-home.mjs';
+import { quickBand } from './battle-content.mjs';
+/** 글 가운데 상자를 시험하는 중인 대회 글(1월 말까지)에는 미니게임 띠를 넣지 않는다: 숫자가 섞이지 않게 */
+const NO_QUICK = new Set(['chugaku-zenchu-chiiki-ikou', 'kokusupo-2027', 'interhigh-2027']);
 
 /**
  * 허브 첫 화면 글꼴 (안내 페이지 공통 글꼴 대신, 그 언어에 쓰는 것만): 제목 Sansita, 본문·단추 Poppins,
@@ -196,6 +199,7 @@ ${homeEnd(lang, { esc, pathOf })}
     const body = `    <nav class="crumb" aria-label="${esc(UI[lang].crumbLabel)}"><a href="${pathOf(lang)}">${esc(UI[lang].home)}</a> › <span>${esc(p.crumb)}</span></nav>
     <h1>${esc(p.h1)}</h1>
     <p class="lead">${md(p.lead)}</p>
+    ${quickBand(lang, 'columns', esc)}
     ${columnCards(lang, byLang[lang])}
 ${localBlock(lang)}`;
     const ld = { '@context': 'https://schema.org', '@graph': [ORG, { '@type': 'CollectionPage', '@id': `${url(pathOf(lang, 'columns'))}#page`, url: url(pathOf(lang, 'columns')), name: p.h1, description: p.description, inLanguage: lang, isPartOf: { '@id': `${SITE}/#website` },
@@ -235,7 +239,7 @@ ${c.sections.map((s, i) => `    <section id="${ids[i]}"><h2>${md(s[0])}</h2>\n${
     ${c.faq?.length ? `<section id="faq" class="faq"><h2>${esc(p.faq)}</h2>${c.faq.map(([q, a]) => `<section class="qa"><h3>${esc(q)}</h3><p>${md(a)}</p></section>`).join('')}</section>` : ''}
     <section class="sources"><h2>${esc(p.sources)}</h2><ol>${c.sources.map(([n, u]) => (u ? `<li><a href="${esc(u)}" rel="noopener" target="_blank">${esc(n)}</a></li>` : `<li>${esc(n)}</li>`)).join('')}</ol></section>
     </article>
-    ${others.length ? `<section class="related"><h2>${esc(p.related)}</h2>${columnCards(lang, others)}</section>` : ''}
+    ${NO_QUICK.has(c.slug) ? '' : `${quickBand(lang, 'column', esc)}\n    `}${others.length ? `<section class="related"><h2>${esc(p.related)}</h2>${columnCards(lang, others)}</section>` : ''}
     ${c.ctaAfter ? ctaBlock : ''}
     <section class="hub-news" id="news"><h2>${esc(NEWS[lang].title)}</h2><p>${esc(NEWS[lang].text)}</p>${newsForm(lang, 'column')}</section>
 ${localBlock(lang)}`;

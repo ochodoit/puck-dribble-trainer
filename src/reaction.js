@@ -6,6 +6,7 @@
 //  - 통계: reaction_start { from: challenge | direct }   reaction_done { ms, result: win | lose | tie | none }   reaction_share { method }   reaction_save { method }
 import { track } from './analytics.js';
 import { copyText, canShare } from './later.js';
+import { initBattle } from './battle-ui.js'; // 나라 대항 (결과 바로 아래로 옮겨 놓는다)
 
 export const TRIES = 5, TOO_FAST = 100, TOO_SLOW = 2000;
 const WAIT_MIN = 1200, WAIT_MAX = 3200, SHOW_MS = 900, NOTE_MS = 1300;
@@ -64,6 +65,12 @@ export function initReaction(root) {
   const pad = $('pad'), big = $('big'), sub = $('sub'), result = $('result'), done = $('sent'), slots = [...root.querySelectorAll('.rx-slots li')];
   const rival = readRival(location.search), game = new FaceOff();
   let best = null, shownDone = 0, score = 0, card = null, raf = 0;
+  const btEl = document.querySelector('[data-battle="reaction"]'), home = btEl && document.createComment('battle');
+  const bt = btEl && initBattle(btEl, { show: (ms) => put(ui.time, { t: sec(ms) }), onTeam: () => mainBtn() });
+  if (btEl) btEl.before(home);
+  /** 노란 단추는 하나만: 아직 기록을 안 올렸으면 '팀에 기록 더하기', 올린 뒤에는 도전장 */
+  const mainBtn = () => $('send').classList.toggle('calm', Boolean(btEl && !btEl.hidden && !btEl.querySelector('[data-bt="join"]').hidden));
+  bt?.ready.then(() => mainBtn());
   try { const b = Number(localStorage.getItem(BEST_KEY)); if (b >= TOO_FAST && b < TOO_SLOW) best = b; } catch { /* 사생활 보호 모드 */ }
 
   const draw = () => {
@@ -83,7 +90,7 @@ export function initReaction(root) {
   const run = () => { if (!raf) raf = requestAnimationFrame(loop); };
 
   function begin() {
-    result.hidden = true; pad.hidden = false; done.hidden = true;
+    result.hidden = true; pad.hidden = false; done.hidden = true; if (bt) { bt.clear(); home.after(btEl); }
     game.start(performance.now()); draw(); run();
     track('reaction_start', { from: rival ? 'challenge' : 'direct' });
   }
@@ -97,6 +104,7 @@ export function initReaction(root) {
     $('best').textContent = first ? '' : isBest ? ui.best : put(ui.bestWas, { t: sec(best) }); $('best').hidden = first;
     if (isBest) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* 저장 못 함 */ } }
     const list = $('tries'); list.replaceChildren(...game.times.map((t) => { const li = document.createElement('li'); li.textContent = sec(t); return li; }));
+    if (bt) { result.insertBefore(btEl, $('btns')); bt.score(score); mainBtn(); }
     pad.hidden = true; result.hidden = false; $('score').focus({ preventScroll: true });
     track('reaction_done', { ms: score, result: v });
     // 그림은 미리: 아이폰은 누른 그 순간에만 공유 창을 열어 준다
@@ -122,7 +130,7 @@ export function initReaction(root) {
   $('again').addEventListener('click', () => { if (ready()) { begin(); pad.focus({ preventScroll: true }); } });
   $('send').addEventListener('click', async () => {
     if (!ready()) return;
-    const url = challengeLink(score, lang), text = put(ui.share, { t: sec(score) });
+    const url = challengeLink(score, lang), text = (bt?.shareLead() || '') + put(ui.share, { t: sec(score) });
     if (canShare()) {
       try { await navigator.share({ title: root.dataset.title, text, url }); track('reaction_share', { method: 'share' }); return; }
       catch (e) { if (e?.name === 'AbortError') return; }

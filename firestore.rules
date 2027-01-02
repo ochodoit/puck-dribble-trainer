@@ -33,6 +33,9 @@ rules_version = '2';
 //  16) 지역 광고(ads): 누구나 읽고 운영자만 쓴다. 소식 받기(subscribers): 동의 칸이 모두 true 이고 서버 시각으로만 만들 수 있고,
 //      읽기는 운영자만, 지우기는 문서 이름(해지 열쇠)을 아는 사람
 //  17) 내 방(rooms, src/room-save.js): 유니폼, 자석 자리, 받은 물건과 놓은 자리, 깃발에 적은 글, 별, 날마다의 연습과 1주일 목표(보호자 주간 창). 본인만 읽고 쓴다. 운영자는 회원을 지울 때 지우기만 (유니폼에 적은 별명은 운영자 화면에도 안 나온다)
+//  18) 나라 대항(battle, src/battle.js): 나라마다 사람 수와 기록 합만 누구나 읽는다. 쓰기는 임시 번호(익명 로그인)로, 그달 판에만.
+//      한 사람은 그달에 나라 하나, 기록 하나(더 좋아질 때만 고침, 10초에 한 번)이고, 합계는 그 기록이 바뀐 만큼만 움직일 수 있다.
+//      한 사람 문서는 본인만 읽고, 지우기는 운영자만 (지우고 다시 만들어 사람 수를 늘리지 못하게)
 service cloud.firestore {
   match /databases/{database}/documents {
     // 익명 로그인(휴대폰 카메라 연결용 손님)이 아닌가
@@ -552,6 +555,39 @@ service cloud.firestore {
           && request.resource.data.answer.gen == resource.data.gen
           && request.resource.data.answer.sdp is string && request.resource.data.answer.sdp.size() <= 30000);
       allow delete: if isAdmin() || (request.auth != null && resource.data.host == request.auth.uid);
+    }
+
+    // ---- 나라 대항 (src/battle.js): battle/{게임}-{연월} 합계와 그 아래 players/{임시 번호} 한 사람의 기록 ----
+    // 이번 달 (한국 시각)
+    function battleMonth() {
+      let d = request.time + duration.value(9, 'h');
+      return string(d.year() * 100 + d.month());
+    }
+    // 두 문서가 한 묶음으로, 서로 맞게 바뀌었나. 기록의 범위는 src/battle.js BATTLES 와 같게 (반응속도: 120~999 밀리초, 작을수록 좋음)
+    function battleOk(round, uid) {
+      let r = /databases/$(database)/documents/battle/$(round);
+      let p = /databases/$(database)/documents/battle/$(round)/players/$(uid);
+      let was = exists(p) ? get(p).data : null;
+      let old = exists(r) ? get(r).data : {};
+      let now = getAfter(p).data;
+      let next = getAfter(r).data;
+      return round.matches('(reaction|lab)-[0-9]{6}') && round.split('-')[1] == battleMonth()
+        && now.keys().hasOnly(['c', 's', 't']) && now.c in ['KR', 'JP', 'US', 'CA', 'XX']
+        && now.s is int && now.s >= 120 && now.s <= 999 && now.t == request.time
+        && (was == null || (was.c == now.c && now.s < was.s && request.time > was.t + duration.value(10, 's')))
+        && next.diff(old).affectedKeys().hasOnly([now.c + 'n', now.c + 's'])
+        && next[now.c + 'n'] == old.get(now.c + 'n', 0) + (was == null ? 1 : 0)
+        && next[now.c + 's'] == old.get(now.c + 's', 0) + now.s - (was == null ? 0 : was.s);
+    }
+    match /battle/{round} {
+      allow get: if true;
+      allow create, update: if request.auth != null && battleOk(round, request.auth.uid);
+      allow list, delete: if isAdmin();
+      match /players/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid && battleOk(round, uid);
+        allow list, delete: if isAdmin();
+      }
     }
 
     // ---- 운영자 > 노출 정보 (src/visibility.js): visibility/{YYYY-MM-DD} 검색·AI 노출 점검 기록 ----

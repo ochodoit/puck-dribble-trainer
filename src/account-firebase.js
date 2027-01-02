@@ -1089,6 +1089,23 @@ export class FirebaseAccountStore {
     return snap.docs.length;
   }
 
+  /** 운영자: 지난달까지의 나라 대항 한 사람 기록(battle/…/players) 지우기 (운영자 창을 열 때). 나라 합계는 남긴다. 반환: 지운 수 */
+  async purgeOldBattle(games = ['reaction', 'lab'], now = Date.now()) {
+    this._needAdmin();
+    const d = new Date(now + 9 * 3600e3), months = [1, 2, 3].map((k) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 1)); return x.getUTCFullYear() * 100 + x.getUTCMonth() + 1; });
+    let gone = 0;
+    for (const g of games) for (const m of months) {
+      const snap = await this.F.getDocs(this.F.query(this.F.collection(this.db, 'battle', `${g}-${m}`, 'players'), this.F.limit(400)));
+      for (let i = 0; i < snap.docs.length; i += 100) {
+        const b = this.F.writeBatch(this.db);
+        for (const x of snap.docs.slice(i, i + 100)) b.delete(x.ref);
+        await b.commit();
+      }
+      gone += snap.docs.length;
+    }
+    return gone;
+  }
+
   /** 운영자: days 일 지난 장면 지우기 (운영자 목록을 열 때). 반환: 지운 수 */
   async purgeClipReports(days = CLIP_KEEP_DAYS) {
     this._needAdmin();

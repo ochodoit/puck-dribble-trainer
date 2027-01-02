@@ -620,6 +620,7 @@ export const PAGES = [
               ['이번 주 연습', '날마다 연습한 시간, 판 수, 게임마다의 점수 합, 마친 코스와 오늘의 연습, 별, 훈련 포인트, 터치 수 (가입하기 전에 한 것도), 1주일 목표 횟수, 기기끼리 겹쳐 세지 않게 붙이는 무작위 번호', '어느 기기에서 로그인해도 같은 이번 주 연습 보여 주기. 다른 회원에게는 보이지 않음', '탈퇴할 때까지 (날마다의 기록은 연습한 날 70일치까지만)'],
               ['개발자에게 (의견)', '적어 보낸 의견, 별명, 회원 번호, 보낸 시각', '서비스 개선, 이용권 추첨', '탈퇴할 때까지 (운영자가 먼저 지울 수 있음)'],
               ['인식 오류 장면 (선택, 동의한 회원만)', '게임 판 부분만 자른 낮은 화질 장면 몇 초와 프레임마다의 인식 결과, 별명, 회원 번호, 보낸 시각', '퍽 인식 고치기', '확인한 뒤 지움 (30일이 지난 장면은 지움). 동의를 끄면 바로 지움'],
+              ['나라 대항 (기록을 더할 때만)', '고른 나라, 기록(초), 더한 시각, 임시 번호 (이름과 계정에 잇지 않음)', '나라별 평균 내기, 한 사람이 여러 번 세어지는 것 막기', '한 사람의 기록은 그달이 끝난 뒤 한 달 안에 지움. 나라별 사람 수와 합계는 남김'],
               ['휴대폰 카메라 연결 (쓸 때만)', '연결 코드, 두 기기를 잇는 연결 정보 (네트워크 주소가 들어 있을 수 있음)', '휴대폰을 카메라로 연결', '연결을 끝내면 지움 (늦어도 2시간 뒤에는 쓸 수 없고, 남은 것은 다음 방문이나 운영자 정리 때 지움)'],
               ['방문 통계 (Google 애널리틱스)', '본 페이지, 플레이한 게임, 시간, 점수, 인식 품질 숫자, 기기와 브라우저 종류, 대략적인 지역(나라와 도시), 쿠키 식별자', '방문과 플레이 통계, 서비스 개선', '14개월 (다시 방문하면 그때부터 다시 셈)'],
             ],
@@ -635,7 +636,7 @@ export const PAGES = [
           ['table', {
             head: ['맡기는 곳', '맡기는 일'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting(웹사이트 파일 전달), Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting(웹사이트 파일 전달), Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 나라 대항, 커뮤니티, 내 방, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
             ],
           }]],
         ['나라 밖으로 옮겨지는 정보',
@@ -712,6 +713,7 @@ export const PAGES = [
               ['This week\'s practice', 'For each day: practice time, games, score totals for each game, courses and daily practices finished, stars, training points and touches (including practice before signing up), your weekly goal, and a random number for each device so nothing is counted twice', 'Showing the same weekly practice on every device you log in on. Other members cannot see it', 'Until you leave (at most 70 practice days are kept)'],
               ['To the developer (feedback)', 'The feedback you write, nickname, member number, time sent', 'Improving the service, the pass draw', 'Until you leave (the operator may delete it sooner)'],
               ['Recognition error clips (optional, members who opt in)', 'A few seconds of low-quality video cropped to the play area, the recognition result for each frame, nickname, member number, time sent', 'Improving puck recognition', 'Deleted after review (clips older than 30 days are deleted). Deleted at once when you turn the option off'],
+              ['Nations Battle (only when you add a time)', 'The country you picked, your time in seconds, when it was added, a temporary number (not linked to a name or an account)', 'Averaging times by country, counting each player only once', 'Individual entries are deleted within a month after that month ends. Player counts and totals by country are kept'],
               ['Phone camera connection (only when used)', 'Connection code and the connection details that link the two devices (these may include network addresses)', 'Using a phone as the camera', 'Deleted when the connection ends (unusable after 2 hours at the latest; anything left over is deleted on the next visit or during operator cleanup)'],
               ['Visit statistics (Google Analytics)', 'Pages viewed, games played with time and score, recognition quality numbers, device and browser type, approximate location (country and city), a cookie ID', 'Visit and play statistics, improving the service', '14 months (counted again from your latest visit)'],
             ],
@@ -727,7 +729,7 @@ export const PAGES = [
           ['table', {
             head: ['Processor', 'What they do'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting (serving the website files), Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, your room, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting (serving the website files), Firebase Authentication (login), Cloud Firestore (member data, leaderboards, Nations Battle, community, your room, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
             ],
           }]],
         ['Transfers outside Korea',

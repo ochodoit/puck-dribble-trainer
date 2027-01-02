@@ -27,6 +27,7 @@
 //     puck_tuned (등록한 화면에서 퍽이 잘 안 읽혀 견주는 방법이나 허용 오차를 고침)   puck_like_floor (퍽과 바닥 색이 비슷해 못 가름)
 //     no_puck (퍽 등록에서 '지금 퍽이 없어요' -> 이어서 trial_start). 12초 동안 등록이 안 됐을 때 한 번:
 //     puck_stuck_empty (원에 아무것도 안 놓음)   puck_stuck_seen (놓았는데 못 잡음)   puck_stuck_ring (빈 원을 비었다고 못 봄)   stick_stuck
+//   미니게임으로 가는 띠: quick_click { from: home | columns | column }   나라 대항 (src/battle-ui.js): battle_join { game, team }   battle_better { game }
 //   반응속도 테스트 (/reaction/, src/reaction.js): reaction_start { from: challenge | direct }   reaction_done { ms, result: win | lose | tie | none }
 //     reaction_share { method: share | copy } (도전장)   reaction_save { method: share | download } (결과 그림). 도전장으로 온 사람은 유입 소스 reaction_challenge
 // 통계 스위치 (주소 끝 ?stats=..., 그 브라우저에 기억된다):

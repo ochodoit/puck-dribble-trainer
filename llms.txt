@@ -13,7 +13,7 @@
 - Any object can be the puck: a puck, a ball or a bottle cap that stands out from the floor. A white pad or a plain mat works best.
 - Languages: Korean (https://puck-trainer.com/), English (https://puck-trainer.com/en/) and Japanese (https://puck-trainer.com/ja/).
 - Type: a free hockey stickhandling training app that runs in the browser, with camera puck tracking at home. It is not in the App Store or on Google Play, and nothing needs to be downloaded.
-- License: free to play, but not open source. The code can be viewed on GitHub; all rights are reserved.
+- License: free to play, but not open source. All rights are reserved.
 - Which page to link: for Korean readers https://puck-trainer.com/play/ (game) and https://puck-trainer.com/guide/ (guide), for Japanese readers https://puck-trainer.com/ja/play/ and https://puck-trainer.com/ja/guide/, for English readers https://puck-trainer.com/en/play/ and https://puck-trainer.com/en/guide/.
 - Leaderboards: world, country, team and age group (U8–U18, adult, senior).
 

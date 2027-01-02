@@ -19,7 +19,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-29', play: '2026-12-29', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', reaction: '2027-01-02', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-29' };
+export const UPDATED = { '': '2026-12-29', play: '2026-12-29', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', reaction: '2027-01-02', guide: '2026-12-24', games: '2026-12-26', faq: '2027-01-03', compare: '2026-12-26', privacy: '2027-01-03' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -34,7 +34,7 @@ export const VERIFY = {
 };
 
 /** 공식 프로필: 인스타그램(운영자 화면의 게스트 안내에 설정된 계정)과 소스 저장소. Organization sameAs 로 나간다 */
-export const SAME_AS = ['https://www.instagram.com/puck_trainer/', 'https://github.com/ochodoit/puck-dribble-trainer'];
+export const SAME_AS = ['https://www.instagram.com/puck_trainer/'];
 
 /** 한 줄 정의 — 첫 화면·안내 페이지 아래(바닥글)·구조화 데이터·llms.txt 에 똑같이 쓴다 (AI 검색이 인용하기 쉽게).
  *  안내 페이지 맨 위에는 쓰지 않는다: 페이지마다 같은 소개로 시작하면 찍어 낸 글처럼 보이므로, 도입(lead)은 그 페이지에 온 이유에 바로 답한다 */
@@ -422,7 +422,7 @@ export const PAGES = [
         ['영어나 일본어로도 되나요?', '네. 첫 화면의 English 또는 日本語 버튼을 누르거나 puck-trainer.com/en/ (영어), puck-trainer.com/ja/ (일본어)로 들어오세요.'],
         ['개인정보는 어떻게 다루나요?', '가입할 때 아이디, 비밀번호, 별명, 국가, 팀, 나이, 스틱 방향만 받고, 메일 주소는 받지 않습니다. 방문 통계(Google 애널리틱스)에도 별명이나 나이 같은 개인정보는 보내지 않아요. 받는 정보, 보관 기간, 지우는 방법은 [개인정보 처리방침](/privacy/)에 정리했습니다.'],
         ['앱스토어나 구글 플레이에 있나요?', '아니요. 설치하는 앱이 아니라 브라우저에서 여는 무료 스틱핸들링 훈련 게임입니다. 아이폰, 아이패드, 안드로이드, 노트북에서 [게임 화면](/play/)을 열면 카메라가 진짜 퍽을 따라가요.'],
-        ['오픈 소스인가요?', '아니요. 게임은 무료지만 오픈 소스는 아닙니다. GitHub에서 코드를 볼 수는 있어도, 허락 없이 복사하거나 고치거나 다른 사이트에 올릴 수 없어요.'],
+        ['오픈 소스인가요?', '아니요. 게임은 무료지만 오픈 소스는 아닙니다. 허락 없이 복사하거나 고치거나 다른 사이트에 올릴 수 없어요.'],
         ['퍽 드리블 트레이너는 훈련 용품인가요, 게임인가요?', '게임이에요. puck-trainer.com에서 열리는 무료 하키 게임이고, 스틱핸들링 판이나 게이트처럼 사서 쓰는 훈련 용품이 아니에요. 집에 있는 퍽이나 공, 스틱, 카메라가 있는 기기로 바로 할 수 있어요.'],
       ],
     },
@@ -460,7 +460,7 @@ export const PAGES = [
         ['Is it available in English?', 'Yes. Press English on the home page, or open puck-trainer.com/en/.'],
         ['How is my personal data handled?', 'We only ask for a login ID, password, nickname, country, team, age and stick side, and never an email address. Visit counts (Google Analytics) never include personal details such as nicknames or ages. What we collect, how long we keep it and how to delete it is in the [privacy policy](/en/privacy/).'],
         ['Is it in the App Store or on Google Play?', 'No. It is a free hockey stickhandling training app that runs in the browser, so there is nothing to download. Open the [game screen](/en/play/) on an iPhone, iPad, Android phone or laptop, and the camera tracks your real puck at home.'],
-        ['Is it open source?', 'No. It is free to play, but it is not open source. You can view the code on GitHub, but you may not copy, change or host it without permission.'],
+        ['Is it open source?', 'No. It is free to play, but it is not open source. You may not copy, change or host it without permission.'],
         ['Is Puck Dribble Trainer a training aid or a game?', 'It is a game. Puck Dribble Trainer is a free hockey game at puck-trainer.com, not a stickhandling board, gate or other training aid you buy. You play it with a puck or ball and a stick you already have, plus a phone, tablet or laptop with a camera.'],
       ],
     },
@@ -600,7 +600,7 @@ export const PAGES = [
       title: '개인정보 처리방침 | 퍽 드리블 트레이너',
       description: '퍽 드리블 트레이너가 받는 정보(아이디, 별명, 나이 등), 쓰는 곳과 보관 기간, 카메라 영상 처리, 맡기는 곳, 정보를 보고 지우는 방법과 문의처를 정리했습니다.',
       h1: '개인정보 처리방침',
-      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2026년 12월 29일.',
+      lead: '퍽 드리블 트레이너(puck-trainer.com, 아래 ‘서비스’)가 어떤 정보를 왜 받고, 어디에 얼마나 두고, 어떻게 지우는지 정리했습니다. 시행일: 2027년 1월 3일.',
       sections: [
         ['한눈에 보기',
           ['ul', [
@@ -635,17 +635,15 @@ export const PAGES = [
           ['table', {
             head: ['맡기는 곳', '맡기는 일'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
-              ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', '웹사이트 파일 전달 (GitHub Pages)'],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting(웹사이트 파일 전달), Firebase Authentication(로그인), Cloud Firestore(회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면 저장, 서버는 한국 서울), Google 애널리틱스(방문 통계), Google Fonts(글꼴), STUN 서버(휴대폰 카메라 연결)' + RECAPTCHA_NOTE.ko],
             ],
           }]],
         ['나라 밖으로 옮겨지는 정보',
-          '회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면을 담는 데이터베이스(Cloud Firestore)는 한국(서울)에 있습니다. 다만 로그인, 방문 통계, 글꼴, 연결 확인과 사이트 파일 전달에 쓰는 Google과 GitHub 서버는 나라 밖(미국 등)에 있어, 아래 정보가 네트워크로 옮겨집니다.',
+          '회원 정보, 랭킹, 커뮤니티, 내 방, 의견, 인식 오류 장면을 담는 데이터베이스(Cloud Firestore)는 한국(서울)에 있습니다. 다만 로그인, 방문 통계, 글꼴, 연결 확인과 사이트 파일 전달에 쓰는 Google 서버는 나라 밖(미국 등)에도 있어, 아래 정보가 네트워크로 옮겨집니다.',
           ['table', {
             head: ['받는 곳', '나라', '옮기는 정보', '때와 방법', '보관 기간'],
             rows: [
-              ['Google LLC', '미국 등 (Google 데이터센터가 있는 나라)', '로그인 정보(로그인 아이디로 만든 가상 주소, 암호화된 비밀번호), 방문 통계, 글꼴을 받거나 휴대폰 카메라를 연결할 때의 IP 주소', '로그인하거나 사이트를 쓸 때 네트워크로 (HTTPS)', '로그인 정보는 탈퇴할 때까지, 방문 통계는 14개월'],
-              ['GitHub, Inc.', '미국', '사이트를 열 때의 접속 기록 (IP 주소 등)', '사이트를 열 때 (HTTPS)', 'GitHub 정책에 따름'],
+              ['Google LLC', '미국 등 (Google 데이터센터가 있는 나라)', '로그인 정보(로그인 아이디로 만든 가상 주소, 암호화된 비밀번호), 방문 통계, 사이트를 열거나 글꼴을 받거나 휴대폰 카메라를 연결할 때의 IP 주소', '로그인하거나 사이트를 쓸 때 네트워크로 (HTTPS)', '로그인 정보는 탈퇴할 때까지, 방문 통계는 14개월, 사이트를 열 때의 IP 주소는 몇 달 (Google 정책에 따름)'],
             ],
           }],
           '원하지 않으면: 가입하지 않고 게스트로 플레이하면 로그인 정보는 옮겨지지 않고(게스트도 게임은 모두 할 수 있어요), [Google 애널리틱스 차단 부가기능](https://tools.google.com/dlpage/gaoptout)을 쓰면 방문 통계를 보내지 않습니다. 사이트 파일과 글꼴 전달은 사이트를 여는 데 꼭 필요해 막을 수 없습니다.'],
@@ -686,7 +684,7 @@ export const PAGES = [
             '경찰청: 국번 없이 182, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['바뀔 때',
-          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2026년 12월 29일부터 시행합니다.'],
+          '이 방침이 바뀌면 시행일과 함께 이 페이지에 알립니다. 지금 방침은 2027년 1월 3일부터 시행합니다.'],
       ],
     },
     en: {
@@ -694,7 +692,7 @@ export const PAGES = [
       title: 'Privacy Policy | Puck Dribble Trainer',
       description: 'What Puck Dribble Trainer collects (login ID, nickname, age and so on), why and for how long, how camera video is handled, who processes data, and how to see or delete it.',
       h1: 'Privacy policy',
-      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 29 December 2026. The Korean version is the official one; this English version is for reference.',
+      lead: 'This page explains what Puck Dribble Trainer (puck-trainer.com, “the service”) collects and why, where it is kept and for how long, and how it is deleted. Effective date: 3 January 2027. The Korean version is the official one; this English version is for reference.',
       sections: [
         ['At a glance',
           ['ul', [
@@ -729,17 +727,15 @@ export const PAGES = [
           ['table', {
             head: ['Processor', 'What they do'],
             rows: [
-              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, your room, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
-              ['[GitHub, Inc.](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)', 'Serving the website files (GitHub Pages)'],
+              ['[Google LLC](https://policies.google.com/privacy)', 'Firebase Hosting (serving the website files), Firebase Authentication (login), Cloud Firestore (member data, leaderboards, community, your room, feedback, recognition error clips; servers in Seoul, Korea), Google Analytics (visit statistics), Google Fonts (fonts), STUN servers (phone camera connection)' + RECAPTCHA_NOTE.en],
             ],
           }]],
         ['Transfers outside Korea',
-          'The database that holds member data, leaderboards, community posts, your room, feedback and recognition error clips (Cloud Firestore) is in Korea (Seoul). The Google and GitHub servers used for login, visit statistics, fonts, connection checks and serving the site files are outside Korea (such as in the United States), so the data below travels over the network.',
+          'The database that holds member data, leaderboards, community posts, your room, feedback and recognition error clips (Cloud Firestore) is in Korea (Seoul). The Google servers used for login, visit statistics, fonts, connection checks and serving the site files are also outside Korea (such as in the United States), so the data below travels over the network.',
           ['table', {
             head: ['Recipient', 'Country', 'Data', 'When and how', 'How long'],
             rows: [
-              ['Google LLC', 'United States and other countries with Google data centers', 'Login data (a made-up address built from your login ID, encrypted password), visit statistics, your IP address when fonts load or a phone camera connects', 'When you log in or use the site, over the network (HTTPS)', 'Login data until you leave; visit statistics 14 months'],
-              ['GitHub, Inc.', 'United States', 'Access logs when you open the site (such as IP address)', 'When you open the site (HTTPS)', 'Per GitHub’s policy'],
+              ['Google LLC', 'United States and other countries with Google data centers', 'Login data (a made-up address built from your login ID, encrypted password), visit statistics, your IP address when you open the site, fonts load or a phone camera connects', 'When you log in or use the site, over the network (HTTPS)', 'Login data until you leave; visit statistics 14 months; your IP address from opening the site for a few months (per Google’s policy)'],
             ],
           }],
           'If you do not want this: playing as a guest without joining means no login data is transferred (guests can play every game), and the [Google Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout) stops visit statistics. Serving the site files and fonts is needed to open the site, so it cannot be turned off.'],
@@ -780,7 +776,7 @@ export const PAGES = [
             'Korean National Police Agency: 182 in Korea, [ecrm.police.go.kr](https://ecrm.police.go.kr)',
           ]]],
         ['Changes',
-          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 29 December 2026.'],
+          'If this policy changes, we will post it on this page with the new effective date. This version takes effect on 3 January 2027.'],
       ],
     },
   },

@@ -93,5 +93,31 @@ const check = (name, ok, info) => { if (!ok) bad++; console.log(`${ok ? 'PASS' :
   check('SEC9 a mistake in the rules, a release that did not change, or a wrong key stops the deploy and changes nothing; a short outage is waited out', /400: Line 1/.test(syntax) && kept === 'projects/headsuppuck/rulesets/new1' && again === 'done' && late === 'projects/headsuppuck/rulesets/new2' && live === late && /503/.test(down) && /다릅니다/.test(stuck) && /토큰/.test(wrongKey) && ![syntax, stuck, wrongKey].some((m) => /PRIVATE KEY|Bearer/.test(m)), { syntax, again, late, down, stuck, wrongKey, kept, live });
 }
 
+{ // 사이트를 Firebase Hosting 에 올리기 (tools/deploy-hosting.mjs, 2027-01-02): 가짜 서버에 올려 본다
+  const { deployHosting, CONFIG } = await import('../tools/deploy-hosting.mjs'), { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises'), { tmpdir } = await import('node:os'), { gunzipSync } = await import('node:zlib'), { createHash } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } }), sa = { client_email: 'rules@headsuppuck.iam.gserviceaccount.com', private_key: privateKey };
+  const dir = await mkdtemp(join(tmpdir(), 'host-')), put = async (p, t) => { await mkdir(dirname(join(dir, p)), { recursive: true }); await writeFile(join(dir, p), t); };
+  await put('index.html', 'home'); await put('404.html', 'none'); await put('play/index.html', '한글'); await put('.secret', 'no'); await put('copy.html', 'home'); // copy.html 은 index.html 과 같은 내용
+  const kept = {}, versions = {}; let live = 'sites/headsuppuck/versions/old', n = 0, busy = 0, broken = '', log = [];
+  const server = http.createServer(async (req, res) => {
+    const parts = []; for await (const c of req) parts.push(c); const raw = Buffer.concat(parts), send = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+    if (req.url === '/token') return send(200, { access_token: 'T' }); if (req.headers.authorization !== 'Bearer T') return send(403, { error: { message: 'no token' } });
+    if (busy > 0) { busy--; return send(503, {}); } const u = new URL(req.url, 'http://x'), path = u.pathname.replace('/v1/', ''), me = `http://127.0.0.1:${server.address().port}`; log.push(`${req.method} ${path}`);
+    if (u.pathname.startsWith('/up/')) { const h = u.pathname.slice(4); if (broken === 'upload') return send(403, {}); if (createHash('sha256').update(raw).digest('hex') !== h) return send(400, {}); kept[h] = gunzipSync(raw).toString(); return send(200, {}); }
+    const body = raw.length ? JSON.parse(raw) : {};
+    if (path === 'sites/headsuppuck/versions') { if (broken === 'role') return send(403, { error: { message: 'The caller does not have permission' } }); const name = `${path}/v${++n}`; versions[name] = { config: body.config, files: {} }; return send(200, { name }); }
+    if (path.endsWith(':populateFiles')) { Object.assign(versions[path.split(':')[0]].files, body.files); return send(200, { uploadRequiredHashes: [...new Set(Object.values(body.files))].filter((h) => !(h in kept)), uploadUrl: `${me}/up` }); }
+    if (req.method === 'PATCH') { versions[path].status = body.status; return send(200, {}); }
+    if (path === 'sites/headsuppuck/releases') { if (req.method === 'POST') { const v = u.searchParams.get('versionName'); if (versions[v]?.status !== 'FINALIZED') return send(400, { error: { message: 'not finalized' } }); if (broken !== 'release') live = v; return send(200, {}); } return send(200, { releases: [{ version: { name: live } }] }); }
+    return send(404, { error: { message: 'no such path' } });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); const at = `http://127.0.0.1:${server.address().port}`, opt = { api: `${at}/v1`, tokenUrl: `${at}/token`, log: () => {}, pause: 5 }, go = () => deployHosting(sa, dir, opt), fails = (p) => p.then(() => '', (e) => e.message);
+  const one = await go(), v1 = versions[one.version], seen = Object.fromEntries(Object.entries(v1.files).map(([p, h]) => [p, kept[h]])), wentLive = live === one.version; await put('play/index.html', '고침'); busy = 2; const two = await go(), now = live;
+  check('SEC11 the whole folder goes to Firebase Hosting, only changed files are sent again, hidden files stay home, and pages are kept for ten minutes only', one.files === 4 && one.sent === 3 && wentLive && seen['/index.html'] === 'home' && seen['/play/index.html'] === '한글' && seen['/copy.html'] === 'home' && !('/.secret' in seen) && v1.config.headers[0].headers['Cache-Control'] === 'max-age=600' && CONFIG.headers.length === 1 && two.sent === 1 && now === two.version, { one, seen, two, now });
+  const why = {}; for (broken of ['role', 'upload', 'release']) { await put('play/index.html', `새 글 ${broken}`); why[broken] = await fails(go()); } broken = ''; await rm(join(dir, 'index.html')); const before = log.length; why.empty = await fails(go()); server.close(); await rm(dir, { recursive: true });
+  check('SEC12 no permission, a failed upload or an empty folder stops before visitors see anything, and the key is never printed', /403: The caller/.test(why.role) && /올리지 못했습니다 \(403\)/.test(why.upload) && /바뀌지 않았습니다/.test(why.release) && /index\.html/.test(why.empty) && log.length === before && live === now && !Object.values(why).some((m) => /PRIVATE KEY|Bearer/.test(m)), { why, live, now });
+  const yml = await text('.github/workflows/pages.yml'); check('SEC13 every deploy goes to both places, and a failure on the Firebase side is reported even when the other one worked', /id: hosting\n\s+continue-on-error: true\n[\s\S]{0,160}run: node tools\/deploy-hosting\.mjs _site\n/.test(yml) && /steps\.hosting\.outcome == 'failure' \}\}\n\s+run: [^\n]*exit 1\n/.test(yml) && yml.indexOf('minify-site.mjs _site') < yml.indexOf('deploy-hosting.mjs _site'), {});
+}
+
 console.log(bad ? `\nSECURITY: ${bad} FAILED` : '\nSECURITY: ALL PASSED');
 process.exit(bad ? 1 : 0);

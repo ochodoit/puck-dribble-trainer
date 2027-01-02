@@ -18,8 +18,8 @@ export function assertion(sa, tokenUrl = TOKEN, now = Math.floor(Date.now() / 10
   return `${body}.${createSign('RSA-SHA256').update(body).sign(sa.private_key).toString('base64url')}`;
 }
 
-/** 규칙 글을 게시한다. 반환: 'same' (이미 같음) | 'done'. 실패하면 오류 (키와 토큰은 오류 글에 넣지 않는다). pause: 다시 해 보기 전에 쉬는 시간(ms) */
-export async function deployRules(sa, rules, { api = API, tokenUrl = TOKEN, log = console.log, pause = 3000 } = {}) {
+/** 서비스 계정으로 구글 API 에 접속한다 (규칙 게시와 tools/deploy-hosting.mjs 가 함께 쓴다). 반환: ask(끊기면 네 번까지 다시), call(JSON 으로 묻기), token */
+export async function connect(sa, { api = API, tokenUrl = TOKEN, pause = 3000 } = {}) {
   const rest = () => new Promise((r) => setTimeout(r, pause));
   // 끊긴 통신과 구글 쪽의 잠깐 오류(429, 5xx)는 네 번까지 다시 해 본다
   const ask = async (url, opt) => { for (let i = 1; ; i++) { let r = null; try { r = await fetch(url, opt); } catch (e) { if (i > 3) throw new Error(`연결하지 못했습니다 (${e.cause?.code || e.message})`); } if (r && (i > 3 || (r.status !== 429 && r.status < 500))) return r; await rest(); } };
@@ -32,6 +32,12 @@ export async function deployRules(sa, rules, { api = API, tokenUrl = TOKEN, log 
     if (!r.ok) throw new Error(`${method} ${path} ${r.status}: ${j.error?.message || text.slice(0, 300)}`);
     return j;
   };
+  return { ask, call, token, rest };
+}
+
+/** 규칙 글을 게시한다. 반환: 'same' (이미 같음) | 'done'. 실패하면 오류 (키와 토큰은 오류 글에 넣지 않는다). pause: 다시 해 보기 전에 쉬는 시간(ms) */
+export async function deployRules(sa, rules, { api = API, tokenUrl = TOKEN, log = console.log, pause = 3000 } = {}) {
+  const { call, rest } = await connect(sa, { api, tokenUrl, pause });
   const live = async () => { const { rulesetName } = await call('GET', RELEASE); return { rulesetName, text: (await call('GET', rulesetName)).source?.files?.map((f) => f.content).join('\n') ?? '' }; };
   const before = await live();
   if (lines(before.text) === lines(rules)) { log('규칙이 이미 같습니다. 올리지 않고 넘어갑니다'); return 'same'; }

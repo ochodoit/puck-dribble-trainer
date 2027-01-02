@@ -58,13 +58,13 @@ export function shareText({ title, score }) {
 const loadImage = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
 
 /** 둥근 사각형 경로 (roundRect 가 없는 오래된 브라우저는 그냥 사각형) */
-function box(ctx, x, y, w, h, r) {
+export function box(ctx, x, y, w, h, r) {
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
 }
 
 /** 글자가 maxW 보다 넓으면 줄인다 */
-function fit(ctx, str, size, maxW, family, weight) {
+export function fit(ctx, str, size, maxW, family, weight) {
   let s = size;
   ctx.font = font(family, s, weight);
   while (s > 16 && ctx.measureText(str).width > maxW) { s -= 2; ctx.font = font(family, s, weight); }
@@ -72,7 +72,7 @@ function fit(ctx, str, size, maxW, family, weight) {
 }
 
 /** QR 을 (x, y) 에 size 크기로 (흰 바탕 + 잉크 칸) */
-function drawQR(ctx, text, x, y, size) {
+export function drawQR(ctx, text, x, y, size) {
   const qr = qrcode(0, 'M');
   qr.addData(text);
   qr.make();

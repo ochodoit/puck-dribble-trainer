@@ -14,10 +14,10 @@ export async function sendLink(url, title) {
     try { await navigator.share({ title, url }); return 'share'; }
     catch (e) { if (e?.name === 'AbortError') return 'closed'; } // 다른 까닭이면 복사로
   }
-  return (await copy(url)) ? 'copy' : 'fail';
+  return (await copyText(url)) ? 'copy' : 'fail';
 }
 
-async function copy(text) {
+export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
   const t = document.createElement('textarea');
   t.value = text; t.readOnly = true; t.className = 'later-tmp';

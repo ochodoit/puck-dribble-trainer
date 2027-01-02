@@ -4,6 +4,7 @@
 // 글 안의 표시: **굵게**, [글자](주소)
 import { HOWTO } from './howto-content.mjs';
 import { JERSEY } from './jersey-content.mjs';
+import { REACTION } from './reaction-content.mjs';
 import { JA } from './site-content-ja.mjs';
 import { appCheckSiteKey } from '../src/firebase-config.js';
 
@@ -18,7 +19,7 @@ export const SITE = 'https://puck-trainer.com';
  * 페이지마다 내용을 마지막으로 크게 바꾼 날 (YYYY-MM-DD). sitemap.xml 의 <lastmod>, rss.xml 의 <pubDate> 로 나간다.
  * 네이버·구글·Bing 이 바뀐 페이지를 먼저 다시 가져가게 하는 값이라, 페이지 내용을 바꾸면 이 날짜도 고친다. '' = 첫 화면
  */
-export const UPDATED = { '': '2026-12-29', play: '2026-12-29', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-29' };
+export const UPDATED = { '': '2026-12-29', play: '2026-12-29', columns: '2026-12-16', news: '2026-12-06', howto: '2026-12-23', jersey: '2026-12-25', reaction: '2027-01-02', guide: '2026-12-24', games: '2026-12-26', faq: '2026-12-26', compare: '2026-12-26', privacy: '2026-12-29' };
 
 /** 검색엔진 소유 확인 (공개되는 값). 구글 서치 콘솔·Bing 웹마스터 도구·Daum 웹마스터도구·네이버 서치어드바이저에서 받은 값 */
 export const VERIFY = {
@@ -99,6 +100,8 @@ export const PAGES = [
   { slug: 'howto', ko: HOWTO.ko, en: HOWTO.en, ja: HOWTO.ja },
   // 내 유니폼 만들기: 카메라 없이 휴대폰에서도 (tools/build-site.mjs jerseyPage)
   { slug: 'jersey', ko: JERSEY.ko, en: JERSEY.en, ja: JERSEY.ja },
+  // 하키 반응속도 테스트: 카메라 없이 20초 (tools/build-site.mjs reactionPage)
+  { slug: 'reaction', ko: REACTION.ko, en: REACTION.en, ja: REACTION.ja },
   {
     slug: 'guide',
     // 사용 가이드는 디자인된 한 장짜리 안내로 그린다 (tools/build-site.mjs guidePage). 글은 짧게, 자세한 내용은 펼쳐 보기

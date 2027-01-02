@@ -389,7 +389,40 @@ function jerseyPage(lang, page) {
   return shell(lang, { head, body, slug: page.slug, wide: true, mainClass: 'jersey-doc' });
 }
 
+/** 하키 반응속도 테스트: 놀이 칸의 글은 data-ui 로 넘기고, 손잡이는 src/page.js 가 단다 (src/reaction.js) */
+function reactionPage(lang, page) {
+  const p = page[lang], u = UI[lang], t = p.ui, [ph, pt, pb] = p.play;
+  const body = [
+    `    <nav class="crumb" aria-label="${esc(u.crumbLabel)}"><a href="${pathOf(lang)}">${esc(u.home)}</a> › <span>${esc(p.nav)}</span></nav>`,
+    `    <h1>${esc(p.h1)}</h1>`, `    <p class="lead">${esc(p.lead)}</p>`,
+    `    <div class="rx" data-reaction data-title="${esc(p.h1)}" data-ui="${esc(JSON.stringify(t))}">
+      <button class="rx-pad" type="button" data-rx="pad" data-phase="idle" disabled>
+        <span class="rx-text" aria-live="assertive"><span class="rx-who" data-rx="who"></span><span class="rx-big" data-rx="big"></span><span class="rx-sub" data-rx="sub"></span></span>
+        <span class="rx-ring" aria-hidden="true"><span class="rx-puck"></span></span>
+        <span class="rx-start">${esc(t.start)}</span>
+      </button>
+      <ol class="rx-slots" aria-hidden="true">${'<li></li>'.repeat(5)}</ol>
+      <section class="rx-result" data-rx="result" hidden>
+        <p class="rx-label">${esc(t.label)}</p>
+        <p class="rx-score" data-rx="score" tabindex="-1"></p>
+        <p class="rx-versus" data-rx="versus" hidden></p>
+        <p class="rx-shot" data-rx="shot"></p>
+        <p class="rx-best" data-rx="best" hidden></p>
+        <div class="rx-btns"><button class="btn rx-send" type="button" data-rx="send">${esc(t.send)}</button><button class="rx-b2" type="button" data-rx="again">${esc(t.again)}</button><button class="rx-b2" type="button" data-rx="save">${esc(t.save)}</button></div>
+        <p class="rx-sent" data-rx="sent" role="status" hidden></p>
+        <div class="rx-tries"><span>${esc(t.tries)}</span><ol data-rx="tries"></ol></div>
+      </section>
+    </div>`,
+    `    <section class="rx-play"><div><h2>${esc(ph)}</h2><p>${esc(pt)}</p></div><a class="rx-b2" href="${pathOf(lang, 'play')}?ch=reaction.60.normal" data-cta="reaction">${esc(pb)}</a></section>`,
+    `    <h2>${esc(p.more)}</h2>`,
+    `    <div class="g-help">${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${md(a)}</p></details>`).join('')}</div>`,
+  ].join('\n');
+  const head = seoHead({ lang, slug: page.slug, title: p.title, description: p.description, ld: pageLd(lang, page), image: `/icons/og-reaction-${lang}.png`, imageAlt: p.alt }) + '\n  <link href="/reaction.css" rel="stylesheet" />';
+  return shell(lang, { head, body, slug: page.slug, wide: true, mainClass: 'reaction-doc', bodyClass: 'reaction-page' });
+}
+
 function contentPage(lang, page) {
+  if (page.slug === 'reaction') return reactionPage(lang, page);
   if (page.slug === 'howto') return howtoPage(lang, page);
   if (page.slug === 'jersey') return jerseyPage(lang, page);
   if (page[lang].guide) return guidePage(lang, page);

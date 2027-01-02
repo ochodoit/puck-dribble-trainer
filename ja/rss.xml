@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/ja/rss.xml" rel="self" type="application/rss+xml" />
     <description>パックドリブルトレーナーは、スマホ、iPad、ノートパソコンのカメラでパックとスティックを認識し、自宅でアイスホッケーのスティックハンドリングを練習できる無料のWebゲームです。アプリのインストールは不要で、ブラウザですぐに始められます。</description>
     <language>ja</language>
-    <lastBuildDate>Thu, 31 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 00:00:00 GMT</lastBuildDate>
     <item>
       <title>アイスホッケーのハンドリング練習、自宅で15分</title>
       <link>https://puck-trainer.com/ja/columns/rikujo-handling-menu/</link>
@@ -195,6 +195,13 @@
       <guid isPermaLink="true">https://puck-trainer.com/ja/jersey/</guid>
       <description>名前と背番号の入ったホッケーユニフォームを作れます。9つのスタイルと12色から選んで、画像として保存できます。無料、登録なしで、スマホでも使えます。</description>
       <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>反応速度テスト：20秒のフェイスオフ | パックドリブルトレーナー</title>
+      <link>https://puck-trainer.com/ja/reaction/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/ja/reaction/</guid>
+      <description>パックが落ちた瞬間に画面をタップすると、反応速度が秒でわかる無料テストです。5回、約20秒で終わり、友だちに挑戦状を送れます。アプリ、登録、カメラは必要ありません。</description>
+      <pubDate>Sat, 02 Jan 2027 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>自宅でできるアイスホッケーのハンドリング練習ガイド | パックドリブルトレーナー</title>

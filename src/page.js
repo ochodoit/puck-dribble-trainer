@@ -39,6 +39,8 @@ if (HUB_ROOT.test(location.pathname) && (q.has('c') || q.has('ch') || standalone
   if (document.querySelector('.hw-cards')) import('./howto.js').then((m) => m.initHowto(track)); // 처음 준비하기: 기기 고르기
   const jersey = document.querySelector('[data-jersey]'); // 내 유니폼 만들기 (/jersey/)
   if (jersey) import('./jersey-maker.js').then((m) => m.mountMaker(jersey));
+  const rx = document.querySelector('[data-reaction]'); // 반응속도 테스트 (/reaction/)
+  if (rx) import('./reaction.js').then((m) => m.initReaction(rx));
   if (document.querySelector('[data-later]')) import('./later.js').then((m) => m.initLater());
 }
 

@@ -6,7 +6,7 @@
     <atom:link href="https://puck-trainer.com/rss.xml" rel="self" type="application/rss+xml" />
     <description>퍽 드리블 트레이너는 휴대폰, 아이패드, 노트북 카메라로 퍽과 스틱을 인식해, 집에서 아이스하키 스틱핸들링을 훈련하는 무료 웹 게임입니다. 앱 설치 없이 브라우저에서 바로 시작합니다.</description>
     <language>ko</language>
-    <lastBuildDate>Thu, 31 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 00:00:00 GMT</lastBuildDate>
     <item>
       <title>아이스하키 집에서 연습하기, 하루 15분</title>
       <link>https://puck-trainer.com/columns/stickhandling-practice-at-home/</link>
@@ -216,6 +216,13 @@
       <guid isPermaLink="true">https://puck-trainer.com/jersey/</guid>
       <description>내 이름과 번호가 들어간 하키 유니폼을 만들어 보세요. 스타일 아홉 가지와 색 열두 가지에서 고르고 그림으로 저장합니다. 무료이고 가입 없이 휴대폰에서도 됩니다.</description>
       <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>반응속도 테스트: 20초 하키 페이스오프 | 퍽 드리블 트레이너</title>
+      <link>https://puck-trainer.com/reaction/</link>
+      <guid isPermaLink="true">https://puck-trainer.com/reaction/</guid>
+      <description>퍽이 떨어지는 순간 누르면 반응속도를 초로 알려 주는 무료 테스트예요. 다섯 번, 20초면 끝나고 카메라와 가입이 필요 없어요.</description>
+      <pubDate>Sat, 02 Jan 2027 00:00:00 GMT</pubDate>
     </item>
     <item>
       <title>집에서 하는 하키 스틱핸들링 훈련 가이드 | 퍽 드리블 트레이너</title>

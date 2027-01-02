@@ -145,7 +145,7 @@ export function initDemo(root, { topFor, onEnd, still = false, rest = null } = {
 
   /** 게임 시작 (as: 'attract' 자동 | 'play' 내가) */
   // 새 화면 체험: 캔버스 위에 같은 크기로 겹친다. 화면에 보일 때만 불러온다 (홈 첫 화면이 무거워지지 않게)
-  let v1f = null, v1want = '';
+  let v1f = null, v1want = '', v1go = false; // v1go: 화면이 뜨기 전에 이미 눌렀다 (src/early.js). 준비되면 바로 시작한다
   function v1Show(id) {
     const name = window.__puckNoV1 || tasteSec ? '' : V1_NAME[id]; // 시험(test/run.mjs)과 칼럼 맛보기(가벼운 예전 판)는 예전 판 화면으로
     root.classList.toggle('is-v1', !!name);
@@ -156,6 +156,7 @@ export function initDemo(root, { topFor, onEnd, still = false, rest = null } = {
       canvas.parentElement.appendChild(v1f);
       addEventListener('message', (e) => { // 새 화면 안에서 누르고 끝낸 판도 센다
         if (e.origin !== location.origin || e.source !== v1f.contentWindow) return;
+        if (e.data?.v1 === 'ready' && v1go) { v1go = false; v1f.contentWindow.v1?.begin?.(); }
         if (e.data?.v1 === 'play') track('demo_play', { mode: modeId, input }); else if (e.data?.v1 === 'end') track('demo_end', { mode: modeId, score: e.data.score });
       });
     }
@@ -174,7 +175,7 @@ export function initDemo(root, { topFor, onEnd, still = false, rest = null } = {
       modeId = id; showTop(id); state = 'v1';
       root.classList.remove('is-playing', 'is-ended');
       end.hidden = true; startBtn.hidden = true; hud.hidden = true;
-      if (as === 'play') track('demo_play', { mode: id, input });
+      v1go = as === 'play'; // 판 수는 그 화면이 보내는 'play' 소식으로 센다
       return;
     }
     switching = true;

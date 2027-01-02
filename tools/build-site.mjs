@@ -267,7 +267,7 @@ function shell(lang, { head, body, slug = '', wide = false, mainClass = '', body
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 ${(fonts || [lang === 'ja' ? jaFonts(FONTS) : FONTS]).map((f) => `  <link href="${f}" rel="stylesheet" />\n`).join('')}  <link href="/pages.css" rel="stylesheet" />
-  <script type="module" src="/src/page.js"></script>
+${/data-tv-go|data-try-start/.test(body) ? '  <script async src="/src/early.js"></script>\n' : ''}  <script type="module" src="/src/page.js"></script>
 </head>
 <body${wide || bodyClass ? ` class="${[wide ? 'wide' : '', bodyClass].filter(Boolean).join(' ')}"` : ''}>
   <header class="top">
